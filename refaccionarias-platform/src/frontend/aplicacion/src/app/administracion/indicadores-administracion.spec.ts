@@ -72,7 +72,7 @@ describe('Indicadores de Administración, diseño 2026-12', () => {
     expect(ids).toEqual(['usuarios', 'autorizaciones']);
     expect(m.el.querySelector('[data-indicador="usuarios"]')?.textContent).toContain('17');
     expect(m.el.querySelector('[data-indicador="autorizaciones"]')?.textContent).toContain(
-      'esperan tu decisión',
+      'esperan su decisión',
     );
     expect(await violacionesAxe(m.el)).toEqual([]);
   });

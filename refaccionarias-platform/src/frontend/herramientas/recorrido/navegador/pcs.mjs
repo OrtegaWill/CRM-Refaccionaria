@@ -7,9 +7,9 @@ import { base, deDonde, foto, irA, limpio, observado, paso, registrar, ver50 } f
 const FALTA_CODIGO = 'Escribe el código de 8 dígitos que te dio el administrador.';
 const NOMBRE_REPETIDO = 'Ya existe una PC con ese nombre en esta sucursal.';
 const AUTORIZAR_REPETIDO =
-  'Ya existe otra PC con ese nombre en esta sucursal. Renombra una de las dos y vuelve a autorizar.';
+  'Ya existe otra PC con ese nombre en esta sucursal. Renombre una de las dos y vuelva a autorizar.';
 const AYUDA_SUSPENDIDA =
-  'Para autorizarla de nuevo, reactívala si va a seguir en uso, o revócala si se reemplaza.'; // IT-1064
+  'Para autorizarla de nuevo, reactívela si va a seguir en uso, o revóquela si se reemplaza.'; // IT-1064
 const COLUMNAS = [
   'Nombre',
   'Tipo',
@@ -281,8 +281,8 @@ export async function recorrer({ navegador, siembra: s }) {
     await d.getByRole('button', { name: 'Registrar PC', exact: true }).click();
     caso(
       'Sin datos pide nombre y tipo',
-      (await aparece(d.getByText('Escribe el nombre de la PC.'))) &&
-        (await aparece(d.getByText('Elige el tipo de PC.'))),
+      (await aparece(d.getByText('Escriba el nombre de la PC.'))) &&
+        (await aparece(d.getByText('Elija el tipo de PC.'))),
     );
     await d.getByLabel('Nombre de la PC').fill(PC.pendiente);
     await d.getByRole('combobox', { name: 'Tipo de PC' }).click();
@@ -296,7 +296,7 @@ export async function recorrer({ navegador, siembra: s }) {
     await d.getByLabel('Nombre de la PC').fill(PC.nueva);
     await d.getByRole('button', { name: 'Registrar PC', exact: true }).click();
     await d.waitFor({ state: 'detached' });
-    await aviso(p, `PC ${PC.nueva} registrada. Genera su código para activarla.`);
+    await aviso(p, `PC ${PC.nueva} registrada. Genere su código para activarla.`);
     const fs = await esperarFilas(
       p,
       (x) => deNombre(x, PC.nueva).length === 1,
@@ -390,7 +390,7 @@ export async function recorrer({ navegador, siembra: s }) {
       texto,
     );
     const revocar = d.getByRole('button', { name: 'Revocar', exact: true });
-    const campo = d.getByLabel(`Escribe «${PC.activa}» para confirmar`);
+    const campo = d.getByLabel(`Escriba «${PC.activa}» para confirmar`);
     caso('Revocar empieza apagado', await revocar.isDisabled());
     await campo.fill(PC.activa.slice(0, -2));
     await p.waitForTimeout(300);
@@ -406,7 +406,7 @@ export async function recorrer({ navegador, siembra: s }) {
     );
     caso('Tras cancelar sigue activa', deNombre(await filas(p), PC.activa, 'Activa').length === 1);
     d = await confirmacion(p, `Revocar ${PC.activa}`, 'Revocar PC');
-    await d.getByLabel(`Escribe «${PC.activa}» para confirmar`).fill(PC.activa);
+    await d.getByLabel(`Escriba «${PC.activa}» para confirmar`).fill(PC.activa);
     caso(
       'Con el nombre exacto se enciende',
       await aparece(d.locator('button[type=submit]:not([disabled])')),
@@ -469,7 +469,7 @@ export async function recorrer({ navegador, siembra: s }) {
     await p.getByRole('option', { name: 'Caja', exact: true }).click();
     await d.getByRole('button', { name: 'Registrar PC', exact: true }).click();
     await d.waitFor({ state: 'detached' });
-    await aviso(p, `PC ${PC.activa} registrada. Genera su código para activarla.`);
+    await aviso(p, `PC ${PC.activa} registrada. Genere su código para activarla.`);
     await esperarFilas(
       p,
       (x) => deNombre(x, PC.activa, 'Pendiente de activar').length === 1,

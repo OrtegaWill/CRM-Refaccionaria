@@ -190,7 +190,7 @@ export class TableroDeInicio {
     const n = numero(r.valor.totales['documentos']);
     this.indicador({
       id: 'vendido',
-      titulo: todas ? 'Vendido hoy' : 'Tus ventas de hoy',
+      titulo: todas ? 'Vendido hoy' : 'Sus ventas de hoy',
       cifra: formatearImporte(numero(r.valor.totales['ventaNeta']), r.valor.moneda),
       nota: plural(n, 'venta', 'ventas'),
       ruta: '/ventas/documentos',
@@ -291,7 +291,7 @@ export class TableroDeInicio {
       this.atender({
         id: 'agotarse',
         titulo: plural(n, 'producto por agotarse', 'productos por agotarse'),
-        texto: compras ? 'Revisa la sugerencia de compra.' : 'Revisa el reporte para resurtir.',
+        texto: compras ? 'Revise la sugerencia de compra.' : 'Revise el reporte para resurtir.',
         boton: compras ? 'Ver sugerencia' : 'Ver reporte',
         ruta: compras ? '/compras/sugerencia' : '/reportes/por-agotarse',
       });
@@ -308,8 +308,8 @@ export class TableroDeInicio {
     if (t.deDiaAnterior)
       this.atender({
         id: 'turno',
-        titulo: `Tu turno de ${t.caja.nombre} es de otro día`,
-        texto: 'Haz el corte para poder cobrar.',
+        titulo: `Su turno de ${t.caja.nombre} es de otro día`,
+        texto: 'Haga el corte para poder cobrar.',
         boton: 'Ir a Caja',
         ruta: '/caja/turno',
       });
@@ -327,7 +327,7 @@ export class TableroDeInicio {
         'cotización vence hoy o mañana',
         'cotizaciones vencen hoy o mañana',
       ),
-      texto: 'Llama al cliente o conviértelas en venta.',
+      texto: 'Llame al cliente o conviértalas en venta.',
       boton: 'Ver cotizaciones',
       ruta: '/ventas/cotizaciones',
     });

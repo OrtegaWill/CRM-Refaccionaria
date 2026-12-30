@@ -92,7 +92,7 @@ describe('Desbloqueo con intentos restantes (IT-016, criterio 6; IT-015, POST /c
         expect(r.intentosRestantes).toBe(n);
         expect(r.fallo).toBe('credenciales');
         expect(r.mensaje).toBe(mensajeIntentosRestantes(n));
-        expect(r.mensaje).toContain(n === 1 ? 'Te queda 1 intento' : `Te quedan ${n} intentos`);
+        expect(r.mensaje).toContain(n === 1 ? 'Le queda 1 intento' : `Le quedan ${n} intentos`);
         expect(sesion.estado()).toBe('bloqueada');
       },
     );

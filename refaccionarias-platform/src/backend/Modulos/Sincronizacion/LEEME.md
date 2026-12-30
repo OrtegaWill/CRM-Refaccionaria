@@ -200,3 +200,10 @@ Llegan como revisión `sinAplicador` y se descartan con nota desde la cola de re
 - **Tablas:** `syn_dispositivo` gana `huella`, `proteccion` y `huella_vigente` (generada, única), migración `syn/0028`. El respaldo `syn_dispositivo_huella_respaldo` lo crea solo el guion de reversa, no una migración de avance.
 - **Trampas:** un 422 `syn.activacion.no_valida` no dice si faltó el certificado, el código o la protección.
 - **Pendiente de fusión de PR 716 (IT-852):** `altaPc` sobre PC activa o revocada, y el estado `suspendida` del portal con `transicion_invalida`. No se describe hasta fusionar.
+
+## Confianza en el central (IT-1265; SPEC-SYN-002 §10, DEC-342)
+- **Dónde:** `ManejadorDelCentral` (`Enlace.cs`) lee `Plataforma:Sincronizacion:AutoridadDelCentral`. Los instaladores lo fijan siempre en `<carpeta>/pki/autoridad-central.crt`; el archivo lo escribe solo `confiar-central`.
+- **Sin archivo:** valida como el sistema operativo. **Con una o dos autoridades:** `CertificateChainPolicy` con `CustomRootTrust`; solo cuentan esas, sin revocación (la autoridad no la publica) y sin bajar nada de internet.
+- **Archivo ilegible, vacío, dañado o con algo que no es autoridad:** no se abre ninguna conexión, cada llamada da `CentralNoDisponibleException` y se registra como error. Nunca vuelve al almacén del sistema. La venta sigue.
+- **Trampas:** el archivo se lee una vez, al crear el manejador: tras cambiarlo hay que reiniciar el servicio (`confiar-central` lo hace). `X509ChainPolicy` nace con revocación `Online`. No se pregunta con `File.Exists`, que responde «no» cuando falta permiso. No agregar `RemoteCertificateValidationCallback`.
+- **Pruebas:** `AutoridadDelCentralPruebas` (TLS real, sin base); con la cuenta del servicio, `probar-confiar-central-linux.sh` y `probar-confiar-central-windows.ps1`.

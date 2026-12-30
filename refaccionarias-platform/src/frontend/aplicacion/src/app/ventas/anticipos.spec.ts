@@ -493,7 +493,7 @@ describe('Anticipos sin marca de pestaña (IT-109)', () => {
       f.detectChanges();
       await asentar(f);
       const el = f.nativeElement as HTMLElement;
-      expect(el.querySelector('[data-aviso-anticipo]')?.textContent).toContain('Libera espacio');
+      expect(el.querySelector('[data-aviso-anticipo]')?.textContent).toContain('Libere espacio');
       (el.querySelector('[data-recibir]') as HTMLButtonElement).click();
       await asentar(f);
       expect(document.querySelector('app-anticipo-recibir')).toBeNull();

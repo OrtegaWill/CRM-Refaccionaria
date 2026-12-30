@@ -991,7 +991,7 @@ describe('Abono sin marca de pestaña (IT-109)', () => {
       const m = await montar();
       (m.el.querySelector('[data-nuevo]') as HTMLButtonElement).click();
       await m.esperar();
-      expect(panel().querySelector('[data-aviso]')?.textContent).toContain('Libera espacio');
+      expect(panel().querySelector('[data-aviso]')?.textContent).toContain('Libere espacio');
       expect((panel().querySelector('[data-cobrar]') as HTMLButtonElement).disabled).toBe(true);
       (panel().querySelector('[data-cancelar]') as HTMLButtonElement).click();
       await vi.waitFor(() => expect(document.querySelector('app-abono-formulario')).toBeNull());

@@ -22,7 +22,7 @@ import { guardarCierreConEnvio } from '../usuarios/usuario-nuevo';
 const PREGUNTA_REGISTRO_EN_VUELO = {
   titulo: 'Registro sin respuesta',
   mensaje:
-    'La PC puede quedar registrada. Antes de registrarla otra vez, vuelve a abrir la lista y revisa. ¿Cerrar de todos modos?',
+    'La PC puede quedar registrada. Antes de registrarla otra vez, vuelva a abrir la lista y revise. ¿Cerrar de todos modos?',
   textoConfirmar: 'Cerrar sin confirmar',
   destructiva: true,
 } as const;
@@ -65,10 +65,10 @@ export const MENSAJE_PC_CAMBIADA = 'Otra persona cambió la PC. Se volvió a lee
       @if (!edicion) {
         <p class="texto" data-ayuda-alta>
           @if (esMovil()) {
-            Después de registrarla, genera su código y escríbelo en la página
+            Después de registrarla, genere su código y escríbalo en la página
             <em>/autorizar-equipo</em> del teléfono o tableta.
           } @else {
-            Después de registrarla, genera su código y escríbelo en esa computadora para activarla.
+            Después de registrarla, genere su código y escríbalo en esa computadora para activarla.
           }
         </p>
       }
@@ -114,8 +114,8 @@ export class PcNueva {
     if (this.enviando()) return;
     this.error.set(null);
     const tipo = this.tipo();
-    this.errorNombre.set(this.nombre().trim() ? null : 'Escribe el nombre de la PC.');
-    this.errorTipo.set(tipo ? null : 'Elige el tipo de PC.');
+    this.errorNombre.set(this.nombre().trim() ? null : 'Escriba el nombre de la PC.');
+    this.errorTipo.set(tipo ? null : 'Elija el tipo de PC.');
     if (this.errorNombre() || !tipo) return;
 
     this.enviando.set(true);
@@ -129,7 +129,7 @@ export class PcNueva {
     if (this.soltado()) {
       this.notificaciones.mostrar(
         r.ok
-          ? `La PC ${nombre} sí quedó registrada. Genera su código para activarla.`
+          ? `La PC ${nombre} sí quedó registrada. Genere su código para activarla.`
           : `No hay confirmación de que se registrara la PC ${nombre}: ${r.error.mensaje}`,
       );
       return;

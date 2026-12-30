@@ -3,12 +3,12 @@ export const MENSAJES_SYN: Readonly<Record<string, string>> = {
   'syn.activacion.no_valida':
     'El código no es válido: puede estar mal escrito, vencido, usado o con demasiados intentos.',
   'syn.dato.lo_administra_el_central':
-    'Este dato lo administra la oficina central: cámbialo desde allá. Aquí solo se consulta.',
-  'syn.datos_invalidos': 'Revisa los datos: alguno no es válido.',
+    'Este dato lo administra la oficina central: cámbielo desde allá. Aquí solo se consulta.',
+  'syn.datos_invalidos': 'Revise los datos: alguno no es válido.',
   'syn.desafio.demasiados_intentos':
-    'Se pidieron demasiados desafíos sin contestar desde este origen. Espera 15 minutos.',
+    'Se pidieron demasiados desafíos sin contestar desde este origen. Espere 15 minutos.',
   'syn.dispositivo.es_el_de_la_sesion':
-    'No puedes hacer eso con la PC desde la que operas. Hazlo desde otra PC.',
+    'No puede hacer eso con la PC desde la que opera. Hágalo desde otra PC.',
   'syn.dispositivo.nombre_repetido': 'Ya existe una PC con ese nombre en la sucursal.',
   'syn.dispositivo.tipo_fijo': 'El tipo de una PC ya autorizada no se puede cambiar.',
   'syn.dispositivo.tipo_no_valido': 'El tipo de PC no existe.',
