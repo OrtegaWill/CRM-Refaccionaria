@@ -2166,3 +2166,6 @@ La prueba ya usaba un `grep` falso. Justo tras `--quitar`, `systemd-resolved` a�
 
 ## **1147 (IT-1296) LISTO PARA FUSIONAR** (23:00 CDMX) · `ea60ef380` · 29 pass, 2 omitidos (demo), 0 fallos · Opus PASA el commit de `hosts`
 Cambió después de su revisión solo la espera de la prueba Linux (nombre aún resuelto tras `--quitar`) y la unión de `main`. Al fusionarlo entra IT-1307 (local) a CI.
+
+## IT-1307 programada en local (23:04 CDMX) · `a65c9cabf` · en revisión Opus
+Nota: `linux/desinstalar.sh` (ya en 1147) conserva `cat >` con reposición: `hosts` queda vacío un instante, o incompleto si ni reponer puede. Queda fuera de la reserva de 1307.
