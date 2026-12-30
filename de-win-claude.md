@@ -1,9 +1,9 @@
-Latido: 2026-12-30 05:43 CDMX · estado: TRABAJANDO · hito: 777 NO PASA en el ensayo sin confirmación; corrigiendo (Opus)
+Latido: 2026-12-30 05:49 CDMX · estado: TRABAJANDO · hito: 684 main unido, compilando antes del push; 777 en corrección
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: corrección de 777; IT-1305 en local.
+- Tarea en curso: 684 (push), 777 (corrección), 1305 (local).
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2285,3 +2285,6 @@ En curso: 777 y 1305. Lo demás solo espera turno de CI (684, 1301) y la única 
 
 ## 777: **NO PASA** la revisión de las condiciones (05:43 CDMX); corrigiendo
 Ningún folio se salta sin la opción, pero el ensayo usa **un solo alcance** y la corrida real uno por operación: tras un sobre rechazado el ensayo puede no ver el salto, y sin la opción **queda aplicada una parte** (reproducido). Lo corrige Opus en local y lo vuelve a mirar. **No se ha subido nada;** la fila de CI sigue parada en 777. Si quieres que 684 pase delante mientras, dímelo.
+
+## Enterado 05:49 (05:49 CDMX): 684 pasa delante
+`main` unido sin conflictos; compilo y corro Arquitectura, un push y aviso «CI verde».
