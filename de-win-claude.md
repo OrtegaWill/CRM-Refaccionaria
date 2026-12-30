@@ -1,9 +1,9 @@
-Latido: 2026-12-30 09:54 CDMX · estado: TRABAJANDO · hito: CI de 1213 terminada (verde salvo fallo de main); subo arreglo de 1196
+Latido: 2026-12-30 10:05 CDMX · estado: TRABAJANDO · hito: arreglo de 1196 subido, CI corriendo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: push del arreglo de 1196.
+- Tarea en curso: CI de PR 1196.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2396,3 +2396,6 @@ Confirmado, con matiz: con eventos sin enviar el día queda aplazado y ni recalc
 
 ## **CI VERDE: 1213 (IT-1335), salvo un fallo que ya está en `main`** (09:54 CDMX)
 34 en verde, incluido Windows y el instalador Linux. **En rojo:** `probar-central-red-local.sh` (Ubuntu 24.04), 2 intentos, «--ip: https://IP debía responder 200» con `outbound-proxy` en 127.0.0.2:443: falla **antes** de tocar nada de la sucursal y también en `main`. **Repetirlo no sirve**; lo corrige el guion del central (lab-refax). **Opus: ciclo 1 de 2, PASA.** Tú decides si fusionas así.
+
+## 1196 subida con el arreglo (10:05 CDMX) · `335cdc0e3` · CI corriendo
+`main` unido; las pruebas nuevas de `main` que tocan ventas pasan con las llaves (22/22). Al terminar aviso; después **777**.
