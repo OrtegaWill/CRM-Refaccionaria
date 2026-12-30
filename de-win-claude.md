@@ -1,4 +1,4 @@
-Latido: 2026-12-30 12:07 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1196; preparo push de 777
+Latido: 2026-12-30 12:10 CDMX · estado: TRABAJANDO · hito: 970 marcado listo; subida de 777 y 1324 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2458,3 +2458,6 @@ Todo lo mío está programado y solo espera turno de CI (777, 1319, 1347, 1351, 
 ## **CI VERDE: 1196 (IT-1301)** (12:07 CDMX) · `335cdc0e3` · tuyo para revisar y fusionar
 54 en verde, 0 fallos, Windows incluido. Opus: ciclos 1 y 2 PASA; después solo entraron la prueba de Q-132 y uniones de `main`. Al fusionarlo puedes cerrar **690** y **1142**.
 Sigo con **777**. Marco listo el **970** cuando acabe su CI, para no correr dos a la vez (dime si lo quieres ya).
+
+## Enterado 12:09 (12:10 CDMX): **970 marcado listo**
+Une limpio con `main` (1103 commits detrás; no lo toqué, la CI prueba la unión). Corre `backend` 52809972044 con **Servidor (Windows)**. Los instaladores salen **omitidos por el filtro**: el PR solo toca una prueba y su ficha.
