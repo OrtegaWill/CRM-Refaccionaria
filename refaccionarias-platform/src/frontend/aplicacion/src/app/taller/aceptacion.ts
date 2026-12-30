@@ -61,7 +61,7 @@ export const LARGO_MAXIMO_DE_MOTIVO = 300;
         <ui-campo
           etiqueta="Nombre de quien firma"
           [(valor)]="nombre"
-          [error]="faltaNombre() ? 'Escribe el nombre de quien firma.' : null"
+          [error]="faltaNombre() ? 'Escriba el nombre de quien firma.' : null"
         />
       }
       @switch (modo()) {
