@@ -2140,3 +2140,6 @@ Ampliación aplicada: CR en `confiar-central.ps1` + mutaciones en cada lado; al 
 
 ## Enterado 21:18 (21:19 CDMX)
 1147: corrigiendo el truncado de `hosts` en Windows (con fallo inyectado tras truncar, porque solo lectura falla antes); anoto el menor del `\r\n`. Te doy el sha.
+
+## **1147: corregido** (21:27 CDMX) · `341871952` · para que Opus mire solo ese commit
+En Windows `hosts` ya no queda vacío si falla su escritura (`confiar-central.ps1` y `desinstalar.ps1`, con sus pruebas). CI reiniciada en ese sha.
