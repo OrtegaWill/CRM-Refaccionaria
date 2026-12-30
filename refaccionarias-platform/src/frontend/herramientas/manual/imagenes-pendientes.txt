@@ -36,3 +36,16 @@ taller/imagenes/18-expediente.png
 taller/imagenes/19-tecnicos-bahias.png
 taller/imagenes/20-configuracion.png
 taller/imagenes/21-orden-recepcion.png
+traspasos-entre-sucursales/imagenes/01-solicitudes-lista.png
+traspasos-entre-sucursales/imagenes/02-solicitud-nueva.png
+traspasos-entre-sucursales/imagenes/03-solicitud-recibida.png
+traspasos-entre-sucursales/imagenes/04-traspasos-lista.png
+traspasos-entre-sucursales/imagenes/05-traspaso-nuevo.png
+traspasos-entre-sucursales/imagenes/06-traspaso-detalle.png
+traspasos-entre-sucursales/imagenes/07-hoja-de-envio.png
+traspasos-entre-sucursales/imagenes/08-por-recibir-lista.png
+traspasos-entre-sucursales/imagenes/09-recibir-traspaso.png
+traspasos-entre-sucursales/imagenes/10-seguimiento-lista.png
+traspasos-entre-sucursales/imagenes/11-seguimiento-enviar.png
+traspasos-entre-sucursales/imagenes/12-seguimiento-cerrar.png
+traspasos-entre-sucursales/imagenes/13-existencia-otras-sucursales.png

@@ -37,12 +37,14 @@ Cada capítulo se enlaza aquí cuando se publica.
 18. Administración: usuarios, roles, PCs, autorizaciones y bitácora. <!-- IT-1168, carpeta administracion/ -->
 19. Configuración de la sucursal. <!-- IT-1169, carpeta configuracion/ -->
 20. [Taller](taller/README.md): recibir la unidad, diagnosticar, presupuestar, ejecutar el trabajo, surtir refacciones, cerrar y entregar. <!-- IT-1327, carpeta taller/ -->
+21. [Traspasos entre sucursales](traspasos-entre-sucursales/README.md): pedir mercancía a otra sucursal, enviarla e imprimir su hoja, recibirla, darle seguimiento hasta cerrarla y consultar qué tienen las demás sucursales. <!-- IT-1331, carpeta traspasos-entre-sucursales/ -->
 
 ## Referencia por pantalla
 
 Cada capítulo trae su archivo `referencia.md` con una sección por pantalla. Se enlaza aquí junto con su capítulo.
 
 - [Referencia de Taller](taller/referencia.md)
+- [Referencia de traspasos entre sucursales](traspasos-entre-sucursales/referencia.md)
 
 ## Hoja de atajos de teclado
 
