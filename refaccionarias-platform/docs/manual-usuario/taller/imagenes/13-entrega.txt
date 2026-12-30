@@ -1,0 +1,74 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+asesor1
+Inicio
+Venta
+Ventas
+Existen­cias
+Catálogo
+Clientes
+Segui­mien­to
+Taller
+Reportes
+Taller
+Tablero
+Órdenes
+Más opciones
+Orden S1S-000003
+Lista para entrega
+
+Distribuidora de Abarrotes La Huerta · ECO-501 · Camión de reparto blanco con caja seca
+
+Ver el expediente de la unidad
+
+Garantías activas
+
+La unidad no tiene garantías activas.
+
+Cobro complementario
+Pasar a crédito
+Entregar la unidad
+Recepción
+Diagnóstico
+Presupuesto
+Trabajo
+Entrega
+Bitácora
+Entrega
+Pasado a crédito. Vence el 29/01/2027. Importe a crédito: $3,750.00.
+
+A crédito
+
+S1V-000015 · Principal · confirmado · Total $3,750.00 · Por pagar $0.00
+Lectura de salida (ingreso: 128,650)
+Quién recibe
+Garantías por línea
+MO-FRN-01 · Cambio de balatas traseras y ajuste de frenos
+Días
+Uso
+Condiciones
+BAL-7710 · Juego de balatas traseras para camión
+Días
+Uso
+Condiciones
+Firma del cliente
+Firma en pantalla
+Documento escaneado
+No firma: motivo
+
+Firma capturada.
+
+Firmar de nuevo
+Fotografías de entrega
+Agregar fotografías
+Todavía no hay fotografías. Son opcionales y se toman antes de entregar.
+Entregar la unidad
+Actualizar
+Cobro complementario
+
+No hay consumo sin cobrar.
+
+Actualizar lo consumido
+Ctrl K Comandos

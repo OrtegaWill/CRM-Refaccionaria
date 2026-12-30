@@ -116,14 +116,14 @@ export const hayDiferencia = (lineas: readonly LineaDeTraspaso[]): boolean =>
           <tbody>
             @for (l of t.lineas; track l.id) {
               <tr data-linea>
-                <td>{{ l.codigo }} · {{ l.nombre }}</td>
+                <td class="parte">{{ l.codigo }} · {{ l.nombre }}</td>
                 <td class="cifra">{{ cant(l.cantidadSolicitada) }}</td>
                 <td class="cifra">{{ cant(l.cantidadEnviada) }}</td>
                 <td class="cifra">{{ cant(l.cantidadRecibida) }}</td>
                 <td class="cifra">{{ cant(l.cantidadDanada) }}</td>
                 <td class="cifra" data-diferencia>{{ cant(diferencia(l)) }}</td>
                 @if (puedeEnviarAhora()) {
-                  <td>
+                  <td class="parte">
                     <ui-campo
                       [etiqueta]="'Cantidad a enviar de ' + l.codigo"
                       [valor]="aEnviar()[l.id] ?? cant(l.cantidadSolicitada)"
@@ -198,6 +198,21 @@ export const hayDiferencia = (lineas: readonly LineaDeTraspaso[]): boolean =>
     </div>
   `,
   styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  styles: [
+    `
+      /*
+       * Que la tabla quepa en el panel amplio sin desplazar a lo ancho, aun con la columna «Enviar» (IT-1332): relleno
+       * compacto, como el de las tablas del panel lateral, y el producto y la etiqueta de la cantidad parten un código largo.
+       */
+      .tabla-simple th,
+      .tabla-simple td {
+        padding-inline: var(--space-2);
+      }
+      .tabla-simple td.parte {
+        overflow-wrap: anywhere;
+      }
+    `,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CierreRedDetalle {

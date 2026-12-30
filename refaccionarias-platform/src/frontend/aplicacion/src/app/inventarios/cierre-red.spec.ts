@@ -318,6 +318,71 @@ describe('Seguimiento de traspasos a sucursal (IT-465; SPEC-INV-003 §5.1, AC-IN
     m.ctl.expectNone(`${DETALLE}/cerrar`);
   });
 
+  describe('a 1280×720 el panel amplio no se desplaza a lo ancho (IT-1332)', () => {
+    // jsdom no calcula diseño (scrollWidth y clientWidth valen 0): se comprueba lo que hace caber la tabla. Medido en
+    // Chromium con este mismo DOM y CSS, con la columna «Enviar» y los productos del manual: antes 593 px de tabla y
+    // scrollWidth 613 > 600; con esto, mínimo 502 px y sin desplazamiento.
+    const MANUAL = [
+      { ...L1, codigo: 'TVN-1008', nombre: 'Tambor de freno 16.5 x 8 5/8 in 10 birlos Torvanta' },
+      {
+        ...L1,
+        id: 'tl-2',
+        codigo: 'KLM-1015',
+        nombre: 'Amortiguador de cabina ojo-perno 310 mm Kalmeda',
+      },
+    ].map((l) => ({ ...l, cantidadSolicitada: 3, cantidadEnviada: 0, cantidadRecibida: 0 }));
+
+    /** El relleno horizontal que gana en la celda: el de la última regla que lo declara y le aplica. */
+    const rellenoEnLinea = (celda: Element): string => {
+      let gana = '';
+      for (const hoja of [...document.styleSheets])
+        for (const regla of [...hoja.cssRules]) {
+          if (!(regla instanceof CSSStyleRule) || !celda.matches(regla.selectorText)) continue;
+          const enLinea = regla.style.getPropertyValue('padding-inline');
+          const todo = regla.style.getPropertyValue('padding').split(' ');
+          if (enLinea) gana = enLinea;
+          else if (todo[0]) gana = todo[1] ?? todo[0];
+        }
+      return gana;
+    };
+    const ajuste = (celda: Element) => getComputedStyle(celda).overflowWrap;
+
+    it('autorizado, con «Enviar»: relleno compacto y el producto y la cantidad parten un código largo', async () => {
+      const m = await montar();
+      await abrir(m, { ...TRASPASO, estado: 'autorizado', lineas: MANUAL });
+      const tabla = panel().querySelector('[data-lineas]') as HTMLTableElement;
+      expect(tabla.querySelectorAll('thead th').length).toBe(7);
+      for (const celda of tabla.querySelectorAll('th, td'))
+        expect(rellenoEnLinea(celda)).toBe('var(--space-2)');
+      const [producto, ...resto] = [...tabla.querySelectorAll('[data-linea]')[0].children];
+      const enviar = resto.pop() as Element;
+      expect(enviar.querySelector('ui-campo')).not.toBeNull();
+      expect(ajuste(producto)).toBe('anywhere');
+      expect(ajuste(enviar)).toBe('anywhere');
+      // Las cifras no se parten.
+      for (const cifra of resto) expect(ajuste(cifra)).toBe('normal');
+    });
+
+    it('enviado, cerrando con diferencia y motivo: el mismo ajuste', async () => {
+      const m = await montar();
+      await abrir(m, {
+        ...TRASPASO,
+        estado: 'enviado',
+        lineas: MANUAL.map((l) => ({ ...l, cantidadEnviada: 3 })),
+      });
+      escribir(
+        campoPorEtiqueta(panel(), 'Motivo del cierre'),
+        'Mercancía extraviada en el traslado',
+      );
+      await m.esperar();
+      const tabla = panel().querySelector('[data-lineas]') as HTMLTableElement;
+      expect(tabla.querySelectorAll('thead th').length).toBe(6);
+      for (const celda of tabla.querySelectorAll('th, td'))
+        expect(rellenoEnLinea(celda)).toBe('var(--space-2)');
+      expect(ajuste(tabla.querySelector('[data-linea] td') as Element)).toBe('anywhere');
+    });
+  });
+
   it('nunca muestra costos', async () => {
     const m = await montar();
     await abrir(m);

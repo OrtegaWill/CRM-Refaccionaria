@@ -201,9 +201,19 @@ export class Cascaron {
       ? (this.sesion.usuario() ?? '')
       : null,
   );
-  /** «3 pendientes» junto a «Seguimiento»; en cero no aparece (IT-061, punto 10). */
+  /**
+   * IT-1336, punto 3: de quién son los pendientes mostrados. Con la pantalla bloqueada o por reautenticar siguen siendo
+   * del mismo usuario y se conservan; sin sesión (o con la terminal revocada) ya no son de nadie y se borran.
+   */
+  private readonly duenoDePendientes = computed(() => {
+    const estado = this.sesion.estado();
+    return estado === 'activa' || estado === 'bloqueada' || estado === 'reautenticacion'
+      ? (this.sesion.usuario() ?? '')
+      : null;
+  });
+  /** «3 pendientes» junto a «Seguimiento»; en cero no aparece (IT-061, punto 10). Con la pantalla bloqueada, el último. */
   protected pendientesDe(id: string): number {
-    return id === 'seguimiento' && this.claveDePendientes() !== null
+    return id === 'seguimiento' && (this.claveDePendientes() !== null || this.bloqueada())
       ? this.pendientesCrm.contador()
       : 0;
   }
@@ -323,9 +333,10 @@ export class Cascaron {
     });
 
     // Con la bandera encendida, la barra superior pregunta por el central mientras la sesión esté activa.
+    // IT-1336, punto 1: con el cambio de contraseña obligatorio pendiente el servidor la niega (403); se pide al terminar.
     if (this.dispositivo.habilitado) {
       effect((alLimpiar) => {
-        if (this.sesion.estado() !== 'activa') return;
+        if (this.sesion.estado() !== 'activa' || this.sesion.debeCambiarContrasena()) return;
         void this.central.consultar();
         const reloj = setInterval(() => void this.central.consultar(), INTERVALO_CENTRAL_MS);
         alLimpiar(() => clearInterval(reloj));
@@ -333,11 +344,18 @@ export class Cascaron {
       destino.onDestroy(() => this.central.olvidar());
     }
 
+    // IT-1336, punto 3: lo mostrado se borra solo al cerrar sesión o cambiar de usuario, no al bloquear la pantalla.
+    effect((alLimpiar) => {
+      if (this.duenoDePendientes() === null) return;
+      alLimpiar(() => this.pendientesCrm.detener());
+    });
+
     // IT-061: sin bandera, sin permiso, con el módulo deshabilitado o sin sesión, no hay peticiones a `/crm`.
+    // IT-1336, punto 3: al salir se pausa el sondeo sin borrar lo último; `iniciar()` lo vuelve a pedir.
     effect((alLimpiar) => {
       if (this.claveDePendientes() === null) return;
       this.pendientesCrm.iniciar();
-      alLimpiar(() => this.pendientesCrm.detener());
+      alLimpiar(() => this.pendientesCrm.pausar());
     });
 
     // El contexto de la sesión (empresa y sucursal) se pide una vez por usuario con la sesión activa, sin permiso (IT-493).

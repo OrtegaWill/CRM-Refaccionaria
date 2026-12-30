@@ -1,0 +1,50 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+jefetaller1
+Inicio
+Existen­cias
+Catálogo
+Clientes
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Taller
+Tablero
+Órdenes
+Técnicos y bahías
+Más opciones
+Técnicos y bahías
+Técnicos
+Nuevo técnico
+Saúl Ledesma Cárdenas
+Activo
+
+Frenos y suspensión
+
+Editar
+Desactivar
+Iván Cordero Benítez
+Inactivo
+
+Motor y transmisión
+
+Editar
+Activar
+Bahías
+Nueva bahía
+B1 · Bahía uno
+Activa
+Editar
+Desactivar
+B2 · Bahía dos
+Activa
+Editar
+Desactivar
+B3 · Bahía de lavado
+Inactiva
+Editar
+Activar
+Ctrl K Comandos

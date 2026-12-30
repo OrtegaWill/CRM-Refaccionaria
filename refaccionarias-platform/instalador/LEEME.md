@@ -411,3 +411,25 @@ En Windows el servicio recibe su configuración del registro, en una clave que n
 - Actualización automática desde el central y consola central: fuera de alcance (V1).
 - Archivos adjuntos: el servidor los guarda en `<carpeta>/archivos` (`Plataforma__Archivos__Ruta`, que el instalador fija; por omisión el servidor usaría una carpeta dentro de `servidor/`, que cada actualización reemplaza). Una instalación hecha con una versión anterior al respaldo no tiene adjuntos que mover.
 - El respaldo no prueba el inicio de sesión de punta a punta (exige una PC activada con su par de claves): la restauración comprueba que la tabla de usuarios, con el resumen de contraseña, vuelve idéntica.
+
+## Probar el enlace con un central en red local
+El guion `pruebas/probar-red-local-extremo.sh` (ver `central/LEEME.md`) ejercita `confiar-central.sh` de este paquete contra un central real en contenedores: sin `confiar-central` la sucursal no se enlaza; con la huella correcta, `--probar` pasa y el enlace, los latidos y un evento funcionan.
+
+## Cómo se conecta la sucursal con el central (matriz de redes)
+
+| Caso | Qué pone usted | Qué prueba la integración continua |
+|---|---|---|
+| **A.** Central y sucursal en la misma red | Nombre del central en el DNS o en el equipo de la sucursal (`confiar-central --ip-central`); IP fija o reservada | Una red, de punta a punta |
+| **B1.** Redes distintas con una VPN o un router que enruta | La ruta de ida y de vuelta (o la VPN) y que el 443 del central sea alcanzable | Dos redes y un router; sin la ruta, `confiar-central` falla en el paso 2 |
+| **B2.** Un router que traduce direcciones (DNAT) y filtra por origen | Un reenvío de un puerto del router (p. ej. el 8443) al 443 del central, y el filtro que deja pasar solo a las sucursales | Con el reenvío, funciona; hacia otro servidor, falla en el paso 3; desde un equipo ajeno el puerto no abre |
+| **C1.** Central público con un certificado de una autoridad pública | Dominio, certificado y llave | Con una raíz de prueba en el almacén del sistema |
+| **C2, C3** | — | Todavía no disponible (IT-1268) |
+
+**Probar el filtro (B2).** Desde un equipo que **no** sea una sucursal, abra una conexión al puerto del router (`bash -c '</dev/tcp/<router>/<puerto>'` con `timeout`): no debe abrir.
+
+## Si cambia la IP del central (§4.1)
+- **La sucursal entra por el nombre:** basta que el DNS (o la línea que dejó `confiar-central --ip-central`) apunte a la IP nueva; repita `confiar-central.sh --archivo … --huella … --nombre <nombre> --ip-central <ip-nueva>` y `--probar`. La autoridad no cambia.
+- **La sucursal entra por IP (`--ip`):** la autoridad y el certificado solo admiten la IP con que se instaló y el instalador se niega a repetir con otra. Hay que reinstalar el central con la IP nueva (autoridad nueva), entregar la **huella nueva por otro medio** y repetir `confiar-central` en cada sucursal. **Asigne al central una IP fija o reservada** para no llegar aquí.
+
+## El portal en las PC
+Quien administre desde una PC debe confiar en la autoridad de ese equipo: copie **solo** el certificado público y corra `sudo ./confiar-pc.sh autoridad-central.crt --huella <huella>` (del paquete de la sucursal; siempre con `--huella`, solo en las PC que lo administran). Firefox usa su propio almacén de certificados: impórtela allí aparte.

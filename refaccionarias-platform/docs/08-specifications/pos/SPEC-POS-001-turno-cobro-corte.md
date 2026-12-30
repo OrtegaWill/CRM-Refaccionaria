@@ -7,6 +7,7 @@
 | Estado | **Implementada** el 2026-12-04 en lo listado en §14 (construido e integrado en `main`); lo que falta, también en §14. **Aprobada** el 2026-12-02 por el dueño del producto (DEC-133). **No aceptada:** la aceptación es del acta `OLA-POS-2026-12-04` y sigue abierta |
 | Depende de | SPEC-CORE-002, SPEC-SYN-001, SPEC-VEN-001 |
 | Decisiones | ADR-011; DEC-053 |
+| Enmienda DEC-354 (2026-12-30; **Borrador: requiere validación del contador antes del timbrado productivo** y revisión de Ortega; ficha IT-1358, no lanzar) | Tarjeta de débito y de crédito separadas en caja; la `tarjeta` histórica conserva sus cobros. Ver «Enmienda DEC-354» antes de §14 y N2. Mientras no se programe, el comportamiento de hoy no cambia |
 
 ## 1. Objetivo
 
@@ -211,6 +212,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **T11.** `rep.caja.consultar` con alcance propio (`P`) para el cajero no debe mostrar el esperado de un turno abierto; lo verifica SPEC-REP-001.
 - **N1.** Tolerancia de diferencia al cerrar (DP-24): cuánto se perdona antes de pedir al supervisor, y si es por forma de pago o por el total. Recomendación: por forma de pago, y mientras no se dé el número, cero: toda diferencia pasa por el supervisor.
 - **N2.** Formas de pago reales del mostrador y cuáles piden referencia de la terminal bancaria (efectivo, tarjeta de débito y crédito, transferencia, cheque, vales, dólares). Recomendación: que las dé el negocio; ninguna se siembra.
+  - *Precisada por DEC-354 (2026-12-30, borrador):* Ortega decidió separar tarjeta de débito y de crédito. Sigue «ninguna se siembra» para formas del negocio: el catálogo SAT propone la clave, el negocio da de alta y activa sus formas y el contador valida la correspondencia. El renglón de prueba `tarjeta` de `core/0005` se trata como dice la enmienda. No se borra el texto anterior.
 - **N3.** Corte ciego: ¿el cajero cuenta sin saber cuánto debería haber? Recomendación: sí, también en los arqueos de en medio, y sin contar por billetes y monedas en E1.
 - **N4.** ¿Un cajero puede tener dos turnos abiertos y una PC servir a varias cajas? Recomendación: no; un turno por cajero y por caja, y a cada PC una caja si el negocio quiere fijarla.
 - **N5.** Si el negocio cierra después de medianoche, un turno que cruza el día obligaría al corte al día siguiente (§8). Recomendación: mantener la regla del expediente; si molesta, un parámetro de horas máximas.
@@ -291,6 +293,18 @@ Unitarias: efectivo esperado; cambio. Integración: un turno por caja en concurr
 - Cuando el navegador no tenga espacio, se **bloquean todas las operaciones de caja que mueven dinero y usan el diario** (cobros en cualquier forma de pago, anticipos, devoluciones de dinero, retiros y depósitos), **hasta que haya espacio** (DEC-196).
 - Texto de DEC-195: se bloquea el cobro en efectivo y dinero. Se relaciona con el diario local que la terminal escribe antes de enviar (§5.1, «Si se pierde la respuesta de un cobro», punto 3): sin él, al perderse la respuesta no se sabe si el cobro quedó registrado.
 - Caso de prueba: CP-POS-56.
+
+## Enmienda DEC-354: tarjeta de débito y de crédito (2026-12-30)
+
+**Borrador: requiere validación del contador antes del timbrado productivo** y revisión de Ortega de los «Cambios propuestos por área» de DEC-354. No se programa (regla dura 1): ficha IT-1358, «No lanzar». No cambia BR-POS-001 a BR-POS-005.
+
+- **Decisión de Ortega:** se separan las opciones de tarjeta de débito y de crédito en caja y se conserva el detalle de todas las formas de cada cobro y de cada abono (`pos_pago`, un renglón por forma), aunque el CFDI lleve una sola.
+- **Formas (propuesta del coordinador):** «Tarjeta de débito» y «Tarjeta de crédito», `tipo` electrónico y `requiereReferencia` (BR-POS-002, T6 sin cambio). Las da de alta y las activa el negocio en el catálogo de formas de CORE (N2); su clave SAT la propone el catálogo (`28` y `04`, DEC-354 punto 1) y la correspondencia vive en FIS (`fis_forma_pago`), nunca en POS: POS no conoce claves fiscales (regla dura 2).
+- **Datos ya capturados: no se convierten; elección humana si es necesario** (decisión de Ortega en el PR 1259; sustituye lo aprobado antes, que asignaba `04` a los históricos). Los `pos_pago` existentes conservan `forma_pago_id = 'tarjeta'` y no se convierten a débito ni a crédito, porque no hay evidencia de cuál fue. Si un cobro histórico decide la forma de una global, FIS usa la clave ya configurada para `tarjeta` o, si no es inequívoca, pide al responsable elegir `04` o `28` (SPEC-FIS-001, punto 12). POS no guarda claves fiscales.
+- **Desactivación (autorizada por Ortega) y orden de despliegue:** `tarjeta` (valor de prueba de `core/0005`) se desactiva para operaciones **nuevas**, sin borrarla ni renombrarla, **solo después** de que el negocio dé de alta «Tarjeta de débito» y «Tarjeta de crédito». **Riesgo:** tiene `empresa_id NULL` y es el valor por omisión de toda empresa sin forma propia con esa clave (`FormasDePagoConsulta.cs:16`); desactivarla antes deja sin tarjeta a todas. Es un paso de despliegue; su orden y una eventual siembra de la correspondencia `04` siguen como decisiones de Ortega (IT-1358).
+- **Corte y reportes:** las dos tarjetas son dos formas: se declaran, se comparan con su tolerancia (N1) y se reportan por separado. Un turno abierto antes del cambio que tenga cobros con `tarjeta` la sigue mostrando como forma propia hasta su corte.
+- **Una línea por forma:** sigue la regla de §5.1; como débito y crédito ya son formas distintas, un mismo cobro admite una de cada una.
+- **Casos de prueba propuestos:** CP-POS-60 (la caja ofrece débito y crédito, cada una pide referencia y el corte las separa; una venta 300.00 débito + 300.00 crédito + 400.00 efectivo guarda tres renglones); CP-POS-61 (tras el paso de despliegue, `tarjeta` no se ofrece para cobros nuevos, 422 `pos.pago.forma_no_valida`; los cobros históricos y sus cortes leen igual que antes, byte a byte en `pos_pago`, sin conversión a débito ni a crédito; sin débito y crédito dados de alta, `tarjeta` sigue activa).
 
 ## 14. Estado de implementación (2026-12-04)
 

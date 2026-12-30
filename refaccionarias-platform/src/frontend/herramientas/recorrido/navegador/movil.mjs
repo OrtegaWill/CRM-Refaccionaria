@@ -137,9 +137,9 @@ export async function capturar({
 
 const RUTA = '/autorizar-equipo';
 // Textos de `syn.mensajes.ts` (IT-855); la pantalla no se cambia aquí.
-const CODIGO_NO_VALIDO = 'El código no es válido o ya venció. Pide uno nuevo.';
+const CODIGO_NO_VALIDO = 'El código no es válido o ya venció. Pida uno nuevo.';
 const FUERA_DE_SAFARI = 'En este iPhone el sistema se abre con Safari.';
-const FUERA_DE_CHROME = 'Abre esta página en Chrome para autorizar este equipo.';
+const FUERA_DE_CHROME = 'Abra esta página en Chrome para autorizar este equipo.';
 const UNA_SOLA_VEZ = 'La contraseña se muestra una sola vez';
 /** Alfabeto de `CertificadoDeMovil` (IT-854): 16 caracteres, sin los que se confunden. */
 const FORMA_DE_CONTRASENA = /^[A-HJ-NP-Za-km-np-z2-9]{16}$/;

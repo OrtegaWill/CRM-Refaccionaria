@@ -46,7 +46,7 @@ export class PendientesCrmServicio {
   }
 
   iniciar(): void {
-    this.detener();
+    this.pausar();
     void this.refrescar();
     this.temporizador = setInterval(() => {
       if (typeof document === 'undefined' || document.visibilityState === 'visible')
@@ -54,10 +54,19 @@ export class PendientesCrmServicio {
     }, INTERVALO_DE_PENDIENTES_MS);
   }
 
-  detener(): void {
+  /**
+   * IT-1336, punto 3: detiene el sondeo y descarta la consulta en camino, pero conserva lo último que se mostró (pantalla
+   * bloqueada). `iniciar()` lo vuelve a pedir.
+   */
+  pausar(): void {
     if (this.temporizador) clearInterval(this.temporizador);
     this.temporizador = null;
     this.consulta++;
+  }
+
+  /** Sin sesión o con otro usuario: además de pausar, no queda nada. */
+  detener(): void {
+    this.pausar();
     this._datos.set(null);
   }
 }

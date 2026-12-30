@@ -219,7 +219,7 @@ Si la unidad está de baja: «La unidad está de baja: reactívela antes de camb
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Buscar al cliente nuevo** y **Cliente nuevo** | Busca y elige al nuevo dueño | Siempre | El de unidades y el de consultar terceros | «Elija al cliente nuevo.» |
+| **Buscar al cliente nuevo** y **Cliente nuevo** | Busque y elija al nuevo dueño | Siempre | El de unidades y el de consultar terceros | «Elija al cliente nuevo.» |
 | **Cambiar propietario** y **Confirmar cambio** | Pregunta con los dos nombres y cambia; avisa «Propietario cambiado» | Al terminar | El de unidades | «La unidad está dada de baja.» <!-- error: ter.unidad.en_baja --> |
 | **Reintentar** | Envía lo mismo sin aplicarlo dos veces | «No sabemos si el cambio se guardó. Reintenta: se envía lo mismo y no se aplica dos veces.» | El de unidades | La pantalla muestra el mensaje |
 | **Volver a leer** | Lee la unidad otra vez | Otra persona la cambió y no se pudo releer | El de unidades | La pantalla muestra el mensaje |

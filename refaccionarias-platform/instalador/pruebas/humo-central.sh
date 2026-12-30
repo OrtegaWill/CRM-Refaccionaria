@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # IT-1138 (SPEC-INS-002 CA-1 y CA-3; DEC-289 D2): prueba de humo del central DESPUÉS de instalar. Solo lee: no cambia nada del equipo.
 # Escribe una línea PASA, FALLA o AVISO por comprobación; sale 0 si nada falla y 1 si algo falla. No imprime contraseñas ni el contenido de secretos/:
-# de configuracion/parametros-instalacion.env solo lee las claves SERVICIO, PUERTO_INTERNO, MYSQL_MODO, MYSQL_ANFITRION, MYSQL_PUERTO y RESPALDO_DESTINO.
+# de configuracion/parametros-instalacion.env solo lee las claves SERVICIO, PUERTO_INTERNO, MYSQL_MODO, MYSQL_ANFITRION, MYSQL_PUERTO, RESPALDO_DESTINO y RED.
+# IT-1267: con RED=local (sin la clave cuenta como publico) el certificado se valida con la autoridad de la instalación (pki/autoridad-central.crt, con
+# una carpeta de autoridades vacía: no se confía en el almacén del sistema) y Caddy solo escucha en el 443 (CA-18): el 80 abierto es FALLA.
 # Uso: humo-central.sh --dominio D [--carpeta /opt/plataforma-central] [--nombre-servicio plataforma-central] [--cacert archivo]
 set -uo pipefail
 CARPETA=/opt/plataforma-central; SERVICIO=""; DOMINIO=""; CACERT=""
@@ -28,6 +30,7 @@ if [ "$MYSQL_MODO" = existente ]; then
   case "${MYSQL_ANFITRION,,}" in 127.*|localhost|::1) ;; *) MYSQL_LOCAL=0;; esac
 fi
 RESPALDO_DESTINO="$(leer RESPALDO_DESTINO)"
+RED="$(leer RED)"; [ "$RED" = local ] || RED=publico
 
 FALLAS=0
 pasa() { echo "PASA   $*"; }
@@ -50,9 +53,16 @@ else
 fi
 
 # 3. Salud, portal y ruta inexistente (CA-1), por el nombre de la instalación y sin salir a internet.
+AUTORIDAD="$CARPETA/pki/autoridad-central.crt"
+if [ "$RED" = local ] && [ -z "$CACERT" ]; then
+  if [ -s "$AUTORIDAD" ]; then CACERT="$AUTORIDAD"; mkdir "$T/sin-autoridades"; pasa "red local: el certificado se valida con la autoridad de la instalación"
+  else falla "red local: falta la autoridad de la instalación ($AUTORIDAD)"; fi
+fi
 pide() {  # ruta -> código en $codigo y cuerpo en $T/cuerpo
   local opciones=(-sS --max-time 20 --resolve "$DOMINIO:443:127.0.0.1")
   [ -z "$CACERT" ] || opciones+=(--cacert "$CACERT")
+  # Con la autoridad de la instalación, ninguna otra: una carpeta vacía en lugar del almacén del sistema (como confiar-central.sh).
+  [ ! -d "$T/sin-autoridades" ] || opciones+=(--capath "$T/sin-autoridades")
   codigo="$(curl "${opciones[@]}" -o "$T/cuerpo" -w '%{http_code}' "https://$DOMINIO$1" 2> /dev/null || true)"; codigo="${codigo:-000}"
 }
 pide /api/v1/salud
@@ -74,7 +84,10 @@ solo_local() {  # puerto nombre
 if [ "$MYSQL_LOCAL" = 1 ]; then solo_local "$MYSQL_PUERTO" MySQL; else aviso "MySQL está en otro equipo: no se comprueba su puerto"; fi
 solo_local "$PUERTO_INTERNO" Kestrel
 for p in 80 443; do
-  if [ "$(printf '%s\n' "$ESCUCHA" | awk '{print $4}' | grep -cE ":$p\$" || true)" -gt 0 ]; then pasa "puerto $p (Caddy) escuchando"; else falla "puerto $p (Caddy) no está escuchando"; fi
+  escucha="$(printf '%s\n' "$ESCUCHA" | awk '{print $4}' | grep -cE ":$p\$" || true)"
+  if [ "$RED" = local ] && [ "$p" = 80 ]; then
+    if [ "$escucha" -gt 0 ]; then falla "puerto 80 escuchando: en red local Caddy solo atiende el 443 (CA-18)"; else pasa "puerto 80 sin escuchar (red local: solo el 443)"; fi
+  elif [ "$escucha" -gt 0 ]; then pasa "puerto $p (Caddy) escuchando"; else falla "puerto $p (Caddy) no está escuchando"; fi
 done
 
 # 5. Certificado que sirve Caddy: vencido FALLA; con 14 días o menos, AVISO (el umbral de alerta-certificado.sh).

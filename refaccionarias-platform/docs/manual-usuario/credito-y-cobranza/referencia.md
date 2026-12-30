@@ -42,7 +42,7 @@ Al elegir cliente: **Crédito activo** o **Crédito cancelado**, las marcas **Bl
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Cliente** | Busca y elige al cliente | Siempre | Administrar líneas de crédito <!-- permiso: fin.credito.administrar --> | Aviso con **Reintentar** |
+| **Cliente** | Busque y elija al cliente | Siempre | Administrar líneas de crédito <!-- permiso: fin.credito.administrar --> | Aviso con **Reintentar** |
 | **Asignar crédito** | Abre el formulario | Cliente sin crédito | El mismo | Vea [Dar crédito](01-dar-credito.md#si-algo-sale-mal) |
 | **Cambiar el crédito** / **Reactivar o cambiar el crédito** | Abre el formulario con lo vigente | Cliente con crédito | El mismo | Igual |
 | **Guardar cambios** | Guarda | Al terminar | El mismo | Igual |

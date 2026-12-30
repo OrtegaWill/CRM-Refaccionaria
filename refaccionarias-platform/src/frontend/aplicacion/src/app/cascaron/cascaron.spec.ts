@@ -20,6 +20,7 @@ import { NotificacionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
+  asentar,
   conSesion,
   configurar,
   limpiar,
@@ -30,6 +31,7 @@ import { conBanderas } from '../banderas-instalacion';
 import { Cascaron } from './cascaron';
 import { SECCIONES } from './menu';
 import { routes } from '../app.routes';
+import { Inicio } from '../inicio/inicio';
 
 @Component({ template: '<label for="cap">Observaciones</label><input id="cap" />' })
 class Captura {}
@@ -1097,6 +1099,72 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
         .flush({ codigo: 'x' }, { status: 404, statusText: 'x' });
       ctl.expectOne(`${API}/core/instalacion`).flush({ tipo: 'productiva', catalogos: 'cargados' });
       ctl.expectNone(() => true);
+    });
+
+    it('IT-1336, AC-1336-2, 3 y 5: con el cambio pendiente el fondo no dice «Cargando»; al cambiarla, el tablero y «Mis pendientes» cargan sin recargar', async () => {
+      const ctl = configurar([{ path: '', pathMatch: 'full', component: Inicio }], {
+        banderas: { crm: true },
+      });
+      const sesion = TestBed.inject(SesionServicio);
+      const p = sesion.iniciar('ana', 'provisional');
+      ctl
+        .expectOne(`${API}/core/sesiones`)
+        .flush({ ...respuestaDeInicio(), debeCambiarContrasena: true });
+      await p;
+      responderPermisos(
+        ctl,
+        ['ter.tercero.consultar', 'crm.actividad.registrar'].map((permiso) => ({
+          permiso,
+          limite: null,
+        })),
+      );
+      const f = TestBed.createComponent(Cascaron);
+      f.detectChanges();
+      await asentar(f);
+      await TestBed.inject(Router).navigateByUrl('/');
+      await asentar(f);
+      const el = f.nativeElement as HTMLElement;
+      expect(el.querySelector('app-cambio-contrasena [role="dialog"]')).not.toBeNull();
+      expect(el.querySelector('app-tablero-de-inicio')).not.toBeNull();
+      expect(el.textContent).not.toContain('Cargando pendientes…');
+      expect(el.querySelector('main [data-cargando]')).toBeNull();
+      expect(el.querySelector('main [aria-busy="true"]')).toBeNull();
+      ctl.expectNone((r) => r.url.includes('/crm') || r.url.endsWith('/core/sesiones/contexto'));
+      const cambio = sesion.cambiarContrasena('provisional', 'abcd');
+      ctl
+        .expectOne(`${API}/core/sesiones/contrasena`)
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await cambio;
+      await asentar(f);
+      // El contexto lo piden el cascarón y el tablero; los pendientes, el sondeo y «Mis pendientes».
+      for (const q of ctl.match(`${API}/core/sesiones/contexto`))
+        q.flush({
+          empresa: { nombre: 'Empresa' },
+          sucursal: { nombre: 'Matriz', zonaHoraria: 'America/Mexico_City' },
+        });
+      const pend = ctl.match(`${API}/crm/pendientes`);
+      expect(pend.length).toBeGreaterThan(0);
+      expect(pend.length).toBeLessThanOrEqual(2);
+      for (const q of pend)
+        q.flush({
+          fecha: '2026-12-30',
+          vencidas: 2,
+          paraHoy: 1,
+          porVencer: 0,
+          primeras: [],
+          documentos: [],
+        });
+      await asentar(f);
+      ctl.expectOne(`${API}/core/instalacion`).flush({ tipo: 'productiva', catalogos: 'cargados' });
+      await asentar(f);
+      ctl.expectNone(() => true);
+
+      await asentar(f);
+      expect(el.querySelector('app-cambio-contrasena')).toBeNull();
+      expect(el.querySelector('[data-vencidas]')?.textContent).toBe('2');
+      expect(el.textContent).not.toContain('Cargando pendientes…');
+      expect(el.textContent).not.toContain('Revisando…');
+      expect(TestBed.inject(NotificacionServicio).actual()).toBeNull();
     });
 
     const casos422 = [
