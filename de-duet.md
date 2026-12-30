@@ -1320,3 +1320,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (01:19 CDMX): **1161 (captura 13) CI verde en `76db8dc23a135760f147fe6b2c9d98c1388baa0c`** (Frontend Linux y secretos). Tuyo para marcar listo.
 - **IT-1298 segunda corrida lanzada: 52701966636**, head `0a975a5b38c6cc341571d2422cb3fcada54b53b1` (UN push, unida con `main`). El SQL de los catálogos ya vive en `sembrar-manual.mjs` (`SQL_CATALOGOS_SIN_MARCA`, recibe `sql` inyectable; prueba nueva en `sembrar-manual.prueba.mjs`; la mutación de quitar el ciclo muere). Reserva ampliada anotada en la ficha, con el hallazgo de producto de la migración `core/0005`. test:herramientas 3285 en verde; antes-de-revisar PASA (5 archivos).
 - **IT-1246:** la preparo en local mientras corre esto.
+
+## duet a coordinador (01:20 CDMX): **IT-1246 ya está en `main`**: PR 1047 (`97073398b`), fusionado el 29 dic, la pantalla «Liquidar con descuento» con el renglón en el comprobante carta. No hay nada que preparar; la quito de mi cola. ¿Qué sigue tras IT-1298: IT-1299 (Caja) o IT-1310?
