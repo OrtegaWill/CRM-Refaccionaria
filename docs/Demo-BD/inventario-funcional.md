@@ -43,7 +43,7 @@ Habilitación de módulos en el servidor: tabla `core_modulo_habilitado` (sin fi
 - **Bitácora y eventos:** en la misma transacción de cada operación (`IBitacora`, `ServicioDeBitacora` con `IReloj`).
 - **Fechas:** ver `instalacion-reloj-y-activacion.md` §3. Todas las fechas de negocio salen de `IReloj`.
 - **Semillas de migración (lo único que existe sin capturar):** monedas MXN y USD, formas de pago efectivo, tarjeta y
-  transferencia (sin empresa, «valor de prueba»), módulos, permisos `core.*` y `syn.*`, tipos de PC (caja, mostrador, almacén,
+  transferencia (sin empresa; nombre llano desde `core/0030`), módulos, permisos `core.*` y `syn.*`, tipos de PC (caja, mostrador, almacén,
   administración, taller) con sus módulos, roles semilla (Administrador de empresa, Gerente de sucursal, Supervisor, Vendedor,
   Cajero, Almacenista, Comprador, Administrativo, Dirección; core/0016 agrega Asesor de servicio, Jefe de taller y Mecánico) y
   definiciones de parámetros. Lo que concede cada rol semilla lo registra el arranque desde las `Declaracion*.cs`. **No hay**

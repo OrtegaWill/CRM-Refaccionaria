@@ -383,7 +383,7 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
         Assert.Equal((100m, 100m, 1m), (c.Cuerpo.GetProperty("documento").GetProperty("total").GetDecimal(), c.Cuerpo.GetProperty("documento").GetProperty("lineas")[0].GetProperty("precioAplicado").GetDecimal(),
             c.Cuerpo.GetProperty("documento").GetProperty("lineas")[0].GetProperty("cantidad").GetDecimal()));
         var pago = c.Cuerpo.GetProperty("pagos")[0];
-        Assert.Equal(("efectivo", "Efectivo (valor de prueba)", 120m, 20m), (pago.GetProperty("formaPagoId").GetString(), pago.GetProperty("descripcion").GetString(), pago.GetProperty("importe").GetDecimal(), pago.GetProperty("cambio").GetDecimal()));
+        Assert.Equal(("efectivo", "Efectivo", 120m, 20m), (pago.GetProperty("formaPagoId").GetString(), pago.GetProperty("descripcion").GetString(), pago.GetProperty("importe").GetDecimal(), pago.GetProperty("cambio").GetDecimal()));
         Assert.Equal("C1", c.Cuerpo.GetProperty("caja").GetProperty("clave").GetString());
         Assert.DoesNotContain("costo", c.Texto, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(0, await e.ContarAsync("core_bitacora", "accion = 'pos.comprobante.reimpreso'"));

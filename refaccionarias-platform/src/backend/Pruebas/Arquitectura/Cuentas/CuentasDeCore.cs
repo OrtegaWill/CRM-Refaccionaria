@@ -37,6 +37,7 @@ public sealed record CuentasDeCore() : CuentasDelModulo(
         "0027_credencial_y_sesion_de_emergencia:9f8252ec7483",
         "0028_acceso_de_sucursal:9168cc911db3",
         "0029_marca_sucursal_local:5766175c5402",
+        "0030_textos_de_los_datos_iniciales:ea3344c0b383",
     ],
     EscriturasSinIdempotencia:
     [

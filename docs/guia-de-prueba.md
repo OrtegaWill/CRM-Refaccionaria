@@ -82,9 +82,9 @@ Pulse **Crear almacén**. **Debe ver** el almacén en la lista, estado activo.
 
 **No hay que crearlas**: la instalación trae tres formas de prueba, que son las que se usan en esta guía:
 
-- `Efectivo (valor de prueba)`
-- `Tarjeta (valor de prueba)` (pide el folio de aprobación de la terminal)
-- `Transferencia (valor de prueba)`
+- `Efectivo`
+- `Tarjeta` (pide el folio de aprobación de la terminal)
+- `Transferencia`
 
 Para verlas: **Administración → Catálogos**, catálogo **Formas de pago**. Ahí mismo, con **Nuevo elemento**, se crean otras: se elige el **Tipo de forma de pago** (efectivo, electrónico u otro) y se marca si **pide el folio de aprobación de la terminal**. Una forma que ya se usó conserva sus restricciones. **No cree una segunda forma de tipo efectivo:** el fondo de caja se espera en una sola (la primera por clave) y el corte no cuadraría como en esta guía.
 
@@ -117,7 +117,7 @@ Todo en **Catálogo**. Orden:
 
 1. **Clasificaciones →** en el selector de arriba elija **Unidades de medida** **→ Nueva unidad de medida.** Clave `PZA`, Nombre `Pieza`.
 2. **Impuestos → Nuevo impuesto.** Clave `IVA16`, Nombre `IVA 16 %`, Tasa (%) `16`. **Crear impuesto**.
-3. **Listas de precios → Nueva lista.** Clave `MOSTRADOR`, Nombre `Lista de mostrador`, Moneda `Peso mexicano (valor de prueba)`, marque **El precio incluye impuesto**. **Crear lista**.
+3. **Listas de precios → Nueva lista.** Clave `MOSTRADOR`, Nombre `Lista de mostrador`, Moneda `Peso mexicano`, marque **El precio incluye impuesto**. **Crear lista**.
 4. **Conceptos → Nuevo concepto** (atajo **Alt N**), uno por producto:
 
    | Código interno | Nombre | Costo de referencia |
@@ -373,13 +373,13 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
 
 - **Quién:** Cajero.
 - **Dónde:** **Venta.**
-- **Captura:** **F2**, `BAL-EQ1`, **Enter** (Total $98.00). **F9**. En **Efectivo** borre el importe (déjelo vacío); en **Tarjeta (valor de prueba)** escriba `98.00` y en **Folio de aprobación (Tarjeta…)** `A-1001`. **Cobrar**. Anote el folio (`FOLIO-E`).
+- **Captura:** **F2**, `BAL-EQ1`, **Enter** (Total $98.00). **F9**. En **Efectivo** borre el importe (déjelo vacío); en **Tarjeta** escriba `98.00` y en **Folio de aprobación (Tarjeta…)** `A-1001`. **Cobrar**. Anote el folio (`FOLIO-E`).
 
 **7b. Cancelarla.**
 
 - **Quién:** Cajero; autoriza el Gerente.
 - **Dónde:** **Ventas → Documentos.**
-- **Captura:** en **Folio** escriba `FOLIO-E`; **Ver documento `FOLIO-E`** → **Cancelar la venta**. En el panel: **Motivo de la cancelación** `Error de captura`; **Referencia del reembolso con Tarjeta (valor de prueba)** `REF-001`; **Cancelar la venta**. El Gerente autoriza en la ventana (acceso, contraseña, motivo `Error de captura, se cancela`).
+- **Captura:** en **Folio** escriba `FOLIO-E`; **Ver documento `FOLIO-E`** → **Cancelar la venta**. En el panel: **Motivo de la cancelación** `Error de captura`; **Referencia del reembolso con Tarjeta** `REF-001`; **Cancelar la venta**. El Gerente autoriza en la ventana (acceso, contraseña, motivo `Error de captura, se cancela`).
 - **Debe ver:** «Venta cancelada», con el reembolso de **$98.00** a la tarjeta. La existencia de `BAL-EQ1` vuelve a 20.
 - **Si no sale:** la cancelación solo se acepta el mismo día de la venta.
 
@@ -427,14 +427,14 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
 
 - **Quién:** Cajero.
 - **Dónde:** **Caja → Mi turno → Arqueo.**
-- **Captura:** **Contado en Efectivo (valor de prueba)** `819.40`; deje las demás formas vacías (cuentan como cero); **Registrar arqueo**.
+- **Captura:** **Contado en Efectivo** `819.40`; deje las demás formas vacías (cuentan como cero); **Registrar arqueo**.
 - **Debe ver:** «Arqueo registrado.» y **ninguna** cifra de lo esperado: el arqueo es a ciegas.
 
 **10b. Cerrar el turno con 1.00 de diferencia.**
 
 - **Quién:** Cajero; autoriza el Gerente.
 - **Dónde:** **Caja → Mi turno → Cerrar turno (corte).**
-- **Captura:** **Contado en Efectivo (valor de prueba)** `819.40` (1.00 menos de lo que debe haber); **Cerrar turno**.
+- **Captura:** **Contado en Efectivo** `819.40` (1.00 menos de lo que debe haber); **Cerrar turno**.
 - **Debe ver:** «Otra persona debe autorizar este corte…». Pulse **Esperar a otra persona**. El Cajero **todavía no ve** cuánto debía haber.
 - **Qué sigue:**
   1. **Cerrar sesión.** Entra el **Gerente**: **Administración → Autorizaciones**. Pulse **Abrir la solicitud de Cajero de Prueba**, revise el dato de la **Diferencia**, y pulse **Aprobar** (si pide motivo: `Faltante de monedas, revisado en caja`).
@@ -443,9 +443,9 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
 
   | Forma de pago | Esperado | Contado | Diferencia |
   |---|---|---|---|
-  | Efectivo (valor de prueba) | $820.40 | $819.40 | **−$1.00** |
-  | Tarjeta (valor de prueba) | $0.00 | $0.00 | $0.00 |
-  | Transferencia (valor de prueba) | $0.00 | $0.00 | $0.00 |
+  | Efectivo | $820.40 | $819.40 | **−$1.00** |
+  | Tarjeta | $0.00 | $0.00 | $0.00 |
+  | Transferencia | $0.00 | $0.00 | $0.00 |
 
   Pulse **Listo**.
 - **Para probar un corte limpio** (opcional): abra otro turno con fondo `100.00`, sin vender, y ciérrelo contando `100.00`: diferencia `$0.00` y no pide autorización.

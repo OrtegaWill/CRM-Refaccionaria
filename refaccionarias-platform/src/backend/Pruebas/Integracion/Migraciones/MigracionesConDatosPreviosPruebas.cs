@@ -9,7 +9,7 @@ using Xunit;
 namespace Plataforma.Pruebas.Integracion.Migraciones;
 
 /// <summary>
-/// IT-1045 (NFR-MAN-04, estrategia-migraciones §2): los guiones reales que reescriben filas existentes (core/0007, core/0009, syn/0004)
+/// IT-1045 (NFR-MAN-04, estrategia-migraciones §2): los guiones reales que reescriben filas existentes (core/0007, core/0009, syn/0004; core/0030, IT-1339)
 /// se aplican sobre una base ya poblada. Cada prueba migra hasta el guion anterior (copia en una carpeta temporal, los guiones del
 /// producto no se tocan), siembra los casos que el guion arregla, aplica el guion y verifica los datos; después repite el ejecutor
 /// (no cambia datos, huellas ni esquema) y compara la firma del esquema con la de una base nueva migrada hasta el mismo guion.
@@ -331,6 +331,162 @@ public sealed class MigracionesConDatosPreviosPruebas(MySqlDesechable mysql) : P
             await Leer(e.Cadena, "SELECT column_type, is_nullable FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'syn_bandeja_salida' AND column_name = 'operacion_id'"));
 
         await VerificarRepeticionYEsquemaAsync(e, "SELECT HEX(id), HEX(operacion_id), secuencia, estado, enviado_en, intentos FROM syn_bandeja_salida ORDER BY id", "syn_migracion");
+    }
+
+    // ---- core/0030: textos de los datos iniciales sin «(valor de prueba)» (IT-1339) ---------------------------------------------------
+
+    /// <summary>Las tres tablas de las semillas de core/0005, en el orden en que se leen.</summary>
+    private static readonly string[] TablasDeLasSemillas = ["core_parametro_definicion", "core_moneda", "core_forma_pago"];
+
+    /// <summary>Las ocho filas de core/0005: id, texto que sembró (letra por letra) y texto que deja core/0030.</summary>
+    private static readonly (string Uuid, string Sembrado, string Propuesto)[] TextosDeLasSemillas =
+    [
+        ("00000000-0000-7000-8000-000000c10001", "Permite que quien solicita una excepcion la autorice el mismo (BR-CORE-011). Apagado por omision.", "Permite que quien solicita una excepción la autorice él mismo (BR-CORE-011). Apagado por omisión."),
+        ("00000000-0000-7000-8000-000000c10002", "Minutos que vive una solicitud de autorizacion antes de vencer (valor de prueba).", "Minutos que vive una solicitud de autorización antes de vencer."),
+        ("00000000-0000-7000-8000-000000c10003", "Tamano maximo de un archivo cargado, en megabytes (valor de prueba).", "Tamaño máximo de un archivo cargado, en megabytes."),
+        ("00000000-0000-7000-8000-000000d10001", "Peso mexicano (valor de prueba)", "Peso mexicano"),
+        ("00000000-0000-7000-8000-000000d10002", "Dólar estadounidense (valor de prueba)", "Dólar estadounidense"),
+        ("00000000-0000-7000-8000-000000d20001", "Efectivo (valor de prueba)", "Efectivo"),
+        ("00000000-0000-7000-8000-000000d20002", "Tarjeta (valor de prueba)", "Tarjeta"),
+        ("00000000-0000-7000-8000-000000d20003", "Transferencia (valor de prueba)", "Transferencia"),
+    ];
+
+    private const string DatosDeLasSemillas =
+        "SELECT 'core_parametro_definicion', BIN_TO_UUID(id), descripcion, version FROM core_parametro_definicion " +
+        "UNION ALL SELECT 'core_moneda', BIN_TO_UUID(id), descripcion, version FROM core_moneda " +
+        "UNION ALL SELECT 'core_forma_pago', BIN_TO_UUID(id), descripcion, version FROM core_forma_pago ORDER BY 1, 2";
+
+    /// <summary>Id y descripción de todas las filas de las tres tablas (las ocho semillas, las de una empresa y las de otros guiones).</summary>
+    private static async Task<List<string>> DescripcionesAsync(string cadena)
+    {
+        var filas = new List<string>();
+        foreach (var tabla in TablasDeLasSemillas)
+        {
+            filas.AddRange(await Leer(cadena, $"SELECT BIN_TO_UUID(id), descripcion FROM {tabla} ORDER BY id"));
+        }
+
+        return filas;
+    }
+
+    /// <summary>Todas las filas de las tres tablas con todas sus columnas menos <c>descripcion</c> (las binarias en hexadecimal).</summary>
+    private static async Task<List<string>> FilasSinDescripcionAsync(string cadena)
+    {
+        var filas = new List<string>();
+        foreach (var tabla in TablasDeLasSemillas)
+        {
+            var columnas = await Leer(cadena, $"SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = '{tabla}' AND column_name <> 'descripcion' ORDER BY ordinal_position");
+            Assert.True(columnas.Count > 3, tabla);
+            var lista = columnas.Select(c => c.Split('|')).Select(c => c[1] is "binary" or "varbinary" ? $"HEX({c[0]})" : c[0]).ToList();
+            filas.AddRange((await Leer(cadena, $"SELECT {string.Join(", ", lista)} FROM {tabla} ORDER BY id")).Select(f => $"{tabla}|{f}"));
+        }
+
+        return filas;
+    }
+
+    /// <summary>Lo que se espera después de core/0030: solo la fila de una semilla que sigue con el texto sembrado cambia, al texto propuesto.</summary>
+    private static List<string> Corregidas(IEnumerable<string> antes)
+    {
+        var correccion = TextosDeLasSemillas.ToDictionary(t => $"{t.Uuid}|{t.Sembrado}", t => $"{t.Uuid}|{t.Propuesto}", StringComparer.Ordinal);
+        return [.. antes.Select(f => correccion.TryGetValue(f, out var nueva) ? nueva : f)];
+    }
+
+    private static async Task<int> EjecutarContandoAsync(string cadena, string sql)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        await using var comando = new MySqlCommand(sql, conexion);
+        return await comando.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>Filas de una empresa con la misma clave y el texto sembrado: no son semillas de la plataforma y core/0030 no las toca.</summary>
+    private static async Task SembrarFilasDeEmpresaAsync(string cadena)
+    {
+        await Ejecutar(cadena, $"INSERT INTO core_moneda (id, empresa_id, clave, descripcion, creado_en) VALUES ({Id(51)}, {Id(Empresa)}, 'MXN', 'Peso mexicano (valor de prueba)', '2026-01-01 00:00:00.000')");
+        await Ejecutar(cadena, $"INSERT INTO core_forma_pago (id, empresa_id, clave, descripcion, creado_en) VALUES ({Id(52)}, {Id(Empresa)}, 'efectivo', 'Efectivo (valor de prueba)', '2026-01-01 00:00:00.000')");
+    }
+
+    /// <summary>El id de <see cref="Id"/> como lo escribe BIN_TO_UUID.</summary>
+    private static string UuidDe(int n)
+    {
+        var h = n.ToString("x32", CultureInfo.InvariantCulture);
+        return $"{h[..8]}-{h[8..12]}-{h[12..16]}-{h[16..20]}-{h[20..]}";
+    }
+
+    private static string GuionDelProducto(string modulo, int numero) =>
+        Directory.EnumerateFiles(Path.Combine(RutaDeMigracionesDelProducto, modulo), "*.sql").Single(a => Orden(a) == numero);
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT1339_4_y_5_core_0030_sobre_una_base_instalada_solo_cambia_la_descripcion_de_las_ocho_semillas_y_repetirla_no_toca_nada()
+    {
+        var e = await HastaAnteriorAsync("core", 30, Core);
+        Assert.Equal("core:0029", e.Aplicadas[^1]);
+        await SembrarEmpresaYSucursalAsync(e.Cadena, conUsuarios: false);
+        await SembrarFilasDeEmpresaAsync(e.Cadena);
+        var descripcionesAntes = await DescripcionesAsync(e.Cadena);
+        foreach (var t in TextosDeLasSemillas)
+        {
+            Assert.Contains($"{t.Uuid}|{t.Sembrado}", descripcionesAntes);
+        }
+
+        var filasAntes = await FilasSinDescripcionAsync(e.Cadena);
+
+        CopiarGuion(e.Raiz, "core", 30);
+        Assert.Equal(["core:0030"], await Ejecutor(e.Cadena, e.Raiz).EjecutarAsync(e.Modulos));
+
+        // Las ocho quedan con el texto propuesto; las de la empresa (misma clave, texto sembrado) y el parámetro de core/0018, igual.
+        var descripcionesDespues = await DescripcionesAsync(e.Cadena);
+        Assert.Equal(Corregidas(descripcionesAntes), descripcionesDespues);
+        Assert.Equal(TextosDeLasSemillas.Length, descripcionesAntes.Except(descripcionesDespues, StringComparer.Ordinal).Count());
+        Assert.Contains($"{UuidDe(51)}|Peso mexicano (valor de prueba)", descripcionesDespues);
+        Assert.Contains($"{UuidDe(52)}|Efectivo (valor de prueba)", descripcionesDespues);
+        // Ninguna otra columna de ninguna fila cambió: ni claves, ni tipo, ni valores por omisión, ni version, ni actualizado_en.
+        Assert.Equal(filasAntes, await FilasSinDescripcionAsync(e.Cadena));
+
+        // El contenido otra vez, a mano, sobre la base ya corregida: ninguna fila coincide y no falla.
+        Assert.Equal(0, await EjecutarContandoAsync(e.Cadena, await File.ReadAllTextAsync(GuionDelProducto("core", 30))));
+        Assert.Equal(descripcionesDespues, await DescripcionesAsync(e.Cadena));
+
+        await VerificarRepeticionYEsquemaAsync(e, DatosDeLasSemillas, "core_migracion");
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT1339_6_core_0030_no_pisa_una_descripcion_ya_editada_aunque_solo_difiera_en_un_acento_o_una_mayuscula()
+    {
+        var e = await HastaAnteriorAsync("core", 30, Core);
+        // Otro texto, el mismo que propone core/0030, uno que solo difiere en una letra con tilde y otro en una minúscula: los cuatro se conservan tal cual.
+        (string Tabla, string Uuid, string Texto)[] editadas =
+        [
+            ("core_forma_pago", "00000000-0000-7000-8000-000000d20001", "Contado"),
+            ("core_forma_pago", "00000000-0000-7000-8000-000000d20002", "Tarjeta"),
+            ("core_parametro_definicion", "00000000-0000-7000-8000-000000c10003", "Tamaño maximo de un archivo cargado, en megabytes (valor de prueba)."),
+            ("core_moneda", "00000000-0000-7000-8000-000000d10002", "dólar estadounidense (valor de prueba)"),
+        ];
+        foreach (var (tabla, uuid, texto) in editadas)
+        {
+            await Ejecutar(e.Cadena, $"UPDATE {tabla} SET descripcion = '{texto}' WHERE id = UUID_TO_BIN('{uuid}')");
+        }
+
+        var descripcionesAntes = await DescripcionesAsync(e.Cadena);
+        var filasAntes = await FilasSinDescripcionAsync(e.Cadena);
+
+        CopiarGuion(e.Raiz, "core", 30);
+        Assert.Equal(["core:0030"], await Ejecutor(e.Cadena, e.Raiz).EjecutarAsync(e.Modulos));
+
+        var descripcionesDespues = await DescripcionesAsync(e.Cadena);
+        foreach (var (_, uuid, texto) in editadas)
+        {
+            Assert.Contains($"{uuid}|{texto}", descripcionesDespues);
+        }
+
+        // Las otras cuatro semillas, que seguían con el texto sembrado, sí quedan corregidas.
+        foreach (var t in TextosDeLasSemillas.Where(s => !editadas.Any(x => x.Uuid == s.Uuid)))
+        {
+            Assert.Contains($"{t.Uuid}|{t.Propuesto}", descripcionesDespues);
+        }
+
+        Assert.Equal(Corregidas(descripcionesAntes), descripcionesDespues);
+        Assert.Equal(filasAntes, await FilasSinDescripcionAsync(e.Cadena));
+        await VerificarRepeticionYEsquemaAsync(e, DatosDeLasSemillas, "core_migracion");
     }
 
     // ---- Control del ejecutor con guiones reales (M5) -------------------------------------------------------------------------------

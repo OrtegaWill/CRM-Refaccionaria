@@ -13,7 +13,7 @@ Leído del código y de las migraciones en el commit `8bb3b2ed`; **no probado en
 | Organización, empresa, sucursal, usuario administrador con copia del rol «Administrador de empresa» (alcance de empresa) y contraseña temporal de 48 h | comando `primera-configuracion`, con lo que usted escriba en el instalador |
 | Series de folios de la sucursal | el mismo comando |
 | Roles de origen: Administrador de empresa, Gerente de sucursal, Supervisor, Vendedor, Cajero, Almacenista, Comprador, Administrativo, Dirección (consulta) | migraciones `core/0003` y `core/0012`; sus permisos se registran al arrancar |
-| Monedas MXN y USD; formas de pago `efectivo`, `tarjeta` y `transferencia` (las dos últimas piden folio). Todas «(valor de prueba)» | `core/0005` y `core/0010` |
+| Monedas MXN y USD; formas de pago `efectivo`, `tarjeta` y `transferencia` (las dos últimas piden folio), con su nombre llano («Efectivo», «Peso mexicano»…) | `core/0005`, `core/0010` y `core/0030` |
 | Tipos de PC: caja, mostrador, almacen, administracion, taller | migraciones `syn` |
 | Parámetros con valor por omisión (tabla del paso 8) | migraciones de cada módulo |
 
