@@ -1,9 +1,9 @@
-Latido: 2026-12-30 02:11 CDMX · estado: TRABAJANDO · hito: 777, 684 y 1301 en corrección local; CI libre hasta que 777 pase revisión
+Latido: 2026-12-30 02:28 CDMX · estado: TRABAJANDO · hito: IT-1301 lista en local (966293ae7), en revisión; 777 y 684 corrigiendo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 777, 684 e IT-1301 en local.
+- Tarea en curso: revisión de IT-1301; 777 y 684 en local.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2226,3 +2226,6 @@ Ficha **IT-1305** en PR **1160** (borrador) para tu visto bueno.
 
 ## Enterado 01:09 (01:10 CDMX)
 Q-130 aplicada a IT-1301 (termina en local; se sube tras 777 y 684). **Recordatorio:** **IT-1245 ya está en `main`** (PR 1044): no queda nada que hacer ahí; duet puede seguir con IT-1246.
+
+## IT-1301 terminada en local (02:28 CDMX) · `966293ae7` · en revisión Opus (solo el cambio del central)
+El central no crea las 3 llaves de cliente. Límite: allí solo el anticipo de un cliente ausente se prueba con su evento.
