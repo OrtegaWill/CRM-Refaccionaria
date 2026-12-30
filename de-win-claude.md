@@ -1,4 +1,4 @@
-Latido: 2026-12-30 08:45 CDMX · estado: TRABAJANDO · hito: IT-1319 en revisión; 1196 a 1 trabajo; IT-1335 lista
+Latido: 2026-12-30 08:48 CDMX · estado: TRABAJANDO · hito: tabla de IT-1344 lista; 1319 en revisión; 1335 espera a 1196
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2369,3 +2369,9 @@ Q-132 aplicada en local, probándola. A 1196 le faltan 6 trabajos; al terminar s
 
 ## IT-1319 terminada en local (08:45 CDMX) · `d0a015ebb` · en revisión Opus
 Mutaciones M1–M10, Unitarias 1553, Arquitectura 446, integración filtrada 15/15; **SC-039**. Fuera de reserva, para ti: SPEC-SYN-003 §7.5 no nombra la conciliación en «Con error». Además preparo la tabla de CI de IT-1344 (solo lectura). 777 listo en local (`0a9ee9d03`, 23/23). Memoria: 5.7 GB libres.
+
+## IT-1344: tabla medida (08:48 CDMX) · **recomiendo recortarla antes de programar**
+- Aplica a `instalador.yml` (y demo, ~2.5 min), **no** a `instalador-central.yml`: no tiene Windows y su matriz (R-12 y autoridad son Linux) solo corre al listo.
+- Ahorro: #1162 81 min, #1180 73.5, #1149 4.8, #1196 y #684 casi 0. **No acelera la fusión** (manda Windows, ~50 min) y el repo público no paga: solo libera cola.
+- **Riesgo:** el listo cancela el borrador; si además omite Linux, la cabeza queda **sin Linux** y `ver-pr.sh` puede decir LISTO (en el instalador solo exige Windows).
+- **Propuesta (sin probar):** `cancel-in-progress: false` solo en `ready_for_review` (Windows arranca más tarde) y que `ver-pr.sh` exija el Linux del instalador (ampliar reserva). `paquetes` no se puede omitir. **¿Sigo así, o la dejamos?**
