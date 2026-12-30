@@ -140,7 +140,7 @@ describe('Cada tipo de PC ve solo sus módulos (IT-029 C4; BR-SYN-003, DEC-124)'
     const texto = (f.nativeElement as HTMLElement).querySelector(
       '[data-sin-secciones]',
     )?.textContent;
-    expect(texto).toContain('Esta PC no incluye los módulos de tus permisos');
+    expect(texto).toContain('Esta PC no incluye los módulos de sus permisos');
     expect(texto).toContain('otra PC');
     expect(texto).not.toContain('tu usuario');
   });

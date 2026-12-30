@@ -33,9 +33,11 @@ public sealed record EstadoDeEmergenciaDto(Guid SucursalId, string Estado, Guid?
 /// de <c>syn.emergencia.minutos_sin_latido</c>, 422 <c>syn.emergencia.no_configurada</c>; con una emergencia abierta, 409 <c>syn.emergencia.activa</c>;
 /// con un latido más reciente que ese plazo, 409 <c>syn.emergencia.sucursal_en_linea</c>. Si procede, en UNA transacción: la emergencia con su época
 /// (contador propio por sucursal, D3), la orden <c>suspenderVenta</c> y la bitácora del central con el usuario del portal.
-/// Orden de bloqueos: la fila del enlace de la sucursal (<c>FOR UPDATE</c>) serializa dos aperturas a la vez; después, la de <c>syn_estado_sucursal</c>
-/// (<c>FOR UPDATE</c>, la misma que toma el latido, que no bloquea el enlace): apertura y latido se ordenan sin bloqueo mutuo. La única abierta por sucursal
-/// (<c>uq_syn_emergencia_sucursal_abierta</c>) queda de respaldo. Las rutas del portal (permiso y segundo factor) son de otra ficha (D5).
+/// Orden de bloqueos (IT-1172): la fila de <c>syn_estado_sucursal</c> (<c>FOR UPDATE</c>) y después la del enlace (<c>FOR UPDATE</c>), el mismo orden que el
+/// latido, la recepción y la adopción de época. El latido toma además el enlace en modo compartido (IT-618): al revés, los dos se bloqueaban entre sí. El
+/// enlace serializa dos aperturas a la vez. Sin fila de estado (la sucursal nunca llamó) no hay qué bloquear y el latido se relee, sin bloqueo, ya con el
+/// enlace tomado. La única abierta por sucursal (<c>uq_syn_emergencia_sucursal_abierta</c>) queda de respaldo. Las rutas del portal (permiso y segundo
+/// factor) son de otra ficha (D5).
 /// </summary>
 public sealed class AbrirEmergencia(
     IConexionOperacion operacion, IParametros parametros, IReloj reloj, IGeneradorIdentificador identificadores, IOptions<OpcionesDeCambiosYOrdenes> opciones)
@@ -64,12 +66,23 @@ public sealed class AbrirEmergencia(
     private async Task<Resultado<EmergenciaDto>> AbrirAsync(SesionDelPortal sesion, Guid sucursalId, string motivo, CancellationToken ct)
     {
         var sql = new ComandosSql(operacion);
+        // La fila de estado primero, como el latido (IT-1172): al revés, se interbloquean.
+        const string LeerLatido = "SELECT ultimo_latido_en FROM syn_estado_sucursal WHERE sucursal_id = @s AND empresa_id = @e";
+        Task<IReadOnlyList<DateTimeOffset?>> LatidoAsync(string bloqueo) => sql.ListarAsync(
+            LeerLatido + bloqueo, l => ComandosSql.FechaONula(l, 0), ct, ("@s", sucursalId), ("@e", sesion.EmpresaId));
+        var latidos = await LatidoAsync(" FOR UPDATE");
         var enlaces = await sql.ListarAsync(
             "SELECT organizacion_id FROM syn_sucursal_enlace WHERE empresa_id = @e AND organizacion_id = @o AND sucursal_id = @s AND estado <> 'revocado' FOR UPDATE",
             l => l.GetGuid(0), ct, ("@e", sesion.EmpresaId), ("@o", sesion.OrganizacionId), ("@s", sucursalId));
         if (enlaces.Count == 0)
         {
             return Resultado.Fallo<EmergenciaDto>(ErroresSincronizacion.NoExiste("Sucursal"));
+        }
+
+        // El primer latido pudo confirmarse mientras se esperaba el enlace. Sin FOR UPDATE: pedir la fila con el enlace tomado reabre el ciclo.
+        if (latidos.Count == 0)
+        {
+            latidos = await LatidoAsync(string.Empty);
         }
 
         var parametro = await parametros.ObtenerAsync(EstadosDeEmergencia.ParametroMinutosSinLatido, sucursalId, ct);
@@ -85,9 +98,6 @@ public sealed class AbrirEmergencia(
         }
 
         var ahora = reloj.Ahora;
-        var latidos = await sql.ListarAsync(
-            "SELECT ultimo_latido_en FROM syn_estado_sucursal WHERE sucursal_id = @s AND empresa_id = @e FOR UPDATE",
-            l => ComandosSql.FechaONula(l, 0), ct, ("@s", sucursalId), ("@e", sesion.EmpresaId));
         var latido = latidos.Count > 0 ? latidos[0] : null;
         if (latido is { } ultimo && ultimo > ahora.AddMinutes(-minutos))
         {

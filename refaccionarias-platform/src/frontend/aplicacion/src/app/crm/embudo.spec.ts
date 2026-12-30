@@ -136,7 +136,7 @@ describe('Embudo (IT-439; SPEC-CRM-002 §6; AC-CRM-06)', () => {
     await asentar(f);
     ctl.expectNone(EMBUDO);
     expect((f.nativeElement as HTMLElement).textContent).toContain(
-      'No tienes permiso para ver el embudo',
+      'No tiene permiso para ver el embudo',
     );
   });
 

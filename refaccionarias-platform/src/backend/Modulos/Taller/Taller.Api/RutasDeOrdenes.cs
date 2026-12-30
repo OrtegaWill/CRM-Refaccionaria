@@ -21,13 +21,15 @@ internal static class RutasDeOrdenes
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
-        grupo.MapPost("/ordenes", AbrirAsync).ConPermiso(PermisosDeTaller.OrdenAbrir).Idempotente().WithMetadata(limite);
+        // IT-1235: abrir y editar la recepción admiten 100 respuestas y 100 pertenencias con texto; su mayor cuerpo válido sin escapar ronda 428 KB.
+        var limiteDeRecepcion = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 8);
+        grupo.MapPost("/ordenes", AbrirAsync).ConPermiso(PermisosDeTaller.OrdenAbrir).Idempotente().WithMetadata(limiteDeRecepcion);
         grupo.MapGet("/ordenes", ListarAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
         grupo.MapGet("/ordenes/{id:guid}", ObtenerAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
         grupo.MapGet("/ordenes/{id:guid}/bitacora", BitacoraAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
         grupo.MapPut("/ordenes/{id:guid}", EditarAsync).ConPermiso(PermisosDeTaller.OrdenAbrir).Idempotente().WithMetadata(limite);
         grupo.MapGet("/ordenes/{id:guid}/recepcion", RecepcionAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
-        grupo.MapPut("/ordenes/{id:guid}/recepcion", EditarRecepcionAsync).ConPermiso(PermisosDeTaller.OrdenAbrir).Idempotente().WithMetadata(limite);
+        grupo.MapPut("/ordenes/{id:guid}/recepcion", EditarRecepcionAsync).ConPermiso(PermisosDeTaller.OrdenAbrir).Idempotente().WithMetadata(limiteDeRecepcion);
         grupo.MapPost("/ordenes/{id:guid}/recepcion/aceptacion", AceptarAsync).ConPermiso(PermisosDeTaller.OrdenAbrir).Idempotente().WithMetadata(limite);
         grupo.MapGet("/ordenes/{id:guid}/recepcion/pdf", ComprobanteAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
     }

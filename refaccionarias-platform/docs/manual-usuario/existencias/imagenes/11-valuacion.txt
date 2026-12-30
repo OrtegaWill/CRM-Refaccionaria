@@ -1,0 +1,208 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Valuación
+Más opciones
+Valuación
+Fecha (AAAA-MM-DD)
+Almacén
+Todos los almacenes
+Consultar
+Ver 50 filas
+PRODUCTO
+ALMACÉN
+EXISTENCIA
+COSTO PROMEDIO
+VALOR
+RDX-1001 · Balata para freno de tambor 16.5 x 7 in eje delantero Ruedax
+PRINCIPAL · Almacén principal
+8
+$885.0000
+$7,080.00
+TVN-1008 · Tambor de freno 16.5 x 8 5/8 in 10 birlos Torvanta
+PRINCIPAL · Almacén principal
+16
+$2,650.0000
+$42,400.00
+KLM-1015 · Amortiguador de cabina ojo-perno 310 mm Kalmeda
+PRINCIPAL · Almacén principal
+27
+$640.0000
+$17,280.00
+BRN-1022 · Amortiguador de eje delantero ojo-perno 500 mm Brintor 
+Existencia negativa
+PRINCIPAL · Almacén principal
+-3
+$1,070.0000
+-$3,210.00
+DNR-1029 · Juego de juntas de cabeza motor diésel 15 L Duranorte
+PRINCIPAL · Almacén principal
+10
+$3,000.0000
+$30,000.00
+VCP-1036 · Anillos de pistón estándar 125 mm Vectrapes
+PRINCIPAL · Almacén principal
+23
+$1,675.0000
+$38,525.00
+SLK-1043 · Foco halógeno 1157 24 V doble polo Solkara
+PRINCIPAL · Almacén principal
+26
+$98.0000
+$2,548.00
+MVT-1050 · Plafón LED de gálibo rojo 2 in Marvelt
+PRINCIPAL · Almacén principal
+8
+$145.0000
+$1,160.00
+PSC-1057 · Filtro de aceite roscable 1 1/8-16 desvío Pesacor
+PRINCIPAL · Almacén principal
+20
+$340.0000
+$6,800.00
+ILV-1064 · Filtro de combustible elemento cartucho 13 L Ilvanto
+PRINCIPAL · Almacén principal
+28
+$315.0000
+$8,820.00
+QRV-1071 · Aceite para motor diésel 15W40 cubeta 4 L Quorvel
+PRINCIPAL · Almacén principal
+44
+$138.0000
+$6,072.00
+NDA-1078 · Aceite para transmisión SAE 50 sintético 19 L Nordalta
+PRINCIPAL · Almacén principal
+18
+$160.0000
+$2,880.00
+FNV-1085 · Cruceta de cardán serie 1710 Fenvik
+PRINCIPAL · Almacén principal
+29
+$875.0000
+$25,375.00
+TRZ-1092 · Yugo de cardán serie 1810 deslizable Trazmont
+PRINCIPAL · Almacén principal
+40
+$1,550.0000
+$62,000.00
+GVR-1099 · Manguera de radiador inferior 3 in Galvero
+PRINCIPAL · Almacén principal
+14
+$495.0000
+$6,930.00
+RDX-1106 · Tapón de radiador presión 7 psi Ruedax
+PRINCIPAL · Almacén principal
+27
+$175.0000
+$4,725.00
+TVN-1113 · Terminal de dirección rosca derecha 1 1/4 in Torvanta
+PRINCIPAL · Almacén principal
+36
+$760.0000
+$27,360.00
+KLM-1120 · Barra de dirección eje delantero 74 in Kalmeda
+PRINCIPAL · Almacén principal
+10
+$2,000.0000
+$20,000.00
+BRN-1127 · Silenciador horizontal 11 in entrada 4 in Brintor
+PRINCIPAL · Almacén principal
+21
+$2,700.0000
+$56,700.00
+DNR-1134 · Tubo flexible de escape 5 in x 12 in Duranorte
+PRINCIPAL · Almacén principal
+32
+$665.0000
+$21,280.00
+VCP-1141 · Espejo retrovisor principal lado derecho con calefacción Vectrapes
+PRINCIPAL · Almacén principal
+43
+$1,010.0000
+$43,430.00
+SLK-1148 · Loderas 24 x 36 in con logotipo genérico Solkara
+PRINCIPAL · Almacén principal
+17
+$520.0000
+$8,840.00
+MVT-1155 · Birlo de rueda M22 x 1.5 de 95 mm Marvelt
+PRINCIPAL · Almacén principal
+28
+$62.0000
+$1,736.00
+PSC-1162 · Tuerca de birlo 7/8 in derecha Pesacor
+PRINCIPAL · Almacén principal
+39
+$38.0000
+$1,482.00
+RDX-1001 · Balata para freno de tambor 16.5 x 7 in eje delantero Ruedax
+BODEGA · Bodega trasera
+6
+$885.0000
+$5,310.00
+BRN-1022 · Amortiguador de eje delantero ojo-perno 500 mm Brintor
+BODEGA · Bodega trasera
+9
+$1,070.0000
+$9,630.00
+SLK-1043 · Foco halógeno 1157 24 V doble polo Solkara
+BODEGA · Bodega trasera
+11
+$98.0000
+$1,078.00
+ILV-1064 · Filtro de combustible elemento cartucho 13 L Ilvanto
+BODEGA · Bodega trasera
+10
+$315.0000
+$3,150.00
+FNV-1085 · Cruceta de cardán serie 1710 Fenvik
+BODEGA · Bodega trasera
+8
+$875.0000
+$7,000.00
+RDX-1106 · Tapón de radiador presión 7 psi Ruedax
+BODEGA · Bodega trasera
+6
+$175.0000
+$1,050.00
+BRN-1127 · Silenciador horizontal 11 in entrada 4 in Brintor
+BODEGA · Bodega trasera
+9
+$2,700.0000
+$24,300.00
+SLK-1148 · Loderas 24 x 36 in con logotipo genérico Solkara
+BODEGA · Bodega trasera
+7
+$520.0000
+$3,640.00
+Página 1 de 1 · 32 renglones
+Primero
+Anterior
+Siguiente
+Último
+
+Valor total al 2026-12-29: $495,371.00
+
+Ctrl K Comandos

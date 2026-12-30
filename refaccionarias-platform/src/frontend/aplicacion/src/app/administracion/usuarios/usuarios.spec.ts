@@ -249,7 +249,7 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
       const { f, ctl, el } = await montar({}, [{ permiso: 'core.rol.administrar', limite: null }]);
       await asentar(f);
       ctl.expectNone((r) => r.url.startsWith(LISTA));
-      expect(el.textContent).toContain('No tienes permiso para administrar usuarios');
+      expect(el.textContent).toContain('No tiene permiso para administrar usuarios');
     });
 
     it('un error del servidor se muestra sin detalles internos y permite reintentar', async () => {
@@ -312,9 +312,9 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
       await asentar(f);
       ctl.expectNone(LISTA);
       const texto = (dialogo() as HTMLElement).textContent;
-      expect(texto).toContain('Escribe el nombre de la persona.');
-      expect(texto).toContain('Escribe el nombre de acceso.');
-      expect(texto).toContain('Escribe la contraseña inicial.');
+      expect(texto).toContain('Escriba el nombre de la persona.');
+      expect(texto).toContain('Escriba el nombre de acceso.');
+      expect(texto).toContain('Escriba la contraseña inicial.');
     });
 
     it('422 contrasena_no_cumple_politica: explica el motivo del detalle y no deja la contraseña en el campo', async () => {
@@ -415,7 +415,7 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
       await asentar(f);
       expect(document.querySelector('[data-temporal]')).toBeNull();
       expect(TestBed.inject(NotificacionServicio).actual()?.texto).toContain(
-        'restablécela desde su ficha',
+        'restablézcala desde su ficha',
       );
     });
 
@@ -499,7 +499,7 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
         );
       await asentar(m.f);
       expect(ficha().querySelector('[data-error]')?.textContent).toContain(
-        'Recarga para ver la versión vigente',
+        'Recargue para ver la versión vigente',
       );
       // No hay reintento automático.
       m.ctl.expectNone(`${LISTA}/u-1`);
@@ -537,7 +537,7 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
         .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
       await asentar(m.f);
       expect(ficha().querySelector('[data-error]')?.textContent).toContain(
-        'No existe o no tienes acceso.',
+        'No existe o no tiene acceso.',
       );
     });
   });
@@ -696,7 +696,7 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
       boton(ficha(), 'Agregar asignación')?.click();
       await asentar(m.f);
       m.ctl.expectNone((r) => r.method === 'POST');
-      expect(ficha().textContent).toContain('Elige el rol que se va a asignar.');
+      expect(ficha().textContent).toContain('Elija el rol que se va a asignar.');
     });
 
     it('sin los permisos de Roles y Sucursales no ofrece asignar ni pide los catálogos', async () => {

@@ -34,6 +34,7 @@ public static class RutasDeSesionDeEmergencia
     public static void Mapear(RouteGroupBuilder grupo)
     {
         ArgumentNullException.ThrowIfNull(grupo);
+        // IT-962 (regla 11): sin .Idempotente() a propósito; el desafío es de un solo uso: la repetición responde 401 y no crea otra sesión (IdempotenciaDelEnlaceYEmergenciaPruebas).
         grupo.MapPost("/sesion", AbrirAsync).WithMetadata(new RequestSizeLimitAttribute(LimiteDeCuerpo));
     }
 

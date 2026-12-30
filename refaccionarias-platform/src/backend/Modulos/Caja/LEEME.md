@@ -11,6 +11,7 @@ Servidor de la caja: cajas, turnos, movimientos, arqueo, corte, reapertura, vent
 
 ## Contratos
 - Implementa `IPagosRecibidosDeDocumento` (VEN, IT-067; `ConsultarPagosRecibidos`): sin sesión, un renglón por pago positivo de `ven.documento`, importe menos cambio; sin reembolsos.
+- Ofrece `ITurnoAbiertoDelEquipo` (CORE, IT-858; SPEC-SYN-001 DEC-314 §6.6): SYN pregunta, antes de reasignar un equipo de sucursal, si tiene turno abierto en la caja asignada (`pc_id`) o abierto desde él (`pos_turno.dispositivo_id`), solo en la empresa y sucursal dadas; `FOR SHARE OF t`. Prueba: `TurnoAbiertoDelEquipoPruebas`.
 - Ofrece: `ITurnosConEfectivoAbiertos` (CORE) e `IProcesosAbiertos` (`ProcesosDeCajaAbiertos`, IT-232: con turnos abiertos en cualquier sucursal de la empresa no se deshabilita POS; 422 `core.modulo.procesos_abiertos`; lectura sin bloqueo; las ventas en espera no cuentan); nadie depende de POS; eventos `pos.*` (ver `EventosDeCaja`).
 - Usa: `IConfirmacionVentas`, `IConsultaDeDocumentos`, `IPagosDeDocumento`, `IAnticipos` (VEN), `IFormasDePago`, `IAutorizaciones`, `IParametros`, `IUsuarios`, `IPermisos`, `IZonaDeLaSucursal` (CORE). FIN es opcional.
 
@@ -52,6 +53,7 @@ Cobro y movimiento: turno `FOR SHARE` (se busca sin bloqueo y se bloquea por lla
 - Respuesta 201: `documentoTipo`, `documentoId`, `folio`, `aplicado`, `cambio`, `pagos`, `turnoId` y `abono` (`terceroNombre`, `moneda`, `aplicaciones`, `saldoFavor`, `saldoRestanteDelCliente`). Clave repetida con otro cuerpo: 409 `fin.abono.ya_registrado` con el registro original.
 - Orden de bloqueos: turno `FOR SHARE` primero, después FIN (`IAbonos.RegistrarAsync`) bloquea línea y documentos. Nunca al revés. El pago y la copia se guardan en la misma transacción; un fallo deja todo sin efecto.
 - POS no depende de TER: el nombre del cliente lo devuelve FIN en `AbonoRegistrado.TerceroNombre` y POS lo guarda como copia del momento. El comprobante (`GET /comprobantes/{abonoId}`) trae `abono` con `terceroNombre` y `moneda` y sale solo de la copia, sin costo.
+- Descuento por liquidación (SPEC-FIN-001 §15, IT-1245): `abono.descuento` `{ tipo, valor }` y `autorizacionId` al nivel del cobro. POS revisa solo la forma; FIN calcula, reparte y exige `fin.abono.autorizar_descuento`. Los pagos son solo lo cobrado: el descuento no es pago ni entra al corte. La copia lo guarda en el JSON `aplicaciones` (`descuento` por documento y `otorgado` en la primera); las copias anteriores se leen igual.
 - El abono suma al efectivo esperado del turno por los pagos en efectivo (menos el cambio).
 - Corte de turno ajeno: necesita ambos permisos de cierre (`pos.corte.realizar` y `pos.corte.autorizar_diferencia`) y motivo; ver Cierre de caja.
 

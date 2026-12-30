@@ -67,7 +67,7 @@ const RESOLUCIONES = [
 const PAUSA_DE_CALCULO_MS = 250;
 const CODIGOS_DE_ALMACEN = ['ven.almacen.no_definido', 'ven.devolucion.destino_no_valido'];
 export const TEXTO_OTRA_PESTANA =
-  'Termina o resuelve eso allá antes de capturar algo nuevo de este documento: si no, el dinero podría devolverse dos veces.';
+  'Termine o resuelva eso allá antes de capturar algo nuevo de este documento: si no, el dinero podría devolverse dos veces.';
 
 /** Lo que el servidor pedirá antes de aceptar la devolución, dicho en palabras (DEC-137: toda solicitud dice qué se autoriza). */
 export function textoDeAutorizacion(a: AutorizacionPrevista): string {
@@ -165,8 +165,8 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
               r.existe === 'si'
                 ? 'Una devolución anterior sí quedó registrada: no se devolvió dinero otra vez.'
                 : r.existe === 'no'
-                  ? 'Una devolución anterior no llegó a registrarse; puedes capturarla de nuevo.'
-                  : 'No se pudo comprobar una devolución anterior: solo se puede consultar, no repetir. No se captura otra devolución hasta saberlo; sin red puedes seguir con otra operación.'
+                  ? 'Una devolución anterior no llegó a registrarse; puede capturarla de nuevo.'
+                  : 'No se pudo comprobar una devolución anterior: solo se puede consultar, no repetir. No se captura otra devolución hasta saberlo; sin red puede seguir con otra operación.'
             }}
             @if (r.existe === 'desconocido') {
               <button uiBoton type="button" data-consultar-anterior (click)="consultarAnteriores()">
@@ -240,7 +240,7 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
                   <code>{{ l.codigo }}</code> {{ l.descripcion }}
                   <ui-selector
                     [etiqueta]="'Destino de ' + l.descripcion"
-                    marcador="Elige el destino"
+                    marcador="Elija el destino"
                     [opciones]="opcionesDeDestino(l.id)"
                     [valor]="destinos()[l.id] ?? null"
                     [deshabilitado]="bloqueado()"
@@ -250,7 +250,7 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
                   @if (almacenPedido(l.id); as tipo) {
                     <ui-selector
                       [etiqueta]="'Almacén de regreso de ' + l.descripcion"
-                      marcador="Elige el almacén"
+                      marcador="Elija el almacén"
                       [opciones]="opcionesDeAlmacen(tipo)"
                       [valor]="almacenesElegidos()[l.id] ?? null"
                       [deshabilitado]="bloqueado()"
@@ -272,7 +272,7 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
                       </ui-aviso>
                     } @else if (opcionesDeAlmacen(tipo).length === 0) {
                       <ui-aviso tono="advertencia" data-sin-almacenes>
-                        No hay un almacén activo para ese destino. Avisa al administrador.
+                        No hay un almacén activo para ese destino. Avise al administrador.
                       </ui-aviso>
                     }
                   }
@@ -412,7 +412,7 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
             @if (esMayor0(p.faltante)) {
               <ui-aviso tono="peligro" data-no-alcanza>
                 Lo reembolsable de los pagos no alcanza para {{ importe(p.faltante) }} de lo que hay
-                que devolver. No se puede registrar así: elige «Saldo a favor» o avisa a un
+                que devolver. No se puede registrar así: elija «Saldo a favor» o avise a un
                 supervisor.
               </ui-aviso>
             }
@@ -420,7 +420,7 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
         }
         <ui-selector
           etiqueta="Motivo de la devolución"
-          marcador="Elige un motivo"
+          marcador="Elija un motivo"
           [opciones]="opcionesDeMotivo()"
           [error]="errorMotivo()"
           [deshabilitado]="bloqueado()"
@@ -581,7 +581,7 @@ export class DevolucionPanel implements OnInit {
           n: null,
           error: t.includes(',')
             ? MENSAJE_COMA
-            : 'Escribe la cantidad con punto decimal (hasta cuatro decimales).',
+            : 'Escriba la cantidad con punto decimal (hasta cuatro decimales).',
         };
       } else if (esMayor(n, this.quedaDe(l.id))) {
         const q = this.quedaDe(l.id);
@@ -909,10 +909,10 @@ export class DevolucionPanel implements OnInit {
     if (!c || !this.puedeRegistrar()) return;
     this.error.set(null);
     const motivoId = this.motivoId();
-    this.errorMotivo.set(motivoId ? null : 'Elige el motivo.');
+    this.errorMotivo.set(motivoId ? null : 'Elija el motivo.');
     const sinDestino: Record<string, string> = {};
     for (const l of c.lineas)
-      if (!this.destinos()[l.lineaId]) sinDestino[l.lineaId] = 'Elige el destino de la pieza.';
+      if (!this.destinos()[l.lineaId]) sinDestino[l.lineaId] = 'Elija el destino de la pieza.';
     this.erroresDeDestino.set(sinDestino);
     if (!motivoId || Object.keys(sinDestino).length > 0) return;
 
@@ -944,7 +944,7 @@ export class DevolucionPanel implements OnInit {
       const faltaRef: Record<string, string> = {};
       for (const r of renglones)
         if (this.pideReferencia(r) && !(this.referencias()[r.pagoId] ?? '').trim())
-          faltaRef[r.pagoId] = 'Escribe la referencia del reembolso.';
+          faltaRef[r.pagoId] = 'Escriba la referencia del reembolso.';
       this.erroresDeReferencia.set(faltaRef);
       if (Object.keys(faltaRef).length > 0) return;
       const reembolsos = aPeticion(renglones, this.referencias());
@@ -1073,9 +1073,9 @@ export class DevolucionPanel implements OnInit {
 }
 
 const MENSAJES_LOCALES: Readonly<Record<string, string>> = {
-  'BR-POS-001': 'No tienes un turno abierto. Ábrelo en Caja para devolver dinero.',
+  'BR-POS-001': 'No tiene un turno abierto. Ábralo en Caja para devolver dinero.',
   'pos.turno.de_dia_anterior':
-    'Tu turno es de un día anterior. Haz el corte en Caja y abre uno nuevo antes de devolver dinero.',
+    'Su turno es de un día anterior. Haga el corte en Caja y abra uno nuevo antes de devolver dinero.',
 };
 
 /** El servidor dice que quedó: lo respondió ahora o contesta que un envío anterior ya la había registrado. */

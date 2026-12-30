@@ -17,7 +17,7 @@ Cómo leerlo:
   migraciones, los `.sql` de `refaccionarias-platform/database/migrations/<prefijo>/` (`ls *.sql`, sin el `LEEME.md`).
   Las rutas del central (portal y enlace) no tienen cuenta ahí.
 - En este corte **no se compiló ni se probó** (solo documentación) y **no se consultó la CI de `main`**. Cada PR pasa su CI antes de fusionarse (DEC-312: lo del rediseño, además, con `ver-pr.sh` en LISTO).
-- Las banderas `taller` y `fis` siguen apagadas en el producto; solo la instalación de demostración las enciende.
+- DEC-336 (2026-12-28): `taller` va encendido en toda instalación a partir del instalador que incluya IT-1123 (aún no fusionada al escribir esta línea); `fis` sigue apagada (DEC-310) y el PAC solo en demo (DEC-295).
 
 | Módulo | Rutas / permisos / migraciones | Integrado desde el corte anterior | Pendiente (aprobado, sin construir o sin cerrar) |
 |---|---|---|---|

@@ -14,5 +14,5 @@ export const esAvisoDeGlobal = (a: AvisoFiscal): boolean => a.codigo.startsWith(
 /** Diseño 2026-12: error de un campo de fecha. Vacío no es error (lo dice el botón al consultar); escrito a medias o mal, sí. */
 export function errorDeFecha(texto: string): string | null {
   const t = texto.trim();
-  return t && !esFecha(t) ? 'Escribe la fecha como AAAA-MM-DD.' : null;
+  return t && !esFecha(t) ? 'Escriba la fecha como AAAA-MM-DD.' : null;
 }

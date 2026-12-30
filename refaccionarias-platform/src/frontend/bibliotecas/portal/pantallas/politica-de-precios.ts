@@ -179,7 +179,7 @@ function mostrarFecha(iso: string): string {
         border-radius: var(--radius-md);
       }
       .panel h2:focus-visible {
-        outline: 2px solid var(--focus-ring, currentColor);
+        outline: 2px solid var(--focus);
         outline-offset: 2px;
       }
       .pestanas {
@@ -249,7 +249,7 @@ function mostrarFecha(iso: string): string {
             <div class="seleccion">
               <label for="portal-politica-sucursal">Sucursal (obligatoria)</label>
               <select id="portal-politica-sucursal" (change)="elegirSucursal($event)">
-                <option value="" [selected]="!sucursal()">Elige la sucursal</option>
+                <option value="" [selected]="!sucursal()">Elija la sucursal</option>
                 @for (s of sucursales(); track s.id) {
                   <option [value]="s.id" [selected]="s.id === sucursal()">{{ s.nombre }}</option>
                 }
@@ -265,7 +265,7 @@ function mostrarFecha(iso: string): string {
               Solo fuera de política (según el borrador)
             </label>
             @if (!sucursal()) {
-              <p data-sin-sucursal>Elige una sucursal para ver sus precios.</p>
+              <p data-sin-sucursal>Elija una sucursal para ver sus precios.</p>
             } @else if (cargandoPrecios()) {
               <ui-esqueleto texto="Cargando los precios de la sucursal" />
             } @else if (errorPrecios(); as texto) {
@@ -405,7 +405,7 @@ function mostrarFecha(iso: string): string {
                       "
                       (change)="fLista.set(valorDe($event))"
                     >
-                      <option value="" [selected]="!fLista()">Elige la lista</option>
+                      <option value="" [selected]="!fLista()">Elija la lista</option>
                       @for (l of listas(); track l.id) {
                         <option [value]="l.id" [selected]="l.id === fLista()">
                           {{ l.nombre }}

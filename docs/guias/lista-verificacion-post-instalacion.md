@@ -27,7 +27,7 @@ Lo que el instalador muestra una sola vez (anótelo en el momento, en lugar segu
 
 Servicios y salud:
 
-- [ ] El servicio está activo: Linux `systemctl is-active plataforma-sucursal` · Windows `Get-Service plataforma-sucursal` = Running.
+- [ ] El servicio está activo: Linux `systemctl is-active plataforma-sucursal` · Windows `Get-Service PlataformaSucursal` = Running.
 - [ ] MySQL activo: Linux `systemctl is-active plataforma-sucursal-mysql` · Windows servicio `…-mysql` = Running.
 - [ ] El servicio arranca solo: reinicié el equipo una vez y volvió a funcionar sin intervención.
 - [ ] Desde el propio servidor abre la aplicación en el navegador con `https://<nombre-o-IP>` y carga la pantalla de inicio de sesión.
@@ -61,14 +61,14 @@ Si la IP del servidor es dinámica: reservé su IP en el router (por MAC) **o** 
 
 - [ ] El respaldo programado quedó configurado (destino, hora, días): ______________________
 - [ ] El destino está en **otra unidad** que los datos y está conectado.
-- [ ] Linux: `systemctl list-timers | grep respaldo` muestra el temporizador · Windows: la tarea `plataforma-sucursal-respaldo` existe en el Programador de tareas.
+- [ ] Linux: `systemctl list-timers | grep respaldo` muestra el temporizador · Windows: la tarea `PlataformaSucursal-respaldo` existe en el Programador de tareas.
 - [ ] Esperé a la primera corrida (o la forcé) y existe un archivo `.respaldo` en el destino con fecha de hoy.
 - [ ] Probé que sé dónde está la clave de recuperación (sin ella no se restaura en otro equipo).
 - [ ] Programé una fecha para **probar una restauración** en otro equipo o carpeta: ____ / ____ / ________
 
 ## E. Al terminar el instalador del CENTRAL (VPS)
 
-- [ ] Antes de instalar: `libaio1` y `libnuma1` instalados; el DNS del dominio apunta al VPS; el puerto 80 está abierto; el destino de respaldo remoto está montado.
+- [ ] Antes de instalar: en Ubuntu 24.04 o más nuevo, `libaio1t64`, `libnuma1` y `libncurses6` instalados (el instalador crea el enlace `libaio.so.1` → `libaio.so.1t64`; vale para paquetes armados con IT-1269); en Ubuntu 22.04, `libaio1`, `libnuma1` y `libncurses6`. El DNS del dominio apunta al VPS; el puerto 80 está abierto; el destino de respaldo remoto está montado.
 - [ ] Código de salida 0 (o 4 con avisos leídos).
 - [ ] **Ceremonia de la clave de firma:** saqué **dos copias cifradas**, las guardé en **dos lugares distintos fuera del servidor y fuera del respaldo diario**, y escribí `COPIAS HECHAS`. Lugares: 1) ______________ 2) ______________
 - [ ] Guardé la invitación del primer operador (se muestra una sola vez).
@@ -93,3 +93,22 @@ Si la IP del servidor es dinámica: reservé su IP en el router (por MAC) **o** 
 ---
 
 Si algo falla: anote el **mensaje exacto** y el **código de salida** del instalador y consulte `instalador/LEEME.md` (sección «Recuperación» y «Problemas conocidos») o avise a quien mantiene la plataforma.
+
+## Comprobación automática (sucursal)
+
+Complementa las secciones B y D; no las sustituye. Sobre una instalación recién hecha, un guion dice PASA, AVISO o FALLA (con la causa) por comprobación y termina con código distinto de 0 si algo falla. No escribe datos, no usa contraseñas y no imprime llaves. Sustituya `AA:BB:…` por la huella de la autoridad local que **mostró el instalador** (no la calcule del archivo).
+
+Instalación por omisión (servicio `plataforma-sucursal` en Linux y `PlataformaSucursal` en Windows, puerto 443; si cambió alguno, agregue `--servicio` / `-Servicio` o `--url` / `-Url` con `https://127.0.0.1:<puerto>`):
+
+- Linux, como administrador, desde la carpeta que contiene `instalador/`: `sudo instalador/pruebas/humo-posinstalacion.sh --carpeta /opt/plataforma --huella AA:BB:…`
+- Windows, en PowerShell **como administrador**, desde la carpeta del guion (si la política de ejecución lo impide, antes `Set-ExecutionPolicy -Scope Process Bypass`): `.\humo-posinstalacion.ps1 -Carpeta C:\Plataforma -Huella AA:BB:…`
+
+Demostración (tiene carpeta, servicio y puerto propios, y se indica con `--tipo demo` / `-Tipo demo`):
+
+- Linux: `sudo instalador/pruebas/humo-posinstalacion.sh --carpeta /opt/plataforma-demo --servicio plataforma-demo --url https://127.0.0.1:8443 --huella AA:BB:… --tipo demo`
+- Windows: `.\humo-posinstalacion.ps1 -Carpeta C:\PlataformaDemo -Servicio PlataformaDemo -Url https://127.0.0.1:8443 -Huella AA:BB:… -Tipo demo`
+- Después de restablecer la demostración a limpia, use la misma línea **sin** `--tipo demo` / `-Tipo demo`.
+
+Comprueba: servicio activo, salud y base de datos, carpeta de migraciones, versión instalada, certificado vigente (AVISO a 30 días o menos, FALLA si venció) y firmado por la autoridad local, huella igual a la del instalador, puerto de MySQL cerrado al exterior, ruta de respaldo escribible, rutas protegidas que responden 401 o 403 sin credencial, y la web con Taller encendido y (fuera de la demostración) sin `banderas.json`.
+
+- [ ] El guion termina con **RESULTADO: PASA** (código 0), o leí cada AVISO y corregí cada FALLA.

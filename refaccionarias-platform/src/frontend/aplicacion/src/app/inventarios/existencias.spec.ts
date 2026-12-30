@@ -163,7 +163,7 @@ describe('Existencias y kardex (IT-030; SPEC-INV-001 §5.1, FR-005)', () => {
     escribir(campoPorEtiqueta(panel(), 'Desde'), '2026-13-40');
     boton(panel(), 'Aplicar')?.click();
     await asentar(m.f);
-    expect(panel().textContent).toContain('Escribe una fecha');
+    expect(panel().textContent).toContain('Escriba una fecha');
     m.ctl.expectNone((r) => r.url === `${INV}/movimientos`);
     escribir(campoPorEtiqueta(panel(), 'Desde'), '2026-12-01');
     (panel().querySelector('[data-reciente-primero]') as HTMLInputElement).click();

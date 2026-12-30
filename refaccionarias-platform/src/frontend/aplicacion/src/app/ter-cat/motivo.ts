@@ -51,7 +51,7 @@ export class Motivo {
   protected confirmar(evento: Event): void {
     evento.preventDefault();
     if (!this.habilitada()) {
-      this.error.set('Escribe el motivo.');
+      this.error.set('Escriba el motivo.');
       return;
     }
     this.ref.cerrar(this.motivo().trim());

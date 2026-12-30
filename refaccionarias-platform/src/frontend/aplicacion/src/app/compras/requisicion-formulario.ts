@@ -52,12 +52,12 @@ type Respuesta = ResultadoApi<Requisicion>;
     >
       @if (!puedeCapturar()) {
         <ui-aviso tono="advertencia" data-sin-permiso>
-          No tienes permiso para registrar requisiciones.
+          No tiene permiso para registrar requisiciones.
         </ui-aviso>
       } @else {
         @if (!puedeBuscarConceptos()) {
           <ui-aviso tono="advertencia" data-sin-catalogo>
-            Para elegir productos necesitas el permiso de consultar el catálogo.
+            Para elegir productos necesita el permiso de consultar el catálogo.
           </ui-aviso>
         }
         @if (error(); as e) {
@@ -69,7 +69,7 @@ type Respuesta = ResultadoApi<Requisicion>;
             titulo="No sabemos si la requisición quedó registrada"
             data-por-confirmar
           >
-            No se recibió respuesta. No la captures de nuevo: reintenta con los mismos datos.
+            No se recibió respuesta. No la capture de nuevo: reintente con los mismos datos.
             <button
               uiBoton
               type="button"
@@ -220,7 +220,7 @@ export class RequisicionFormulario {
       confirmar(this.superposicion, {
         titulo: 'Requisición sin confirmar',
         mensaje:
-          'La requisición pudo quedar registrada. Si cierras, revisa la lista antes de capturarla otra vez.',
+          'La requisición pudo quedar registrada. Si cierra, revise la lista antes de capturarla otra vez.',
         textoConfirmar: 'Cerrar sin confirmar',
       }),
     sinRespuesta: () => this.envio.porConfirmar(),
@@ -275,13 +275,13 @@ export class RequisicionFormulario {
     const id = this.concepto();
     const n = aCantidad(this.cantidadTexto());
     const fecha = this.fechaTexto().trim();
-    if (!id) this.errorLineas.set('Elige el producto.');
+    if (!id) this.errorLineas.set('Elija el producto.');
     if (n === null || !esMayor(n, 0)) {
       this.errorCantidad.set(
         errorDeCantidad(this.cantidadTexto(), 'La cantidad debe ser mayor que cero.'),
       );
     }
-    if (fecha && !esFecha(fecha)) this.errorFecha.set('Escribe la fecha como AAAA-MM-DD.');
+    if (fecha && !esFecha(fecha)) this.errorFecha.set('Escriba la fecha como AAAA-MM-DD.');
     if (!id || n === null || !esMayor(n, 0) || (fecha && !esFecha(fecha))) return;
     if (this.lineas().some((l) => l.conceptoId === id)) {
       this.errorLineas.set('Un producto aparece dos veces en la requisición.');
@@ -335,12 +335,12 @@ export class RequisicionFormulario {
     this.error.set(null);
     if (this.concepto() !== null) {
       this.errorLineas.set(
-        'Hay un producto elegido sin agregar: agrégalo o quítalo antes de registrar.',
+        'Hay un producto elegido sin agregar: agréguelo o quítelo antes de registrar.',
       );
       return;
     }
     if (this.lineas().length === 0) {
-      this.errorLineas.set('Agrega al menos un producto.');
+      this.errorLineas.set('Agregue al menos un producto.');
       return;
     }
     this.errorLineas.set(null);
@@ -373,7 +373,7 @@ export class RequisicionFormulario {
     // Cerrado en vuelo: la lista ya se releyó; aquí no se toca nada ni se avisa sobre otra sesión.
     if (this.operacion.soltada() || this.ref.cerrada) {
       if (this.operacion.soltada() && e.destino === 'aplicado')
-        this.notificaciones.mostrar('La requisición que cerraste sí quedó registrada.');
+        this.notificaciones.mostrar('La requisición que usted cerró sí quedó registrada.');
       return;
     }
     if (e.destino === 'por-confirmar') return;
