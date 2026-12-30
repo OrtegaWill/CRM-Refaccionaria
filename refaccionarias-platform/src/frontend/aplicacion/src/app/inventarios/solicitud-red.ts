@@ -26,8 +26,8 @@ import { SolicitudRedFormulario } from './solicitud-red-formulario';
 import { SucursalesDeRed } from './solicitud-red-sucursales';
 
 const DIRECCIONES: OpcionSelector[] = [
-  { valor: 'enviadas', etiqueta: 'Enviadas (las que pedí)' },
-  { valor: 'recibidas', etiqueta: 'Recibidas (me las pidieron)' },
+  { valor: 'enviadas', etiqueta: 'Enviadas (las que pedimos)' },
+  { valor: 'recibidas', etiqueta: 'Recibidas (nos las pidieron)' },
 ];
 const ESTADOS: OpcionSelector[] = [
   { valor: '', etiqueta: 'Todos' },
@@ -54,7 +54,7 @@ const ESTADOS: OpcionSelector[] = [
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para ver solicitudes entre sucursales"
+      tituloSinPermiso="No tiene permiso para ver solicitudes entre sucursales"
       [revision]="revision()"
       tituloVacio="No hay solicitudes con ese filtro"
       descripcionVacio="Una solicitud pide mercancía a otra sucursal de la empresa; no mueve existencias hasta que el traspaso se envía."

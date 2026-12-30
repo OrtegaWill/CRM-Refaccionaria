@@ -100,7 +100,7 @@ describe('Traspasos a sucursal (IT-462; SPEC-INV-003 §5.1, US-INV-020)', () => 
 
   it('sin permiso lo dice', async () => {
     const s = await montar(['inv.existencia.consultar']);
-    expect(s.el.textContent).toContain('No tienes permiso para ver traspasos');
+    expect(s.el.textContent).toContain('No tiene permiso para ver traspasos');
   });
 
   it('crear desde cero: cuerpo exacto con sucursalDestinoId, líneas y clave de idempotencia', async () => {
@@ -139,7 +139,7 @@ describe('Traspasos a sucursal (IT-462; SPEC-INV-003 §5.1, US-INV-020)', () => 
     expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
     q.flush({ codigo: 'inv.traspaso.sucursal_no_valida' }, { status: 422, statusText: 'x' });
     await m.esperar();
-    expect(panel().textContent).toContain('otra sucursal activa de tu empresa');
+    expect(panel().textContent).toContain('otra sucursal activa de su empresa');
   });
 
   it('sin destino ni líneas no envía y lo dice', async () => {
@@ -149,8 +149,8 @@ describe('Traspasos a sucursal (IT-462; SPEC-INV-003 §5.1, US-INV-020)', () => 
     (panel().querySelector('button[type="submit"]') as HTMLButtonElement).click();
     await m.esperar();
     m.ctl.expectNone(`${INV}/traspasos`);
-    expect(panel().textContent).toContain('Elige la sucursal de destino');
-    expect(panel().textContent).toContain('Agrega al menos un producto');
+    expect(panel().textContent).toContain('Elija la sucursal de destino');
+    expect(panel().textContent).toContain('Agregue al menos un producto');
   });
 
   it('autorizar manda solo la versión y no muestra costos ni recibir/cerrar', async () => {

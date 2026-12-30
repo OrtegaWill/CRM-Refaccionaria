@@ -289,6 +289,8 @@ Correr el instalador con **la misma versión** y las mismas opciones no cambia n
 
 Una misma versión con contenido distinto se rechaza: cambie el número de versión. De estos respaldos previos se conservan **los 3 últimos** (DEC-209): al terminar bien una actualización se borran los más viejos, y el recién hecho nunca se borra. Una actualización fallida no borra ninguno. Los volcados `…-antes-de-recuperar.sql.gz` y `…-antes-de-volver-atras.sql.gz` (ver Recuperación) no cuentan ni se borran solos. No sustituyen al respaldo programado de la sección siguiente.
 
+**Sucursal enlazada con un central (IT-836):** central y sucursal se actualizan juntos. Actualice ambos; hasta entonces la conciliación diaria puede alertar, porque una versión manda totales que la otra no calcula. Actualizar no quita de inmediato una alerta ya marcada: la sucursal repite el día en alerta a las 24 horas de su último intento y, cuando todos sus días cuadran, la alerta se apaga sola. Las alertas de identidad y de secuencia no se apagan así.
+
 ## Respaldo programado y restauración (SPEC-INS-001 §2.1, DEC-121)
 
 Un respaldo completo **al día**, a la hora que se elija (02:00 por omisión), conservado **14 días**; nunca se borra el último respaldo correcto. Contenido: la base de datos, los archivos adjuntos (`<carpeta>/archivos`), la configuración y los secretos. Se programa con el instalador (también en una instalación que ya existe: se corre de nuevo con los parámetros nuevos, con la misma versión no cambia nada más):
@@ -324,6 +326,7 @@ La clave también puede ir en un archivo (`--clave-archivo` · `-ClaveArchivo`) 
 **Época de sincronización (SPEC-SYN-002 §8.9; IT-618):** tras cargar la base y migrar, y antes de arrancar el servicio, el instalador corre `comando nueva-epoca` (sin red). Sube la época del enlace con el central, pasa los eventos pendientes del respaldo a la época nueva, renumerados desde 1, y quita el envío detenido; sin enlace no hace nada. El central adopta la época nueva en la primera llamada y desde entonces rechaza (409 `syn.lote.epoca`) al servidor viejo si alguien lo enciende. Si falla, la restauración se detiene sin arrancar el servicio, quita lo que creó y se puede repetir. **Restaurar dos veces el mismo respaldo** repetiría la época: fíjela con `sudo <carpeta>/comando.sh nueva-epoca --epoca N`, con N mayor que la que el central rechazó (`epocaVigente` + 1). **Folios:** el respaldo no tiene lo vendido después de él; hasta que exista la recuperación desde el central (§8.9 puntos 3 y 4) los folios siguientes pueden repetir folios ya impresos: el guion lo avisa.
 
 **Recuperar lo perdido (SPEC-SYN-002 §8.9 punto 3; IT-649):** con red y después de `nueva-epoca`, `sudo <carpeta>/comando.sh recuperar-del-central` envía un latido (el central adopta la época) y baja del central, por páginas, los eventos que el respaldo no tenía. Los guarda en la bandeja de entrada de la sucursal sin aplicarlos (aplicarlos y los folios vienen después) y sin volver a subirlos. Sin enlace o sin época nueva no hace nada (sale con 0). Si la red falla o llega un evento que no es de esta sucursal, sale con 1: lo ya guardado se queda y repetir el comando sigue desde ahí sin duplicar. Hoy no lo corre el guion de restauración: es a mano.
+**Aplicar lo recuperado (IT-912):** `comando.sh aplicar-recuperacion` (Windows: `comando.ps1`) aplica en orden lo que `recuperar-del-central` guardó; cada operación entra completa o no entra; sale con 0 si quedó todo y con 1 si algo quedó en revisión o se interrumpió (repetirlo lo reintenta); avisa, sin contarlo como error, de lo que no se restaura a propósito (lo fiscal, DEC-310; el registro de PCs); avanza las series de folios al máximo recuperado más 100. Si hay que saltar folios, sin confirmación sale con 3 sin aplicar nada: repita con `--confirmar-salto-de-folios --operador <nombre> --motivo <texto>`, que queda en bitácora (hasta 100 y 500 caracteres). **Córralo sin ventas en curso:** sin la confirmación todo va en una sola transacción, que retiene los bloqueos de folios y documentos hasta terminar. **No escriba datos de clientes** en `--operador` ni en `--motivo`: la bitácora no se borra. Hoy el salto no lleva firma de otra persona (BR-CORE-004 pendiente).
 
 Los respaldos de Linux y de Windows no son intercambiables (los secretos de Windows se protegen con DPAPI de cada equipo; dentro del respaldo viajan descifrados y se vuelven a proteger al restaurar).
 
@@ -408,3 +411,25 @@ En Windows el servicio recibe su configuración del registro, en una clave que n
 - Actualización automática desde el central y consola central: fuera de alcance (V1).
 - Archivos adjuntos: el servidor los guarda en `<carpeta>/archivos` (`Plataforma__Archivos__Ruta`, que el instalador fija; por omisión el servidor usaría una carpeta dentro de `servidor/`, que cada actualización reemplaza). Una instalación hecha con una versión anterior al respaldo no tiene adjuntos que mover.
 - El respaldo no prueba el inicio de sesión de punta a punta (exige una PC activada con su par de claves): la restauración comprueba que la tabla de usuarios, con el resumen de contraseña, vuelve idéntica.
+
+## Probar el enlace con un central en red local
+El guion `pruebas/probar-red-local-extremo.sh` (ver `central/LEEME.md`) ejercita `confiar-central.sh` de este paquete contra un central real en contenedores: sin `confiar-central` la sucursal no se enlaza; con la huella correcta, `--probar` pasa y el enlace, los latidos y un evento funcionan.
+
+## Cómo se conecta la sucursal con el central (matriz de redes)
+
+| Caso | Qué pone usted | Qué prueba la integración continua |
+|---|---|---|
+| **A.** Central y sucursal en la misma red | Nombre del central en el DNS o en el equipo de la sucursal (`confiar-central --ip-central`); IP fija o reservada | Una red, de punta a punta |
+| **B1.** Redes distintas con una VPN o un router que enruta | La ruta de ida y de vuelta (o la VPN) y que el 443 del central sea alcanzable | Dos redes y un router; sin la ruta, `confiar-central` falla en el paso 2 |
+| **B2.** Un router que traduce direcciones (DNAT) y filtra por origen | Un reenvío de un puerto del router (p. ej. el 8443) al 443 del central, y el filtro que deja pasar solo a las sucursales | Con el reenvío, funciona; hacia otro servidor, falla en el paso 3; desde un equipo ajeno el puerto no abre |
+| **C1.** Central público con un certificado de una autoridad pública | Dominio, certificado y llave | Con una raíz de prueba en el almacén del sistema |
+| **C2, C3** | — | Todavía no disponible (IT-1268) |
+
+**Probar el filtro (B2).** Desde un equipo que **no** sea una sucursal, abra una conexión al puerto del router (`bash -c '</dev/tcp/<router>/<puerto>'` con `timeout`): no debe abrir.
+
+## Si cambia la IP del central (§4.1)
+- **La sucursal entra por el nombre:** basta que el DNS (o la línea que dejó `confiar-central --ip-central`) apunte a la IP nueva; repita `confiar-central.sh --archivo … --huella … --nombre <nombre> --ip-central <ip-nueva>` y `--probar`. La autoridad no cambia.
+- **La sucursal entra por IP (`--ip`):** la autoridad y el certificado solo admiten la IP con que se instaló y el instalador se niega a repetir con otra. Hay que reinstalar el central con la IP nueva (autoridad nueva), entregar la **huella nueva por otro medio** y repetir `confiar-central` en cada sucursal. **Asigne al central una IP fija o reservada** para no llegar aquí.
+
+## El portal en las PC
+Quien administre desde una PC debe confiar en la autoridad de ese equipo: copie **solo** el certificado público y corra `sudo ./confiar-pc.sh autoridad-central.crt --huella <huella>` (del paquete de la sucursal; siempre con `--huella`, solo en las PC que lo administran). Firefox usa su propio almacén de certificados: impórtela allí aparte.

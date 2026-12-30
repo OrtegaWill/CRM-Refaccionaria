@@ -197,7 +197,7 @@ describe('Autorizar equipo (IT-855)', () => {
     enviar();
     await asentar(f);
     ctl.expectNone(RUTA);
-    expect(el.textContent).toContain('Escribe el código de 8 dígitos');
+    expect(el.textContent).toContain('Escriba el código de 8 dígitos');
     escribirCodigo('12345678');
     enviar();
     enviar();

@@ -79,7 +79,7 @@ export const hayDiferencia = (lineas: readonly LineaDeTraspaso[]): boolean =>
         </dl>
         @if (porConfirmar()) {
           <ui-aviso tono="advertencia" data-por-confirmar>
-            No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo y no se
+            No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo y no se
             duplica. Mientras no se confirme no se puede hacer otra cosa.
             <button
               uiBoton
@@ -116,14 +116,14 @@ export const hayDiferencia = (lineas: readonly LineaDeTraspaso[]): boolean =>
           <tbody>
             @for (l of t.lineas; track l.id) {
               <tr data-linea>
-                <td>{{ l.codigo }} · {{ l.nombre }}</td>
+                <td class="parte">{{ l.codigo }} · {{ l.nombre }}</td>
                 <td class="cifra">{{ cant(l.cantidadSolicitada) }}</td>
                 <td class="cifra">{{ cant(l.cantidadEnviada) }}</td>
                 <td class="cifra">{{ cant(l.cantidadRecibida) }}</td>
                 <td class="cifra">{{ cant(l.cantidadDanada) }}</td>
                 <td class="cifra" data-diferencia>{{ cant(diferencia(l)) }}</td>
                 @if (puedeEnviarAhora()) {
-                  <td>
+                  <td class="parte">
                     <ui-campo
                       [etiqueta]="'Cantidad a enviar de ' + l.codigo"
                       [valor]="aEnviar()[l.id] ?? cant(l.cantidadSolicitada)"
@@ -198,6 +198,21 @@ export const hayDiferencia = (lineas: readonly LineaDeTraspaso[]): boolean =>
     </div>
   `,
   styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  styles: [
+    `
+      /*
+       * Que la tabla quepa en el panel amplio sin desplazar a lo ancho, aun con la columna «Enviar» (IT-1332): relleno
+       * compacto, como el de las tablas del panel lateral, y el producto y la etiqueta de la cantidad parten un código largo.
+       */
+      .tabla-simple th,
+      .tabla-simple td {
+        padding-inline: var(--space-2);
+      }
+      .tabla-simple td.parte {
+        overflow-wrap: anywhere;
+      }
+    `,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CierreRedDetalle {
@@ -217,7 +232,7 @@ export class CierreRedDetalle {
       confirmar(this.superposicion, {
         titulo: 'Operación sin confirmar',
         mensaje:
-          'Lo que enviaste pudo quedar guardado. Si cierras, revisa el estado del traspaso en la lista antes de repetirlo.',
+          'Lo que envió pudo quedar guardado. Si cierra, revise el estado del traspaso en la lista antes de repetirlo.',
         textoConfirmar: 'Cerrar sin confirmar',
       }),
     sinRespuesta: () => this.congelado.porConfirmar(),
@@ -280,7 +295,7 @@ export class CierreRedDetalle {
       const texto = (this.aEnviar()[l.id] ?? cantidad(l.cantidadSolicitada)).trim();
       const n = texto ? aCantidad(texto) : 0;
       if (n === null || esMenor(n, 0)) {
-        errores[l.id] = errorDeCantidad(texto, 'Escribe una cantidad válida (cero o más).');
+        errores[l.id] = errorDeCantidad(texto, 'Escriba una cantidad válida (cero o más).');
       } else if (esMayor(n, l.cantidadSolicitada)) {
         errores[l.id] = 'No se puede enviar más de lo solicitado.';
       } else if (esMayor(n, 0)) {
@@ -291,7 +306,7 @@ export class CierreRedDetalle {
     if (Object.keys(errores).length > 0) return;
     if (lineas.length === 0) {
       this.errorLineas.set(
-        'No hay nada que enviar: escribe una cantidad mayor que cero en alguna línea.',
+        'No hay nada que enviar: escriba una cantidad mayor que cero en alguna línea.',
       );
       return;
     }
@@ -308,7 +323,7 @@ export class CierreRedDetalle {
     const motivo = this.motivo().trim();
     if (this.conDiferencia()) {
       const falta = !motivo
-        ? 'Con diferencia, escribe el motivo del cierre.'
+        ? 'Con diferencia, escriba el motivo del cierre.'
         : motivo.length > MOTIVO_MAXIMO
           ? `El motivo admite hasta ${MOTIVO_MAXIMO} caracteres.`
           : null;
@@ -346,11 +361,11 @@ export class CierreRedDetalle {
       // Otra persona lo cambió: se vuelve a leer y nada se reenvía solo.
       if (r.error.codigo === 'core.version_obsoleta') await this.cargar();
       if (r.error.codigo === 'inv.traspaso.motivo_requerido')
-        this.errorMotivo.set('Con diferencia, escribe el motivo del cierre.');
+        this.errorMotivo.set('Con diferencia, escriba el motivo del cierre.');
       this.error.set(
         conMensajeDeConflicto(
           r.error,
-          'Otra persona cambió este traspaso mientras trabajabas. Ya se volvió a leer: revisa lo que ves y confirma de nuevo.',
+          'Otra persona cambió este traspaso mientras usted trabajaba. Ya se volvió a leer: revise lo que ve y confirme de nuevo.',
         ),
       );
       return;
@@ -367,7 +382,7 @@ export class CierreRedDetalle {
     if (estado === 'sin-sesion' || estado === 'terminal-no-autorizada') return;
     if (this.sesion.usuario() !== this.usuario) return;
     this.notificaciones.mostrar(
-      'Lo que cerraste pudo quedar guardado: revisa el traspaso en la lista.',
+      'Lo que cerró pudo quedar guardado: revise el traspaso en la lista.',
     );
   }
 }

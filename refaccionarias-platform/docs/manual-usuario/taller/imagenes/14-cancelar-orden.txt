@@ -1,0 +1,54 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+jefetaller1
+Inicio
+Existen­cias
+Catálogo
+Clientes
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Taller
+Tablero
+Órdenes
+Técnicos y bahías
+Más opciones
+Orden S1S-000001
+Recibida
+Sin aceptación
+
+Distribuidora de Abarrotes La Huerta · ECO-502 · Camioneta de carga gris con redilas
+
+Ver el expediente de la unidad
+
+Garantías activas
+
+La unidad no tiene garantías activas.
+
+Editar la recepción
+Registrar la aceptación
+Asignar
+Cancelar la orden
+Cancelar la orden S1S-000001
+
+Se sueltan las reservas. Lo entregado se devuelve o se clasifica antes.
+
+Motivo de la cancelación
+Cancelar la orden
+No cancelar
+Recepción
+Diagnóstico
+Presupuesto
+Trabajo
+Bitácora
+Motivo de ingreso
+Revisión de luces y direccionales
+Recibida
+30/12/26, 12:29 p.m.
+Sin aceptación, motivo
+El chofer dejó la unidad y el cliente firma al recogerla
+Descargar comprobante de recepción
+Ctrl K Comandos

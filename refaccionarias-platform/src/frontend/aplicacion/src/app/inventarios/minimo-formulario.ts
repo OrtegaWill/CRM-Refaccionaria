@@ -65,7 +65,7 @@ const aTexto = (n: number | null | undefined) => (n === null || n === undefined 
           />
         } @else {
           <ui-aviso tono="advertencia" data-sin-catalogo>
-            Para elegir un producto necesitas el permiso de consultar el catálogo.
+            Para elegir un producto necesita el permiso de consultar el catálogo.
           </ui-aviso>
         }
         <app-selector-almacen etiqueta="Almacén" [error]="errorAlmacen()" [(valor)]="almacenId" />
@@ -99,7 +99,7 @@ const aTexto = (n: number | null | undefined) => (n === null || n === undefined 
         [error]="errorMaximo()"
         [deshabilitado]="camposBloqueados()"
       />
-      <p class="ayuda">Déjalo vacío si el negocio aún no define ese valor.</p>
+      <p class="ayuda">Déjelo vacío si el negocio aún no define ese valor.</p>
       <div class="acciones">
         <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar(false)">
           Cancelar
@@ -235,13 +235,13 @@ export class MinimoFormulario {
     const registro = this.vigente();
     const conceptoId = this.datos.registro?.conceptoId ?? this.conceptoId();
     const almacenId = this.datos.registro?.almacenId ?? this.almacenId();
-    this.errorConcepto.set(conceptoId ? null : 'Elige el producto.');
-    this.errorAlmacen.set(almacenId ? null : 'Elige el almacén.');
+    this.errorConcepto.set(conceptoId ? null : 'Elija el producto.');
+    this.errorAlmacen.set(almacenId ? null : 'Elija el almacén.');
     const min = this.valor(this.minimo());
     const reo = this.valor(this.reorden());
     const max = this.valor(this.maximo());
     const mal = (t: string) =>
-      errorDeCantidad(t, 'Escribe un número de cero en adelante, con hasta cuatro decimales.');
+      errorDeCantidad(t, 'Escriba un número de cero en adelante, con hasta cuatro decimales.');
     this.errorMinimo.set(min === undefined ? mal(this.minimo()) : null);
     this.errorReorden.set(reo === undefined ? mal(this.reorden()) : null);
     this.errorMaximo.set(max === undefined ? mal(this.maximo()) : null);
@@ -283,7 +283,7 @@ export class MinimoFormulario {
       this.error.set(
         conMensajeDeConflicto(
           r.error,
-          'Otra persona cambió estos umbrales mientras los editabas. Ya se volvieron a leer: revisa lo que escribiste y guarda de nuevo.',
+          'Otra persona cambió estos umbrales mientras usted los editaba. Ya se volvieron a leer: revise lo que usted escribió y guarde de nuevo.',
         ),
       );
       return;

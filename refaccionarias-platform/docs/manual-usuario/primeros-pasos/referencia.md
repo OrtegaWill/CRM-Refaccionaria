@@ -46,7 +46,7 @@ Los tres campos de contraseña y la regla de la contraseña.
 
 ### Campos y filtros
 
-**Contraseña actual**, **Contraseña nueva** (de 4 a 8 caracteres) y **Repite la contraseña nueva** son obligatorios.
+**Contraseña actual**, **Contraseña nueva** (de 4 a 8 caracteres) y **Repita la contraseña nueva** son obligatorios.
 
 ### Atajos de teclado
 
@@ -162,7 +162,7 @@ El motivo y la salida que corresponde.
 | **Volver a comprobar** | Revisa de nuevo la autorización del equipo. | Cuando el administrador lo corrigió. | Ninguno | Vuelve a aparecer el motivo. |
 | **Cerrar sesión** | Sale del sistema. | En **Esta PC no está autorizada**. | Ninguno | — |
 | **Activar de nuevo** | Pide confirmar y borra la identidad de la PC. | Con código nuevo. | Ninguno | Vea el aviso de borrado. |
-| **Activar esta computadora** | Activa la PC con el código. | En la pantalla de activación. | Ninguno | «Escribe el código de 8 dígitos que te dio el administrador.» |
+| **Activar esta computadora** | Activa la PC con el código. | En la pantalla de activación. | Ninguno | «Escriba el código de 8 dígitos que le dio el administrador.» |
 | **Volver al inicio** | Regresa a **Inicio**. | En el módulo no disponible. | Ninguno | — |
 
 ### Campos y filtros

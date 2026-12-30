@@ -155,7 +155,7 @@ describe('Verificación de saldos (IT-377; SPEC-INV-001 §5.1, FR-INV-005, CP-IN
   it('sin permiso de consulta no pide nada y lo dice', async () => {
     const m = await montar(consulta(), []);
     m.ctl.expectNone(ULTIMA);
-    expect(m.el.textContent).toContain('No tienes permiso');
+    expect(m.el.textContent).toContain('No tiene permiso');
   });
 
   it('si la consulta falla se muestra el error y Reintentar vuelve a pedir', async () => {
@@ -206,7 +206,7 @@ describe('Verificación de saldos (IT-377; SPEC-INV-001 §5.1, FR-INV-005, CP-IN
     expect(t).toContain('antes 12, después 10');
     await enviar(m);
     m.ctl.expectNone(RECALCULAR);
-    expect(capa().textContent).toContain('Escribe el motivo.');
+    expect(capa().textContent).toContain('Escriba el motivo.');
     escribir(campoPorEtiqueta(capa(), 'Motivo'), 'x'.repeat(201));
     await enviar(m);
     m.ctl.expectNone(RECALCULAR);
@@ -244,7 +244,7 @@ describe('Verificación de saldos (IT-377; SPEC-INV-001 §5.1, FR-INV-005, CP-IN
       { status: 422, statusText: 'x' },
     );
     await asentar(m.f);
-    expect(capa().textContent).toContain('Cancela el conteo y después recalcula');
+    expect(capa().textContent).toContain('Cancele el conteo y después recalcule');
     expect(capa().textContent).toContain('Conteo CNT-9 (cerrado)');
     const ir = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const enlace = capa().querySelector<HTMLAnchorElement>('a')!;
@@ -273,7 +273,7 @@ describe('Verificación de saldos (IT-377; SPEC-INV-001 §5.1, FR-INV-005, CP-IN
       .expectOne(RECALCULAR)
       .flush({ codigo: 'inv.verificacion.origen_inconsistente' }, { status: 422, statusText: 'x' });
     await asentar(m.f);
-    expect(capa().textContent).toContain('revisa las reservas y los traspasos');
+    expect(capa().textContent).toContain('revise las reservas y los traspasos');
   });
 
   it('respuesta perdida: queda congelado y se repite el mismo cuerpo con la misma clave', async () => {
@@ -307,7 +307,7 @@ describe('Verificación de saldos (IT-377; SPEC-INV-001 §5.1, FR-INV-005, CP-IN
     q.flush(RECALCULO);
     await asentar(m.f);
     m.ctl.expectOne(ULTIMA).flush(consulta([]));
-    expect(mostrar).toHaveBeenCalledWith('El recálculo que cerraste sí quedó aplicado.');
+    expect(mostrar).toHaveBeenCalledWith('El recálculo que usted cerró sí quedó aplicado.');
   });
 
   it('cerrado en vuelo y terminada la sesión, la respuesta tardía no avisa a la sesión siguiente', async () => {

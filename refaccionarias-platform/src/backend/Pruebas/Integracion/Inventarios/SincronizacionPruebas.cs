@@ -519,7 +519,13 @@ public sealed class SincronizacionPruebas(MySqlDesechable mysql) : PruebaDeInteg
             .TotalesAsync(S1, hoy.AddDays(-1), hoy.AddDays(1), CancellationToken.None));
         var antes = await DelDiaAsync();
         Assert.Equal(totales.Totales["movimientos"], antes.Totales["movimientos"]);
-        Assert.False(antes.Totales.ContainsKey("saldoExistencia"));
+        // IT-836: el saldo del periodo (inv_saldo sin lo posterior) coincide con el libro y los movimientos por tipo suman el total.
+        Assert.Equal(antes.Totales["existenciaAlCierre"], antes.Totales["saldoExistencia"]);
+        Assert.Equal(antes.Totales["movimientos"], antes.Totales.Where(t => t.Key.StartsWith("movimientos.", StringComparison.Ordinal)).Sum(t => t.Value));
+        Assert.Equal(
+            antes.Totales["cantidadEntradas"] + antes.Totales["cantidadSalidas"],
+            antes.Totales.Where(t => t.Key.StartsWith("cantidad.", StringComparison.Ordinal)).Sum(t => t.Value));
+        Assert.DoesNotContain(totales.Totales.Keys, k => k.StartsWith("movimientos.", StringComparison.Ordinal));
         await EjecutarAsync(e, "SET FOREIGN_KEY_CHECKS = 0; DELETE FROM inv_movimiento ORDER BY secuencia DESC LIMIT 1; SET FOREIGN_KEY_CHECKS = 1;");
         Assert.Equal(antes.Totales["movimientos"] - 1, (await DelDiaAsync()).Totales["movimientos"]);
     }

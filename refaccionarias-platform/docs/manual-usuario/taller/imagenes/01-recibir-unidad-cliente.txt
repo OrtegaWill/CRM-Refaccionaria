@@ -1,0 +1,41 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+asesor1
+Inicio
+Venta
+Ventas
+Existen­cias
+Catálogo
+Clientes
+Segui­mien­to
+Taller
+Reportes
+Taller
+Tablero
+Órdenes
+Recibir unidad
+Recibir unidad
+1. Cliente y unidad
+2. Motivo y síntomas
+3. Ficha de la unidad
+4. Lista de verificación
+5. Pertenencias y daños
+6. Revisar y abrir
+7. Fotografías
+8. Firma o motivo
+Cliente y unidad
+
+Cliente: Distribuidora de Abarrotes La HuertaCambiar
+
+Garantías activas
+
+La unidad no tiene garantías activas.
+
+Unidad
+ECO-501 · Camión de reparto blanco con caja seca
+Ver el expediente de la unidad
+Registrar unidad nueva
+Siguiente
+Ctrl K Comandos

@@ -15,6 +15,9 @@ public static class EstadosDeConciliacion
 
     /// <summary>Tipo de alerta en la bitácora y en <c>syn_estado_sucursal.alerta</c> (SC-034, T-d).</summary>
     public const string AlertaDeConciliacion = "alerta_conciliacion";
+
+    /// <summary>Renglón de bitácora al apagarse la alerta porque todos los días cuadran (SC-039).</summary>
+    public const string AlertaResuelta = "alerta_conciliacion_resuelta";
 }
 
 /// <summary>Cuerpo de <c>POST /conciliaciones</c>: el día local cerrado y los totales de cada módulo.</summary>
@@ -38,7 +41,8 @@ public sealed record ResultadoDeConciliacion(VueltaDeConciliacion Vuelta, DateOn
 /// <summary>
 /// Conciliación diaria, lado del central (SPEC-SYN-002 §8.10): compara los totales que manda la sucursal con los de cada módulo del central para ese
 /// día. Una diferencia con eventos pendientes de aplicar (<c>syn_bandeja_entrada</c> sin aplicar ni descartar) no es alerta: se marca <c>repetir</c>.
-/// Una diferencia sin pendientes es una alerta (bitácora y marca en el estado de la sucursal). Primer bloqueo: la fila de <c>syn_estado_sucursal</c>.
+/// Una diferencia sin pendientes es una alerta (bitácora y marca en el estado de la sucursal). Se apaga sola cuando ningún día de la sucursal queda sin
+/// cuadrar (SC-039); una petición sin módulos no comprueba nada y no apaga nada. Primer bloqueo: la fila de <c>syn_estado_sucursal</c>.
 /// </summary>
 public sealed class RecibirConciliacion(IConexionOperacion operacion, IEnumerable<IExportadorDeLineaBase> exportadores, IReloj reloj)
 {
@@ -84,6 +88,9 @@ public sealed class RecibirConciliacion(IConexionOperacion operacion, IEnumerabl
                 }
 
                 var estado = todas.Count == 0 ? EstadosDeConciliacion.Cuadra : pendientes > 0 ? EstadosDeConciliacion.Repetir : EstadosDeConciliacion.Alerta;
+                var diaRepetido = estado == EstadosDeConciliacion.Alerta && await sql.ContarAsync(
+                    "SELECT COUNT(*) FROM syn_conciliacion WHERE sucursal_id = @s AND empresa_id = @e AND dia = @dia AND estado = 'alerta'",
+                    ct, ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId), ("@dia", dia.ToDateTime(TimeOnly.MinValue))) > 0;
                 foreach (var fila in filas)
                 {
                     _ = await sql.EjecutarAsync(
@@ -98,9 +105,12 @@ public sealed class RecibirConciliacion(IConexionOperacion operacion, IEnumerabl
 
                 if (estado == EstadosDeConciliacion.Alerta)
                 {
-                    await EstadoDeLaSucursal.AlertarAsync(
-                        operacion, identidad, EstadosDeConciliacion.AlertaDeConciliacion,
-                        new Dictionary<string, object?> { ["dia"] = peticion.Dia, ["diferencias"] = todas.Count }, ahora, ct);
+                    await EstadoDeLaSucursal.AlertarConciliacionAsync(
+                        operacion, identidad, diaRepetido, new Dictionary<string, object?> { ["dia"] = peticion.Dia, ["diferencias"] = todas.Count }, ahora, ct);
+                }
+                else if (estado == EstadosDeConciliacion.Cuadra && filas.Count > 0)
+                {
+                    await EstadoDeLaSucursal.ApagarConciliacionAsync(operacion, identidad, new Dictionary<string, object?> { ["dia"] = peticion.Dia }, ahora, ct);
                 }
 
                 return Resultado.Correcto(RespuestaDeLineaBase.Con(new { dia = peticion.Dia, diferencias = todas, estado, repetir = estado == EstadosDeConciliacion.Repetir }));
@@ -110,16 +120,44 @@ public sealed class RecibirConciliacion(IConexionOperacion operacion, IEnumerabl
 }
 
 /// <summary>
+/// El cálculo de los totales de un día local cerrado (SPEC-SYN-002 §8.10), compartido por <see cref="ConciliarDelDia"/> y por el comando <c>conciliar-base</c>
+/// (IT-836): una sola lógica para que la base de producción y una restaurada se calculen igual. Solo lee, a través de los exportadores que se le dan; no
+/// escribe, no publica eventos ni llama al central.
+/// </summary>
+public static class CalculoDeConciliacion
+{
+    /// <summary>Los totales de cada módulo para el día, en orden ordinal por módulo.</summary>
+    public static async Task<List<TotalesDeModuloDto>> TotalesDelDiaAsync(
+        IEnumerable<IExportadorDeLineaBase> exportadores, Guid sucursalId, DateOnly dia, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(exportadores);
+        var totales = new List<TotalesDeModuloDto>();
+        foreach (var exportador in exportadores.OrderBy(e => e.Modulo, StringComparer.Ordinal))
+        {
+            totales.Add(new TotalesDeModuloDto(exportador.Modulo, (await exportador.TotalesAsync(sucursalId, dia, dia, cancelacion)).Totales));
+        }
+
+        return totales;
+    }
+}
+
+/// <summary>
 /// Conciliación diaria, lado de la sucursal (SPEC-SYN-002 §8.10): envía los totales del día local cerrado de cada <see cref="IExportadorDeLineaBase"/>
 /// (<c>TotalesAsync(sucursal, día, día)</c>). El día lo da la zona de la sucursal (<see cref="IZonaDeLaSucursal"/>: la de la sucursal o, si no la hay,
 /// la de la empresa). No concilia con eventos sin enviar ni con una línea base sin resolver: los totales no pueden coincidir todavía. Lo que el central
-/// marcó <c>repetir</c> se manda otra vez en la siguiente vuelta.
+/// marcó <c>repetir</c> se manda otra vez en la siguiente vuelta, y un día en <c>alerta</c>, a las 24 horas de su último intento (SC-039).
 /// </summary>
 public sealed class ConciliarDelDia(LlamadasDelEnlace llamadas, IEnumerable<IExportadorDeLineaBase> exportadores, IZonaDeLaSucursal zona)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    /// <summary>El día local cerrado (el de ayer en la zona de la sucursal) y los marcados <c>repetir</c>, en orden.</summary>
+    /// <summary>Lo que se espera para repetir un día en alerta: la tarea pasa cada pocos minutos y sin esto lo reenviaría en cada vuelta.</summary>
+    private static readonly TimeSpan EsperaDelDiaEnAlerta = TimeSpan.FromHours(24);
+
+    /// <summary>
+    /// El día local cerrado (el de ayer en la zona de la sucursal), los marcados <c>repetir</c> y los que están en <c>alerta</c> desde hace 24 horas o más.
+    /// El último intento es el del día, no el de cada módulo: la fila de un módulo que ya no existe no se actualiza y repetiría el día en cada vuelta.
+    /// </summary>
     public async Task<IReadOnlyList<ResultadoDeConciliacion>> EjecutarDelDiaCerradoAsync(CancellationToken cancelacion)
     {
         if (await llamadas.LeerAsync(cancelacion) is not { } enlace)
@@ -130,8 +168,10 @@ public sealed class ConciliarDelDia(LlamadasDelEnlace llamadas, IEnumerable<IExp
         var hoy = await zona.FechaLocalDeSucursalAsync(enlace.EmpresaId, enlace.SucursalId, llamadas.Reloj.Ahora, cancelacion);
         var dias = (await llamadas.Operacion.EjecutarAsync(
             async ct => Resultado.Correcto(await new ComandosSql(llamadas.Operacion).ListarAsync(
-                "SELECT DISTINCT dia FROM syn_conciliacion WHERE sucursal_id = @s AND estado = 'repetir' ORDER BY dia",
-                l => DateOnly.FromDateTime(l.GetDateTime(0)), ct, ("@s", enlace.SucursalId))),
+                "SELECT dia FROM syn_conciliacion WHERE sucursal_id = @s AND empresa_id = @e GROUP BY dia "
+                + "HAVING SUM(estado = 'repetir') > 0 OR (SUM(estado = 'alerta') > 0 AND MAX(actualizado_en) <= @limite) ORDER BY dia",
+                l => DateOnly.FromDateTime(l.GetDateTime(0)), ct,
+                ("@s", enlace.SucursalId), ("@e", enlace.EmpresaId), ("@limite", llamadas.Reloj.Ahora - EsperaDelDiaEnAlerta))),
             cancelacion)).Valor.ToList();
         var ayer = hoy.AddDays(-1);
         if (!dias.Contains(ayer))
@@ -181,11 +221,7 @@ public sealed class ConciliarDelDia(LlamadasDelEnlace llamadas, IEnumerable<IExp
 
         try
         {
-            var totales = new List<TotalesDeModuloDto>();
-            foreach (var exportador in lista)
-            {
-                totales.Add(new TotalesDeModuloDto(exportador.Modulo, (await exportador.TotalesAsync(enlace.SucursalId, dia, dia, cancelacion)).Totales));
-            }
+            var totales = await CalculoDeConciliacion.TotalesDelDiaAsync(lista, enlace.SucursalId, dia, cancelacion);
 
             var cuerpo = JsonSerializer.Serialize(new { dia = dia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), modulos = totales }, Json);
             var respuesta = await llamadas.LlamarAsync(enlace, "conciliaciones", cuerpo, cancelacion);

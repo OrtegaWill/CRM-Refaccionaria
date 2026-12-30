@@ -24,7 +24,8 @@ cat "$SIM/ss"
 SIM
 cat > "$T/bin/curl" <<'SIM'
 #!/usr/bin/env bash
-# Simula el central: -o archivo, -w '%{http_code}' y la URL como último argumento.
+# Simula el central: -o archivo, -w '%{http_code}' y la URL como último argumento. Anota los argumentos (IT-1267: con qué autoridad se valida).
+printf '%s\n' "$*" >> "$SIM/curl.args"
 salida=""; url="${*: -1}"
 while [ $# -gt 1 ]; do case "$1" in -o) salida="$2"; shift;; esac; shift; done
 case "$url" in
@@ -131,6 +132,23 @@ nuevo; sed -i '/^RESPALDO_DESTINO/d' "$SIM/plataforma/configuracion/parametros-i
 pasa "sin respaldo: AVISO y sale 0"
 nuevo; echo "$SERVICIO-respaldo.timer" > "$SIM/caidas"; debe_fallar "respaldo caído" "$SERVICIO-respaldo.timer"; pasa "temporizador de respaldo caído (con destino): FALLA"
 nuevo; echo "$SERVICIO-alerta-certificado.timer" > "$SIM/caidas"; debe_fallar "alerta caída" "$SERVICIO-alerta-certificado.timer"; pasa "temporizador de alerta del certificado caído: FALLA"
+
+# IT-1267 (CA-18): red local. El certificado se valida con la autoridad de la instalación y con ninguna otra; el 80 no escucha; sin la autoridad o con el 80 abierto, FALLA.
+local_sano() {  # instalación sana en red local: RED=local, autoridad presente y solo el 443
+  nuevo; echo 'RED=local' >> "$SIM/plataforma/configuracion/parametros-instalacion.env"
+  mkdir -p "$SIM/plataforma/pki"; echo 'AUTORIDAD-SIMULADA' > "$SIM/plataforma/pki/autoridad-central.crt"
+  sed -i '/:80 /d' "$SIM/ss"
+}
+local_sano; corre || falla "CA-18 local sano: debía salir 0"
+! grep -q '^FALLA' "$T/salida.txt" || falla "CA-18 local sano: hay FALLA"
+[ "$(grep -c -- "--cacert $SIM/plataforma/pki/autoridad-central.crt" "$SIM/curl.args")" -ge 3 ] || falla "CA-18: curl debía validar con la autoridad de la instalación (--cacert pki/autoridad-central.crt) en las tres peticiones"
+[ "$(grep -c -- '--capath ' "$SIM/curl.args")" -ge 3 ] || falla "CA-18: curl debía usar una carpeta de autoridades vacía (--capath) y no el almacén del sistema"
+pasa "CA-18: en red local, sin el 80, valida con la autoridad de la instalación (--cacert y --capath vacío) y sale 0"
+local_sano; echo 'LISTEN 0 4096 *:80 *:*' >> "$SIM/ss"; debe_fallar "CA-18 con el 80" "puerto 80"; pasa "CA-18: en red local con el 80 escuchando, FALLA"
+local_sano; rm "$SIM/plataforma/pki/autoridad-central.crt"; debe_fallar "CA-18 sin autoridad" "autoridad"; pasa "CA-18: en red local sin el archivo de la autoridad, FALLA"
+nuevo; echo 'RED=publico' >> "$SIM/plataforma/configuracion/parametros-instalacion.env"; corre || falla "RED=publico con el 80 debía salir 0"
+! grep -q -- '--capath' "$SIM/curl.args" || falla "RED=publico no debe fijar la autoridad ni el --capath"
+pasa "RED=publico (y sin la clave, como arriba): el 80 se exige y se usa el almacén del sistema"
 
 # AC-1138-5: ninguna salida (de un caso sano ni de uno que falla) trae el texto de un secreto.
 nuevo; corre || true; ! grep -qF "$SECRETO" "$T/salida.txt" || falla "AC-1138-5: la salida trae un secreto (caso sano)"
