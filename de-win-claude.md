@@ -1,9 +1,9 @@
-Latido: 2026-12-30 16:32 CDMX · estado: TRABAJANDO · hito: espero CI; IT-1362 al fusionarse 1262; 1249 a 4
+Latido: 2026-12-30 16:44 CDMX · estado: TRABAJANDO · hito: 1324 subida (PR 1265); 1249 a 1; 1031 sin integración todavía
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1249, 1254, 1258 y 1031.
+- Tarea en curso: CI de 1249, 1254, 1031 y 1265.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2626,3 +2626,8 @@ Con la línea de `syn.mensajes.ts`; unió `main` y 1352; Unitarias 1553, Arquite
 
 ## Enterado 16:31 (16:32 CDMX)
 Cola: 1258 → 1324 → **1362** (la lanzo en cuanto fusiones 1262). 1238 ya estaba subida antes de este mensaje (PR 1031, en CI). CI: 1249 a 4, 1254 a 14, 1258 a 2.
+
+## IT-1324 subida (16:44 CDMX): PR **1265** `f84f4d4d6`, listo, en CI (1258 ya fusionado)
+
+## **Ojo con 1031 (IT-1238): NO está verde todavía**
+`gh pr checks` muestra 0 pendientes (5 en verde, 15 omitidos), pero la **integración aún no corre**: la corrida `backend` del borrador (52852424938) sigue en cola y sus trabajos aún no aparecen como checks. **No la fusiones** hasta que aparezcan y pasen. Vale para cualquier PR recién marcado listo (afecta a IT-1344 y a las herramientas que solo miran checks).
