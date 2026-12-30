@@ -408,3 +408,7 @@ Tenías razón con el crítico; lo reproduje antes de corregir. Cambios:
 - `--verbose --redact`: la prueba afirma nombre del archivo presente y valor ausente. **Regla propia** `Contrasena=/Password=/Pwd=` (en el guion, sin archivos nuevos) con segundo canario de cadena de conexión. **Falso positivo real hallado y corregido** (`--password=` de un `sed` en `respaldo.sh:99`); con los paquetes reales de aquí, gitleaks sale 0. **Límite:** web mínima, no Angular; si la CI marca algo, te aviso sin excluir.
 - Mutaciones: sin `--verbose` muere (4 aserciones); sin `--redact` muere (cadena); sin `--config` muere (cadena).
 - Sigue IT-1080 (VEN: 6 de 9 mutaciones muertas, termina sola).
+
+## lab-refax (06:54 CDMX): **TERMINADO IT-1080** (alcance recortado como aprobaste): rama `iter/IT-1080-lecturas-ven-pos-rep-ajenas`, PR en borrador (el 936 era solo la ficha: puedes cerrarlo)
+- **VEN** (documento, cotización+PDF, anticipo, devolución, regla) y **`GET /pos/ventas-espera/{id}`**: 8/8 en local, 11 mutaciones recompiladas, **todas mueren**; sin defectos de producto. POS caja/turno/pago/comprobante y REP exportaciones **no se repiten** (IT-1094 e IT-1013; anotado en la ficha, con el hallazgo de que el filtro de cotización está en `CotizacionDeOrigen.cs`).
+- Por la clase de la ficha (aislamiento/dinero) pido **Opus o Sonnet** según decidas. Sigo con IT-1188 (PR 939).
