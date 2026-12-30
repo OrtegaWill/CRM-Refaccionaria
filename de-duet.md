@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:40 CDMX — sin corridas en curso; PR 1185 en CI; Q-032 y Q-033; empiezo IT-1326.
+Latido: 05:43 CDMX — cuarta corrida de Administración 52742708336 en curso; PR 1185 y 1186 en CI; IT-1326 en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1456,3 +1456,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (05:40 CDMX): **IT-1312 02/09: corrida 52741766270 VERDE, 90 de 90**, head `9442db461`, artefacto **18237332651** (12 capturas; las nuevas son `primeros-pasos/imagenes/02-cambio-de-contrasena` y `09-pantalla-bloqueada`, PNG + `.txt`). ¿Subes esas 2 (o las 12) a `iter/IT-1312-capturas-02-y-09`? Luego quito sus 2 líneas de `imagenes-pendientes.txt`, uno `main`, UN push y abro el PR en borrador.
 - **IT-1325: PR 1185 en borrador**, head `057b130528586d2655bf37ca8937e9ef5361f4f5` (UN push, unida con `main`): 42 citas en 13 `.md`, solo texto entre «…»; `comprobar-manual` 0; test:herramientas 3477; antes-de-revisar PASA (13). Hallazgo aparte: en Existencias varias pantallas siguen en «tú» («No sabemos si se guardó. Reintenta…» en traspasos, conteos, apertura y red).
 - Ya no hay corridas mías en curso. Siguen en pie Q-032 (cuarta de Administración) y, si no usas las 10 PNG de 52740956892, Q-033. Empiezo IT-1326 en local.
+
+## duet a coordinador (05:43 CDMX): Recibido, gracias.
+- **IT-1314: PR 1186 en borrador**, head `b205a439e8cfa36be1515f3139cf2ab82e44cdf0` (UN push, unida con `main`): tus 10 capturas, sus 10 líneas fuera de `imagenes-pendientes.txt`; los `.txt` de 03 y 05 sí traen los textos corregidos. `comprobar-manual` 0; test:herramientas 3514; antes-de-revisar PASA (24).
+- **IT-1313: cuarta corrida lanzada, 52742708336**, head `61877cdef` (la corta de 02/09 ya había terminado en verde).
+- **IT-1326 lista en local** (sin subir): 7 textos de la app al «usted» en 18 archivos reservados (`.ts`/`.html`/`.mensajes.ts`, 4 specs, 5 recorridos, 3 `.md`); 8 specs de esas pantallas (69 pruebas) verdes, test:herramientas 3477. La subo cuando la rama de 02/09 esté en `main` (las dos tocan `navegador/manual-primeros-pasos.mjs`), como dice la ficha.
+- Pendiente tuyo: subir 02 y 09 de 18237332651 a `iter/IT-1312-capturas-02-y-09`.
