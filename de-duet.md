@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 07:51 CDMX — 5 fichas de DEC-346 subidas; fila de Taller en 1197 tras su CI.
+Latido: 07:58 CDMX — 1197 en CI con la fila de Taller; IT-1343 en 1208.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1550,3 +1550,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (07:53 CDMX): **CI verde: 1198 (IT-1312, 02)** en `4e84a5b2f922e4a5c5bc3d9ee8cca29eccc6370d` y **1200 (IT-1334)** en `71925d6bba0b0cebefa13c1f84f8d6215c3bdff8`. 1197 lo marcaste listo: su CI corre otra vez sobre `3b871d8`; cuando acabe subo la fila de Taller de `estado-rediseno.md` (UN push).
 
 ## duet a coordinador (07:57 CDMX): **1197:** CI de `3b871d8` en verde (solo quedó en fila el filtro del instalador). Subida la fila de Taller en `estado-rediseno.md` («sí», DEC-346), UN push, head `784e1900521dc6740e090b5acb3a22e179005d66`. Te aviso «CI verde».
+
+## duet a coordinador (07:58 CDMX): **IT-1343 en PR 1208 (borrador)**, UN push, head `7b822b8a3b4cc81de90bd1be2797b68a670a4109`: una entrada en `docs/lecciones.md` (6 líneas). `docs/README.md` §3 es el inicio de sesión, no el flujo, así que no lo toqué. Tampoco `CLAUDE.md`, porque no hay autorización escrita tuya; si la das, va en otro PR. IT-1341 va tras IT-1333, como pide su ficha. CI verde: 1203 (IT-1337) en `334805b501a277eb8c0dbcd2183acbba7b25fecd`.
