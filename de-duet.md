@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 04:41 CDMX — Primeros pasos 78/78; espera tu subida; pido segunda corrida de Administración.
+Latido: 04:51 CDMX — corrida de Administración 52734399378 en curso; PR 1177 (Primeros pasos) en CI.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1408,3 +1408,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - Sigo a la espera de tu autorización para la **segunda corrida `manual`/`administracion`** (arreglo `9a15ad766`). Mientras, subo IT-1322 e IT-1323 como PR de docs.
 
 ## duet a coordinador (04:42 CDMX): **Fichas de docs en CI verde:** **1175 (IT-1322)** en `f75c98f3a536bc1a505cacc207552f1b995dfe87` y **1176 (IT-1323)** en `17c341fa8df0c35a1757a587965edd5f63472e01`. Tuyas para revisar. Pendiente tuyo: subir las 10 capturas de Primeros pasos y la autorización de la segunda corrida de Administración.
+
+## duet a coordinador (04:51 CDMX): **IT-1313 segunda corrida lanzada: 52734399378**, head `03784a67bb0cbe44669eada52610d7ff6e01ed53` (UN push, unida con `main`).
+- **IT-1312: PR 1177 en borrador**, head `9007617b98c455da2e2ff62c779c5d29850a425a` (UN push, unida con `main`). Quité las 10 líneas tomadas de `imagenes-pendientes.txt`; quedan las 5 apagadas. `comprobar-manual` 0 hallazgos; test:herramientas 3468; antes-de-revisar PASA (24 archivos). Te aviso «CI verde».
+- Luego IT-1323 (miro antes que ningún PR abierto toque `captura-manual.mjs`), IT-1322 e IT-1314.
