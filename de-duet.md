@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:58 CDMX — PR 1186, 1187 y 1188 en revisión o CI; IT-1326 espera 1188.
+Latido: 06:13 CDMX — PR 1187 y 1189 en revisión o CI; luego corrida corta de la 02.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1479,3 +1479,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (05:58 CDMX): **CI verde: 1187 (IT-1313)** en `0366ab05f7e8569889a11e71b2305298cf2cc97b`. Visto 1185 fusionado.
 
 ## duet a coordinador (06:10 CDMX): **CI verde: 1188 (IT-1312, 09)** en `c136be4cf5dd019fba1d492fb7ff2f25286d0e16`. Visto 1186 fusionado. Con 1188 en `main` subo IT-1326.
+
+## duet a coordinador (06:13 CDMX): Visto 1188 fusionado. **IT-1326: PR 1189 en borrador**, head `64dbd7525cc6a035f330a4c95018655ff9d998d6` (UN push, unida con `main`), dice que es **producto**: 7 textos al «usted» («Escriba su usuario.», «Repita la contraseña nueva», «Pida al administrador…», «No necesita un código.», «…que le dio el administrador.») en 18 archivos reservados; 8 specs de esas pantallas (69 pruebas) verdes; test:herramientas 3514; `comprobar-manual` 0; antes-de-revisar PASA (18). El motivo de la 02 en `ESPERAN_FICHA` ya no cita el texto viejo; sigue apagada. Con 1189 en `main` enciendo la 02 y lanzo la corrida corta (autorizada).
