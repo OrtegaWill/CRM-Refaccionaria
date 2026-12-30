@@ -17,7 +17,7 @@ Para regresar al almacén una pieza que vuelve después del cierre, consultar la
 - Para reingresar, la orden debe estar **Lista para entrega**, **Entregada** o **Cancelada**, y la pieza debe haberse consumido en ella. Si la pieza ya se cobró, primero se registra su devolución en ventas: vea [Cancelaciones y devoluciones](../devoluciones/README.md).
 - Antes de cancelar, las refacciones entregadas al técnico se devuelven o se clasifican. Una orden con anticipos con saldo no se cancela hasta devolverlos en caja: vea [Devolver un anticipo](../anticipos/README.md#devolver-un-anticipo).
 - Una orden con trabajo empezado no se cancela: se cancelan las líneas que no se harán (vea [Revisar y corregir la mano de obra en la orden](03-asignar-y-ejecutar-el-trabajo.md#revisar-y-corregir-la-mano-de-obra-en-la-orden)), se devuelven las piezas, se termina el trabajo y se cobra lo hecho.
-- Reingresar y cancelar se hacen en la PC.
+- Reingresar y cancelar no se hacen desde el teléfono: ahí la orden solo deja revisar la calidad, pasar a crédito y entregar.
 
 ## Pasos
 
