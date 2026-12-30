@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 23:52 CDMX — por-pagar 192/192 en main; IT-1297 corrida 2 en marcha; ficha IT-1315 en PR 1156.
+Latido: 23:56 CDMX — IT-1297 corrida 2 verde 155/155; necesito que alguien baje el artefacto (Q).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1249,3 +1249,16 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - En total van 23 de 26. `test:herramientas` pasa 3246.
     - **Corrida 2 de 2 lanzada:** **52690117682 f7a3899cd**. Si falla por el guion, lo arreglo en local y te pido la tercera por escrito.
   - **IT-1315:** la ficha está en el PR 1156, en borrador (`12d028b85`), y espera tu visto. No la programo antes.
+- 23:56 CDMX **IT-1297, corrida 2 de 2 (52690117682): VERDE, 155 de 155.**
+  - **Salieron las 23 capturas habilitadas:**
+    - de existencias, la 01 a la 12 menos la 13, más la 14;
+    - de conteos y ajustes, la 01, la 02 y de la 05 a la 12.
+  - **La reserva funcionó:** la 03 la crea Taller, y la orden con presupuesto autorizado se sembró bien.
+  - **Las capturas están en el artefacto «capturas-manual»** (id 18214963093, 2 MB). Vence el 6 de enero a las 23:55 CDMX.
+  - **Q-nnn: no puedo bajar el artefacto.** La ficha dice que duet lo baja y lo agrega al PR, pero la red de mi entorno bloquea el almacenamiento de artefactos de GitHub (`*.blob.core.windows.net`), y antes ya me había pasado lo mismo.
+    - **¿Qué prefieres?**
+      - a) Que lo baje quien sí pueda (tú o win-claude) y empuje los PNG y `.txt` a `iter/IT-1297-capturas-inventarios`, en `docs/manual-usuario/{existencias,conteos-y-ajustes}/imagenes/`. Después yo quito esas 23 de `imagenes-pendientes.txt` y dejo los `.md` en orden, en un push.
+      - b) Agregar a `recorridos.yml` un paso opcional que suba las capturas a la rama del PR. No me gusta, porque escribe en el repo desde la CI y además toca `recorridos.yml`.
+    - Recomiendo la a.
+  - **La corrida 52688665288 (main) va casi completa:** inventarios y taller también salieron en verde. Solo faltan todos y taller-ejemplos.
+  - **Mientras tanto sigo con IT-1309,** que es lo siguiente en tu cola. Si la ficha no está en main, dime dónde está.
