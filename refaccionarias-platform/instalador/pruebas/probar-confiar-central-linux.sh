@@ -406,11 +406,15 @@ correr "$CARPETA/respaldo.sh"
 RESPALDO="$(ls -1 "$T/disco/plataforma-$SERVICIO-"*.respaldo | LC_ALL=C sort | tail -1)"
 correr "$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" --borrar-todo --confirmo-borrar-todo
 [ ! -e "$G" ] || falla "la desinstalación dejó la autoridad"
+[ "$(lineas_hosts)" = 0 ] || falla "desinstalar dejó la línea de hosts de confiar-central"
 borrar_mysql_existente
 export PLATAFORMA_CLAVE_RECUPERACION="$CLAVE"
 correr "$T/v2/restaurar.sh" --respaldo "$RESPALDO" --carpeta "$CARPETA" "${ARGS_MYSQL[@]}"
 unset PLATAFORMA_CLAVE_RECUPERACION
 [ "$(sha256sum < "$G")" = "$SUMA" ] || falla "la restauración no conservó la autoridad"
+# IT-1296: desinstalar quitó la línea de hosts y restaurar no la repone: se repite confiar-central.
+confiar --archivo "$T/c/buena.crt" --huella "$H" --nombre $CENTRAL --ip-central 127.0.0.2 --puerto "$PTO"
+[ "$RC" = 0 ] && [ "$(lineas_hosts)" = 1 ] || falla "tras restaurar, confiar-central debía escribir otra vez hosts (salió $RC)"
 llega "tras respaldar y restaurar" "https://$CENTRAL:$PTO"
 
 echo "== CA-15 (b), central instalado con --ip"

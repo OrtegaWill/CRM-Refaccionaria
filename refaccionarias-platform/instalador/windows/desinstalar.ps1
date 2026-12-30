@@ -40,6 +40,20 @@ if (Get-Service -Name $mysqlSvc -ErrorAction SilentlyContinue) {
 }
 $regla = Get-NetFirewallRule -DisplayName "$NombreServicio HTTPS *" -ErrorAction SilentlyContinue
 if ($regla) { $regla | Remove-NetFirewallRule }
+# IT-1296: la línea de hosts que escribió confiar-central para ESTA carpeta termina en su marca (la de …2 es de otra instalación).
+$hosts = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
+try {
+    if (Test-Path -LiteralPath $hosts) {
+        $latin = [Text.Encoding]::GetEncoding(28591); $fin = "# plataforma confiar-central $Carpeta"   # byte por byte: lo ajeno no cambia
+        $antes = $latin.GetString([IO.File]::ReadAllBytes($hosts))
+        $despues = -join @([regex]::Matches($antes, '[^\n]*\n|[^\n]+\z') | ForEach-Object { $_.Value } | Where-Object { -not $_.TrimEnd("`r", "`n").EndsWith($fin, [StringComparison]::OrdinalIgnoreCase) })
+        if ($despues -cne $antes) {
+            [IO.File]::WriteAllBytes($hosts, $latin.GetBytes($despues))
+            Write-Host "Se quitó de $hosts la línea que escribió confiar-central. Si reinstala y el nombre del central no resuelve, repita confiar-central con -IpCentral."
+            try { Clear-DnsClientCache } catch { }
+        }
+    }
+} catch { Write-Warning "No se pudo quitar de $hosts la línea «# plataforma confiar-central $Carpeta»; bórrela a mano: $($_.Exception.Message)" }
 Start-Sleep -Seconds 2
 if ($BorrarTodo) {
     # IT-728: ahora SÍ se borra la carpeta completa aunque la sesión (o el proceso) esté dentro de ella: se sale antes, para no dejar a quien llamó en una ruta que ya no existe.

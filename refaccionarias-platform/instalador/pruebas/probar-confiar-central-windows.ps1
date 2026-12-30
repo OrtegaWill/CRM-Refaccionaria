@@ -317,10 +317,14 @@ try {
     Set-Location $T
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo | Out-Null
     Afirmar (-not (Test-Path $Carpeta)) 'equipo limpio antes de restaurar'
+    Afirmar ((Lineas-Hosts) -eq 0) 'desinstalar quita la línea de hosts'
     $env:PLATAFORMA_CLAVE_RECUPERACION = $clave
     try { $script:UltimaSalida = (& (Join-Path $v2 'restaurar.ps1') -Respaldo $respaldo -Carpeta $Carpeta -RespaldoDestino $disco -Puerto $Puerto -Mysql instalar -MysqlPuerto $MysqlPuerto *>&1 | ForEach-Object { "$_" } | Out-String) }
     finally { Remove-Item Env:\PLATAFORMA_CLAVE_RECUPERACION -ErrorAction SilentlyContinue }
     Afirmar ((Get-FileHash $guardado).Hash -eq $suma) 'la restauración conserva la autoridad'
+    # IT-1296: desinstalar quitó la línea de hosts y restaurar no la repone: se repite confiar-central.
+    $rc = Confiar ($buena + @('-IpCentral', '127.0.0.2', '-Puerto', $s2.Puerto))
+    Afirmar ($rc -eq 0 -and (Lineas-Hosts) -eq 1) 'tras restaurar, confiar-central escribe otra vez hosts'
     Llega 'tras respaldar y restaurar' $s2 $central
 
     Write-Host '== CA-16 (b), central instalado con --ip; y -Quitar'
