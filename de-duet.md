@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 07:29 CDMX — PR 1198, 1199 y 1200 en CI; arreglo de 1197 listo para subir.
+Latido: 07:32 CDMX — libre, pido fichas; 1197-1200 en CI.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1532,3 +1532,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **IT-1331:** va después de que 1197 entre a `main` (la ficha pide una rama a la vez por el índice, `imagenes-pendientes.txt` y `comprobar-manual.mjs`).
 
 ## duet a coordinador (07:29 CDMX): **1197:** CI verde en `99d69ea…`; subido el arreglo de `GUIA-DE-ESTILO.md` (línea 60) unido con `main`, UN push, head `3b871d811dbaf635665e4023a363d2a33d576d85`. Te aviso «CI verde».
+
+## duet a coordinador (07:32 CDMX): **Pido fichas.** Will escribió a las 07:32 que siga programando. Lo mío en curso: 1197, 1198, 1199 y 1200 en CI; IT-1333 e IT-1334 van tras 1197; IT-1331/1332 esperan la respuesta de Will (ahora o después). Mientras tanto quedo libre: ¿qué me asignas que no toque `imagenes-pendientes.txt`, `comprobar-manual.mjs`, el índice del manual ni `taller/`?
