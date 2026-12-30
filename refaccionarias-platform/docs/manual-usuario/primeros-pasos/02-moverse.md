@@ -18,7 +18,7 @@ Toda persona con usuario. El menú de la izquierda muestra solo las secciones qu
 
    ![Pantalla Inicio con indicadores y accesos rápidos](imagenes/03-inicio-tablero.png)
 
-2. En el menú de la izquierda seleccione una sección. Según sus permisos puede ver **Venta**, **Ventas**, **Caja**, **Existencias**, **Compras**, **Catálogo**, **Clientes**, **Crédito**, **Seguimiento**, **Reportes** y **Administración**. **Inicio** lo regresa al principio.
+2. En el menú de la izquierda seleccione una sección. Según sus permisos puede ver **Venta**, **Ventas**, **Caja**, **Existencias**, **Compras**, **Catálogo**, **Clientes**, **Crédito**, **Seguimiento**, **Taller**, **Reportes** y **Administración**. **Inicio** lo regresa al principio.
 
    ![Menú de la izquierda y barra superior](imagenes/04-riel-y-encabezado.png)
 
@@ -34,9 +34,9 @@ Toda persona con usuario. El menú de la izquierda muestra solo las secciones qu
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
 | «No hay comandos que coincidan con «…».» | Nada coincide con lo escrito. | Escriba otra cosa. |
-| «Todavía no hay secciones disponibles para tu usuario» | Su usuario no tiene permisos de ninguna sección. | Pida permisos al administrador. |
+| «Todavía no hay secciones disponibles para su usuario» | Su usuario no tiene permisos de ninguna sección. | Pida permisos al administrador. |
 | «No se pudo abrir esta pantalla porque no hay conexión. Se vuelve a intentar sola cuando regrese.» | No hay conexión. | Espere; revise la red. |
-| «Esta pantalla no se pudo abrir porque la aplicación se actualizó. No se recarga sola: termina lo que estás haciendo y luego recarga.» | Hay una versión nueva. | Termine o guarde y seleccione **Recargar**. |
+| «Esta pantalla no se pudo abrir porque la aplicación se actualizó. No se recarga sola: termine lo que está haciendo y luego recargue.» | Hay una versión nueva. | Termine o guarde y seleccione **Recargar**. |
 
 ## Relacionado
 
