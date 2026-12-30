@@ -310,6 +310,9 @@ function apiDeMentira({
       return [200, x];
     }
     if (metodo === 'PUT' && camino === '/core/parametros/pos.tolerancia_diferencia') {
+      // Como el servidor: el parámetro es decimal; un texto da 422 (corrida 52706871421).
+      if (typeof cuerpo.valor !== 'number')
+        return [422, { codigo: 'core.parametro.tipo_invalido' }];
       tolerancia = cuerpo;
       return [200, { codigo: 'pos.tolerancia_diferencia', ...cuerpo }];
     }
@@ -400,7 +403,7 @@ describe('preparar', () => {
       ['PUT', '/pos/cajas/:id', 'token-admin'],
     ]);
     // La tolerancia del corte queda en 0 en la sucursal: la diferencia de la captura 08 pide autorización.
-    expect(api.tolerancia()).toEqual({ nivel: 'sucursal', valor: '0' });
+    expect(api.tolerancia()).toEqual({ nivel: 'sucursal', valor: 0 });
     expect(api.llamadas.some((l) => l.ruta === '/pos/turnos' && l.metodo === 'POST')).toBe(false);
     // Los tres documentos de la siembra común, por cliente y en su uso; el de otro cliente no se toma.
     expect(x.pendientes.map((d) => [d.folio, d.cliente, d.total])).toEqual([

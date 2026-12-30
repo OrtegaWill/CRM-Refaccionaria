@@ -217,7 +217,7 @@ export async function preparar(c, s, { estado, plan = planDeSiembra() } = {}) {
   // Sin valor del negocio ya rige 0 (migración pos/0001), pero se fija para no depender de lo que otro capítulo o la siembra hagan.
   await c.exigir([200], 'PUT', `/core/parametros/${PARAMETRO_TOLERANCIA}`, {
     token: t,
-    cuerpo: { nivel: 'sucursal', valor: '0' },
+    cuerpo: { nivel: 'sucursal', valor: 0 },
   });
 
   // 1. Una caja inactiva para la lista de Cajas (se da de alta y se desactiva, como en la pantalla).
