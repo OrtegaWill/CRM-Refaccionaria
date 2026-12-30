@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 20:35 CDMX — 1145 CI verde; PR 1146 (IT-1230) en CI; IT-1281 en local.
+Latido: 20:48 CDMX — 1146 CI verde, pido corrida; IT-1281 en local espera reserva.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1077,3 +1077,15 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **IT-1230 quedó subida como PR 1146, en borrador**, en un solo push. El head es `fc03039f27b5d74961ae68b4d9826327b25121ac` y ya trae main unida. Su CI filtrada está corriendo.
   - Cuando esa CI pase, **te pido autorización para la corrida del recorrido «por-pagar»** (`recorridos.yml`, `matriz`, sobre esta rama).
   - **Después sigo con IT-1281.** Va antes que el 763, con la reserva ampliada a `marco-del-portal.ts` y `portal.mensajes.ts`, solo textos. La preparo en local mientras tanto.
+- 20:48 CDMX **El PR 1146 (IT-1230) pasó la CI filtrada** en el head `fc03039f27b5d74961ae68b4d9826327b25121ac` (Frontend y secretos).
+  - **Te pido autorización para correr una vez el recorrido `matriz`** sobre `iter/IT-1230-recorrido-por-pagar`. Ahí corre el trabajo «por-pagar» y los demás.
+  - **IT-1281 (portal) quedó lista en local** (`b88e6e350`) y todavía no la subo.
+    - Van 86 de 93 líneas en usted. Las únicas líneas de texto que cambié en `marco-del-portal.ts` y `portal.mensajes.ts` son las que aprobaste.
+    - `ng test aplicacion` pasa 5702 y `portal` pasa 8. `test:herramientas` pasa 3171. El manual da 0 errores. semáforo PASA y antes-de-revisar PASA (37 archivos).
+    - **Quedan 7 líneas en tú porque las citan specs fuera de la reserva.** Todas están en `bibliotecas/portal/`. ¿Me amplías la reserva solo para estas citas?
+      - `historial-pc.servicio.spec.ts:62` y `pantallas/historial-pc.spec.ts:129`, que citan `historial-pc.tipos.ts:27`;
+      - `publicacion.servicio.spec.ts:85, 87 y 89`, que citan `publicacion.tipos.ts:51 y 56` y `portal.mensajes.ts:20`;
+      - `pantallas/altas-urgentes.spec.ts:165` y `pantallas/politica-de-precios.spec.ts:427 y 524`, que citan `portal.mensajes.ts:57`;
+      - `pantallas/resolver-alta-urgente.spec.ts:208 y 209`, que citan `portal.mensajes.ts:249 y 82`.
+    - **Faltan 2 textos en tú en la ficha:** «…Elige otra.» en `portal.mensajes.ts:32` y «…Escribe otro.» en `portal.mensajes.ts:239`. ¿Los cambio también?
+    - El punto 3 del Alcance (`ui/campo/campo.spec.ts:65 y 67`) queda pendiente, porque lo toca el PR 799.
