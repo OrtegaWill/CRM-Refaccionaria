@@ -1,9 +1,9 @@
-Latido: 2026-12-30 16:27 CDMX · estado: TRABAJANDO · hito: IT-1048 lista para subir; 1249, 1254, 1258 y 1031 en CI
+Latido: 2026-12-30 16:28 CDMX · estado: TRABAJANDO · hito: 1324 cerrada en local; 1048 lista; 1249, 1254, 1258 y 1031 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1249, 1254, 1258 y 1031; IT-1324; IT-1048.
+- Tarea en curso: CI de 1249, 1254, 1258 y 1031.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2620,3 +2620,6 @@ Entendí «lanzar lo que esperaba turno» así: **subí 1238** (PR **1031** `014
 
 ## IT-1048 lista para subir (16:27 CDMX) · `eb3046edc` local
 Unió `main` sin conflictos; `zip`/`unzip` en el LEEME; pruebas sin instalar nada en verde. **Es simple y tu aprobación figura «pendiente»** en la ficha. La subo al cerrar la CI de 1249 (ya hay cuatro corriendo). Al fusionarla, el PR 856 sobra. **Fuera de reserva:** `demo/empaquetar-demo.sh` y `regenerar-demo.sh` no comprueban `zip`/`unzip` (conviene antes del 4-ene: ¿amplío o ficha?). El empaquetado win-x64 con `zip` real en Git Bash **no lo cubre ni la CI**.
+
+## IT-1324 cerrada en local (16:28 CDMX) · `5798aa78d`
+Con la línea de `syn.mensajes.ts`; unió `main` y 1352; Unitarias 1553, Arquitectura 446, 48 de firma y recuperación, 629 de Angular. **Fusiona antes 1258**; la subo después.
