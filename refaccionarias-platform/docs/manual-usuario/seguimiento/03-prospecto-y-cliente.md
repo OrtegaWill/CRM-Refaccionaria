@@ -31,7 +31,7 @@ Vendedor, supervisor o gerente, con **Crear y trabajar oportunidades de venta: a
 |---|---|---|
 | «Ya existe un tercero con ese teléfono. Úselo en lugar de duplicarlo.» <!-- error: crm.prospecto.posible_duplicado --> | El teléfono ya está registrado. | Use el registro existente. |
 | «El prospecto ya es cliente: no se convierte otra vez.» <!-- error: crm.prospecto.ya_es_cliente --> | Ya se había convertido. | No hace falta repetir. |
-| «No existe o no tienes acceso.» | El registro no es un prospecto que usted pueda ver (puede pasar con **Abrir el existente**). | Búsquelo en los clientes o pida apoyo a su supervisor. |
+| «No existe o no tiene acceso.» | El registro no es un prospecto que usted pueda ver (puede pasar con **Abrir el existente**). | Búsquelo en los clientes o pida apoyo a su supervisor. |
 
 ## Relacionado
 

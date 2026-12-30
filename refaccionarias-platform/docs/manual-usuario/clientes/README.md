@@ -160,7 +160,7 @@ Si una unidad cambió de dueño, ya no aparece en la lista de unidades del clien
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Escribe el nombre.» | Falta el nombre | Captúrelo |
+| «Escriba el nombre.» | Falta el nombre | Captúrelo |
 | «Revise los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> | Algún dato no cumple; en el alta rápida, falta el teléfono | Revise los campos; en el alta rápida escriba nombre y teléfono |
 | «Ya hay una ficha parecida. Revise las coincidencias.» <!-- error: ter.tercero.posible_duplicado --> | Puede ser la misma persona | Use la ficha existente o confirme que es otra |
 | «Ya existe un tercero con ese identificador fiscal. Use la ficha existente.» <!-- error: ter.tercero.identificador_fiscal_repetido --> | El identificador fiscal ya está en otra ficha | Abra la ficha que existe |
@@ -169,8 +169,8 @@ Si una unidad cambió de dueño, ya no aparece en la lista de unidades del clien
 | «El propietario no existe, está inactivo o no tiene el rol de cliente.» <!-- error: ter.unidad.propietario_no_valido --> | No se puede asignar la unidad a esa ficha | Reactive la ficha o agréguele el rol de cliente |
 | «Antes de aplicar hay que simular este archivo. Simula de nuevo.» <!-- error: ter.importacion.simulacion_requerida --> | No hay una simulación vigente | Seleccione **Simular** |
 | «El archivo tiene errores: no se aplicó nada.» <!-- error: ter.importacion.con_errores --> | Alguna fila está mal | Corrija las filas señaladas y simule otra vez |
-| «No tienes permiso para realizar esta acción.» | Su rol no lo permite | Pida el permiso al administrador |
-| «No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.» | No hay comunicación con el servidor | Revise la red |
+| «No tiene permiso para realizar esta acción.» | Su rol no lo permite | Pida el permiso al administrador |
+| «No hay conexión con el servidor de la sucursal. Revise la red e inténtelo de nuevo.» | No hay comunicación con el servidor | Revise la red |
 
 Cada pantalla tiene sus demás mensajes en la [referencia](referencia.md).
 

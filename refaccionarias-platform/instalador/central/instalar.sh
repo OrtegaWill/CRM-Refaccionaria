@@ -25,6 +25,8 @@ Uso: sudo ./instalar.sh --red local|publico --dominio D [--correo-certificado C 
   --ip IP                          solo en local: IPv4 de ESTE equipo (privada o 100.64.0.0/10 de una VPN) para entrar también por https://IP
   --cambiar-red                    permite repetir con otro --red (con la autoridad y el nombre que ya existen)
   --mostrar-autoridad              muestra la ruta y la huella de la autoridad del central (red local) y termina; no cambia nada
+  --preparar-autoridad             crea la autoridad SIGUIENTE y muestra su huella (todavía no se usa); luego se agrega en cada sucursal con confiar-central
+  --activar-autoridad              empieza a usar la autoridad preparada: emite el certificado con ella (sin prepararla antes, sale con 3)
   --certificado-archivo A --llave-certificado-archivo L   solo pruebas: certificado y llave propios (termina con 4)
   --operador-correo C --operador-organizacion-nombre N    primer operador y organización del proveedor (instalación nueva)
   --admin-correo C --organizacion N                       opcional: primer administrador y nombre de la organización cliente
@@ -41,7 +43,7 @@ AYUDA
 
 # ---------------------------------------------------------------- parámetros
 CARPETA=/opt/plataforma-central; SERVICIO=""; BASE=""; PUERTO_INTERNO=""; MYSQL_MODO=""
-RED=""; IP_CENTRAL=""; CAMBIAR_RED=0; MOSTRAR_AUTORIDAD=0
+RED=""; IP_CENTRAL=""; CAMBIAR_RED=0; MOSTRAR_AUTORIDAD=0; PREPARAR_AUT=0; ACTIVAR_AUT=0
 DOMINIO=""; CORREO_CERT=""; CERT_ARCHIVO=""; LLAVE_CERT_ARCHIVO=""; OP_CORREO=""; OP_ORG=""; ADMIN_CORREO=""; ORG_CLIENTE=""
 CLAVE_FIRMA=""; REEMPLAZAR_FIRMA=0; RESP_DESTINO=""; RESP_HORA=""; RESP_DIAS=""
 MYSQL_ANF=""; MYSQL_PUERTO=""; MYSQL_ADMIN_USU=""; PAQUETE_MYSQL=""; CONFIRMO_BASE=0
@@ -52,6 +54,8 @@ while [ $# -gt 0 ]; do
     --confirmo-base-con-datos) CONFIRMO_BASE=1; shift; continue;;
     --cambiar-red) CAMBIAR_RED=1; shift; continue;;
     --mostrar-autoridad) MOSTRAR_AUTORIDAD=1; shift; continue;;
+    --preparar-autoridad) PREPARAR_AUT=1; shift; continue;;
+    --activar-autoridad) ACTIVAR_AUT=1; shift; continue;;
   esac
   [ $# -ge 2 ] || uso "Falta el valor de $1"
   case "$1" in
@@ -81,7 +85,7 @@ case "$RED" in ""|local|publico) ;; *) uso "--red debe ser local o publico";; es
 # guardada (o publico si el respaldo es de antes de la enmienda) y no se exige --red.
 if [ -z "$VERSION_INSTALADA" ] && [ -z "$RED" ] && [ "$(valor_guardado ROL)" = central ]; then RED="$(valor_guardado RED)"; RED="${RED:-publico}"; fi
 if [ -z "$VERSION_INSTALADA" ]; then
-  [ -n "$RED" ] || [ "$MOSTRAR_AUTORIDAD" = 1 ] || uso "Falta --red local|publico (sin omisión)"
+  [ -n "$RED" ] || [ "$MOSTRAR_AUTORIDAD" = 1 ] || [ "$PREPARAR_AUT" = 1 ] || [ "$ACTIVAR_AUT" = 1 ] || uso "Falta --red local|publico (sin omisión)"
 else
   RED_GUARDADA="$(valor_guardado RED)"; RED_GUARDADA="${RED_GUARDADA:-publico}"
   if [ -z "$RED" ]; then RED="$RED_GUARDADA"
@@ -95,6 +99,21 @@ if [ "$MOSTRAR_AUTORIDAD" = 1 ]; then   # solo lee: no cambia nada
   PKI="$CARPETA/pki"; SEC="$CARPETA/secretos"
   [ "$(valor_guardado RED)" = local ] && [ -s "$PKI/autoridad-central.crt" ] || niega "Este central no está instalado en red local: no tiene autoridad propia."
   mostrar_autoridad; exit 0
+fi
+if [ "$PREPARAR_AUT" = 1 ] || [ "$ACTIVAR_AUT" = 1 ]; then   # IT-1266: rotación de la autoridad; solo sobre un central ya instalado en red local
+  [ "$PREPARAR_AUT" = 0 ] || [ "$ACTIVAR_AUT" = 0 ] || uso "--preparar-autoridad y --activar-autoridad son dos pasos: no se dan juntos"
+  [ "$(id -u)" -eq 0 ] || niega "Se necesitan permisos de administrador (root): use sudo."
+  PKI="$CARPETA/pki"; SEC="$CARPETA/secretos"
+  [ "$(valor_guardado RED)" = local ] && [ -s "$PKI/autoridad-central.crt" ] || niega "Este central no está instalado en red local: no tiene autoridad propia que rotar."
+  DOMINIO="$(valor_guardado DOMINIO)"; IP_CENTRAL="$(valor_guardado IP)"; SERVICIO="$(valor_guardado SERVICIO)"; USUARIO_CADDY="$SERVICIO-caddy"; UNIDAD_CADDY="$SERVICIO-caddy.service"
+  [[ "$SERVICIO" =~ ^[a-z][a-z0-9-]{1,24}$ ]] && [ -n "$DOMINIO" ] || niega "No se pudo leer el servicio y el dominio de $PARAMETROS."
+  if [ "$PREPARAR_AUT" = 1 ]; then autoridad_preparar_siguiente; exit 0; fi
+  [ -s "$PKI/autoridad-central-siguiente.crt" ] || niega "No hay una autoridad siguiente preparada: corra primero --preparar-autoridad, agréguela en cada sucursal y active después."
+  autoridad_activar_siguiente
+  systemctl restart "$UNIDAD_CADDY" || die "La autoridad nueva quedó activa pero Caddy no reinició: revise 'journalctl -u $UNIDAD_CADDY'."
+  echo "Autoridad nueva activa. Huella:"; autoridad_huella | sed 's/^/  /'
+  echo "Cuando todas las sucursales usen el certificado nuevo, retire la anterior en cada una con: confiar-central --quitar <huella anterior>."
+  exit 0
 fi
 [ -n "$DOMINIO" ] || DOMINIO="$(valor_guardado DOMINIO)"
 [ -n "$CORREO_CERT" ] || CORREO_CERT="$(valor_guardado CORREO_CERTIFICADO)"
@@ -408,17 +427,20 @@ fi
 [ "$CERT_MODO" != archivo ] || aviso "Certificado de PRUEBA (--certificado-archivo): no es para producción; las sucursales lo rechazarán."
 revisar_ssh_y_actualizaciones
 # shellcheck source=/dev/null
+configurar_renovacion_certificado || aviso "La renovación diaria del certificado no quedó programada."   # IT-1266: solo en red local; en publico quita lo que hubiera
 [ ! -f "$PAQUETE/lib/alerta-certificado.sh" ] || { . "$PAQUETE/lib/alerta-certificado.sh"; configurar_alerta_certificado || aviso "La alerta del certificado no quedó programada."; }
 if [ -n "$RESP_DESTINO" ]; then
   if [ -f "$PAQUETE/lib/respaldo-remoto.sh" ]; then
     # shellcheck source=/dev/null
     . "$PAQUETE/lib/respaldo-remoto.sh"
     configurar_respaldo_remoto || aviso "El respaldo remoto no quedó configurado."
+    [ "$RED" != local ] || aviso "$(aviso_llave_autoridad)"
   else
     aviso "El respaldo remoto ($RESP_DESTINO) necesita lib/respaldo-remoto.sh (IT-717), que este paquete aún no trae."
   fi
 else
   aviso "Sin destino de respaldo (--respaldo-destino): no hay respaldo programado."
+  [ "$RED" != local ] || aviso "Sin destino de respaldo, la pérdida de la llave de la autoridad obliga a reinstalar la confianza en todas las sucursales. $(aviso_llave_autoridad)"
 fi
 
 # ---------------------------------------------------------------- comprobación final (§5)
