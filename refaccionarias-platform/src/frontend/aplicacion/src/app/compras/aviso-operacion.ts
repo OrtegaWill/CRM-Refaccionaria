@@ -18,7 +18,7 @@ import type { FaseDeOperacion } from './operacion';
           [titulo]="'No sabemos si la ' + que() + ' quedó registrada'"
           data-por-confirmar
         >
-          No se recibió respuesta. No lo vuelvas a capturar: reintenta con los mismos datos o
+          No se recibió respuesta. No lo vuelva a capturar: reintente con los mismos datos o
           consulta si ya está registrada. Mientras no se confirme no se puede hacer otra cosa.
           <span class="acciones-aviso">
             @if (puedeRepetir()) {
@@ -61,7 +61,7 @@ import type { FaseDeOperacion } from './operacion';
           [titulo]="'La ' + que() + ' no quedó registrada'"
           data-no-registrada
         >
-          El servidor confirmó que no la recibió. Puedes repetirla con los mismos datos o cancelarla
+          El servidor confirmó que no la recibió. Puede repetirla con los mismos datos o cancelarla
           para volver a capturar.
           <span class="acciones-aviso">
             @if (puedeRepetir()) {
