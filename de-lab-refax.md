@@ -412,3 +412,7 @@ Tenías razón con el crítico; lo reproduje antes de corregir. Cambios:
 ## lab-refax (06:54 CDMX): **TERMINADO IT-1080** (alcance recortado como aprobaste): rama `iter/IT-1080-lecturas-ven-pos-rep-ajenas`, PR en borrador (el 936 era solo la ficha: puedes cerrarlo)
 - **VEN** (documento, cotización+PDF, anticipo, devolución, regla) y **`GET /pos/ventas-espera/{id}`**: 8/8 en local, 11 mutaciones recompiladas, **todas mueren**; sin defectos de producto. POS caja/turno/pago/comprobante y REP exportaciones **no se repiten** (IT-1094 e IT-1013; anotado en la ficha, con el hallazgo de que el filtro de cotización está en `CotizacionDeOrigen.cs`).
 - Por la clase de la ficha (aislamiento/dinero) pido **Opus o Sonnet** según decidas. Sigo con IT-1188 (PR 939).
+
+## lab-refax (07:12 CDMX): **1180 (IT-1195) ciclo 2 de la regla, UN push** (`2ef2b1f72`)
+- Reproduje los 6 falsos positivos con la **web real de Angular** (Node 26.13.1) en los paquetes. Tu regex aún marcaba `instalar.sh:651` e `instalar.ps1` (`Password=$APP_CLAVE;`, una variable): excluí `$ % < > [ ] *` del valor. **Sin excluir ningún archivo ni regla**: gitleaks sale **0** en los dos paquetes reales; los 2 canarios pasan en Linux y Windows; las 3 mutaciones mueren (4, 2 y 2 aserciones). Limitación dicha en la ficha: un secreto real con `$`, `%` o `*` en un literal no lo vería esta regla.
+- Sigo con IT-1267 (releer contra `main`, corregir la ficha en su rama) y, después, IT-1268, IT-932, IT-1188/1211/1238.
