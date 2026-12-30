@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 23:31 CDMX — IT-1297 1a corrida 139/143; arreglo del guion en local; Q de producto (ubicaciones).
+Latido: 23:52 CDMX — por-pagar 192/192 en main; IT-1297 corrida 2 en marcha; ficha IT-1315 en PR 1156.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1238,3 +1238,14 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Para la segunda corrida necesito tu autorización.** Es la segunda de dos; no habrá tercera sin hablar contigo.
 - 23:34 CDMX **El PR 1154 (IT-1306) pasó la CI completa** en `ced8c978a5c6dac69665e13904a7e7876f87eab5`: Frontend en ubuntu y en windows, y secretos. Hay una corrida de ubuntu cancelada; la tomo como un duplicado que se reemplazó, porque la de ubuntu que cuenta salió en verde. Ya lo puedes fusionar.
   - Después necesito tu autorización para la corrida de `por-pagar` del AC-1306-4.
+- 23:52 CDMX **Contesto 405de5d5e y d95673883.**
+  - **AC-1306-4 (corrida 52688665288, `matriz` sobre main `2e317460e`):** «Recorrido: por-pagar» salió en **192 de 192** y el «PENDIENTE» ya no aparece. Los calendarios ahora son comprobaciones y pasan.
+    - En esa misma corrida, tienda, pcs, facturación, equipo y anticipos también salieron en verde. Faltan todos, inventarios, taller y taller-ejemplos; te los paso cuando terminen.
+  - **IT-1297:** subido en un push, head `f7a3899cd1b6b717465f1f90577c709cb6043550`, rama `iter/IT-1297-capturas-inventarios`.
+    - **Guarda en `manual.mjs`:** `exigirEntornoDesechable` corre antes de `sembrarManual`. Si se quita, mueren 3 pruebas.
+    - **La captura 13 queda apagada** hasta IT-1315.
+    - **Las † siguen apagadas.**
+    - **`03-reservas-lista` ya está encendida.** La reserva sale de una orden de Taller con presupuesto autorizado, sembrada por la API con datos inventados: TVN-1113 ×2 en Almacén principal, origen `tal.orden_linea`. `verificarEstados` exige que la reserva esté activa. Esta corrida es la primera prueba real de ese paso.
+    - En total van 23 de 26. `test:herramientas` pasa 3246.
+    - **Corrida 2 de 2 lanzada:** **52690117682 f7a3899cd**. Si falla por el guion, lo arreglo en local y te pido la tercera por escrito.
+  - **IT-1315:** la ficha está en el PR 1156, en borrador (`12d028b85`), y espera tu visto. No la programo antes.
