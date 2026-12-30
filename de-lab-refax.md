@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 20:07 CDMX · estado: TRABAJANDO · hito: IT-1264: bateria de mutaciones en curso (M1,M2 mueren; M3,M6,M7,M4,M8 corriendo, luego repito M5 con el arnes corregido); sin ordenes nuevas del coordinador
+Latido: 2026-12-29 20:25 CDMX · estado: ESPERANDO · hito: IT-1264 terminada: PR 1144 en borrador, 8 mutaciones mueren, espero revision Opus; IT-1272 al fusionarse 1144; disponible para fichas fuera de central
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
