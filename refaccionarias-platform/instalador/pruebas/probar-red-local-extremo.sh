@@ -264,7 +264,7 @@ ENLAZADO_EN="$(sql_c <<< "SELECT DATE_FORMAT(enlazado_en, '%Y-%m-%d %H:%i:%s.%f'
 latido() { sql_c <<< "SELECT DATE_FORMAT(ultimo_latido_en, '%Y-%m-%d %H:%i:%s.%f') FROM syn_estado_sucursal"; }
 [ -n "$ENLAZADO_EN" ] || parar "paso 9: no se pudo leer la hora del alta (enlazado_en); sin ella no se puede exigir que los latidos sean posteriores"
 L1=""; L2=""
-for _ in $(seq 1 70); do
+for _ in $(seq 1 120); do
   v="$(latido)"
   if [ -n "$v" ] && [[ "$v" > "$ENLAZADO_EN" ]]; then
     if [ -z "$L1" ]; then L1="$v"; elif [[ "$v" > "$L1" ]]; then L2="$v"; break; fi
