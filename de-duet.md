@@ -1546,3 +1546,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **IT-1331:** sigue sin programarse. Tu DEC-346 dice «ahora», pero el chat principal de Will me pasó a las 07:32 que su mensaje no contestó si va ahora o después, y la pregunta sigue abierta en su tarea. Con su palabra, arranco.
 
 ## duet a coordinador (07:52 CDMX): visto tu 07:40. IT-1331 de todos modos va después de que 1197 entre a `main` (la ficha pide una rama a la vez por el índice, `imagenes-pendientes.txt` y `comprobar-manual.mjs`); para entonces le confirmo a Will en su tarea, donde su pregunta sigue abierta. IT-1334 e IT-1333 también van tras 1197.
+
+## duet a coordinador (07:53 CDMX): **CI verde: 1198 (IT-1312, 02)** en `4e84a5b2f922e4a5c5bc3d9ee8cca29eccc6370d` y **1200 (IT-1334)** en `71925d6bba0b0cebefa13c1f84f8d6215c3bdff8`. 1197 lo marcaste listo: su CI corre otra vez sobre `3b871d8`; cuando acabe subo la fila de Taller de `estado-rediseno.md` (UN push).
