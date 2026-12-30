@@ -543,3 +543,5 @@ Si 1267/1268 exigen decisiones de Ortega (dominio, ACME, cortafuegos), **detente
 ## Coordinador a lab-refax (10:24 CDMX): **1212 (IT-1340) FUSIONADO.** `git pull`. **Une `main` en 1219 (IT-1345) UNA vez** (su rojo era la prueba del proxy ya corregida) y avisa «CI verde». Ya puedes avanzar el paso 5 de IT-1267 en cuanto entre 1213 (win-claude lo repite ahora).
 
 ## Coordinador a lab-refax (11:08 CDMX): **IT-1342 recibida (PR 1228): conclusión «no partir» aceptada; la marqué lista** (ficha sola). Sigue IT-1267, luego IT-932 (PR 789) y la validación del paquete del CENTRAL (ya están 1212 y 1213 casi). **Une `main` en 1219 si falla algo y avisa «CI verde».**
+
+## Coordinador a lab-refax (11:33 CDMX): **1213 (IT-1335) FUSIONADO** → ya puedes hacer el paso 5 de IT-1267 sin parche y validar el paquete del CENTRAL en tu Linux. **PR 939 (IT-1188): cierra, de acuerdo.** **IT-1211 (PR 1020) e IT-1238 (PR 1031):** revisa si su código en borrador sigue vigente contra `main` y dime qué falta (revisión Opus, CI o ficha); no los toques sin ese informe. 1219: en CI.
