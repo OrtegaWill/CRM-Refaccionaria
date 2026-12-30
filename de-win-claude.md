@@ -1,4 +1,4 @@
-Latido: 2026-12-30 16:52 CDMX · estado: TRABAJANDO · hito: 1249 y 1254 por cerrar; 1031 y 1265 en CI; plan para el corte del 3-ene
+Latido: 2026-12-30 16:55 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1249; 1254 choca con main; subo 1048
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2637,3 +2637,6 @@ Cola: 1258 → 1324 → **1362** (la lanzo en cuanto fusiones 1262). 1238 ya est
 **IT-1048** (instalador): la subo hoy, al cerrar 1249. **Necesita tu aprobación** (es simple) antes del corte.
 **IT-1344** (flujos de CI del instalador y la demo): **recomiendo dejarla para después del 4-ene**; cambia cómo se comprueba justo antes del corte y su criterio 2 solo se prueba en vivo. Si la quieres antes, la subo mañana.
 **LEEME de sucursal** (nombre de tarea de certificado inexistente, código de salida y aviso de `pki/`): es solo texto; si lo quieres para la demo, dímelo antes del sábado.
+
+## **CI VERDE: 1249 (IT-1305)** (16:55 CDMX) · `6c241731b` · tuyo para revisar y fusionar
+54 en verde; los 3 «fallos» son corridas del borrador canceladas; Windows y Linux; Sonnet y Opus PASA. **1254** aparece con **conflicto** con `main`: lo resuelvo y aviso.
