@@ -62,7 +62,7 @@ import { Busqueda, OpcionSelector, Selector } from '@ui/pesados';
 })
 export class SelectorTercero {
   readonly etiqueta = input('Proveedor');
-  readonly marcador = input('Busca y elige');
+  readonly marcador = input('Busque y elija');
   readonly rol = input<RolDeTercero>('proveedor');
   readonly valor = model<string | null>(null);
   readonly error = input<string | null>(null);

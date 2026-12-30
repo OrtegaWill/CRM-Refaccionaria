@@ -10,9 +10,9 @@ import { base, deDonde, foto, irA, limpio, observado, paso, registrar } from './
 // Textos literales del producto (activar-pc.ts, dispositivo.servicio.ts, syn.mensajes.ts, sesion/mensajes.ts y las plantillas).
 const FALTA_CODIGO = 'Escriba el código de 8 dígitos que le dio el administrador.';
 const CODIGO_NO_VALIDO =
-  'El código no es válido: puede estar mal escrito, vencido, usado o con demasiados intentos. Pide un código nuevo al administrador.';
+  'El código no es válido: puede estar mal escrito, vencido, usado o con demasiados intentos. Pida un código nuevo al administrador.';
 const PC_SIN_IDENTIDAD =
-  'Esta computadora no está autorizada. Si abriste otra cuenta de Windows, vuelve a la de siempre. Si no, pide un código al administrador y ejecuta «Autorizar equipo».';
+  'Esta computadora no está autorizada. Si abrió otra cuenta de Windows, vuelva a la de siempre. Si no, pida un código al administrador y ejecute «Autorizar equipo».';
 const MOTIVOS = {
   suspendida: {
     texto:
@@ -20,7 +20,7 @@ const MOTIVOS = {
     tono: 'advertencia',
   },
   revocada: {
-    texto: 'Se retiró la autorización de este equipo. Para usarlo otra vez, pide un código nuevo.',
+    texto: 'Se retiró la autorización de este equipo. Para usarlo otra vez, pida un código nuevo.',
     tono: 'peligro',
   },
   'no-reconocida': {
@@ -34,7 +34,7 @@ const TERMINAL_RECHAZADA =
 const AYUDA_SUSPENDIDA =
   'Esta PC está suspendida. Pida al administrador que la reactive: no hace falta activarla otra vez.';
 const AYUDA_REVOCADA =
-  'Esta PC ya no está autorizada en el sistema. Puedes activarla de nuevo con un código nuevo del administrador.';
+  'Esta PC ya no está autorizada en el sistema. Puede activarla de nuevo con un código nuevo del administrador.';
 const SIN_CAPTURA = 'No hay nada capturado sin guardar.';
 const NO_ADMITIDO =
   'El tipo de esta PC no incluye ese módulo. Úselo desde otra PC de la sucursal o pida al administrador que cambie el tipo de esta PC.';
