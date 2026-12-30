@@ -121,13 +121,19 @@ public sealed partial class ProcesadorDeCola(
         // 1. Tomar: primero consta que se va a enviar (mutación 2).
         var referencia = ReferenciaDeEnvio.De(cabeza.ComprobanteId);
         DateTimeOffset? primerEnvio = null;
-        var tomada = await operacion.EjecutarAsync(
-            async ct =>
-            {
-                var r = await TomarAsync(cabeza, referencia, envio.Sha256, ahora, ct);
-                primerEnvio = r.PrimerEnvio;
-                return r.Resultado;
-            },
+        // Si MySQL elige la toma como víctima de un interbloqueo con el descarte (1213) o agota la espera (1205), se repite solo la toma, en una transacción nueva (IT-1129).
+        var tomada = await ReintentoDeOperacion.EjecutarAsync(
+            operacion,
+            "fis.cola.tomar",
+            (_, ct) => operacion.EjecutarAsync(
+                async ct2 =>
+                {
+                    var r = await TomarAsync(cabeza, referencia, envio.Sha256, ahora, ct2);
+                    primerEnvio = r.PrimerEnvio;
+                    return r.Resultado;
+                },
+                ct),
+            puedeRepetirse: null,
             cancelacion);
         if (!tomada.EsCorrecto)
         {
@@ -161,6 +167,9 @@ public sealed partial class ProcesadorDeCola(
     /// <summary>Deja constancia del envío y, si es el primero con la clave vigente, su hora (<c>clave_primer_envio_en</c>, SPEC-FIS-002 §6.2.1). Devuelve la que había antes.</summary>
     private async Task<(Resultado Resultado, DateTimeOffset? PrimerEnvio)> TomarAsync(Entrada e, ReferenciaDeEnvio referencia, byte[] sha, DateTimeOffset ahora, CancellationToken ct)
     {
+        // IT-1208: primero el comprobante y después su entrada, como anotar, descartar, verificar y cancelar. Con la entrada primero, la bitácora (llave foránea al comprobante) lo pedía
+        // con la entrada ya bloqueada y se cruzaba con el descarte (1213).
+        await BloquearComprobanteAsync(e, ct);
         var previo = Utiles.Primero(await sql.ListarAsync(
             "SELECT clave_primer_envio_en FROM fis_cola WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado = 'pendiente' FOR UPDATE",
             l => new PrimerEnvio(l.IsDBNull(0) ? null : Utiles.Fecha(l, 0)), ct, ("@id", e.Id), ("@e", e.EmpresaId), ("@s", e.SucursalId)));

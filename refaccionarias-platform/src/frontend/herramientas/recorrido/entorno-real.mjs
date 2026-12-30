@@ -33,6 +33,9 @@ let nombreActivo = NOMBRE;
 // Las dos cuentas de una instalación de verdad (IT-055): el servidor opera con una que solo toca datos y migra con otra.
 const CUENTA_OPERAR = 'plataforma_app';
 const CUENTA_MIGRAR = 'plataforma_mig';
+// Nombre de la organización con que nace la instalación. El recorrido `manual` (IT-1150, DEC-345) pide uno neutro con
+// `levantar({ organizacion })`, porque sale en Administración > Empresa; los demás recorridos se quedan con este.
+export const ORGANIZACION_DE_PRUEBA = 'Organizacion de prueba';
 export const nuevoTokenDeTerminal = () => 'terminal-recorrido-' + randomBytes(16).toString('hex');
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -107,6 +110,82 @@ export function apagarAdoptado(e) {
   docker('rm', '-f', '-v', nombreActivo);
 }
 
+/**
+ * IT-1075: certificado de servidor inventado (autofirmado, para 127.0.0.1) en un PFX con contraseña desechable, en su propia carpeta (el
+ * servidor vigila la carpeta del PFX). Devuelve las variables del servidor: los dos puntos y el certificado. Necesita `openssl`.
+ */
+function certificadoDeServidor(carpeta, puertoApi, puertoHttps) {
+  const dir = join(carpeta, 'https');
+  mkdirSync(dir, { recursive: true });
+  const contrasena = 'pfx-' + randomBytes(9).toString('hex');
+  const openssl = (...a) => {
+    const r = spawnSync('openssl', a, {
+      encoding: 'utf8',
+      env: { ...process.env, FRASE: contrasena },
+    });
+    if (r.status !== 0)
+      throw new Error('openssl falló: ' + String(r.stderr || r.error).slice(-500));
+  };
+  openssl(
+    'req',
+    '-x509',
+    '-newkey',
+    'ec',
+    '-pkeyopt',
+    'ec_paramgen_curve:prime256v1',
+    '-nodes',
+    '-days',
+    '400',
+    '-subj',
+    '/CN=Servidor inventado del recorrido',
+    '-addext',
+    'subjectAltName=IP:127.0.0.1',
+    '-keyout',
+    join(dir, 'servidor.key'),
+    '-out',
+    join(dir, 'servidor.crt'),
+  );
+  const pfx = join(dir, 'servidor.pfx');
+  openssl(
+    'pkcs12',
+    '-export',
+    '-inkey',
+    join(dir, 'servidor.key'),
+    '-in',
+    join(dir, 'servidor.crt'),
+    '-passout',
+    'env:FRASE',
+    '-out',
+    pfx,
+  );
+  return {
+    ASPNETCORE_URLS: `http://127.0.0.1:${puertoApi};https://127.0.0.1:${puertoHttps}`,
+    Plataforma__Https__Certificado: pfx,
+    Plataforma__Https__Contrasena: contrasena,
+  };
+}
+
+/** Los argumentos de `primera-configuracion`; solo `organizacion` cambia entre recorridos. */
+export const argumentosPrimeraConfiguracion = ({ organizacion = ORGANIZACION_DE_PRUEBA } = {}) => [
+  'primera-configuracion',
+  '--organizacion',
+  organizacion,
+  '--empresa',
+  'Empresa de prueba SA',
+  '--rfc',
+  'XAXX010101000',
+  '--sucursal-codigo',
+  'S1',
+  '--sucursal-nombre',
+  'Sucursal de prueba',
+  '--zona',
+  'America/Mexico_City',
+  '--admin-nombre-acceso',
+  'admin',
+  '--admin-nombre',
+  'Administrador de prueba',
+];
+
 export async function levantar({
   web,
   tokenTerminal = nuevoTokenDeTerminal(),
@@ -115,9 +194,16 @@ export async function levantar({
   // IT-098: el simulador fiscal solo existe en la compilación Debug; `ajustes` son variables propias de un recorrido.
   configuracion = 'Release',
   ajustes = {},
+  // IT-1075: además del punto HTTP de siempre, uno HTTPS con un certificado de servidor inventado, para que un navegador presente su
+  // certificado de cliente (la huella del equipo solo sale de la conexión TLS). Apagado por omisión: los demás recorridos no cambian.
+  https = false,
+  organizacion = ORGANIZACION_DE_PRUEBA,
 } = {}) {
   const puertoMysql = await puertoLibre();
   const puertoApi = await puertoLibre();
+  let puertoHttps = null;
+  while (https && (puertoHttps === null || puertoHttps === puertoApi))
+    puertoHttps = await puertoLibre();
   const r = docker(
     'run',
     '-d',
@@ -180,6 +266,7 @@ export async function levantar({
     ...process.env,
     ASPNETCORE_ENVIRONMENT: 'Development',
     ASPNETCORE_URLS: `http://127.0.0.1:${puertoApi}`,
+    ...(https ? certificadoDeServidor(estado.carpeta, puertoApi, puertoHttps) : {}),
     Plataforma__BaseDatos__CadenaConexion: cadena(CUENTA_OPERAR, claveOperar),
     Plataforma__Migraciones__Ruta: join(RAIZ, '../../database/migrations'),
     ...(web ? { Plataforma__Web__Ruta: web } : {}),
@@ -191,25 +278,7 @@ export async function levantar({
     Plataforma__BaseDatos__CadenaConexionMigrar: cadena(CUENTA_MIGRAR, claveMigrar),
   };
   const dotnet = (...a) => spawnSync('dotnet', [dll, ...a], { env: envComandos, encoding: 'utf8' });
-  const c = dotnet(
-    'primera-configuracion',
-    '--organizacion',
-    'Organizacion de prueba',
-    '--empresa',
-    'Empresa de prueba SA',
-    '--rfc',
-    'XAXX010101000',
-    '--sucursal-codigo',
-    'S1',
-    '--sucursal-nombre',
-    'Sucursal de prueba',
-    '--zona',
-    'America/Mexico_City',
-    '--admin-nombre-acceso',
-    'admin',
-    '--admin-nombre',
-    'Administrador de prueba',
-  );
+  const c = dotnet(...argumentosPrimeraConfiguracion({ organizacion }));
   if (c.status !== 0) throw new Error('primera-configuracion falló: ' + c.stdout + c.stderr);
   // La terminal de desarrollo necesita la sucursal, que `primera-configuracion` acaba de crear: se lee y se agrega.
   const q = docker(
@@ -246,6 +315,7 @@ export async function levantar({
   } else estado.servidor = spawn('dotnet', [dll], { env, stdio: 'ignore' });
   estado.servidorPid = estado.servidor.pid;
   estado.api = `http://127.0.0.1:${puertoApi}/api/v1`;
+  if (https) estado.https = `https://127.0.0.1:${puertoHttps}`;
   estado.tokenTerminal = tokenTerminal;
   for (let i = 0; i < 60; i++) {
     try {

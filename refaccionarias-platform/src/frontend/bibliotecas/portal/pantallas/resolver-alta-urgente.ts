@@ -175,7 +175,7 @@ type Modo = 'adoptar' | 'unir';
             [disabled]="confirmando()"
             (change)="sustitutoId.set($any($event.target).value)"
           >
-            <option value="" [selected]="!sustitutoId()">Elige un concepto</option>
+            <option value="" [selected]="!sustitutoId()">Elija un concepto</option>
             @for (c of choques(); track c.conceptoId) {
               <option [value]="c.conceptoId" [selected]="c.conceptoId === sustitutoId()">
                 {{ c.codigo }} · {{ c.nombre }}

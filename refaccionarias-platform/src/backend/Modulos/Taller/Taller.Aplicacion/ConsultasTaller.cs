@@ -5,14 +5,26 @@ using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
 using Plataforma.Taller.Contratos;
 using Plataforma.Taller.Dominio;
+using Plataforma.Ventas.Contratos;
 
 namespace Plataforma.Taller.Aplicacion;
 
 /// <summary>
 /// Implementa <see cref="IConsultasTaller"/> (SPEC-TAL-005 §5.2; IT-578, OC-30) solo sobre tablas <c>tal_</c>; la zona de cada sucursal se pide a CORE. Sin sesión y de solo lectura.
 /// </summary>
-public sealed class ConsultasTaller(ComandosSql sql, IPeriodosDeReporte periodos, IReloj reloj) : IConsultasTaller
+public sealed class ConsultasTaller(ComandosSql sql, IPeriodosDeReporte periodos, IReloj reloj, IIngresosPorOrigen ingresos) : IConsultasTaller
 {
+    public async Task<IngresosDelTaller> IngresosAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(alcance);
+        ArgumentNullException.ThrowIfNull(periodo);
+        var filas = await ingresos.PorTipoDeConceptoAsync(alcance, periodo, Cierre.OrigenDeDocumento, cancelacion);
+        var manoDeObra = filas.FirstOrDefault(f => f.TipoConcepto == "servicio");
+        var refacciones = filas.FirstOrDefault(f => f.TipoConcepto == "producto");
+        return new IngresosDelTaller(manoDeObra?.VentaNeta ?? 0m, manoDeObra?.Documentos ?? 0L, refacciones?.VentaNeta ?? 0m, refacciones?.Documentos ?? 0L);
+    }
+
+
     private static List<(string, object?)> Parametros(AlcanceDeReporte alcance)
     {
         List<(string, object?)> p = [("@e", alcance.EmpresaId)];
@@ -35,7 +47,8 @@ public sealed class ConsultasTaller(ComandosSql sql, IPeriodosDeReporte periodos
     private async Task<TimeZoneInfo> ZonaAsync(Guid empresaId, Guid sucursalId, DateOnly dia, CancellationToken cancelacion)
     {
         var periodo = await periodos.ResolverAsync(empresaId, sucursalId, dia, dia, cancelacion);
-        return TimeZoneInfo.TryFindSystemTimeZoneById(periodo.Zona, out var zona) ? zona : TimeZoneInfo.Utc;
+        // La búsqueda del sistema no conoce los identificadores IANA en Windows sin ICU (NFR-COM-02).
+        return ZonasHorarias.Buscar(periodo.Zona) ?? TimeZoneInfo.Utc;
     }
 
     private static DateOnly DiaLocal(DateTimeOffset instante, TimeZoneInfo zona) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instante, zona).DateTime);

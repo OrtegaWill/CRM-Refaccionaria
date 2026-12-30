@@ -15,9 +15,22 @@ id=""; for _ in $(seq 1 20); do sleep 5; id=$(gh api "$R/actions/workflows/prueb
 [ -n "$id" ] || { echo "No apareció la corrida."; exit 1; }
 echo "Corrida $id de $rama ${sha:0:7}: https://github.com/OrtegaWill/CRM-Refaccionaria/actions/runs/$id"
 for _ in $(seq 1 130); do [ "$(gh api "$R/actions/runs/$id" --jq .status 2>/dev/null)" = completed ] && break; sleep 20; done
-gh api "$R/actions/runs/$id/jobs?per_page=50" --jq '.jobs[]|"\(.id) \(.conclusion // .status)"' | while read -r j c; do
-  l=$(gh api "$R/actions/jobs/$j/logs" 2>/dev/null | sed -E $'s/\x1b\\[[0-9;]*m//g; s/^[0-9T:.Z-]+ //')
+# IT-1176: un trabajo en verde que no ejecutó ninguna prueba no vale. Se comprueba aquí porque corre el pruebas.yml de la rama, que puede ser viejo.
+mal=0; trabajos=0
+# IT-1190: el `gh` reciente no entrega un registro con secuencias de terminal sin esta opción; el anterior no la conoce.
+esc=""; gh api --help 2>/dev/null | grep -q -- '--allow-escape-sequences' && esc=--allow-escape-sequences
+while read -r j c; do
+  [ -n "$j" ] || continue
+  trabajos=$((trabajos+1))
+  crudo=$(gh api ${esc:+"$esc"} "$R/actions/jobs/$j/logs" 2>/dev/null) || crudo=""
+  [ -n "$crudo" ] || { echo "== $c · trabajo $j: no pude leer el registro."; mal=1; continue; }
+  l=$(sed -E $'s/\x1b\\[[0-9;]*m//g; s/\x1b//g; s/^[0-9T:.Z-]+ //' <<<"$crudo")
   echo "== $c · $(grep -m1 -oE '^FILTRO: .*' <<<"$l" | cut -c1-200) · $(grep -oE '(Passed|Failed)! .*Duration: [^-]*' <<<"$l" | tail -1)"
-  [ "$c" = success ] || { grep -E 'error (CS|CA|IDE)[0-9]+' <<<"$l" | sort -u | head -5 | cut -c1-260; grep -A12 -E '^ *Failed Plataforma' <<<"$l" | cut -c1-260 | head -60; }
-done
-[ "$(gh api "$R/actions/runs/$id" --jq .conclusion)" = success ]
+  if [ "$c" = success ]; then
+    n=$(grep -E '(Passed|Failed)! +- ' <<<"$l" | grep -oE '(Passed|Failed): +[0-9]+' | awk '{s+=$2} END {print s+0}')
+    [ "$n" -gt 0 ] || { echo "No corrió ninguna prueba; usa 'FullyQualifiedName~Clase'; no cuenta como mutación muerta."; mal=1; }
+  else grep -E 'error (CS|CA|IDE)[0-9]+' <<<"$l" | sort -u | head -5 | cut -c1-260; grep -A12 -E '^ *Failed Plataforma' <<<"$l" | cut -c1-260 | head -60
+  fi
+done < <(gh api "$R/actions/runs/$id/jobs?per_page=50" --jq '.jobs[]|"\(.id) \(.conclusion // .status)"')
+[ "$trabajos" -gt 0 ] || { echo "No pude leer el registro: la corrida no devolvió trabajos."; mal=1; }
+[ "$(gh api "$R/actions/runs/$id" --jq .conclusion)" = success ] && [ "$mal" = 0 ]

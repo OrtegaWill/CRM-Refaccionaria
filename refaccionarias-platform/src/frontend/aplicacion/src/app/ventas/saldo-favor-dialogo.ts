@@ -21,6 +21,7 @@ import {
   SuperposicionServicio,
 } from '@ui';
 import { confirmar } from '../administracion/compartido/confirmacion';
+import { guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { PERMISOS_VEN } from './permisos';
 
 export interface DatosDelSaldoFavor {
@@ -35,7 +36,7 @@ const SE_RELEE = new Set(['core.version_obsoleta', 'ven.documento.sin_saldo']);
 const PREGUNTA_SIN_RESPUESTA = {
   titulo: 'Cerrar sin saber si se aplicó',
   mensaje:
-    'No se sabe si el saldo a favor quedó aplicado. Antes de repetirlo, revisa lo que falta por cobrar del documento y el saldo a favor del cliente. ¿Cerrar de todos modos?',
+    'No se sabe si el saldo a favor quedó aplicado. Antes de repetirlo, revise lo que falta por cobrar del documento y el saldo a favor del cliente. ¿Cerrar de todos modos?',
   textoConfirmar: 'Cerrar sin saberlo',
   destructiva: true,
 } as const;
@@ -75,7 +76,7 @@ const PREGUNTA_SIN_RESPUESTA = {
       } @else if (doc(); as d) {
         @if (fase() === 'por-confirmar') {
           <ui-aviso tono="advertencia" titulo="No sabemos si se aplicó" data-por-confirmar>
-            No se recibió respuesta. No lo captures de nuevo: repite con los mismos datos.
+            No se recibió respuesta. No lo capture de nuevo: repita con los mismos datos.
             <button
               uiBoton
               type="button"
@@ -160,13 +161,15 @@ export class SaldoFavorDialogo {
   protected readonly resultado = signal<SaldoFavorAplicado | null>(null);
   protected readonly fase = signal<'libre' | 'enviando' | 'por-confirmar'>('libre');
   protected readonly texto = signal('');
+  /** El texto con el que salió el último envío: ese importe ya no es una captura a medias (lo resolvió el servidor). */
+  private enviadoCon: string | null = null;
   private readonly puedeVerSaldo = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.saldoFavor),
   );
   protected readonly sinConsulta = computed(() =>
     this.puedeVerSaldo()
       ? 'No se pudo consultar'
-      : 'No tienes permiso para consultarlo: el servidor dirá si alcanza',
+      : 'No tiene permiso para consultarlo: el servidor dirá si alcanza',
   );
 
   /** El importe escrito si es válido; `null` si no (vacío, con coma, cero, más de lo que falta o de lo que hay). */
@@ -186,7 +189,7 @@ export class SaldoFavorDialogo {
     if (t.includes(',')) return MENSAJE_COMA;
     const n = leerImporte(t);
     if (n === null || !esMayor(n, 0))
-      return 'Escribe un importe mayor que cero, con punto decimal.';
+      return 'Escriba un importe mayor que cero, con punto decimal.';
     if (esMayor(n, d.saldoPorPagar)) return 'No puede ser mayor que lo que falta por cobrar.';
     const disp = this.disponible();
     if (disp !== null && esMayor(n, disp)) return 'El cliente no tiene tanto saldo a favor.';
@@ -194,10 +197,21 @@ export class SaldoFavorDialogo {
   });
 
   constructor() {
-    // En vuelo o sin respuesta, la clave y `aplicacionId` viven aquí: no se pierden sin avisar (regla dura 11).
+    // Un importe escrito y aún no enviado no se pierde sin preguntar (IT-1055, como la cancelación y el retiro).
+    guardarCierreDelPanel(this.ref, () => {
+      const t = this.texto().trim();
+      return t !== '' && t !== this.enviadoCon;
+    });
+    // En vuelo o sin respuesta, la clave y `aplicacionId` viven aquí: no se pierden sin avisar (regla dura 11). Fuera de
+    // `libre` sale solo esa pregunta, nunca las dos seguidas.
     const superposicion = inject(SuperposicionServicio);
+    const descarte = this.ref.guardia;
     this.ref.guardia = () =>
-      this.fase() === 'libre' || confirmar(superposicion, PREGUNTA_SIN_RESPUESTA);
+      this.fase() === 'libre'
+        ? descarte
+          ? descarte()
+          : true
+        : confirmar(superposicion, PREGUNTA_SIN_RESPUESTA);
     void this.leer();
   }
 
@@ -252,6 +266,7 @@ export class SaldoFavorDialogo {
     if (!d || n === null || this.fase() !== 'libre') return;
     this.error.set(null);
     this.fase.set('enviando');
+    this.enviadoCon = this.texto().trim();
     const cuerpo = { aplicacionId: this.aplicacionId, importe: n, version: d.version };
     const r = await this.envio.enviar(n, (k) =>
       this.dev.aplicarSaldoFavor(this.datos.documentoId, cuerpo, k),
@@ -280,6 +295,10 @@ export class SaldoFavorDialogo {
       this.resultado.set(r.valor);
       return;
     }
+    // Rechazada, el dinero no se aplicó: el importe vuelve a contar como captura sin guardar y Esc pregunta (IT-1055,
+    // retoque del revisor). «Ya estaba aplicada» sí es dinero aplicado: no se pregunta.
+    if (destino === 'no-aplicado' && r.error.codigo !== 'ven.aplicacion.ya_registrada')
+      this.enviadoCon = null;
     // «Ya estaba aplicada» no es un fallo: lo aplicado lo dice el documento, que se vuelve a leer.
     this.error.set(r.error);
     const disp = r.error.cuerpo?.['disponible'];

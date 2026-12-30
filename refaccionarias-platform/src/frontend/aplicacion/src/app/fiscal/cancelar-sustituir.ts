@@ -177,7 +177,7 @@ const MOTIVOS: readonly { readonly clave: MotivoDeCancelacion; readonly texto: s
         />
         @if (formas().length) {
           <fieldset class="seccion" data-formas [disabled]="bloqueado()">
-            <legend>Forma de pago (elige una)</legend>
+            <legend>Forma de pago (elija una)</legend>
             @for (f of formas(); track f) {
               <label class="casilla-fila">
                 <input
@@ -214,7 +214,7 @@ const MOTIVOS: readonly { readonly clave: MotivoDeCancelacion; readonly texto: s
       }
       @if (bloqueado()) {
         <ui-aviso tono="advertencia" titulo="No llegó la respuesta del servidor" data-sin-respuesta>
-          No se sabe si la solicitud quedó registrada. Repite el mismo envío; no se pide dos veces.
+          No se sabe si la solicitud quedó registrada. Repita el mismo envío; no se pide dos veces.
         </ui-aviso>
         <div class="acciones">
           <button
@@ -423,8 +423,8 @@ export class CancelarSustituir implements OnInit {
     }
     const motivo = this.motivo();
     const uso = this.uso().trim();
-    if (modo === 'cancelar' && !motivo) this.errorDeMotivo.set('Elige el motivo.');
-    if (modo === 'sustituir' && !uso) this.errorDeUso.set('Elige el uso del CFDI.');
+    if (modo === 'cancelar' && !motivo) this.errorDeMotivo.set('Elija el motivo.');
+    if (modo === 'sustituir' && !uso) this.errorDeUso.set('Elija el uso del CFDI.');
     const nuevo = modo === 'sustituir' ? this.nuevo() : null;
     if (nuevo && !this.datosDelNuevo()) {
       this.errorDeReceptor.set('Faltan los datos fiscales del receptor elegido.');
@@ -481,7 +481,7 @@ export class CancelarSustituir implements OnInit {
     if (e.clase === 'version') {
       this.error.set({
         ...e,
-        mensaje: 'El comprobante cambió. Se volvió a leer: revísalo y envía de nuevo.',
+        mensaje: 'El comprobante cambió. Se volvió a leer: revíselo y envíe de nuevo.',
       });
       this.releer.emit();
       return;

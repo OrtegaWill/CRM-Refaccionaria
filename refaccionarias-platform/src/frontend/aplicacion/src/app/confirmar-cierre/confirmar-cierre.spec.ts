@@ -46,7 +46,7 @@ describe('Confirmar cierre de sesión (IT-150; SPEC-CORE-001, DEC-088 a)', () =>
     const d = el.querySelector('[role="alertdialog"]')!;
     const texto = el.querySelector(`#${d.getAttribute('aria-describedby')}`)?.textContent;
     expect(texto).toContain('pudo quedar aplicado');
-    expect(texto).toContain('revisa antes de repetirlo');
+    expect(texto).toContain('revise antes de repetirlo');
     expect(await violacionesAxe(el)).toEqual([]);
   });
 

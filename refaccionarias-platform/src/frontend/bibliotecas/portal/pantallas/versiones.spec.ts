@@ -171,11 +171,11 @@ describe('Portal: versiones (IT-706; IT-688)', () => {
       { status: 403, statusText: 'x' },
     );
     await m.listo();
-    expect(m.raiz().textContent).toContain('No tienes permiso para ver las versiones');
+    expect(m.raiz().textContent).toContain('No tiene permiso para ver las versiones');
     expect(m.raiz().textContent).not.toContain('Todavía no hay versiones publicadas');
     expect(m.q('ui-estado-vacio[role="alert"]')).not.toBeNull();
     expect(m.q('[data-aviso-diferencias]')!.getAttribute('role')).toBe('alert');
-    expect(m.q('[data-aviso-diferencias]')!.textContent).toContain('No tienes permiso');
+    expect(m.q('[data-aviso-diferencias]')!.textContent).toContain('No tiene permiso');
   });
 
   it('404 de las diferencias: «Ya no existe o no está a tu alcance»; 500 de la lista con su alerta', async () => {
@@ -184,7 +184,7 @@ describe('Portal: versiones (IT-706; IT-688)', () => {
     m.lista().flush({ mensaje: 'x' }, { status: 500, statusText: 'x' });
     m.dif().flush({ codigo: 'core.no_existe', mensaje: 'x' }, { status: 404, statusText: 'x' });
     await m.listo();
-    expect(m.q('[data-aviso-diferencias]')!.textContent).toContain('no está a tu alcance');
+    expect(m.q('[data-aviso-diferencias]')!.textContent).toContain('no está a su alcance');
     expect(m.q('ui-estado-vacio[role="alert"]')).not.toBeNull();
   });
 
@@ -291,7 +291,7 @@ describe('Portal: versiones (IT-706; IT-688)', () => {
       .expectOne((p) => p.url === `${LISTA}/7/sucursales`)
       .flush({ codigo: 'core.permiso.denegado', mensaje: 'x' }, { status: 403, statusText: 'x' });
     await m.listo();
-    expect(m.q('[data-aviso-panel]')!.textContent).toContain('No tienes permiso');
+    expect(m.q('[data-aviso-panel]')!.textContent).toContain('No tiene permiso');
     m.q('[data-panel]')!.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
     );
@@ -302,7 +302,7 @@ describe('Portal: versiones (IT-706; IT-688)', () => {
       .expectOne((p) => p.url === `${LISTA}/7/sucursales`)
       .flush({ codigo: 'core.no_existe', mensaje: 'x' }, { status: 404, statusText: 'x' });
     await m.listo();
-    expect(m.q('[data-aviso-panel]')!.textContent).toContain('no está a tu alcance');
+    expect(m.q('[data-aviso-panel]')!.textContent).toContain('no está a su alcance');
   });
 
   it('qué cambia: base, resumen, conceptos, precios con signo y vigencia, políticas; mutación 1 (0.25 es 25 %)', async () => {
@@ -398,7 +398,7 @@ describe('Portal: versiones (IT-706; IT-688)', () => {
   });
 
   it('sin conexión (estado 0, IT-707): la alerta dice el mensaje de red, no «Todavía no hay versiones»; «Actualizar» vuelve a pedir (mutación 9)', async () => {
-    const SIN_RED = 'No hay conexión con el portal. Revisa tu red e inténtalo de nuevo.';
+    const SIN_RED = 'No hay conexión con el portal. Revise su red e inténtelo de nuevo.';
     const m = await montar();
     m.ctl.expectOne(`${P}/empresas`).flush({ elementos: [] });
     m.lista().error(new ProgressEvent('error'), { status: 0, statusText: '' });

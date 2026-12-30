@@ -155,8 +155,8 @@ export const PRINCIPALES_ADMINISTRACION: readonly string[] = [
     } @else if (sesion.permisosListos()) {
       <ui-estado-vacio
         variante="sin-datos"
-        titulo="No tienes subsecciones de administración disponibles"
-        descripcion="Pide al administrador los permisos que necesites."
+        titulo="No tiene subsecciones de administración disponibles"
+        descripcion="Pida al administrador los permisos que necesite."
       >
         <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
       </ui-estado-vacio>

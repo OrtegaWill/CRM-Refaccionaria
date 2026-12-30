@@ -41,6 +41,15 @@ public sealed class RegistroDeTaller(ComandosSql sql, IBitacora bitacora, IEvent
         _ = await eventos.PublicarAsync(new EventoNuevo(actor.EmpresaId, actor.SucursalId, tipo, VersionDeEvento, json.ToJsonString(RespuestasApi.OpcionesJson), reloj.Ahora), cancelacion);
     }
 
+    /// <summary>El último número de la bitácora de la orden, solo dentro de la empresa y la sucursal de <paramref name="actor"/> (BR-CORE-001 y 002); 0 si la orden no es de ahí.</summary>
+    internal async Task<int> UltimoNumeroDeEventoAsync(Actor actor, Guid ordenId, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(actor);
+        return (int)await sql.ContarAsync(
+            "SELECT COALESCE(MAX(numero), 0) FROM tal_orden_evento WHERE orden_id = @o AND empresa_id = @e AND sucursal_id = @s", ct,
+            ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
+    }
+
     /// <summary>Inserta los renglones de <c>tal_orden_evento</c> que el dominio agregó (solo inserción; NFR-PRO-04). El número sigue al último de la orden, que debe estar bloqueada.</summary>
     public async Task RenglonesAsync(Actor actor, Guid ordenId, Orden orden, CancellationToken cancelacion)
     {

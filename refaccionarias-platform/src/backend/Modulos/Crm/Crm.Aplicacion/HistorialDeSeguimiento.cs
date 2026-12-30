@@ -1,6 +1,7 @@
 using System.Globalization;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
+using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
 using Plataforma.Crm.Contratos;
 using Plataforma.Crm.Dominio;
@@ -32,7 +33,7 @@ public sealed class HistorialDeSeguimiento(ComandosSql sql, IZonaDeLaSucursal zo
             return new PaginaDeSeccion(0, []);
         }
 
-        var saltar = (pagina - 1) * tamano;
+        var saltar = new ParametrosDePagina(Math.Max(pagina, 1), tamano).Saltar;
         var d = desde is { } a ? Utiles.Truncar(a) : (DateTimeOffset?)null;
         var h = hasta is { } b ? Utiles.Truncar(b) : (DateTimeOffset?)null;
         var p = new (string, object?)[] { ("@e", empresaId), ("@s", sesion.SucursalId), ("@t", terceroId), ("@desde", d), ("@hasta", h) };
@@ -45,7 +46,7 @@ public sealed class HistorialDeSeguimiento(ComandosSql sql, IZonaDeLaSucursal zo
             + $"(SELECT 'tarea', id, relacionado_folio, creado_en, asunto, resultado, estado, fecha_compromiso FROM crm_tarea WHERE {FiltroT} ORDER BY creado_en DESC, id DESC LIMIT @lim) "
             + "ORDER BY fecha DESC, id DESC LIMIT @n OFFSET @sal",
             l => new Renglon(l.GetString(0), l.GetGuid(1), Utiles.TextoONulo(l, 2), Utiles.Fecha(l, 3), l.GetString(4), Utiles.TextoONulo(l, 5), l.GetString(6), Utiles.DiaONulo(l, 7)),
-            cancelacion, [.. p, ("@lim", saltar + tamano), ("@n", tamano), ("@sal", saltar)]);
+            cancelacion, [.. p, ("@lim", (long)saltar + tamano), ("@n", tamano), ("@sal", saltar)]);
         var hoy = await zona.FechaLocalAsync(reloj.Ahora, cancelacion);
         return new PaginaDeSeccion(total, [.. renglones.Select(r => Elemento(r, hoy))]);
     }

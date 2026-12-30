@@ -39,7 +39,7 @@ import { PERMISOS_VEN, cualquiera } from './permisos';
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para consultar las devoluciones"
+      tituloSinPermiso="No tiene permiso para consultar las devoluciones"
       [revision]="revision()"
       [habilitada]="fechasValidas()"
       [mensajeSinFiltro]="periodo().aviso"

@@ -111,7 +111,7 @@ const VACIOS: FiltrosDeExportaciones = {
       @if (sinPermiso()) {
         <ui-estado-vacio
           variante="error"
-          titulo="No tienes permiso para ver las exportaciones de la empresa"
+          titulo="No tiene permiso para ver las exportaciones de la empresa"
         >
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
@@ -154,7 +154,7 @@ const VACIOS: FiltrosDeExportaciones = {
               Quitar filtros
             </button>
           }
-          <button uiBoton type="submit" variante="primario" [disabled]="cargando()">
+          <button uiBoton type="submit" variante="primario" data-consultar [disabled]="cargando()">
             Consultar
           </button>
           <ui-interruptor-filas />
@@ -182,7 +182,7 @@ const VACIOS: FiltrosDeExportaciones = {
             [claveFila]="claveFila"
             [cargando]="cargando()"
             tituloVacio="No hay exportaciones con esos filtros"
-            descripcionVacio="Cambia el periodo o quita filtros."
+            descripcionVacio="Cambie el periodo o quite filtros."
             varianteVacio="sin-resultados"
             accionVacio="Consultar de nuevo"
             (accionVacioElegida)="consultar()"
@@ -243,15 +243,15 @@ export class ExportacionesDeLaEmpresa {
   protected readonly errorDesde = computed(
     () =>
       this.periodo().desde ??
-      (this.falta() === 'desde' ? 'Escribe también esta fecha, o borra las dos.' : null),
+      (this.falta() === 'desde' ? 'Escriba también esta fecha, o borre las dos.' : null),
   );
   protected readonly errorHasta = computed(
     () =>
       this.periodo().hasta ??
       (this.falta() === 'hasta'
-        ? 'Escribe también esta fecha, o borra las dos.'
+        ? 'Escriba también esta fecha, o borre las dos.'
         : this.excede()
-          ? `El periodo pasa de ${DIAS_MAXIMOS} días. Acórtalo o borra las dos fechas.`
+          ? `El periodo pasa de ${DIAS_MAXIMOS} días. Acórtelo o borre las dos fechas.`
           : null),
   );
   private readonly periodoValido = computed(
