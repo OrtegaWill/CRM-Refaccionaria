@@ -30,8 +30,8 @@ SV="prueba-central-au"; C="/opt/prueba-central-au"; DOM="central-au.prueba.test"
 for p in 80 443 3306 5080; do puerto_ocupado "$p" && { echo "El puerto $p está ocupado: esta prueba necesita la máquina libre." >&2; exit 2; }; done
 if command -v apt-get > /dev/null; then
   paquetes=()
-  { ldconfig -p | grep -q 'libaio.so.1 ' || [ -e /usr/lib/x86_64-linux-gnu/libaio.so.1t64 ]; } || { if apt-cache show libaio1t64 > /dev/null 2>&1; then paquetes+=(libaio1t64); else paquetes+=(libaio1); fi; }
-  ldconfig -p | grep -q 'libnuma.so.1 ' || paquetes+=(libnuma1)
+  { [[ "$(ldconfig -p)" == *'libaio.so.1 '* ]] || [ -e /usr/lib/x86_64-linux-gnu/libaio.so.1t64 ]; } || { if apt-cache show libaio1t64 > /dev/null 2>&1; then paquetes+=(libaio1t64); else paquetes+=(libaio1); fi; }
+  [[ "$(ldconfig -p)" == *'libnuma.so.1 '* ]] || paquetes+=(libnuma1)
   if [ ${#paquetes[@]} -gt 0 ]; then
     DEBIAN_FRONTEND=noninteractive apt-get update -qq || falla "apt-get update falló"
     DEBIAN_FRONTEND=noninteractive apt-get install -y "${paquetes[@]}" > "$T/apt.txt" 2>&1 || { tail -5 "$T/apt.txt" >&2; falla "apt-get install falló (${paquetes[*]})"; }
@@ -105,16 +105,27 @@ fi
 PM=(); [ -z "$MYSQL_PKG" ] || PM=(--paquete-mysql "$MYSQL_PKG")
 RC=0; "$C/desinstalar.sh" --carpeta "$C" --borrar-todo --confirmo-borrar-todo > "$T/terminal.txt" 2>&1 || RC=$?
 [ "$RC" -eq 0 ] && [ ! -e "$C" ] || { cat "$T/terminal.txt" >&2; falla "CA-23 (preparación): desinstalar --borrar-todo debía salir con 0 y dejar el equipo limpio"; }
+# Un respaldo de este central local al que se le quitó la llave de la autoridad (se descifra, se quita, se rehace el manifiesto y se vuelve a cifrar con la misma clave):
+# restaurarlo de verdad debe negarse con 3, sin crear la carpeta, otra autoridad ni unidades.
+# shellcheck source=../linux/lib/cifrado.sh
+. "$PKG/lib/cifrado.sh"
+mkdir "$T/sl"; descifrar_archivo "$T/r.respaldo" "$T/sl.tgz" "$CLAVE_REC" 2> /dev/null && tar -xzf "$T/sl.tgz" -C "$T/sl" && [ -s "$T/sl/secretos/autoridad/autoridad-central.llave" ] || falla "CA-23 (preparación): no se pudo abrir el respaldo para quitarle la llave"
+rm -rf "$T/sl/secretos/autoridad"; ( cd "$T/sl" && find . -type f ! -name MANIFIESTO.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > MANIFIESTO.sha256 ) && tar -C "$T/sl" -czf "$T/sl2.tgz" . && cifrar_archivo "$T/sl2.tgz" "$T/sin-llave.respaldo" "$CLAVE_REC" || falla "CA-23 (preparación): no se pudo rehacer el respaldo sin la llave"
+RC=0; printf '' | PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_REC" "$PKG/restaurar.sh" --carpeta "$C" --nombre-servicio "$SV" --respaldo "$T/sin-llave.respaldo" --clave-firma ninguna "${PM[@]}" > "$T/terminal.txt" 2>&1 || RC=$?
+[ "$RC" -eq 3 ] && grep -q 'no trae la llave de su autoridad' "$T/terminal.txt" && [ ! -e "$C" ] && ! getent passwd "$SV" > /dev/null && [ -z "$(find /etc/systemd/system -maxdepth 1 -name "$SV*" -print -quit)" ] \
+  || { cat "$T/terminal.txt" >&2; falla "CA-23: restaurar de verdad un respaldo local SIN la llave de la autoridad debía salir con 3 sin crear carpeta, otra autoridad ni unidades (salió $RC)"; }
+pasa "CA-23 un respaldo local sin la llave de la autoridad se niega al restaurar (3), sin crear carpeta, autoridad ni unidades"
 RC=0; printf '' | PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_REC" "$PKG/restaurar.sh" --carpeta "$C" --nombre-servicio "$SV" --respaldo "$T/r.respaldo" --clave-firma ninguna "${PM[@]}" > "$T/terminal.txt" 2>&1 || RC=$?
 [ "$RC" -eq 0 ] || [ "$RC" -eq 4 ] || { tail -30 "$T/terminal.txt" >&2; falla "CA-23: la restauración debía salir con 0 o 4 (salió $RC)"; }
 [ "$(huella_aut)" = "$HUELLA_ANTES" ] || falla "CA-23: la huella de la autoridad cambió al restaurar (la sucursal tendría que repetir confiar-central)"
 [ "$(sha256sum < "$SEC/autoridad/autoridad-central.llave")" = "$LLAVE_ANTES" ] || falla "CA-23: la llave de la autoridad no volvió igual"
 [ "$(stat -c %a "$SEC/autoridad/autoridad-central.llave")" = 600 ] && [ "$(stat -c %a "$SEC/autoridad")" = 700 ] || falla "CA-23: permisos de la llave de la autoridad (600) o de su carpeta (700)"
+[ "$(stat -c %U:%G "$SEC/autoridad/autoridad-central.llave")" = root:root ] && [ "$(stat -c %U:%G "$SEC/autoridad")" = root:root ] || falla "CA-23: la llave restaurada de la autoridad y su carpeta deben ser de root:root"
 openssl verify -CAfile "$PKI/autoridad-central.crt" -purpose sslserver "$PKI/central.crt" > /dev/null 2>&1 || falla "CA-23: el certificado emitido tras restaurar no valida con la autoridad conservada"
 [ "$(salud_validada)" = 200 ] || falla "CA-23: tras restaurar, la salud debía responder 200 validada con la MISMA autoridad"
 grep -qx 'RED=local' "$C/configuracion/parametros-instalacion.env" || falla "CA-23: la restauración debía conservar RED=local (no pasar a publico)"
 if [ -n "$IPL" ]; then
-  grep -qx "IP=$IPL" "$C/configuracion/parametros-instalacion.env" && openssl x509 -in "$PKI/central.crt" -noout -checkip "$IPL" | grep -q 'does match' || falla "CA-23: la restauración debía conservar la IP guardada y emitir el certificado también para ella"
+  grep -qx "IP=$IPL" "$C/configuracion/parametros-instalacion.env" && [[ "$(openssl x509 -in "$PKI/central.crt" -noout -checkip "$IPL")" == *'does match'* ]] || falla "CA-23: la restauración debía conservar la IP guardada y emitir el certificado también para ella"
 else echo "OMITE  CA-23: este equipo no tiene una IP privada para probar --ip"; fi
 [ ! -e "/etc/systemd/system/$SV-renovar-certificado.timer" ] || systemctl is-active --quiet "$SV-renovar-certificado.timer" || falla "CA-23: tras restaurar en red local la renovación diaria debía quedar activa"
 pasa "CA-23 restaurar en un equipo limpio conserva la huella y la llave de la autoridad, emite otro certificado y responde validado con ella"
@@ -183,7 +194,7 @@ SIG="$PKI/autoridad-central-siguiente.crt"
 HUELLA_SIG="$(openssl x509 -in "$SIG" -noout -fingerprint -sha256 | cut -d= -f2)"
 [ "$HUELLA_SIG" != "$AUT_ANTES" ] && [[ "$(tr -d ' \n:' < "$T/terminal.txt")" == *"$(tr -d '\n:' <<< "$HUELLA_SIG")"* ]] || falla "CA-20: la autoridad siguiente debía ser distinta y mostrar su huella"
 [ "$(huella_aut)" = "$AUT_ANTES" ] && [ "$(salud_validada)" = 200 ] || falla "CA-20: preparar no debe cambiar la autoridad que se usa ni cortar el enlace"
-openssl x509 -in "$SIG" -noout -ext nameConstraints,basicConstraints 2> /dev/null | grep -q "DNS:$DOM" && openssl x509 -in "$SIG" -noout -text | grep -q 'pathlen:0' || falla "CA-20: la siguiente debe llevar la misma restricción de nombres y pathlen 0"
+[[ "$(openssl x509 -in "$SIG" -noout -ext nameConstraints,basicConstraints 2> /dev/null)" == *"DNS:$DOM"* ]] && [[ "$(openssl x509 -in "$SIG" -noout -text)" == *'pathlen:0'* ]] || falla "CA-20: la siguiente debe llevar la misma restricción de nombres y pathlen 0"
 cp "$SIG" "$T/autoridad-siguiente.crt"
 op --preparar-autoridad
 [ "$RC" -eq 0 ] && [ "$(openssl x509 -in "$SIG" -noout -fingerprint -sha256 | cut -d= -f2)" = "$HUELLA_SIG" ] || falla "CA-20: repetir --preparar-autoridad no debe crear otra"

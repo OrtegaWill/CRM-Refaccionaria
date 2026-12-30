@@ -3,7 +3,7 @@
 # Usa del instalador: PKI, SEC, DOMINIO, IP_CENTRAL, USUARIO_CADDY, info/die. La autoridad limita nombres: SOLO el nombre del central y, si se dio
 # --ip, solo esa IP (si no, todas las IPv4 e IPv6 quedan excluidas). La llave de la autoridad es de root, 600, y ni Caddy ni el servicio la leen (CA-22).
 # Las rutas se calculan al usarlas: PKI y SEC los define el instalador después de cargar esta biblioteca.
-aut_rutas() { AUT_CERT="$PKI/autoridad-central.crt"; AUT_LLAVE_DIR="$SEC/autoridad"; AUT_LLAVE="$SEC/autoridad/autoridad-central.llave"; }
+aut_rutas() { AUT_CERT="$PKI/autoridad-central.crt"; AUT_LLAVE="$SEC/autoridad/autoridad-central.llave"; }
 AUT_VIGENCIA_DIAS=3650; CERT_VIGENCIA_DIAS=90; CERT_RENOVAR_ANTES_DIAS=30
 
 # aut_restricciones DOMINIO IP: el texto de la restricción de nombres (crítica) en la sintaxis de OpenSSL.
@@ -86,7 +86,8 @@ autoridad_activar_siguiente() {
   [ -s "$AUT_CERT" ] && [ -s "$AUT_LLAVE" ] || die "Falta la autoridad actual o su llave: no se cambió nada."
   local ant_dir="$SEC/autoridad/anterior"
   install -d -m 700 -o root -g root "$ant_dir"
-  # La anterior se conserva (para volver atrás y para quitarla en las sucursales); el orden deja un estado que la renovación diaria repara si algo se corta.
+  # La anterior se conserva (para volver atrás y para quitarla en las sucursales): se copia ANTES de los mv. Si algo se corta entre los cuatro mv, la autoridad actual puede
+  # quedar con la llave de una y el certificado de otra, y NADA lo repara solo: se restaura a mano desde pki/autoridad-central-anterior.crt y secretos/autoridad/anterior/.
   cp -p "$AUT_CERT" "$PKI/autoridad-central-anterior.crt"; cp -p "$AUT_LLAVE" "$ant_dir/autoridad-central.llave"
   mv -f "$AUT_SIG_LLAVE" "$AUT_LLAVE.nueva" && mv -f "$AUT_SIG_CERT" "$AUT_CERT.nueva" && mv -f "$AUT_LLAVE.nueva" "$AUT_LLAVE" && mv -f "$AUT_CERT.nueva" "$AUT_CERT"
   rmdir "$(dirname "$AUT_SIG_LLAVE")" 2> /dev/null || true
