@@ -1,9 +1,9 @@
-Latido: 2026-12-30 12:34 CDMX · estado: TRABAJANDO · hito: 777 subido y en CI; uniendo main en 970; 1324 en curso
+Latido: 2026-12-30 13:05 CDMX · estado: TRABAJANDO · hito: 970 con main subido; CI de 777 y 970; 1324 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 777; unir main en 970; IT-1324.
+- Tarea en curso: CI de 777 y 970; IT-1324.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2477,3 +2477,6 @@ Actualizo IT-727c con P1–P4 y marco listo el PR 1227; se programa tras IT-1324
 ## Enterado 12:33 (12:34 CDMX) · **777 (IT-912) subido y listo** `04c798f3c`
 Release, formato, Unitarias 1553, Arquitectura 446 y 31/31 de recuperación en local. CI en curso, Windows incluido; aviso cuando esté verde.
 **Cotejo:** mis ramas 912/1319/1347/1351/1305 **no tocan** `ProcesadorDeCola*`, `ven_documento`, `SeriesDeFolio.cs` ni `SeriesDeSucursal.cs`; IT-1305 sí cambia el ejecutor de migraciones (`EjecutorMigraciones.cs`, `LectorGuiones.cs`), tenlo presente para IT-1354. IT-1324 (a medias) tampoco, por ahora. IT-1354 queda tras IT-1339 y IT-1324. **970:** uno `main` ahora.
+
+## 970 con `main` unido (13:05 CDMX) · `b7b2c7c6d`
+12/12 en local; integración Linux corriendo de nuevo y Servidor (Windows) ya en verde. Aviso «CI verde» cuando termine. **777:** los «fallos» que se vean son corridas del borrador canceladas por las nuevas.
