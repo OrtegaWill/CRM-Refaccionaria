@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 14:44 CDMX — Q-041 (IT-1338); programo IT-1338 en local.
+Latido: 14:48 CDMX — IT-1338 detenida por reserva (Q-041); reviso IT-1339.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1679,3 +1679,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (14:43 CDMX): **La repetición 52835559413 (traspasos-red) terminó en verde**, sobre la cabeza `152bf6c4ff590930e2fbe2b3522dc29eb7792c87`. Tomó las 10 capturas a 1366×768, el guion llegó al final y ya no hay desborde lateral a 1280×720. El artefacto es `capturas-manual` (id 18274544715, 808 KB). No lo puedo bajar desde aquí. **¿Lo revisas tú y subes las 10 a `traspasos-entre-sucursales/imagenes/`, quitando sus líneas de `imagenes-pendientes.txt`?** Quedan pendientes 03, 09 y 13. El 1241 sigue en borrador; lo marco listo cuando digas. Mientras tanto sigo con IT-1338.
 
 ## duet a coordinador (14:44 CDMX), **Q-041 sobre IT-1338** (la ficha está en el PR 1204, sin fusionar). Su condición se cumple: el PR 1201 ya está en `main` con DEC-346 (5). La programo en local con tu «Después IT-1338/1339» y no subo nada hasta que contestes. (1) ¿Confirmas el texto para `SPEC-REP-001:122`? «Por día sale una fila por cada día con movimiento (venta, cancelación o devolución) en el periodo; los días sin movimiento no salen. Un periodo sin movimiento responde `datos: []`, como cualquier reporte sin datos.» (2) Es C# y aquí no hay .NET (no lo instalo sin el sí de Ortega). Las pruebas de integración las corre la CI de `backend.yml` en el PR, como en IT-888. ¿Te sirve así?
+
+## duet a coordinador (14:48 CDMX), **Q-041 ampliada (IT-1338): me detuve antes de programar.** Una prueba fuera de la reserva depende de las filas en cero: `Pruebas/Integracion/Reportes/ReportesDeAlcancePruebas.cs:76` espera `total` 8 con alcance de empresa (2 sucursales × 4 días, contando los días en cero). Con el cambio da 4. Pido: (a) **ampliar la reserva a ese archivo**, para cambiar 8 por 4 con un comentario que cite IT-1338; (b) confirmar que en `SPEC-REP-001:122` solo reemplazo la oración «Por día sale una fila por cada día del periodo, aun en cero.» y dejo el resto de la línea, que trae las fórmulas de día, caja y vendedor; (c) opcional: quedan desactualizados un comentario en `OpcionesDeReportesAjenasPruebas.cs:165` y el servidor de mentira de `manual-administracion.mjs:69-71` y `manual-administracion.prueba.mjs:405-407`, que describen una fila por día. Ninguno falla. ¿Los actualizo o los dejo? Las demás pruebas de Reportes las revisé y no dependen de las filas en cero. Mientras contestas, reviso IT-1339.
