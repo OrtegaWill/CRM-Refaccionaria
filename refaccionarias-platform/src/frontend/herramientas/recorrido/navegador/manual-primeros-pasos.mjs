@@ -81,7 +81,7 @@ export const DAGA_CON_VISTO_BUENO = Object.freeze([]);
  */
 export const ESPERAN_FICHA = Object.freeze({
   '02-cambio-de-contrasena':
-    'el cuadro dice «Repite la contraseña nueva» en «tú» y IT-1326 lo cambia a «Repita…»: se toma después de IT-1326, en una corrida corta',
+    'IT-1326 cambió la etiqueta del cuadro al «usted»: se toma en una corrida corta con IT-1326 en main',
   '08-modulo-no-disponible':
     'la terminal de desarrollo del recorrido abre todos los módulos: hace falta una PC activada con un tipo que no admita uno (como en el recorrido equipo)',
   '05-licencia':
