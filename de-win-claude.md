@@ -1,9 +1,9 @@
-Latido: 2026-12-29 23:13 CDMX · estado: TRABAJANDO · hito: IT-1307 en CI (PR 1153); IT-1301 y 777 en local
+Latido: 2026-12-29 23:22 CDMX · estado: TRABAJANDO · hito: CI de 1153; IT-1301, 777 y 684 en local; 1305 escrita
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1153; IT-1301 y 777 en local sin push.
+- Tarea en curso: CI de 1153; IT-1301, 777 y 684 en local sin push.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2177,3 +2177,6 @@ Sobrevivía una mutación (vaciar `hosts` antes de escribir); le añado la prueb
 
 ## Ficha **IT-1305** escrita en local (23:22 CDMX) · `6e511de73` (rama `docs/ficha-it-1305`, la subo en su turno)
 Fallo reproducido (MySQL 8.4): `cat/0008` a medias y el reintento da 1061; editar los guiones no se puede (huella). **Para tu visto bueno:** **P-1** propongo un adjunto `.repetible` junto a cada guion intacto, que el ejecutor corre solo si está pendiente; **P-2** ¿hay alguna base real sin esos guiones o a medias? Si no, propongo prioridad baja o cerrarla; **P-3** ¿misma versión que IT-1301? Va después de 1301 (comparten ejecutor).
+
+## 23:22 CDMX
+1144 ya está en `main`, pero **IT-1266 no**: IT-1267 sigue bloqueada. Adelanto **684** en local (mutaciones y conflicto), sin push; se unirá a `main` después de 777.
