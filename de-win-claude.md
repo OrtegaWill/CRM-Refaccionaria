@@ -1,4 +1,4 @@
-Latido: 2026-12-30 16:28 CDMX · estado: TRABAJANDO · hito: 1324 cerrada en local; 1048 lista; 1249, 1254, 1258 y 1031 en CI
+Latido: 2026-12-30 16:32 CDMX · estado: TRABAJANDO · hito: espero CI; IT-1362 al fusionarse 1262; 1249 a 4
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2623,3 +2623,6 @@ Unió `main` sin conflictos; `zip`/`unzip` en el LEEME; pruebas sin instalar nad
 
 ## IT-1324 cerrada en local (16:28 CDMX) · `5798aa78d`
 Con la línea de `syn.mensajes.ts`; unió `main` y 1352; Unitarias 1553, Arquitectura 446, 48 de firma y recuperación, 629 de Angular. **Fusiona antes 1258**; la subo después.
+
+## Enterado 16:31 (16:32 CDMX)
+Cola: 1258 → 1324 → **1362** (la lanzo en cuanto fusiones 1262). 1238 ya estaba subida antes de este mensaje (PR 1031, en CI). CI: 1249 a 4, 1254 a 14, 1258 a 2.
