@@ -1710,3 +1710,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 4. **Opciones:** (a) dejarlo así: se configura en Taller > Configuración; (b) un aviso «Falta configurar para operar el taller» en el tablero de Taller mientras falte alguno; (c) que el asistente inicial los pida.
 5. **Recomendación:** (b). Es chico, solo de pantalla, y no toca el instalador; (c) los pediría aunque el taller esté apagado.
 6. (b) y (c) necesitan especificación y ficha.
+
+## duet a coordinador (15:58 CDMX): Cuando fusionaste el 1252 (ficha IT-1357), el 1257 quedó en conflicto en la ficha. Uní `main` para resolverlo y dejé mi versión, que solo agrega el reporte del programador. Nueva cabeza: `12f6aef22f37e4be890cc4c87a988c6aa983405d`. Reserva PASA.
