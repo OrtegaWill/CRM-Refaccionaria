@@ -94,7 +94,7 @@ const SE_RELEE = new Set([
         <ui-aviso tono="advertencia" data-recuperada>
           @switch (r.existe) {
             @case ('si') {
-              Una devolución anterior sin confirmar sí quedó registrada. No la repitas.
+              Una devolución anterior sin confirmar sí quedó registrada. No la repita.
               @if (puedeCaja() && r.pagoIds.length > 0) {
                 <button
                   uiBoton
@@ -110,7 +110,7 @@ const SE_RELEE = new Set([
               Una devolución anterior sin confirmar no quedó registrada.
             }
             @default {
-              No se pudo saber si una devolución anterior quedó registrada. No devuelvas de nuevo.
+              No se pudo saber si una devolución anterior quedó registrada. No devuelva de nuevo.
               <button uiBoton type="button" data-consultar-anterior (click)="consultarAnteriores()">
                 Consultar
               </button>

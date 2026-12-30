@@ -123,7 +123,7 @@ export async function abrirAplicarAnticipo(
       @switch (op.fase()) {
         @case ('por-confirmar') {
           <ui-aviso tono="advertencia" titulo="No sabemos si se aplicó" data-por-confirmar>
-            No se recibió respuesta. No lo captures de nuevo.
+            No se recibió respuesta. No lo capture de nuevo.
             <button
               uiBoton
               type="button"
@@ -433,7 +433,7 @@ export class AplicarAnticipoDialogo {
   private async leerYAvisar(hecho: string): Promise<void> {
     const falta = await this.leer();
     this.aviso.set(
-      falta ? `${hecho}, pero no se pudo releer ${falta}. No lo apliques de nuevo.` : `${hecho}.`,
+      falta ? `${hecho}, pero no se pudo releer ${falta}. No lo aplique de nuevo.` : `${hecho}.`,
     );
   }
 

@@ -721,7 +721,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                     }
                   } @else {
                     <p class="texto" data-credito-publico>
-                      Para vender a crédito elige un cliente (<kbd uiTecla>F3</kbd>). Al público en
+                      Para vender a crédito elija un cliente (<kbd uiTecla>F3</kbd>). Al público en
                       general no se le da crédito.
                     </p>
                   }
