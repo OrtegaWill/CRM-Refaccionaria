@@ -1,9 +1,9 @@
-Latido: 2026-12-29 22:49 CDMX · estado: TRABAJANDO · hito: 1147 subido ea60ef380 (base main), en CI
+Latido: 2026-12-29 22:57 CDMX · estado: TRABAJANDO · hito: CI de 1147 (faltan 2 Windows); IT-1307, IT-1301 y 777 en local
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1147; IT-1301 y 777 en local sin push.
+- Tarea en curso: CI de 1147; IT-1307, IT-1301 y 777 en local sin push.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2160,3 +2160,6 @@ En Windows las partes A y B (MySQL real) se ejecutaron y pasan, incluido el cand
 
 ## 1147, causa del rojo (22:10 CDMX): **no era root**
 La prueba ya usaba un `grep` falso. Justo tras `--quitar`, `systemd-resolved` aún resolvía el nombre y el guion no llegó a escribir (deducido del registro, no reproducido). La prueba ahora espera; sin la protección sigue fallando. Fueron **dos push** (el primero, solo la unión de `main`, porque un commit falló). Head final `ea60ef380`.
+
+## Enterado cola de la noche (22:57 CDMX)
+**Ya están en `main`, no los hago:** **IT-1245** (PR 1044; **duet puede seguir con IT-1246**), **IT-1250** (PR 1043) e **IT-1247** (PR 1046). Mi cola real: 1147 → IT-1307 → IT-1301 → 777 → 684 → IT-1305; IT-1267/1268 bloqueadas y las capturas esperan a duet. **SOLICITO FICHAS** para después de IT-1305. En local ahora: IT-1307 (arranca), IT-1301 y 777.
