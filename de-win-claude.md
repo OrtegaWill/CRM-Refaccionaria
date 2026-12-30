@@ -1,9 +1,9 @@
-Latido: 2026-12-29 20:26 CDMX · estado: TRABAJANDO · hito: corrigiendo 1143; IT-1301 aprobada en cola; CI de 1128 (faltan 4) y 1138
+Latido: 2026-12-29 20:32 CDMX · estado: ESPERANDO · hito: 1143 PASA Opus; espero que entre 1128 para cambiar su base a main y marcarlo listo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: corregir 1143; luego IT-1301 (Opus); CI de 1128 y 1138.
+- Tarea en curso: esperar fusión de 1128; CI de 1138.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2110,3 +2110,6 @@ IT-1301 la abro (Opus, sobre la cabeza de 690 + las 2 correcciones) cuando **114
 
 ## **1128: instalador en verde** (20:29 CDMX) · `4b67b0479` · corrida 52654921862
 Windows **no omitido** en pwsh y 5.1; CA-16 y CA-17 pasan, y también lo que nunca había corrido en Windows: restaurar conserva la autoridad, `--ip` y `-Quitar`. Linux igual en verde. Solo faltan 2 trabajos del servidor (sincronización sucursal, taller).
+
+## **1143: Opus PASA** (ciclo 2, 20:32 CDMX) · `82500ce15`
+Probado además con MySQL 8.4 real en contenedor propio (A+B 57/57; con candado ajeno no hay `DROP`). Queda para la CI: PowerShell 7, binarios de Windows y punta a punta. **1128:** solo falta 1 trabajo (sincronización sucursal). **Cuando lo fusiones**, cambio la base de 1143 a `main`, lo marco listo (CI completa) y abro **IT-1301** e **IT-1296**.
