@@ -28,8 +28,8 @@ En la [referencia por pantalla](referencia.md) está cada botón, campo y tecla.
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.» | La computadora no llega al servidor. | Revise la red y que el servidor esté encendido. |
-| «No se pudo completar la operación por un problema del servidor. Inténtalo de nuevo; si sigue, avisa al administrador.» | El servidor falló. | Repita; si sigue, avise. |
+| «No hay conexión con el servidor de la sucursal. Revise la red e inténtelo de nuevo.» | La computadora no llega al servidor. | Revise la red y que el servidor esté encendido. |
+| «No se pudo completar la operación por un problema del servidor. Inténtelo de nuevo; si sigue, avise al administrador.» | El servidor falló. | Repita; si sigue, avise. |
 
 ## Relacionado
 
