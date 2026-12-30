@@ -639,13 +639,10 @@ public static class ComandosDelServidor
                 await errores.WriteLineAsync("Otra aplicación de la recuperación está en curso en este servidor. No se cambió nada; repita el comando al terminar.");
                 return Rechazado;
             case FinDeAplicacionDeRecuperacion.FaltaConfirmarElSalto:
-                registro.LogWarning("Comando {Comando}: falta confirmar el salto de folios; {Aplicados} aplicados", AplicarRecuperacion, r.Aplicados);
+                registro.LogWarning("Comando {Comando}: falta confirmar el salto de folios; no se aplicó nada", AplicarRecuperacion);
                 var pendientes = string.Join("; ", r.SaltosPendientes.Select(s => string.Create(CultureInfo.InvariantCulture, $"{s.TipoDocumento} del {s.Desde} al {s.Hasta}")));
-                var quedo = r.Aplicados == 0
-                    ? "No se aplicó nada."
-                    : $"Quedaron aplicados {r.Aplicados} sobres de operaciones completas; lo demás sigue pendiente.";
                 await errores.WriteLineAsync(
-                    $"La recuperación tiene que saltar folios (DEC-308) y falta confirmarlo: {pendientes}. {quedo} "
+                    $"La recuperación tiene que saltar folios (DEC-308) y falta confirmarlo: {pendientes}. No se aplicó nada. "
                     + $"Repita el comando con {OpcionDeConfirmarSalto} --operador <nombre> --motivo <texto>. Hoy el salto no lleva firma de otra persona (BR-CORE-004 pendiente).");
                 return NecesitaConfirmacion;
             default:
@@ -684,8 +681,12 @@ public static class ComandosDelServidor
             return opciones.Count == 0 ? null : $"--operador y --motivo solo van con {OpcionDeConfirmarSalto}.";
         }
 
-        return valor is not null ? $"{OpcionDeConfirmarSalto} no lleva valor." : Falta(opciones, "--operador") ?? Falta(opciones, "--motivo");
+        return valor is not null ? $"{OpcionDeConfirmarSalto} no lleva valor." : Falta(opciones, "--operador") ?? Falta(opciones, "--motivo")
+            ?? Excede(opciones, "--operador", ConfirmacionDeSalto.TopeDelOperador) ?? Excede(opciones, "--motivo", ConfirmacionDeSalto.TopeDelMotivo);
     }
+
+    private static string? Excede(Dictionary<string, string?> opciones, string nombre, int tope) =>
+        opciones[nombre]!.Trim().Length is var largo && largo > tope ? string.Create(CultureInfo.InvariantCulture, $"{nombre} admite hasta {tope} caracteres y trae {largo}.") : null;
 
     private static bool EpocaValida(string? texto) =>
         int.TryParse(texto, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 1;
