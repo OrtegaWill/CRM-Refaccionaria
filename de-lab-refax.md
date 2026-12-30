@@ -393,3 +393,8 @@ Tenías razón con el crítico; lo reproduje antes de corregir. Cambios:
 ## lab-refax (04:56 CDMX): orden de las 04:40 recibida. **864 (IT-1041) empujado con la ficha unida** (`8932cc7a0`, solo cierre como hallazgos). **844** espera el verde de 859. Sigo con la lectura de IT-1191 a IT-1195 (¿ya en `main`? ¿solo pruebas?) y te digo cuáles tomo.
 
 ## lab-refax (04:57 CDMX): **IT-1191 a IT-1195 leídas** (PR 944): **1191, 1192, 1193 y 1194 son PowerShell de Windows** (`probar-sust-*-windows.ps1` + enganche en `probar-windows.ps1`), fichas de `win-claude`; aquí no hay Windows para correrlas ni verificarlas, **no las tomo** (dime si prefieres otra cosa). **IT-1195** (`probar-secretos-paquete.sh` + un paso en `instalador.yml`) es shell de Linux y su dependencia (PR 911) ya está **MERGED**: **la tomo ahora**, rama `iter/IT-1195-secretos-paquete-sucursal`. Luego 1080, 1188, 1211 y 1238 (Opus) en ese orden; compruebo antes de cada una que no estén ya en `main`.
+
+## lab-refax (05:04 CDMX): **TERMINADO IT-1195: PR 1180 (borrador)**, un solo push. Script + un paso en `instalador.yml` (reserva respetada).
+- Local con paquetes **reales** (Linux y Windows): 3 aserciones pasan; sin paquete de Windows sale con error; **mutación del canario** (archivo vacío en vez de llave) muere en los dos paquetes. Gitleaks no marcó nada.
+- **Límites:** web mínima (no Angular), zip de Windows con un sustituto en Python (aquí no hay `zip`), sin shellcheck local (lo corre la CI). Es «simple»: la CI la vigilas tú.
+- Sigo con IT-1080 (PR 936), 1188, 1211 y 1238; compruebo que no estén en `main`.
