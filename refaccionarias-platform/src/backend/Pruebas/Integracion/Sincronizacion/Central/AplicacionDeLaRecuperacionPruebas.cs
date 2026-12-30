@@ -157,10 +157,13 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
             return resultado;
         }
 
-        public Task FirmarPorLaBaseAsync() =>
-            Sucursal.EjecutarAsync(
-                "UPDATE syn_salto_folios SET estado = 'firmado', autorizacion_id = UUID_TO_BIN(UUID()), solicitante_id = (SELECT id FROM core_usuario ORDER BY id LIMIT 1), "
+        public async Task FirmarPorLaBaseAsync()
+        {
+            var firmante = await Sucursal.CrearUsuarioAsync("firma-" + Guid.NewGuid().ToString("N")[..12]);
+            await Sucursal.EjecutarAsync(
+                $"UPDATE syn_salto_folios SET estado = 'firmado', autorizacion_id = UUID_TO_BIN(UUID()), solicitante_id = UUID_TO_BIN('{firmante.Id}'), "
                 + "firmado_en = UTC_TIMESTAMP(3) WHERE estado = 'pendiente'");
+        }
 
         public async Task<ResultadoDeAplicacionDeRecuperacion> AplicarConOpcionAsync()
         {
