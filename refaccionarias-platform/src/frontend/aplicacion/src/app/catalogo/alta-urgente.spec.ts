@@ -195,8 +195,8 @@ describe('Alta urgente en mostrador (IT-547; SPEC-CAT-003 §5 y §7)', () => {
   });
 
   it.each([
-    ['categoria', 'Elige la categoría'],
-    ['nota', 'Escribe qué llegó'],
+    ['categoria', 'Elija la categoría'],
+    ['nota', 'Escriba qué llegó'],
   ] as const)('CP: sin %s no envía', async (falta, mensaje) => {
     const m = await montar();
     await abrirAlta(m);
@@ -350,7 +350,7 @@ describe('Alta urgente en mostrador (IT-547; SPEC-CAT-003 §5 y §7)', () => {
     await asentar(m.f);
     boton(enDialogo(), 'Cancelar')?.click();
     await asentar(m.f);
-    expect(capa().textContent).toContain('Se pierde lo que escribiste');
+    expect(capa().textContent).toContain('Se pierde lo que usted escribió');
     expect(dialogo()).not.toBeNull();
   });
 
@@ -365,7 +365,7 @@ describe('Alta urgente en mostrador (IT-547; SPEC-CAT-003 §5 y §7)', () => {
     await elegirOpcion(() => asentar(m.f), enDialogo(), 'Marca', 'Marca de prueba');
     boton(enDialogo(), 'Cancelar')?.click();
     await asentar(m.f);
-    expect(capa().textContent).toContain('Se pierde lo que escribiste');
+    expect(capa().textContent).toContain('Se pierde lo que usted escribió');
   });
 
   it('sin escribir nada, lo que vino de la búsqueda se cierra sin preguntar', async () => {
@@ -446,7 +446,7 @@ describe('Alta urgente en mostrador (IT-547; SPEC-CAT-003 §5 y §7)', () => {
     await capturar(m);
     boton(enDialogo(), 'Cancelar')?.click();
     await asentar(m.f);
-    expect(capa().textContent).toContain('Se pierde lo que escribiste');
+    expect(capa().textContent).toContain('Se pierde lo que usted escribió');
     expect(dialogo()).not.toBeNull();
   });
 });

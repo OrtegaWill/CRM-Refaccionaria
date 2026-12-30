@@ -141,9 +141,9 @@ describe('Cambio masivo de precios (IT-024; SPEC-CAT-001 §5.1 y §8, DEC-116 CA
     (panel().querySelector('[data-simular]') as HTMLElement).click();
     await asentar(m.f);
     m.ctl.expectNone(MASIVO);
-    expect(panel().textContent).toContain('Elige al menos un criterio');
-    expect(panel().textContent).toContain('Escribe el valor del ajuste');
-    expect(panel().textContent).toContain('Escribe el motivo');
+    expect(panel().textContent).toContain('Elija al menos un criterio');
+    expect(panel().textContent).toContain('Escriba el valor del ajuste');
+    expect(panel().textContent).toContain('Escriba el motivo');
   });
 
   it('todo o nada: si el servidor rechaza (negativo), se muestra el error y no queda aplicado', async () => {

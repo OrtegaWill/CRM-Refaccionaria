@@ -84,8 +84,8 @@ Los botones son **Crear concepto** (o **Guardar cambios**) y **Cancelar**.
 | «Solo un producto puede manejar existencias.» <!-- error: cat.concepto.sin_existencias --> | Desmarque la casilla |
 | «Un concepto sustituido necesita su sustituto.» <!-- error: cat.concepto.sustituto_requerido --> | Elija el sustituto |
 | «El sustituto no es válido: no puede ser el mismo concepto, ni uno inactivo, ni formar un ciclo.» <!-- error: cat.concepto.sustituto_no_valido --> | Elija otro sustituto |
-| «La unidad de medida no cambia si el producto ya tiene movimientos. Crea un producto nuevo o una equivalencia.» <!-- error: cat.concepto.cambio_unidad_con_operaciones --> | Cree otro producto |
-| «Escribe el motivo.» <!-- error: cat.concepto.motivo_requerido --> | Escriba el motivo |
+| «La unidad de medida no cambia si el producto ya tiene movimientos. Cree un producto nuevo o una equivalencia.» <!-- error: cat.concepto.cambio_unidad_con_operaciones --> | Cree otro producto |
+| «Escriba el motivo.» <!-- error: cat.concepto.motivo_requerido --> | Escriba el motivo |
 
 Al editar, si otra persona guardó antes, aparece también «Cierra y vuelve a abrir el concepto.»
 
@@ -267,7 +267,7 @@ Un concepto puede aparecer como omitido porque «no tiene precio abierto en esa 
 | «La lista de precios está inactiva: no admite precios nuevos.» <!-- error: cat.lista.inactiva --> | Elija otra lista |
 | «Ese concepto no existe, está inactivo o no admite precio.» <!-- error: cat.precio.concepto_no_valido --> | Revise el concepto |
 | «La vigencia no puede ser anterior a este momento.» <!-- error: cat.precio.vigencia_en_el_pasado --> | Deje vacío o ponga fecha futura |
-| «Ya hay un precio programado que se traslapa con esa fecha. Cancélalo antes o elige otra fecha.» <!-- error: cat.precio.vigencia_traslape --> | Cancele el programado |
+| «Ya hay un precio programado que se traslapa con esa fecha. Cancélelo antes o elija otra fecha.» <!-- error: cat.precio.vigencia_traslape --> | Cancele el programado |
 | «El importe es igual al precio vigente: no hay nada que cambiar.» <!-- error: cat.precio.sin_cambio --> | No es necesario guardar |
 | «Falta la simulación previa. Simula de nuevo antes de aplicar.» <!-- error: cat.precio.simulacion_requerida --> | Seleccione **Simular** |
 | «Esta acción necesita la autorización de otra persona. La solicitud queda pendiente: cuando la autorice, vuelve a guardar con los mismos datos y la operación termina.» | Espere la autorización y guarde de nuevo |
@@ -378,7 +378,7 @@ La plantilla y sus columnas, el selector del archivo, el resultado y las **Impor
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
 | **Descargar plantilla** | Guarda `plantilla-catalogo.csv` con los encabezados | Antes de llenar los datos | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> | El aviso de la pantalla |
-| **Simular** | Revisa todo el archivo sin cambiar nada | Siempre antes de aplicar | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> | «El archivo no es válido. Usa la plantilla.» <!-- error: cat.importacion.archivo_no_valido --> |
+| **Simular** | Revisa todo el archivo sin cambiar nada | Siempre antes de aplicar | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> | «El archivo no es válido. Use la plantilla.» <!-- error: cat.importacion.archivo_no_valido --> |
 | **Aplicar** | Carga las filas; se enciende solo si ese mismo archivo se simuló sin errores | Después de simular | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> | «El archivo o los datos cambiaron desde la simulación, o cambió el impuesto por omisión. Simula de nuevo antes de aplicar.» <!-- error: cat.importacion.simulacion_obsoleta --> |
 | **Consultar avance** | Pregunta cómo va una importación grande | En segundo plano | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> | «No se pudo consultar el avance:» y el motivo |
 
