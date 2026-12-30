@@ -31,6 +31,7 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - La lista vigente la decide el servidor (la propia del tipo o la general, activas y de ingreso); la pantalla usa la misma regla y solo los puntos activos (`recepcion-datos.ts`). Sin puntos activos no hay paso ni `listaId`.
 - `fechaPrometida` viaja como instante ISO (mediodía local del día escrito); el servidor no acepta «AAAA-MM-DD» suelto.
 - Título del borrador: 200 caracteres como máximo.
+- Aviso «Falta configurar para operar el taller» (IT-1361, `falta-configurar-taller.ts`): en el tablero, con `tal.orden.consultar_todas` y `core.parametro.editar`, avisa si falta `tal.presupuesto_vigencia_dias` o `tal.concepto_mano_obra_libre` (`valorEfectivo === ''`) y enlaza a Administración > Parámetros. Se revisa con cada lectura del tablero; sin el permiso de parámetros no se pregunta y si la lectura falla no se avisa. No bloquea: el 422 del servidor sigue mandando.
 
 ## Diagnóstico, presupuesto y autorización (IT-534, OC-23; SPEC-TAL-002)
 
