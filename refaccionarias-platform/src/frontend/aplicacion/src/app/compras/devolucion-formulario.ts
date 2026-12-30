@@ -91,16 +91,17 @@ type Resultado = Awaited<ReturnType<ComprasServicio['registrarDevolucion']>>;
           <ui-aviso [tono]="r.existe === 'si' ? 'correcto' : 'advertencia'" data-recuperada>
             @switch (r.existe) {
               @case ('si') {
-                Lo que usted envió antes ({{ nombreDe(r.tipo) }}) sí quedó registrado. No se envía de
-                nuevo: revise las cantidades antes de devolver otra vez.
+                Lo que usted envió antes ({{ nombreDe(r.tipo) }}) sí quedó registrado. No se envía
+                de nuevo: revise las cantidades antes de devolver otra vez.
               }
               @case ('no') {
                 Lo que usted envió antes ({{ nombreDe(r.tipo) }}) no llegó al servidor. Puede
                 capturarlo de nuevo.
               }
               @default {
-                No se pudo saber si lo que usted envió antes ({{ nombreDe(r.tipo) }}) quedó registrado.
-                Solo se puede consultar, no repetir: no se captura otro igual hasta saberlo.
+                No se pudo saber si lo que usted envió antes ({{ nombreDe(r.tipo) }}) quedó
+                registrado. Solo se puede consultar, no repetir: no se captura otro igual hasta
+                saberlo.
                 <button
                   uiBoton
                   type="button"

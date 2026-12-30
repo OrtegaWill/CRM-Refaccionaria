@@ -104,13 +104,13 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
               nuevo.
             }
             @case ('no') {
-              Lo que usted envió antes ({{ nombreDe(r.tipo) }}) no llegó al servidor. Puede capturarlo
-              de nuevo.
+              Lo que usted envió antes ({{ nombreDe(r.tipo) }}) no llegó al servidor. Puede
+              capturarlo de nuevo.
             }
             @default {
-              No se pudo saber si lo que usted envió antes ({{ nombreDe(r.tipo) }}) quedó registrado.
-              Solo se puede consultar, no repetir: no se captura otro igual hasta saberlo. Sin red
-              puede seguir con otra operación.
+              No se pudo saber si lo que usted envió antes ({{ nombreDe(r.tipo) }}) quedó
+              registrado. Solo se puede consultar, no repetir: no se captura otro igual hasta
+              saberlo. Sin red puede seguir con otra operación.
               <button uiBoton type="button" data-consultar-anterior (click)="consultarAnteriores()">
                 Consultar si ya se registró
               </button>
@@ -182,8 +182,8 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
               data-sin-diario
             >
               Si se pierde la respuesta del servidor, no podrá saber después de recargar si la
-              recepción quedó registrada. Puede recibir, pero no cierre ni recargue la pantalla
-              si algo falla.
+              recepción quedó registrada. Puede recibir, pero no cierre ni recargue la pantalla si
+              algo falla.
             </ui-aviso>
           }
           @if (veAlmacenes()) {
