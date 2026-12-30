@@ -20,6 +20,9 @@ public static class ErroresDelPortal
     public const string ContrasenaNoCumple = "portal.contrasena.no_cumple_politica";
     public const string CodigoNoValido = "portal.segundo_factor.codigo_no_valido";
     public const string SinConfiguracion = "portal.configuracion.incompleta";
+    public const string FactorTope = "portal.factor.tope";
+    public const string FactorYaConfirmado = "portal.factor.ya_confirmado";
+    public const string FactorUltimo = "portal.factor.ultimo";
 
     public static ErrorRegla AccesoRechazado { get; } = new(AccesoNoValido, "Correo o contraseña no válidos (SPEC-SYN-003 §8.4).");
 
@@ -38,6 +41,12 @@ public static class ErroresDelPortal
     public static ErrorRegla InvitacionYaUsada { get; } = new(InvitacionUsada, "La invitación ya fue aceptada y no se puede cancelar (SPEC-SYN-003 §6, IT-804).");
 
     public static ErrorRegla Codigo { get; } = new(CodigoNoValido, "El código no es válido o ya se usó (SPEC-SYN-003 §8.3).");
+
+    public static ErrorRegla TopeDeFactores { get; } = new(FactorTope, "Ya tiene el máximo de factores; quite uno antes de agregar otro (SPEC-SYN-003 §6, IT-805).");
+
+    public static ErrorRegla FactorConfirmado { get; } = new(FactorYaConfirmado, "El factor ya estaba confirmado (SPEC-SYN-003 §6, IT-805).");
+
+    public static ErrorRegla UltimoFactor { get; } = new(FactorUltimo, "No se puede quitar el último factor confirmado (SPEC-SYN-003 §8.3, IT-805).");
 }
 
 /// <summary>
