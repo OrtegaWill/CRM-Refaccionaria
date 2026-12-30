@@ -250,7 +250,7 @@ Primero pide «Elige una lista o un concepto». Después muestra **Código**, **
 
 ### Campos y filtros
 
-- **Filtros:** **Lista de precios** (con **Todas las listas**) y el buscador **Buscar concepto** con **Concepto** (con **Todos los conceptos**). Si no hay resultados en la búsqueda aparece «Sin resultados para» el texto buscado y «Prueba con otro código o nombre.»
+- **Filtros:** **Lista de precios** (con **Todas las listas**) y el buscador **Buscar concepto** con **Concepto** (con **Todos los conceptos**). Si no hay resultados en la búsqueda aparece «Sin resultados para» el texto buscado y «Pruebe con otro código o nombre.»
 - **Nuevo precio:** **Lista de precios** (solo activas), **Concepto**, **Importe**, **Vigente desde** (formato AAAA-MM-DD o AAAA-MM-DD HH:mm, también con calendario) y **Motivo**. Botones **Guardar precio** y **Cancelar**.
 - **Cambio masivo:** **Lista de precios**, **Categoría**, **Marca**, **Tipo** (al menos uno), **Tipo de ajuste** (**Porcentaje** o **Importe**), el valor, **Redondeo** (**Centavos**, **A .00**, **A .50**), **Vigente desde** y **Motivo** (obligatorio). Botones **Simular**, **Aplicar**, **Cancelar** y **Cerrar**.
 
