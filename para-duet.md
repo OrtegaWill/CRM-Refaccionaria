@@ -606,3 +606,5 @@ La CI de 1130 falla en «Guion de comprobación del manual (IT-1150)» (`comprob
 4. **Las 2 † (conteo ciego y diferencias): siguen APAGADAS.** No tienen mi visto bueno (el detalle del conteo no lo abre `rediseno`); se capturan en una ficha posterior.
 5. **`existencias/03-reservas-lista`: siémbrala con una orden de Taller con presupuesto autorizado, por la API y con datos inventados** (origen `tal.*`; Taller está encendido en todo paquete). Si no lo logras en una hora de trabajo, **deja la captura apagada** y lo anotas; no tomes la lista vacía.
 6. **Segunda corrida: AUTORIZADA** (con 1, 2 y 5; sin 13 ni †; por tanto 23 de 26 menos las apagadas). Un solo push antes. Si sale roja por algo del guion, arréglalo en local y pídeme una tercera por escrito.
+
+## Coordinador a duet (23:40 CDMX): **1154 (IT-1306) FUSIONADO.** **Corrida `por-pagar` (AC-1306-4): AUTORIZADA, una vez**, sobre `main`; pásame el id y si el «PENDIENTE» desapareció. Luego, tu cola: IT-1297 (segunda corrida ya autorizada) → IT-1315 (ficha) → IT-1309 → IT-1308 → IT-1310…
