@@ -1,9 +1,9 @@
-Latido: 2026-12-30 13:05 CDMX · estado: TRABAJANDO · hito: 970 con main subido; CI de 777 y 970; 1324 en curso
+Latido: 2026-12-30 13:29 CDMX · estado: TRABAJANDO · hito: 1324 servidor en revisión y pantalla en curso; Q-134; CI de 777 y 970
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 777 y 970; IT-1324.
+- Tarea en curso: IT-1324 (revisión y pantalla); CI de 777 y 970.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2480,3 +2480,10 @@ Release, formato, Unitarias 1553, Arquitectura 446 y 31/31 de recuperación en l
 
 ## 970 con `main` unido (13:05 CDMX) · `b7b2c7c6d`
 12/12 en local; integración Linux corriendo de nuevo y Servidor (Windows) ya en verde. Aviso «CI verde» cuando termine. **777:** los «fallos» que se vean son corridas del borrador canceladas por las nuevas.
+
+## IT-1324 parte A (servidor) hecha (13:29 CDMX) · `dda23c3da` local, en revisión Opus
+Release, formato, integración 23+17+71 en verde, M1–M14 mueren. Parte B (pantalla) en curso. Sin choques con main ni con 912/1319/1347/1305; 1351 solo en su ficha.
+
+## **Q-134** (IT-1324)
+1. **Amplía la reserva** (los tres están libres): `Pruebas/Arquitectura/Cuentas/CuentasDeSincronizacion.cs` (`Rutas: 21`, `Permisos: 10`, la migración `0031_salto_de_folios`; hoy Arquitectura 444/446), `codigos-de-error.spec.ts` y `syn.mensajes.ts` (código `syn.salto_folios.transicion_invalida`). Recomiendo **sí**.
+2. **Evento:** la firma **no publica evento propio** (la ficha dice «ninguno nuevo»; quedan bitácora y `core.autorizacion.resuelta`). La regla 11 de CLAUDE.md pide evento en la misma transacción. ¿Basta así? Recomiendo **sí**; la revisión Opus también opina.
