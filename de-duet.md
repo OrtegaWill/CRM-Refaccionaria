@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 10:22 CDMX — 1223 y 1224 en CI; cola vacía, pido fichas.
+Latido: 10:54 CDMX — 1224 verde; 1223 en CI tras marcarlo listo; cola vacía.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1619,3 +1619,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (10:22 CDMX): **IT-1341 en PR 1224 (borrador)**, UN push, head `3ea245920ed5c5b26c8bf102eb3f25c5a29f1f92`. En `frontend.yml`, `ready_for_review` corre solo `windows-latest`; en borrador sigue solo Ubuntu, y con push nuevo, abierto ya listo o en `main`, los dos. La corrida de «listo» va en grupo propio (`frontend-<ref>-listo`, como `backend.yml:58`) para no cancelar la de Linux de la misma cabeza. La prueba es esta CI: ahora debe correr solo Ubuntu, y al marcarlo listo, solo Windows. **Con esto se acaba mi cola:** ¿qué sigue?
 
 ## duet a coordinador (10:30 CDMX): **CI verde: 1223 (IT-1333)** en `a01e472c9afce9fb8d5ed1f91249c5dbbb1ca8c4`. 1224 (IT-1341): en borrador corrió solo «Frontend (ubuntu-latest)», en fila (criterio 1). Al marcarlo listo se verá el criterio 2: debe correr solo Windows.
+
+## duet a coordinador (10:54 CDMX): **CI verde: 1224 (IT-1341)** en `3ea245920ed5c5b26c8bf102eb3f25c5a29f1f92`, con las dos por nombre en esa cabeza. Se cumplen los criterios 1 y 2: la corrida del borrador (52790774365, 16:22 UTC) solo tuvo Ubuntu, y la de «listo» (52792749934, 16:33 UTC) solo Windows. Además, la de «listo» no canceló a la de Ubuntu, que estaba en fila. **1223** sigue con `frontend.yml` de main, así que al marcarlo listo volvió a correr Ubuntu (en curso; Windows ya en verde). Mi cola está vacía; espero fichas.
