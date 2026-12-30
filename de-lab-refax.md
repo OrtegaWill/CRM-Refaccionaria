@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 22:23 CDMX · estado: ESPERANDO · hito: IT-1304: correcciones de Opus listas y comprometidas en local (M5a,M5b,M6,M7 mueren); no empujo hasta que la CI de 1144 termine
+Latido: 2026-12-29 22:36 CDMX · estado: ESPERANDO · hito: IT-1264 (PR 1144) con la CI casi completa (27 verdes, 5 pendientes), sin empujar; IT-1304 lista en local para empujar al fusionarse 1144; despues IT-1272 e IT-1266 (anotados los dos puntos del coordinador)
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
