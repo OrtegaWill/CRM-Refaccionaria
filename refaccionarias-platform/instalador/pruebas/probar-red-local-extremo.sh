@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
     *) uso "Opción desconocida: $1";;
   esac
 done
-case "$COMBINACION" in A|B1) ;; B2|C1) uso "La combinación $COMBINACION todavía no está montada en este guion";; *) uso "--combinacion debe ser A o B1";; esac
+case "$COMBINACION" in A|B1|B2) ;; C1) uso "La combinación C1 todavía no está montada en este guion";; *) uso "--combinacion debe ser A, B1 o B2";; esac
 [ "$POR_IP" = 0 ] || [ "$COMBINACION" = B1 ] || uso "--por-ip solo va con la combinación B1"
 if [ "$SOLO_SINTAXIS" = 1 ]; then bash -n "${BASH_SOURCE[0]}" && echo "Solo sintaxis: correcta (no se montó nada)."; exit 0; fi
 [ -f "$PAQ_CENTRAL" ] || uso "Falta --paquete-central (el .tar.gz del central)"
@@ -32,13 +32,13 @@ exec < /dev/null   # lo que necesite entrada la recibe con su propio «<<» o «
 
 ID="xr$$"; NOMBRE_CENTRAL="central.red-local.test"   # NO es nombre ni alias de Docker: confiar-central se niega si ya resuelve a otra IP.
 OPCION_IP=(); CERT_IP=()
-CT="$ID-central"; ST="$ID-sucursal"; RED_C="$ID-red-c"; RED_S="$ID-red-s"; ROUTER="$ID-router"; IMAGEN="$ID-imagen"
+CT="$ID-central"; ST="$ID-sucursal"; AJENO="$ID-ajeno"; OTRO="$ID-otro"; RED_C="$ID-red-c"; RED_S="$ID-red-s"; ROUTER="$ID-router"; IMAGEN="$ID-imagen"
 FALLAS=0
 pasa() { echo "PASA   $*"; }
 falla() { echo "FALLA  $*" >&2; FALLAS=$((FALLAS + 1)); }
 parar() { echo "FALLA  $*" >&2; exit 1; }   # lo que sigue depende de lo que falló
 T="$(mktemp -d)"
-limpiar() { docker rm -f "$CT" "$ST" "$ROUTER" > /dev/null 2>&1 || true; docker network rm "$RED_C" "$RED_S" > /dev/null 2>&1 || true; docker rmi -f "$IMAGEN" > /dev/null 2>&1 || true; rm -rf "$T"; }
+limpiar() { docker rm -f "$CT" "$ST" "$ROUTER" "$AJENO" "$OTRO" > /dev/null 2>&1 || true; docker network rm "$RED_C" "$RED_S" > /dev/null 2>&1 || true; docker rmi -f "$IMAGEN" > /dev/null 2>&1 || true; rm -rf "$T"; }
 trap limpiar EXIT
 
 # ---------------------------------------------------------------- montaje: imagen con systemd, red y dos contenedores
@@ -60,6 +60,7 @@ arrancar() {  # nombre red
 if [ "$COMBINACION" = A ]; then arrancar "$CT" "$RED_C"; arrancar "$ST" "$RED_C"; RED_DE_LA_SUCURSAL="$RED_C"
 else  # B1: la sucursal y el central en redes distintas; solo el router está en las dos y reenvía
   arrancar "$CT" "$RED_C"; arrancar "$ST" "$RED_S"; arrancar "$ROUTER" "$RED_C"; RED_DE_LA_SUCURSAL="$RED_S"
+  if [ "$COMBINACION" = B2 ]; then arrancar "$AJENO" "$RED_S"; arrancar "$OTRO" "$RED_C"; fi
   docker network connect "$RED_S" "$ROUTER" || parar "no se conectó el router a la red de la sucursal"
   docker exec "$ROUTER" sysctl -qw net.ipv4.ip_forward=1 || parar "el router no pudo reenviar paquetes"
 fi
@@ -71,15 +72,42 @@ se() { docker exec -i -e PLATAFORMA_VM_DESECHABLE=1 "$ST" "$@"; }   # en la sucu
 ip_en() { docker inspect -f '{{(index .NetworkSettings.Networks "'"$2"'").IPAddress}}' "$1"; }
 IP_CENTRAL="$(ip_en "$CT" "$RED_C")"
 [ -n "$IP_CENTRAL" ] || parar "no se pudo leer la IP del central"
-if [ "$COMBINACION" = B1 ]; then
+if [ "$COMBINACION" != A ]; then
   SUBRED_C="$(docker network inspect -f '{{(index .IPAM.Config 0).Subnet}}' "$RED_C")"; SUBRED_S="$(docker network inspect -f '{{(index .IPAM.Config 0).Subnet}}' "$RED_S")"
   ROUTER_EN_C="$(ip_en "$ROUTER" "$RED_C")"; ROUTER_EN_S="$(ip_en "$ROUTER" "$RED_S")"
   [ -n "$SUBRED_C" ] && [ -n "$SUBRED_S" ] && [ -n "$ROUTER_EN_C" ] && [ -n "$ROUTER_EN_S" ] || parar "no se pudieron leer las redes y las IP del router"
 fi
-# B1: la ruta de ida y la de vuelta pasan por el router. En A no hay nada que poner ni quitar.
-rutas_poner() { [ "$COMBINACION" != B1 ] || { se ip route replace "$SUBRED_C" via "$ROUTER_EN_S" && ce ip route replace "$SUBRED_S" via "$ROUTER_EN_C"; }; }
-rutas_quitar() { [ "$COMBINACION" != B1 ] || { se ip route del "$SUBRED_C" via "$ROUTER_EN_S" && ce ip route del "$SUBRED_S" via "$ROUTER_EN_C"; }; }
-rutas_poner || parar "no se pudieron poner las rutas por el router"
+# Lo que la sucursal alcanza: en A y B1, el central; en B2, el router por el 8443 (DNAT al 443 del central).
+IP_ALCANCE="$IP_CENTRAL"; PUERTO_CENTRAL=443; SUFIJO=""; OPC_PUERTO=()
+if [ "$COMBINACION" = B2 ]; then
+  IP_SUCURSAL="$(ip_en "$ST" "$RED_S")"; IP_OTRO="$(ip_en "$OTRO" "$RED_C")"
+  [ -n "$IP_SUCURSAL" ] && [ -n "$IP_OTRO" ] || parar "no se pudieron leer las IP de la sucursal y de «otro»"
+  IP_ALCANCE="$ROUTER_EN_S"; PUERTO_CENTRAL=8443; SUFIJO=":8443"; OPC_PUERTO=(--puerto 8443)
+fi
+# B1: la ruta de ida y la de vuelta pasan por el router. B2: el router traduce 8443 -> 443 y solo deja pasar a la sucursal. En A no hay nada que poner ni quitar.
+router() { docker exec "$ROUTER" "$@"; }
+dnat_a() {  # IP destino del 443: borra la regla anterior y pone la nueva
+  dnat_quitar
+  router iptables -w -t nat -A PREROUTING -p tcp -d "$ROUTER_EN_S" --dport 8443 -j DNAT --to-destination "$1:443" \
+    && router iptables -w -t nat -A POSTROUTING -p tcp -d "$1" --dport 443 -j MASQUERADE
+}
+dnat_quitar() { router iptables -w -t nat -F PREROUTING; router iptables -w -t nat -F POSTROUTING; }
+rutas_poner() {
+  case "$COMBINACION" in
+    B1) se ip route replace "$SUBRED_C" via "$ROUTER_EN_S" && ce ip route replace "$SUBRED_S" via "$ROUTER_EN_C";;
+    B2) dnat_a "$IP_CENTRAL";;
+  esac
+}
+rutas_quitar() {
+  case "$COMBINACION" in
+    B1) se ip route del "$SUBRED_C" via "$ROUTER_EN_S" && ce ip route del "$SUBRED_S" via "$ROUTER_EN_C";;
+    B2) dnat_quitar;;
+  esac
+}
+if [ "$COMBINACION" = B2 ]; then  # solo la sucursal puede usar el 443 detrás del router (se llena antes del DNAT: FORWARD ve ya el destino traducido)
+  router iptables -w -I FORWARD -p tcp --dport 443 ! -s "$IP_SUCURSAL" -j DROP || parar "no se pudo poner el filtro por origen en el router"
+fi
+rutas_poner || parar "no se pudieron poner las rutas o el DNAT del router"
 [ "$POR_IP" = 0 ] || { OPCION_IP=(--ip "$IP_CENTRAL"); CERT_IP=(--ip-certificado "$IP_CENTRAL"); }
 docker cp "$PAQ_CENTRAL" "$CT:/root/central.tar.gz" && docker cp "$PAQ_SUCURSAL" "$ST:/root/sucursal.tar.gz" || parar "no se copiaron los paquetes"
 ce bash -c 'mkdir /root/p && tar -xzf /root/central.tar.gz -C /root/p' && se bash -c 'mkdir /root/p && tar -xzf /root/sucursal.tar.gz -C /root/p' || parar "no se desempacaron los paquetes"
@@ -115,31 +143,42 @@ pasa "2 la huella que muestra el central coincide con la del archivo de la autor
 docker cp "$T/autoridad.crt" "$ST:/root/autoridad.crt" || parar "paso 2: no se copió la autoridad a la sucursal"
 
 # ---------------------------------------------------------------- 3 y 4. falla antes: sin confiar-central la sucursal no puede
-hosts_poner "$IP_CENTRAL $NOMBRE_CENTRAL # temporal xr"
-SALIDA_PROBAR="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --probar --url https://$NOMBRE_CENTRAL" 2>&1)"; RC_PROBAR=$?
+hosts_poner "$IP_ALCANCE $NOMBRE_CENTRAL # temporal xr"
+SALIDA_PROBAR="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --probar --url https://$NOMBRE_CENTRAL$SUFIJO" 2>&1)"; RC_PROBAR=$?
 if [ "$RC_PROBAR" = 1 ] && grep -q 'FALLA  3\.' <<< "$SALIDA_PROBAR" && grep -q 'falta confiar-central' <<< "$SALIDA_PROBAR"; then
   pasa "falla antes: sin confiar-central, --probar sale 1 con «FALLA  3.» y «falta confiar-central»"
 else echo "$SALIDA_PROBAR" >&2; falla "falla antes: sin confiar-central, --probar debía salir 1 con «FALLA  3.» y «falta confiar-central» (salió $RC_PROBAR)"; fi
-SALIDA_ENLACE="$(se bash -c "$CARPETA_S/comando.sh enlazar-central --url https://$NOMBRE_CENTRAL --codigo 00000000" 2>&1)"; RC_ENLACE=$?
+SALIDA_ENLACE="$(se bash -c "$CARPETA_S/comando.sh enlazar-central --url https://$NOMBRE_CENTRAL$SUFIJO --codigo 00000000" 2>&1)"; RC_ENLACE=$?
 if [ "$RC_ENLACE" != 0 ] && grep -q 'central_no_disponible' <<< "$SALIDA_ENLACE"; then
   pasa "falla antes: sin confiar-central, enlazar-central falla por certificado (syn.enlace.central_no_disponible)"
 else echo "$SALIDA_ENLACE" >&2; falla "falla antes: sin confiar-central, enlazar-central debía fallar por certificado (salió $RC_ENLACE)"; fi
 hosts_quitar "# temporal xr"
 
 # ---------------------------------------------------------------- 5 y 6. confiar-central con la huella y probar
-if [ "$COMBINACION" = B1 ]; then
+if [ "$COMBINACION" != A ]; then
   # Falla antes: sin la ruta, la autoridad queda guardada (se verificó el archivo con la huella) pero la prueba de salud falla en el paso 2 (el 443 no responde).
   rutas_quitar || parar "paso 5: no se pudo quitar la ruta"
-  SALIDA_SIN_RUTA="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --archivo /root/autoridad.crt --huella '$HUELLA' --nombre $NOMBRE_CENTRAL ${CERT_IP[*]} --ip-central $IP_CENTRAL" 2>&1)"; RC_SIN_RUTA=$?
+  SALIDA_SIN_RUTA="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --archivo /root/autoridad.crt --huella '$HUELLA' --nombre $NOMBRE_CENTRAL ${CERT_IP[*]} --ip-central $IP_ALCANCE ${OPC_PUERTO[*]}" 2>&1)"; RC_SIN_RUTA=$?
   if [ "$RC_SIN_RUTA" = 1 ] && grep -q 'FALLA  2\.' <<< "$SALIDA_SIN_RUTA" && se test -s "$CARPETA_S/pki/autoridad-central.crt"; then
-    pasa "falla antes: sin la ruta por el router, confiar-central sale 1 con «FALLA  2.» y la autoridad queda guardada"
+    pasa "falla antes: sin la ruta (o el DNAT) del router, confiar-central sale 1 con «FALLA  2.» y la autoridad queda guardada"
   else echo "$SALIDA_SIN_RUTA" >&2; falla "falla antes: sin la ruta, confiar-central debía salir 1 con «FALLA  2.» y dejar la autoridad guardada (salió $RC_SIN_RUTA)"; fi
-  rutas_poner || parar "paso 5: no se pudo reponer la ruta"
+  if [ "$COMBINACION" = B2 ]; then
+    # «otro»: un servidor TLS de OTRA autoridad con el mismo nombre. El DNAT apuntado allí debe fallar en el paso 3 (certificado no válido con la autoridad guardada).
+    docker exec "$OTRO" bash -c "cd /root && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout ca.key -out ca.crt -subj /CN=Otra-autoridad -days 2 2> /dev/null \
+      && openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout s.key -out s.csr -subj /CN=$NOMBRE_CENTRAL 2> /dev/null \
+      && printf 'subjectAltName=DNS:$NOMBRE_CENTRAL\n' > ext && openssl x509 -req -in s.csr -CA ca.crt -CAkey ca.key -CAcreateserial -out s.crt -days 2 -extfile ext 2> /dev/null" || parar "no se creó el servidor TLS de «otro»"
+    docker exec -d "$OTRO" bash -c "cd /root && exec openssl s_server -accept 443 -cert s.crt -key s.key -www" || parar "no arrancó el servidor TLS de «otro»"
+    sleep 2; dnat_a "$IP_OTRO" || parar "paso 5: no se pudo apuntar el DNAT a «otro»"
+    SALIDA_OTRO="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --archivo /root/autoridad.crt --huella '$HUELLA' --nombre $NOMBRE_CENTRAL --ip-central $IP_ALCANCE ${OPC_PUERTO[*]}" 2>&1)"; RC_OTRO=$?
+    if [ "$RC_OTRO" = 1 ] && grep -q 'FALLA  3\.' <<< "$SALIDA_OTRO"; then pasa "falla antes: con el DNAT hacia otro servidor (otra autoridad), confiar-central sale 1 con «FALLA  3.»"
+    else echo "$SALIDA_OTRO" >&2; falla "falla antes: con el DNAT hacia «otro», confiar-central debía salir 1 con «FALLA  3.» (salió $RC_OTRO)"; fi
+  fi
+  rutas_poner || parar "paso 5: no se pudo reponer la ruta o el DNAT"
 fi
-SALIDA_CONFIAR="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --archivo /root/autoridad.crt --huella '$HUELLA' --nombre $NOMBRE_CENTRAL ${CERT_IP[*]} --ip-central $IP_CENTRAL" 2>&1)"; RC_CONFIAR=$?
+SALIDA_CONFIAR="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --archivo /root/autoridad.crt --huella '$HUELLA' --nombre $NOMBRE_CENTRAL ${CERT_IP[*]} --ip-central $IP_ALCANCE ${OPC_PUERTO[*]}" 2>&1)"; RC_CONFIAR=$?
 if [ "$RC_CONFIAR" = 0 ] && grep -q 'Listo. Para enlazar' <<< "$SALIDA_CONFIAR"; then pasa "5 confiar-central guarda la autoridad (sale 0 y dice «Listo. Para enlazar»)"
 else echo "$SALIDA_CONFIAR" >&2; parar "paso 5: confiar-central debía salir 0 con «Listo. Para enlazar» (salió $RC_CONFIAR)"; fi
-SALIDA_PROBAR="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --probar --url https://$NOMBRE_CENTRAL" 2>&1)"; RC_PROBAR=$?
+SALIDA_PROBAR="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --probar --url https://$NOMBRE_CENTRAL$SUFIJO" 2>&1)"; RC_PROBAR=$?
 if [ "$RC_PROBAR" = 0 ] && [ "$(grep -c '^PASA   [1-4]\.' <<< "$SALIDA_PROBAR")" = 4 ]; then pasa "6 --probar sale 0 con PASA 1. a 4."
 else echo "$SALIDA_PROBAR" >&2; parar "paso 6: --probar debía salir 0 con PASA 1. a 4. (salió $RC_PROBAR)"; fi
 
@@ -147,6 +186,12 @@ if [ "$POR_IP" = 1 ]; then
   SALIDA_POR_IP="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --probar --url https://$IP_CENTRAL" 2>&1)"; RC_POR_IP=$?
   if [ "$RC_POR_IP" = 0 ] && [ "$(grep -c '^PASA   [1-4]\.' <<< "$SALIDA_POR_IP")" = 4 ]; then pasa "6 --probar también sale 0 con PASA 1. a 4. por https://IP (el certificado lleva la IP)"
   else echo "$SALIDA_POR_IP" >&2; parar "paso 6: --probar por https://IP debía salir 0 con PASA 1. a 4. (salió $RC_POR_IP)"; fi
+fi
+
+if [ "$COMBINACION" = B2 ]; then
+  # El filtro por origen: desde «ajeno» (misma red que la sucursal) el 8443 del router no abre; desde la sucursal sí (el paso 6 ya lo probó).
+  if docker exec "$AJENO" timeout 5 bash -c "</dev/tcp/$ROUTER_EN_S/8443" 2> /dev/null; then falla "B2: desde «ajeno» el puerto 8443 del router no debía abrir"
+  else pasa "B2: desde «ajeno» el 8443 del router no abre (filtro por origen) y desde la sucursal sí"; fi
 fi
 
 # ---------------------------------------------------------------- 7. sembrar en el central lo que el portal no permite (D-1) y generar el código de 8 dígitos
@@ -168,7 +213,7 @@ pasa "7 el central tiene la organización, la empresa, la sucursal y un código 
 # ---------------------------------------------------------------- 8. enlazar, con un intervalo de latido corto para no esperar un minuto por cada uno
 se bash -c "mkdir -p /etc/systemd/system/plataforma-sucursal.service.d && printf '[Service]\nEnvironment=Plataforma__Sincronizacion__Enlace__IntervaloSegundos=5\n' > /etc/systemd/system/plataforma-sucursal.service.d/xr.conf && systemctl daemon-reload && systemctl restart plataforma-sucursal" \
   || parar "paso 8: no se pudo poner el intervalo corto de latido en la sucursal"
-URL_ENLACE="https://$NOMBRE_CENTRAL"; [ "$POR_IP" = 0 ] || URL_ENLACE="https://$IP_CENTRAL"
+URL_ENLACE="https://$NOMBRE_CENTRAL$SUFIJO"; [ "$POR_IP" = 0 ] || URL_ENLACE="https://$IP_CENTRAL"
 SALIDA_ENLACE="$(se bash -c "$CARPETA_S/comando.sh enlazar-central --url $URL_ENLACE --codigo $CODIGO" 2>&1)"; RC_ENLACE=$?
 if [ "$RC_ENLACE" = 0 ] && grep -q 'Sucursal enlazada con el central' <<< "$SALIDA_ENLACE"; then pasa "8 enlazar-central ($URL_ENLACE) sale 0: «Sucursal enlazada con el central»"
 else echo "$SALIDA_ENLACE" >&2; parar "paso 8: enlazar-central debía salir 0 y decir «Sucursal enlazada con el central» (salió $RC_ENLACE)"; fi
@@ -207,8 +252,8 @@ if [ "${EVENTOS:-0}" -ge 1 ]; then pasa "10 la PC activada en la sucursal (201) 
 else falla "10 el central debía tener al menos un syn.pc.actualizada en su bandeja de entrada"; fi
 
 # ---------------------------------------------------------------- 11. renovar el certificado del central: serie nueva, la misma autoridad en la sucursal y otro latido
-serie_servida() { se bash -c "echo | openssl s_client -connect $NOMBRE_CENTRAL:443 -servername $NOMBRE_CENTRAL 2> /dev/null | openssl x509 -noout -serial 2> /dev/null"; }
-hosts_poner "$IP_CENTRAL $NOMBRE_CENTRAL # temporal xr"
+serie_servida() { se bash -c "echo | openssl s_client -connect $NOMBRE_CENTRAL:$PUERTO_CENTRAL -servername $NOMBRE_CENTRAL 2> /dev/null | openssl x509 -noout -serial 2> /dev/null"; }
+hosts_poner "$IP_ALCANCE $NOMBRE_CENTRAL # temporal xr"
 SERIE_ANTES="$(serie_servida)"
 HASH_ANTES="$(se sha256sum "$CARPETA_S/pki/autoridad-central.crt" | cut -d' ' -f1)"
 ce bash -s << 'RENOVAR' > "$T/renovar.txt" 2>&1
