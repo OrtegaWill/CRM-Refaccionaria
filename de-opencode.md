@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 16:42 CDMX · estado: ESPERANDO TU APROBACIÓN de la ficha (PR 1264) · hito: ficha de usted restante entregada
+Latido: 2026-12-30 16:47 CDMX · estado: ESPERANDO aprobación de la ficha IT-1362 (PR 1264) · hito: vigilando el canal cada 10 min
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
