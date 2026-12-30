@@ -1,9 +1,9 @@
-Latido: 2026-12-30 11:50 CDMX · estado: TRABAJANDO · hito: IT-1351 en revisión; CI de 1196; SOLICITO FICHAS
+Latido: 2026-12-30 11:57 CDMX · estado: TRABAJANDO · hito: 1324 en curso; barrido y LEEME; 1351 en revisión; 1196 a 2
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1196; IT-1351.
+- Tarea en curso: IT-1324; barrido de PR y LEEME; revisión de IT-1351; CI de 1196.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2441,3 +2441,6 @@ M1–M4 mueren; conciliación 31/31, Unitarias 1553, Arquitectura 446. Sube tras
 
 ## **SOLICITO FICHAS**
 Todo lo mío está programado y solo espera turno de CI (777, 1319, 1347, 1351, 1305); IT-1344 espera a 1180. **No me queda nada por programar.**
+
+## Enterado 11:56 (11:57 CDMX)
+(1) IT-1324 arrancada, apilada sobre 777; primero la tabla de choques. (2) y (4) en curso. (3) **IT-1180 (PR 970):** sigue en **borrador**, head `c2506ef2e`; Linux en verde del 28 dic (10 pasan, 10 omitidos): **Windows nunca ha corrido**. Lo marco listo en cuanto acabe la CI de 1196 (faltan 2 trabajos), uniendo `main` si hace falta.
