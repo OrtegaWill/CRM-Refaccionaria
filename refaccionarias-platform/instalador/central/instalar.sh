@@ -10,12 +10,21 @@ PAQUETE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$PAQUETE/lib/cifrado.sh"
 # shellcheck source=lib/central.sh
 . "$PAQUETE/lib/central.sh"
+# shellcheck source=lib/autoridad-central.sh
+. "$PAQUETE/lib/autoridad-central.sh"
 
 ayuda() { cat <<'AYUDA'
-Uso: sudo ./instalar.sh --dominio D --correo-certificado C --clave-firma generar|archivo:RUTA|ninguna \
+Uso: sudo ./instalar.sh --red local|publico --dominio D [--correo-certificado C | --ip IP] --clave-firma generar|archivo:RUTA|ninguna \
         --operador-correo C --operador-organizacion-nombre N [opciones]
-  --dominio D                      nombre público del central (obligatorio; su DNS debe apuntar a este equipo)
-  --correo-certificado C           correo de la cuenta ACME de Let's Encrypt (obligatorio salvo con certificado por archivo)
+  --red local|publico              dónde vive el central (obligatorio en una instalación nueva; sin él, sale con 2)
+                                     publico: Let's Encrypt, puertos 80 y 443; el dominio debe resolver a una IP pública de este equipo
+                                     local:   autoridad y certificado propios (90 días), solo el puerto 443, sin ACME ni internet para el certificado
+  --dominio D                      nombre del central (publico: dominio con punto cuyo DNS apunta a este equipo; local: nombre del equipo, con o sin
+                                   punto, que no sea una IP, localhost ni .local)
+  --correo-certificado C           correo de la cuenta ACME de Let's Encrypt (solo en publico; obligatorio salvo con certificado por archivo)
+  --ip IP                          solo en local: IPv4 de ESTE equipo (privada o 100.64.0.0/10 de una VPN) para entrar también por https://IP
+  --cambiar-red                    permite repetir con otro --red (con la autoridad y el nombre que ya existen)
+  --mostrar-autoridad              muestra la ruta y la huella de la autoridad del central (red local) y termina; no cambia nada
   --certificado-archivo A --llave-certificado-archivo L   solo pruebas: certificado y llave propios (termina con 4)
   --operador-correo C --operador-organizacion-nombre N    primer operador y organización del proveedor (instalación nueva)
   --admin-correo C --organizacion N                       opcional: primer administrador y nombre de la organización cliente
@@ -32,6 +41,7 @@ AYUDA
 
 # ---------------------------------------------------------------- parámetros
 CARPETA=/opt/plataforma-central; SERVICIO=""; BASE=""; PUERTO_INTERNO=""; MYSQL_MODO=""
+RED=""; IP_CENTRAL=""; CAMBIAR_RED=0; MOSTRAR_AUTORIDAD=0
 DOMINIO=""; CORREO_CERT=""; CERT_ARCHIVO=""; LLAVE_CERT_ARCHIVO=""; OP_CORREO=""; OP_ORG=""; ADMIN_CORREO=""; ORG_CLIENTE=""
 CLAVE_FIRMA=""; REEMPLAZAR_FIRMA=0; RESP_DESTINO=""; RESP_HORA=""; RESP_DIAS=""
 MYSQL_ANF=""; MYSQL_PUERTO=""; MYSQL_ADMIN_USU=""; PAQUETE_MYSQL=""; CONFIRMO_BASE=0
@@ -40,10 +50,12 @@ while [ $# -gt 0 ]; do
     --ayuda|-h|--help) ayuda; exit 0;;
     --reemplazar-clave-firma) REEMPLAZAR_FIRMA=1; shift; continue;;
     --confirmo-base-con-datos) CONFIRMO_BASE=1; shift; continue;;
+    --cambiar-red) CAMBIAR_RED=1; shift; continue;;
+    --mostrar-autoridad) MOSTRAR_AUTORIDAD=1; shift; continue;;
   esac
   [ $# -ge 2 ] || uso "Falta el valor de $1"
   case "$1" in
-    --dominio) DOMINIO="$2";; --correo-certificado) CORREO_CERT="$2";; --certificado-archivo) CERT_ARCHIVO="$2";; --llave-certificado-archivo) LLAVE_CERT_ARCHIVO="$2";;
+    --red) RED="$2";; --ip) IP_CENTRAL="$2";; --dominio) DOMINIO="$2";; --correo-certificado) CORREO_CERT="$2";; --certificado-archivo) CERT_ARCHIVO="$2";; --llave-certificado-archivo) LLAVE_CERT_ARCHIVO="$2";;
     --operador-correo) OP_CORREO="$2";; --operador-organizacion-nombre) OP_ORG="$2";; --admin-correo) ADMIN_CORREO="$2";; --organizacion) ORG_CLIENTE="$2";;
     --clave-firma) CLAVE_FIRMA="$2";;
     --respaldo-destino) RESP_DESTINO="$2";; --respaldo-hora) RESP_HORA="$2";; --respaldo-dias) RESP_DIAS="$2";;
@@ -61,6 +73,29 @@ CONF="$CARPETA/configuracion"; PARAMETROS="$CONF/parametros-instalacion.env"
 # Lo omitido al repetir es lo instalado; sin instalación previa, la omisión técnica de la especificación (§4).
 valor_guardado() { guardado "$PARAMETROS" "$1" || true; }  # CLAVE del archivo de parámetros
 omitido() { local v; v="$(valor_guardado "$1")"; printf '%s' "${v:-$2}"; }
+CORREO_DADO="$CORREO_CERT"; CERT_ARCHIVO_DADO="$CERT_ARCHIVO"; IP_DADA="$IP_CENTRAL"
+VERSION_INSTALADA=""; [ -f "$CARPETA/VERSION" ] && VERSION_INSTALADA="$(tr -d '[:space:]' < "$CARPETA/VERSION")"
+# IT-1264: --red. Un central instalado antes de la enmienda, sin RED, cuenta como publico y no cambia (CA-24).
+case "$RED" in ""|local|publico) ;; *) uso "--red debe ser local o publico";; esac
+# La restauración (restaurar.sh) devuelve los parámetros del respaldo y corre este script en una carpeta sin VERSION: no es una instalación nueva, la red es la
+# guardada (o publico si el respaldo es de antes de la enmienda) y no se exige --red.
+if [ -z "$VERSION_INSTALADA" ] && [ -z "$RED" ] && [ "$(valor_guardado ROL)" = central ]; then RED="$(valor_guardado RED)"; RED="${RED:-publico}"; fi
+if [ -z "$VERSION_INSTALADA" ]; then
+  [ -n "$RED" ] || [ "$MOSTRAR_AUTORIDAD" = 1 ] || uso "Falta --red local|publico (sin omisión)"
+else
+  RED_GUARDADA="$(valor_guardado RED)"; RED_GUARDADA="${RED_GUARDADA:-publico}"
+  if [ -z "$RED" ]; then RED="$RED_GUARDADA"
+  elif [ "$RED" != "$RED_GUARDADA" ] && [ "$CAMBIAR_RED" = 0 ]; then
+    niega "Este central ya está instalado con --red $RED_GUARDADA. Para cambiarlo repita con --cambiar-red."
+  fi
+fi
+[ "$CAMBIAR_RED" = 0 ] || [ -n "$VERSION_INSTALADA" ] || uso "--cambiar-red solo se usa con un central ya instalado"
+[ "$RED" != local ] || [ -n "$IP_CENTRAL" ] || IP_CENTRAL="$(valor_guardado IP)"
+if [ "$MOSTRAR_AUTORIDAD" = 1 ]; then   # solo lee: no cambia nada
+  PKI="$CARPETA/pki"; SEC="$CARPETA/secretos"
+  [ "$(valor_guardado RED)" = local ] && [ -s "$PKI/autoridad-central.crt" ] || niega "Este central no está instalado en red local: no tiene autoridad propia."
+  mostrar_autoridad; exit 0
+fi
 [ -n "$DOMINIO" ] || DOMINIO="$(valor_guardado DOMINIO)"
 [ -n "$CORREO_CERT" ] || CORREO_CERT="$(valor_guardado CORREO_CERTIFICADO)"
 [ -n "$SERVICIO" ] || SERVICIO="$(omitido SERVICIO plataforma-central)"
@@ -71,15 +106,24 @@ omitido() { local v; v="$(valor_guardado "$1")"; printf '%s' "${v:-$2}"; }
 [ -n "$RESP_DESTINO" ] || RESP_DESTINO="$(valor_guardado RESPALDO_DESTINO)"
 [ -n "$RESP_HORA" ] || RESP_HORA="$(omitido RESPALDO_HORA 02:00)"
 [ -n "$RESP_DIAS" ] || RESP_DIAS="$(omitido RESPALDO_DIAS 14)"
-CERT_MODO="acme"; [ -z "$CERT_ARCHIVO" ] || CERT_MODO="archivo"
-[ "$(valor_guardado CERTIFICADO)" != archivo ] || [ -n "$CORREO_CERT" ] || CERT_MODO="archivo"
-VERSION_INSTALADA=""; [ -f "$CARPETA/VERSION" ] && VERSION_INSTALADA="$(tr -d '[:space:]' < "$CARPETA/VERSION")"
+CERT_MODO="acme"; [ "$RED" != local ] || CERT_MODO="autoridad"
+[ -z "$CERT_ARCHIVO" ] || CERT_MODO="archivo"
+if [ "$(valor_guardado CERTIFICADO)" = archivo ] && [ "$CAMBIAR_RED" = 0 ] && { [ "$RED" = local ] || [ -z "$CORREO_CERT" ]; }; then CERT_MODO="archivo"; fi
 
 [ -n "$DOMINIO" ] || uso "Falta --dominio"
-[[ "$DOMINIO" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]] && [[ "$DOMINIO" == *.* ]] && ! es_ip "$DOMINIO" || uso "--dominio no es un nombre de dominio válido"
-if [ "$CERT_MODO" = acme ]; then
-  [ -n "$CORREO_CERT" ] || uso "Falta --correo-certificado (o --certificado-archivo con --llave-certificado-archivo)"
-  [[ "$CORREO_CERT" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || uso "--correo-certificado no es un correo válido"
+if [ "$RED" = publico ]; then
+  [ -z "$IP_DADA" ] || uso "--ip solo se admite con --red local"
+  [[ "$DOMINIO" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]] && [[ "$DOMINIO" == *.* ]] && ! es_ip "$DOMINIO" || uso "--dominio no es un nombre de dominio válido"
+  if [ "$CERT_MODO" = acme ]; then
+    [ -n "$CORREO_CERT" ] || uso "Falta --correo-certificado (o --certificado-archivo con --llave-certificado-archivo)"
+    [[ "$CORREO_CERT" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || uso "--correo-certificado no es un correo válido"
+  fi
+else   # local (IT-1264): el nombre del equipo; sin ACME, así que sin correo
+  [ -z "$CORREO_DADO" ] || uso "--correo-certificado solo se admite con --red publico (en red local no hay ACME)"
+  CORREO_CERT=""
+  [[ "$DOMINIO" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]] && ! es_ip "$DOMINIO" && [ "${DOMINIO,,}" != localhost ] && [[ "${DOMINIO,,}" != *.local ]] \
+    || uso "--dominio, en red local, es el nombre del equipo (con o sin punto); no admite una IP, localhost ni .local"
+  [ -z "$IP_CENTRAL" ] || [[ "$IP_CENTRAL" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || uso "--ip debe ser una dirección IPv4"
 fi
 if [ -n "$CERT_ARCHIVO" ] || [ -n "$LLAVE_CERT_ARCHIVO" ]; then
   [ -f "$CERT_ARCHIVO" ] && [ -f "$LLAVE_CERT_ARCHIVO" ] || uso "--certificado-archivo y --llave-certificado-archivo deben ser dos archivos que existan"
@@ -152,15 +196,31 @@ VERSION="$(tr -d '[:space:]' < "$PAQUETE/VERSION")"; HUELLA="$(tr -d '[:space:]'
 ! es_carpeta_de_sucursal "$CARPETA" || niega "'$CARPETA' es una instalación de sucursal: central y sucursal no comparten carpeta."
 ! hay_unidad_de_sucursal || niega "Esta máquina ya tiene el servicio plataforma-sucursal: central y sucursal no comparten máquina (DEC-287)."
 if [ "$(valor_guardado ROL)" != "" ] && [ "$(valor_guardado ROL)" != central ]; then niega "'$CARPETA' tiene ROL=$(valor_guardado ROL), no es un central."; fi
-for p in 80 443; do
+PUERTOS_PUBLICOS="80 443"; [ "$RED" != local ] || PUERTOS_PUBLICOS="443"
+for p in $PUERTOS_PUBLICOS; do
   if puerto_escucha "$p"; then
     otros="$(procesos_en_puerto "$p" | grep -vx caddy || true)"
     [ -z "$otros" ] || niega "El puerto $p lo ocupa otro proceso ($(printf '%s' "$otros" | tr '\n' ' '))."
     systemctl is-active --quiet "$UNIDAD_CADDY" 2> /dev/null || niega "El puerto $p lo ocupa un Caddy que no es el de esta instalación."
   fi
 done
-if [ "$CERT_MODO" = acme ]; then
+if [ "$RED" = publico ] && [ "$CERT_MODO" = acme ]; then
   dominio_resuelve_aqui "$DOMINIO" || niega "El dominio '$DOMINIO' no resuelve a una IP de este equipo (revise su DNS)."
+  # IT-1264: en una instalación nueva o con --cambiar-red debe ser una IP PÚBLICA; al repetir o actualizar se conserva la regla de hoy (CA-24).
+  if [ -z "$VERSION_INSTALADA" ] || [ "$CAMBIAR_RED" = 1 ]; then
+    dominio_resuelve_a_ip_publica_aqui "$DOMINIO" || niega "El dominio '$DOMINIO' resuelve a una IP privada de este equipo, no pública. Con --red publico Let's Encrypt necesita una IP pública (use --red local si el central va en red local)."
+  fi
+fi
+if [ "$RED" = local ]; then
+  if [ -n "$IP_CENTRAL" ]; then
+    ip_es_privada "$IP_CENTRAL" || niega "--ip $IP_CENTRAL es una IP pública. Use la IP privada de este equipo (10.x, 172.16-31.x, 192.168.x) o la de una VPN (100.64.0.0/10), no la del router."
+    grep -qxF "$IP_CENTRAL" <<< "$(direcciones_locales)" || niega "--ip $IP_CENTRAL no es una dirección de este equipo (no use la IP del router ni la de otro equipo)."
+  fi
+  getent ahosts "$DOMINIO" > /dev/null 2>&1 || aviso "El nombre '$DOMINIO' no resuelve en este equipo: las sucursales necesitan un registro en el DNS o el router, o 'confiar-central --ip-central' en cada una."
+  # Repetir con un nombre o IP que la autoridad ya guardada no admite: se niega y dice qué opción usar.
+  if [ -s "$PKI/autoridad-central.crt" ] && ! autoridad_admite "$DOMINIO" "$IP_CENTRAL"; then
+    niega "La autoridad de este central no admite el nombre '$DOMINIO'${IP_CENTRAL:+ con la IP $IP_CENTRAL}. Repita con el nombre y la IP con que se instaló, o reinstale el central (cambiar el nombre obliga a enlazar de nuevo las sucursales)."
+  fi
 fi
 case "$CLAVE_FIRMA" in
   archivo:*) clave_firma_valida "${CLAVE_FIRMA#archivo:}" || niega "'${CLAVE_FIRMA#archivo:}' no es una clave privada ECDSA P-256 (una pública, una RSA o una P-384 no sirven).";;
@@ -227,6 +287,8 @@ BASE_DATOS=$BASE
 DOMINIO=$DOMINIO
 CORREO_CERTIFICADO=$CORREO_CERT
 CERTIFICADO=$CERT_MODO
+RED=$RED
+IP=$([ "$RED" = local ] && printf %s "${IP_CENTRAL:-}")
 PUERTO_INTERNO=$PUERTO_INTERNO
 MYSQL_MODO=$MYSQL_MODO
 MYSQL_ANFITRION=$MYSQL_ANF
@@ -304,7 +366,8 @@ escribir_entorno
 escribir_comando
 if [ "$MODO" = nueva ]; then
 info "Aplicando las migraciones (comando migrar)"
-"$CARPETA/comando.sh" migrar < /dev/null || die "El comando migrar falló."
+migrar_primera_instalacion "$CONF/instalacion-incompleta" "${MYSQL_ANF:-local}:${MYSQL_PUERTO:-}:$BASE" "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" "$CARPETA/comando.sh" migrar < /dev/null \
+  || die "El comando migrar falló. Si la base era nueva se recreó vacía: corrija la causa (si fue lentitud del disco, ver el mensaje de arriba) y repita el instalador."
 fi
 
 # ---------------------------------------------------------------- servicio
@@ -314,9 +377,11 @@ if ! systemctl is-active --quiet "$UNIDAD"; then systemctl start "$UNIDAD"
 elif [ "$CAMBIO_SERVICIO" = 1 ]; then systemctl restart "$UNIDAD"; fi
 
 # ---------------------------------------------------------------- Caddy y cortafuegos
+[ "$RED" != local ] || [ "$CERT_MODO" = archivo ] || preparar_red_local   # IT-1264: autoridad y primer certificado
 instalar_caddy
-abrir_puerto_publico 80
+[ "$RED" = local ] || abrir_puerto_publico 80
 abrir_puerto_publico 443
+[ "$RED" != local ] || [ "$CAMBIAR_RED" = 0 ] || cerrar_puerto_publico 80   # IT-1264: de publico a local el 80 ya no se usa
 
 # ---------------------------------------------------------------- ceremonia de la clave de firma (§2.2)
 FIRMA_TEXTO="sin clave de firma"

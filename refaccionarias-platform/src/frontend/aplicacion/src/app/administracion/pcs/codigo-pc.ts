@@ -34,17 +34,17 @@ export interface DatosDeCodigo {
   imports: [Aviso, Boton],
   template: `
     <div class="formulario">
-      <ui-aviso tono="advertencia" titulo="Anótalo ahora">
+      <ui-aviso tono="advertencia" titulo="Anótelo ahora">
         Este código no se vuelve a mostrar.
         @if (datos.enMovil) {
-          Escríbelo en el teléfono o tableta <strong>{{ datos.nombre }}</strong>: abre ahí la
+          Escríbalo en el teléfono o tableta <strong>{{ datos.nombre }}</strong>: abra ahí la
           dirección del sistema seguida de <em>/autorizar-equipo</em> (en iPhone o iPad con Safari;
           en Android con Chrome). Antes, el equipo debe confiar en el servidor de la sucursal.
         } @else if (datos.enGuion) {
-          Escríbelo en <strong>{{ datos.nombre }}</strong> al correr el programa
+          Escríbalo en <strong>{{ datos.nombre }}</strong> al correr el programa
           <em>autorizar-equipo</em> (lo explica la guía «Autorizar equipos»).
         } @else {
-          Escríbelo en <strong>{{ datos.nombre }}</strong>, en la pantalla «Activar esta
+          Escríbalo en <strong>{{ datos.nombre }}</strong>, en la pantalla «Activar esta
           computadora».
         }
         Se usa una sola vez.
@@ -82,7 +82,7 @@ export class CodigoPc {
       await navigator.clipboard.writeText(this.codigo());
       this.notificaciones.mostrar('Código copiado');
     } catch {
-      this.aviso.set('No se pudo copiar de forma automática: anótalo a mano.');
+      this.aviso.set('No se pudo copiar de forma automática: anótelo a mano.');
     }
   }
 }

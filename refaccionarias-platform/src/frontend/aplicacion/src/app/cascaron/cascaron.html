@@ -79,10 +79,10 @@
   @if (sinSecciones()) {
     <p class="sin-secciones" data-sin-secciones>
       @if (sinSeccionesPorLaPc()) {
-        Esta PC no incluye los módulos de tus permisos. Úsala desde otra PC de la sucursal o pide al
+        Esta PC no incluye los módulos de sus permisos. Úsela desde otra PC de la sucursal o pida al
         administrador que cambie el tipo de esta PC.
       } @else {
-        Todavía no hay secciones disponibles para tu usuario
+        Todavía no hay secciones disponibles para su usuario
       }
     </p>
   }
@@ -152,8 +152,8 @@
   }
   @if (actualizacion.hayVersionNueva()) {
     <ui-aviso data-version-nueva tono="advertencia" titulo="Hay una versión nueva de la aplicación">
-      Esta pantalla no se pudo abrir porque la aplicación se actualizó. No se recarga sola: termina
-      lo que estás haciendo y luego recarga.
+      Esta pantalla no se pudo abrir porque la aplicación se actualizó. No se recarga sola: termine
+      lo que está haciendo y luego recargue.
       <button uiBoton type="button" data-recargar (click)="recargar()">Recargar</button>
     </ui-aviso>
   }

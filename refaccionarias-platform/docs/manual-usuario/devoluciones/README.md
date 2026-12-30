@@ -108,13 +108,13 @@ Para cambiar una pieza por otra: devuelva con **Saldo a favor** y haga una venta
 | «La venta ya tiene devoluciones: no se cancela; lo que falta se devuelve.» <!-- error: ven.cancelacion.con_devoluciones --> | Ya regresó una parte. | Devuelva lo que falta. |
 | «Otra área impide cancelar esta venta por ahora…» (el aviso continúa en pantalla) | Normalmente, la venta ya está facturada. | Cancele antes la factura o registre una devolución. |
 | «La venta ya está cancelada.» <!-- error: ven.documento.cancelado --> | Alguien la canceló. | No haga nada más. |
-| «Se quiere devolver más de lo que queda por devolver. Revisa lo que queda en cada línea.» <!-- error: BR-VEN-013 --> | Otra caja ya devolvió una parte. | Use **Devolver solo lo que queda** o corrija la cantidad. |
+| «Se quiere devolver más de lo que queda por devolver. Revise lo que queda en cada línea.» <!-- error: BR-VEN-013 --> | Otra caja ya devolvió una parte. | Use **Devolver solo lo que queda** o corrija la cantidad. |
 | «Para dejar saldo a favor hace falta un cliente identificado, no el público en general.» <!-- error: ven.devolucion.cliente_no_identificado --> | La venta fue al público en general. | Elija **Reembolso**. |
-| «No hay un almacén definido para regresar esta pieza (o el de donde salió ya no está activo). Indica otro almacén en la línea o avisa al administrador.» <!-- error: ven.almacen.no_definido --> | Falta saber a dónde regresa la pieza. | Elija el **Almacén de regreso** o avise al administrador. |
-| «No tienes un turno abierto. Ábrelo en Caja para devolver dinero.» <!-- error: BR-POS-001 --> | No hay turno. | Abra su turno en `/caja/turno`. |
-| «Tu turno es de un día anterior. Haz el corte en Caja y abre uno nuevo antes de devolver dinero.» <!-- error: pos.turno.de_dia_anterior --> | El turno es de otro día. | Haga el corte y abra uno nuevo. |
-| «No hay efectivo suficiente en tu caja para este reembolso. Pide a un supervisor que registre una entrada de caja y repite.» <!-- error: pos.reembolso.excede_efectivo --> | Falta efectivo en su caja. | Pida la entrada de caja y repita. |
-| «Parte de lo devuelto lo pagó el cliente con abonos a una venta a crédito: eso se resuelve como saldo a favor, no como reembolso en dinero. Elige «Saldo a favor».» <!-- error: ven.devolucion.abonos_a_saldo_favor --> | Hay abonos de por medio. | Elija **Saldo a favor**. |
+| «No hay un almacén definido para regresar esta pieza (o el de donde salió ya no está activo). Indique otro almacén en la línea o avise al administrador.» <!-- error: ven.almacen.no_definido --> | Falta saber a dónde regresa la pieza. | Elija el **Almacén de regreso** o avise al administrador. |
+| «No hay un turno abierto. Abra su turno en Caja para cobrar.» <!-- error: BR-POS-001 --> | No hay turno. | Abra su turno en `/caja/turno`. |
+| «Su turno es de un día anterior. Haga el corte y abra uno nuevo antes de cobrar.» <!-- error: pos.turno.de_dia_anterior --> | El turno es de otro día. | Haga el corte y abra uno nuevo. |
+| «No hay efectivo suficiente en su caja para devolverlo. Pida al supervisor que registre una entrada de caja y vuelva a intentar.» <!-- error: pos.reembolso.excede_efectivo --> | Falta efectivo en su caja. | Pida la entrada de caja y repita. |
+| «Parte de lo devuelto lo pagó el cliente con abonos a una venta a crédito: eso se resuelve como saldo a favor, no como reembolso en dinero. Elija «Saldo a favor».» <!-- error: ven.devolucion.abonos_a_saldo_favor --> | Hay abonos de por medio. | Elija **Saldo a favor**. |
 
 ### Si no llega la respuesta
 

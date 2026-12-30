@@ -55,16 +55,16 @@ La reversa siempre es del abono completo.
 | «Escribe cuánto aplicas a al menos un documento.» | Eligió documentos sin poner cantidades | Escriba cuánto a cada uno |
 | «Lo que aplicas a los documentos no puede ser mayor que el abono.» | Las cantidades suman más que el abono | Ajústelas |
 | «El cliente no tiene documentos abiertos. Un abono solo puede quedar como saldo a favor.» | No debe nada | Elija **Saldo a favor** o no lo cobre |
-| «El cliente no tiene documentos abiertos. Para abonar elige que lo que sobre quede como saldo a favor.» <!-- error: fin.abono.sin_adeudo --> | No debe nada | Elija **Saldo a favor** |
-| «El cambio solo sale del efectivo recibido. Deja el sobrante como saldo a favor o ajusta el pago.» <!-- error: fin.abono.cambio_excede_efectivo --> | No hay efectivo para ese cambio | Elija **Saldo a favor** o ajuste |
-| «No hay un turno abierto. Abre tu turno en Caja para cobrar.» <!-- error: BR-POS-001 --> | Turno sin abrir | Abra su turno en **Caja** |
-| «Tu turno es de un día anterior. Haz el corte y abre uno nuevo antes de cobrar.» <!-- error: pos.turno.de_dia_anterior --> | Turno viejo | Haga el corte y abra otro |
+| «El cliente no tiene documentos abiertos. Para abonar elija que lo que sobre quede como saldo a favor.» <!-- error: fin.abono.sin_adeudo --> | No debe nada | Elija **Saldo a favor** |
+| «El cambio solo sale del efectivo recibido. Deje el sobrante como saldo a favor o ajuste el pago.» <!-- error: fin.abono.cambio_excede_efectivo --> | No hay efectivo para ese cambio | Elija **Saldo a favor** o ajuste |
+| «No hay un turno abierto. Abra su turno en Caja para cobrar.» <!-- error: BR-POS-001 --> | Turno sin abrir | Abra su turno en **Caja** |
+| «Su turno es de un día anterior. Haga el corte y abra uno nuevo antes de cobrar.» <!-- error: pos.turno.de_dia_anterior --> | Turno viejo | Haga el corte y abra otro |
 | «Un pago con tarjeta o transferencia necesita el folio de aprobación de la terminal.» <!-- error: BR-POS-002 --> | Falta el folio | Escríbalo |
-| «La referencia parece un número de tarjeta. Escribe solo el folio de aprobación.» <!-- error: pos.pago.referencia_no_valida --> | Escribió la tarjeta | Escriba solo el folio |
+| «La referencia parece un número de tarjeta. Escriba solo el folio de aprobación.» <!-- error: pos.pago.referencia_no_valida --> | Escribió la tarjeta | Escriba solo el folio |
 | «Ese abono ya estaba revertido.» <!-- error: fin.abono.ya_revertido --> | Ya se revirtió | Actualice la lista |
-| «El saldo a favor que generó este abono ya se usó. Deshaz primero esa aplicación y vuelve a intentar.» <!-- error: fin.abono.saldo_favor_usado --> | El sobrante ya se gastó | Deshaga primero esa aplicación |
+| «El saldo a favor que generó este abono ya se usó. Deshaga primero esa aplicación y vuelva a intentar.» <!-- error: fin.abono.saldo_favor_usado --> | El sobrante ya se gastó | Deshaga primero esa aplicación |
 | «No se puede revertir este abono: una devolución ya pasó a saldo a favor dinero abonado a uno de sus documentos. Mientras sea así, no se revierte ningún abono de ese documento.» <!-- error: fin.abono.devuelto_a_saldo_favor --> | Hubo una devolución sobre lo abonado | No se revierte |
-| «No hay efectivo suficiente en tu caja para devolverlo. Pide al supervisor que registre una entrada de caja y vuelve a intentar.» <!-- error: pos.reembolso.excede_efectivo --> | Falta efectivo en la caja | Pida una entrada de caja |
+| «No hay efectivo suficiente en su caja para devolverlo. Pida al supervisor que registre una entrada de caja y vuelva a intentar.» <!-- error: pos.reembolso.excede_efectivo --> | Falta efectivo en la caja | Pida una entrada de caja |
 | «Todavía no hay motivos de reversa configurados. Pide al administrador que los dé de alta en Administración, Catálogos, Motivos.» | No hay motivos | Pida que los den de alta |
 | «Ese abono ya no tiene dinero que devolver.» | No queda dinero por devolver | Revise la lista |
 

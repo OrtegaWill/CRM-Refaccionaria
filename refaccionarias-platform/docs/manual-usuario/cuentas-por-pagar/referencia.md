@@ -11,6 +11,14 @@ Las listas de **Por pagar**, **Pagos a proveedores** y **Saldos a favor de prove
 - Al cambiar un filtro, la lista vuelve a la primera página.
 - Las fechas se escriben como AAAA-MM-DD o se eligen en el calendario del campo.
 
+| Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
+|---|---|---|---|---|
+| **Ver 50 filas** | Muestra la lista en páginas de 50 | Listas largas | Consultar documentos por pagar y estados de cuenta de proveedores o Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | — |
+| **Primero**, **Anterior**, **Siguiente**, **Último** | Cambian de página | Listas de más de una página | Consultar documentos por pagar y estados de cuenta de proveedores o Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | — |
+| **Reintentar** | Vuelve a leer la lista | La lista no se pudo leer | Consultar documentos por pagar y estados de cuenta de proveedores o Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | Repita o avise. |
+| **Actualizar** | Vuelve a leer la lista | La lista está vacía | Consultar documentos por pagar y estados de cuenta de proveedores o Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | — |
+| **Volver al inicio** | Sale de la pantalla | No tiene permiso | — | — |
+
 ## Por pagar
 
 ### Ruta y cómo se llega
@@ -69,7 +77,7 @@ Las columnas **Folio**, **Proveedor**, **Fecha**, **Forma de pago**, **Referenci
 | **Reintentar** | Repite el mismo envío o vuelve a leer los documentos. | Sin respuesta o falla de lectura. | Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | No se duplica el pago. |
 | **Cancelar** | Cierra; si capturó datos, pregunta si los descarta. | Para salir. | Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | — |
 | **Revertir** | Abre la reversa de un pago vigente. | Pago equivocado. | Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | «Ese pago ya estaba revertido» |
-| **Revertir pago** | Pide autorización y revierte todo el pago. | Con motivo elegido. | Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> y la autorización de otra persona | «La autorización ya no sirve: venció, ya se usó o es de otro valor. Vuelve a pedirla.» <!-- error: core.autorizacion.no_valida --> |
+| **Revertir pago** | Pide autorización y revierte todo el pago. | Con motivo elegido. | Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> y la autorización de otra persona | «La autorización ya no sirve: venció, ya se usó o es de otra línea o de otro valor. Vuelva a pedirla.» <!-- error: core.autorizacion.no_valida --> |
 | **Cerrar sin confirmar** | Cierra aunque no se sepa si se guardó. | Ventana «Pago sin confirmar» o «Reversa sin confirmar». | Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | Revise la lista antes de repetir. |
 
 ### Campos y filtros
@@ -114,7 +122,7 @@ Las columnas **Proveedor**, **Origen** (**Nota de crédito del proveedor**), **D
 | **Aplicar a un documento** | Abre la ventana de aplicación. Solo aparece si queda saldo. | Para descontar de un documento. | Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | Ver «Usar los saldos a favor del proveedor». |
 | **Aplicar** | Guarda la aplicación. | Con documento e importe. | Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | «Esa aplicación del saldo a favor ya estaba registrada.» <!-- error: fin.saldo_favor_proveedor.ya_registrado --> |
 | **Revertir** | Abre la reversa de una aplicación vigente. | Aplicación equivocada. | Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | «Esa aplicación del saldo a favor ya estaba revertida.» <!-- error: fin.saldo_favor_proveedor.ya_revertido --> |
-| **Revertir aplicación** | Pide autorización y la revierte completa. | Con motivo elegido. | Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> y la autorización de otra persona | «La autorización ya no sirve: venció, ya se usó o es de otro valor. Vuelve a pedirla.» <!-- error: core.autorizacion.no_valida --> |
+| **Revertir aplicación** | Pide autorización y la revierte completa. | Con motivo elegido. | Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> y la autorización de otra persona | «La autorización ya no sirve: venció, ya se usó o es de otra línea o de otro valor. Vuelva a pedirla.» <!-- error: core.autorizacion.no_valida --> |
 | **Reintentar** | Repite el mismo envío o vuelve a leer. | Sin respuesta o falla de lectura. | Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | No se duplica. |
 | **Cancelar** / **Cerrar** | Cierra; si capturó datos, pregunta si los descarta. | Para salir. | Consultar documentos por pagar y estados de cuenta de proveedores o Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | — |
 | **Cerrar sin confirmar** | Cierra aunque no se sepa si quedó registrado. | Ventana «Aplicación sin confirmar» o «Reversa sin confirmar». | Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | Revise las aplicaciones antes de repetir. |

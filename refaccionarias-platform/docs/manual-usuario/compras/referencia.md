@@ -53,6 +53,12 @@ Producto, Almacén, Disponible, En tránsito, Sugerida, Pendiente de recibir, Pe
 
 Solo los de las listas. No crea órdenes.
 
+| Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
+|---|---|---|---|---|
+| **Ver 50 filas** | Muestra la lista en páginas de 50 | Listas largas | Registrar y consultar compras y productos por proveedor <!-- permiso: com.compra.registrar --> | — |
+| **Reintentar** | Vuelve a leer la lista | Falló la lectura | Registrar y consultar compras y productos por proveedor <!-- permiso: com.compra.registrar --> | Avise a soporte |
+| **Actualizar** | Vuelve a leer la lista | La lista está vacía | Registrar y consultar compras y productos por proveedor <!-- permiso: com.compra.registrar --> | — |
+
 ### Campos y filtros
 
 **Almacén**.
@@ -208,7 +214,7 @@ Proveedor, Producto, Código del proveedor, Principal, Último costo, Estado y A
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
 | **Agregar producto** | Liga un producto a un proveedor | Alta | Compras | «Ese proveedor ya tiene ese producto.» <!-- error: com.producto_proveedor.repetido --> |
-| **Editar** | Cambia el renglón | Corregir datos | Compras | «Otra persona cambió este registro mientras trabajabas. Se volvió a leer; revisa y confirma de nuevo.» <!-- error: core.version_obsoleta --> |
+| **Editar** | Cambia el renglón | Corregir datos | Compras | «Otra persona cambió este registro mientras usted trabajaba. Se volvió a leer; revise y confirme de nuevo.» <!-- error: core.version_obsoleta --> |
 | **Volver a leer** | Recarga el renglón | Cambió mientras editaba | Compras | — |
 
 ### Campos y filtros
@@ -232,6 +238,12 @@ Fecha, Proveedor, Producto, Costo unitario, Recepción y Corregido.
 ### Botones y opciones
 
 Solo los de las listas.
+
+| Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
+|---|---|---|---|---|
+| **Ver 50 filas** | Muestra la lista en páginas de 50 | Listas largas | Consultar y escribir el costo de referencia y consultar el margen mínimo <!-- permiso: cat.costo.consultar --> | — |
+| **Reintentar** | Vuelve a leer la lista | Falló la lectura | Consultar y escribir el costo de referencia y consultar el margen mínimo <!-- permiso: cat.costo.consultar --> | Avise a soporte |
+| **Actualizar** | Vuelve a leer la lista | La lista está vacía | Consultar y escribir el costo de referencia y consultar el margen mínimo <!-- permiso: cat.costo.consultar --> | — |
 
 ### Campos y filtros
 

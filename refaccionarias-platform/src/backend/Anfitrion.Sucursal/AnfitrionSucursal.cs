@@ -46,9 +46,10 @@ public static class AnfitrionSucursal
         constructor.Services.AddLogging();
         var fabricaOriginal = constructor.Services.Last(d => d.ServiceType == typeof(ILoggerFactory));
         constructor.Services.Remove(fabricaOriginal);
-        constructor.Services.AddSingleton<ILoggerFactory>(sp => new FabricaDeRegistroSinFicha(
+        // Y en Debug o Trace el enrutado y Kestrel la escriben en mensaje, propiedades y excepción (IT-1295).
+        constructor.Services.AddSingleton<ILoggerFactory>(sp => new FabricaDeRegistroSinFicha(new FabricaDeLineasSinFicha(
             (ILoggerFactory)(fabricaOriginal.ImplementationFactory?.Invoke(sp)
-                ?? ActivatorUtilities.CreateInstance(sp, fabricaOriginal.ImplementationType!))));
+                ?? ActivatorUtilities.CreateInstance(sp, fabricaOriginal.ImplementationType!)))));
 
         constructor.Services.Configure<OpcionesPlataforma>(constructor.Configuration.GetSection(OpcionesPlataforma.Seccion));
         constructor.Services.AddSingleton<IReloj, RelojSistema>();

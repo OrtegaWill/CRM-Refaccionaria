@@ -202,7 +202,7 @@ describe('Portal: publicar el borrador (IT-707; SPEC-SYN-003 §6 «Publicar»)',
     m.h.huella.set('huella-2');
     await m.listo();
     expect(m.q('[data-resultado]')!.textContent).toContain(
-      'El borrador cambió mientras lo revisabas; vuelve a ver las diferencias',
+      'El borrador cambió mientras usted lo revisaba; vuelva a ver las diferencias',
     );
     expect(m.h.recargas).toBe(1);
     expect(m.posts()).toHaveLength(0);

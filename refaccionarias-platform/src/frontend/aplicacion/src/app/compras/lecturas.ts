@@ -29,7 +29,7 @@ import type { ColaDeLectura } from '../ventas/cola-de-lectura';
                     {{ l.error?.mensaje }} No se sumó; reintenta.
                   }
                   @case ('varios') {
-                    Hay varios productos: elige cuál sumar.
+                    Hay varios productos: elija cuál sumar.
                   }
                 }
               </span>

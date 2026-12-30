@@ -1,9 +1,9 @@
 /** Días como máximo que abarca una consulta de bitácora (SPEC-CORE-002 §5.1). */
 export const DIAS_MAXIMOS_DE_BITACORA = 31;
 
-export const MENSAJE_RANGO_OBLIGATORIO = 'Elige la fecha inicial y la final para consultar.';
+export const MENSAJE_RANGO_OBLIGATORIO = 'Elija la fecha inicial y la final para consultar.';
 export const MENSAJE_RANGO_INVERTIDO = 'La fecha inicial no puede ser posterior a la final.';
-export const MENSAJE_RANGO_LARGO = `El rango no puede pasar de ${DIAS_MAXIMOS_DE_BITACORA} días. Acórtalo e inténtalo de nuevo.`;
+export const MENSAJE_RANGO_LARGO = `El rango no puede pasar de ${DIAS_MAXIMOS_DE_BITACORA} días. Acórtelo e inténtelo de nuevo.`;
 
 const UN_DIA_MS = 24 * 60 * 60 * 1000;
 

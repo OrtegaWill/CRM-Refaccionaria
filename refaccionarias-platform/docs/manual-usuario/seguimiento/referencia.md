@@ -16,6 +16,14 @@ Nombres de los permisos usados en las tablas:
 - **Comandos:** **Ctrl K** abre la lista; en **Ir a** elija **Seguimiento**.
 - En los cuadros de varias líneas, **Enter** agrega un renglón; se guarda con el botón.
 
+| Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
+|---|---|---|---|---|
+| **Ver 50 filas** | Muestra cincuenta filas por página | Tablas largas | El de la pantalla | — |
+| **Primero**, **Anterior**, **Siguiente**, **Último** | Cambian de página | Tablas de más de una página | El de la pantalla | — |
+| **Reintentar** | Vuelve a pedir la lista | Hubo un error al leerla | El de la pantalla | — |
+| **Volver al inicio** | Sale de la pantalla | No tiene permiso | — | — |
+| **Cerrar** (la X) o **Esc** | Cierra la ventana lateral | Al terminar | El de la pantalla | «Hay una captura sin guardar. Si sales ahora se pierde. ¿Salir y descartarla?» |
+
 ## Mis tareas
 
 ### Ruta y cómo se llega
