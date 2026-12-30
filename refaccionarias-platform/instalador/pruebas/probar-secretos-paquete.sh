@@ -20,7 +20,7 @@ falla() { echo "FALLA  $*" >&2; fallos=$((fallos + 1)); }
 pasa() { echo "PASA   $*"; }
 
 # Reglas de gitleaks: las de fábrica más una propia, porque las de fábrica no detectan «Contrasena=…» en una cadena de conexión.
-# Un literal de cadena de conexión: el nombre va al inicio de línea o tras «;» (no tras «-»: `--password=` de una opción no es una cadena)
+# Un literal de cadena de conexión o de configuración (modo multilínea): el nombre va al inicio de una línea o tras «;» (no tras «-»: `--password=` de una opción no es una cadena)
 # y el valor, de al menos 4 caracteres, es texto plano: sin paréntesis, comillas, llaves, ni marcadores o referencias a variables
 # (`$X`, `%X%`, `<X>`, `[X]`, `*`). Así no marca el JS minificado de la interfaz (`acceso=Qo(...)`) ni los guiones que arman la cadena
 # con variables. Limitación dicha: una contraseña real con `$`, `%` o `*` dentro de un literal no se vería con esta regla (sí con las de fábrica si aplican).
@@ -31,7 +31,7 @@ useDefault = true
 [[rules]]
 id = "cadena-de-conexion-contrasena"
 description = "Contraseña en una cadena de conexión (Contrasena=, Password= o Pwd=)"
-regex = '''(?i)(?:^|;)\s*(?:contrasena|password|pwd)\s*=\s*[^;\s()`{}'"$%<>\[\]*]{4,}'''
+regex = '''(?im)(?:^|;)\s*(?:contrasena|password|pwd)\s*=\s*[^;\s()`{}'"$%<>\[\]*]{4,}'''
 tags = ["connection-string", "password"]
 REGLAS
 
@@ -69,7 +69,7 @@ done
 
 # 3. Canarios: copias con secretos falsos generados ahora (nada literal en el repositorio) sembrados en lib/. gitleaks debe salir 1, la salida debe
 # NOMBRAR el archivo y NO traer el valor (--redact): un registro de CI que dice «leaks found» sin decir dónde no sirve para arreglarlo.
-# Canario A: una llave privada RSA. Canario B: una cadena de conexión con «Contrasena=» (la regla propia).
+# Canario A: una llave privada RSA. Canario B: una cadena de conexión con «Contrasena=» (la regla propia). Canario C: «Password=» en su propia línea de un archivo de configuración.
 canario() { # canario SISTEMA NOMBRE_DEL_CANARIO ARCHIVO_CON_EL_SECRETO VALOR_QUE_NO_DEBE_SALIR
   local so="$1" nombre="$2" archivo="$3" valor="$4" rc=0
   [ -s "$archivo" ] || { falla "3: el canario $nombre no se generó"; return; }
@@ -98,6 +98,12 @@ for so in linux windows; do
   clave="$(openssl rand -hex 12)"
   printf 'Server=localhost;Database=plataforma;User Id=app;Contrasena=%s;\n' "$clave" > "$clib/canario-cadena.txt"
   canario "$so" "cadena de conexión" "$clib/canario-cadena.txt" "$clave"
+  # Contraseña en su propia línea de un archivo de configuración (no tras «;»): la regla debe verla también (modo multilínea).
+  rm -rf "$T/canario-$so"; cp -a "$T/$so" "$T/canario-$so"
+  clib="$(find "$T/canario-$so" -mindepth 2 -maxdepth 2 -type d -name lib -print -quit)"
+  clave="$(openssl rand -hex 12)"
+  printf 'Host=localhost\nPassword=%s\nPuerto=3306\n' "$clave" > "$clib/canario-linea.ini"
+  canario "$so" "contraseña en línea propia" "$clib/canario-linea.ini" "$clave"
 done
 
 [ "$fallos" -eq 0 ] || { echo "Fallaron $fallos aserciones de IT-1195." >&2; exit 1; }
