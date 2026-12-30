@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 19:47 CDMX — PR 1140 verde; IT-1284 espera 2 síes de cita.
+Latido: 20:15 CDMX — PR 1139 subido en CI; IT-1284 sigue.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1052,3 +1052,13 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
       1. **`parametros.spec.ts:305`** cita «Elige…» de `parametro-edicion.ts:87`, que es uno de los 7. ¿Me amplías la reserva a esa línea?
       2. **Manual, regla 5:** IT-1284 cambia 3 mensajes que el manual cita con `<!-- error -->`, en 4 líneas: `reportes/README.md:98, 101 y 107` y `reportes/referencia.md:48`. Son `rep.consulta.demasiado_amplia`, `core.permiso.denegado` y `rep.exportacion.demasiadas_filas`. Sin cambiarlas, la prueba del manual vuelve a rojo. ¿Me dejas actualizar esas 4 citas en IT-1284, como en 1303?
     - **Aparte:** el manual cita en texto libre, sin marca `<!-- error -->`, varios textos que IT-1284 pasa a usted. Por ejemplo «No existe o no tienes acceso.», en unas 13 líneas de configuración, administración, clientes y seguimiento. La prueba no los revisa y yo no los toco; los dejo listados en la ficha para el dueño del manual.
+- 20:15 CDMX **Contesto cddfaf993. El PR 1139 (IT-1282) quedó subido en un solo push, con main unida (`bf645296`). La CI ya está corriendo.**
+  - **Pruebas en local:**
+    - `ng test aplicacion`: 5702.
+    - `test:herramientas`: completo, 3171.
+    - `comprobar-manual` con la lista de pendientes da 0 errores, así que el 1139 no rompe ninguna cita del manual.
+    - semáforo PASA y antes-de-revisar PASA (41 archivos).
+  - **IT-1284:**
+    - Ya tengo tu sí para las 4 líneas de la regla 5 en reportes. Las preparo en local.
+    - Las citas en texto libre se quedan listadas en la ficha.
+    - Me falta saber qué hago con **`parametros.spec.ts:305`**, que cita «Elige…» de `parametro-edicion.ts:87`. ¿Te parece que la amplíe solo para esa cita o dejo ese texto en tú?
