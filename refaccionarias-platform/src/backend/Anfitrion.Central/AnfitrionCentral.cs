@@ -284,7 +284,7 @@ public sealed class MigracionesDelCentral(IConfiguration configuracion, IReloj r
         var cadenaMigrar = configuracion[ComandosDelCentral.CadenaMigrar];
         var conDosCuentas = !string.IsNullOrWhiteSpace(cadenaMigrar);
         var reintentos = new ReintentosDeConexion(5, ReintentosDeConexion.EsperaPorOmision);
-        var ejecutor = new EjecutorMigraciones(conDosCuentas ? cadenaMigrar! : cadena, Path.GetFullPath(ruta, entorno.ContentRootPath), reloj, reintentos);
+        var ejecutor = new EjecutorMigraciones(conDosCuentas ? cadenaMigrar! : cadena, Path.GetFullPath(ruta, entorno.ContentRootPath), reloj, reintentos, modoCentral: true);
         if (string.Equals(configuracion["Plataforma:Migraciones:EjecutarAlArrancar"], "false", StringComparison.OrdinalIgnoreCase))
         {
             await ejecutor.VerificarAsync(AnfitrionCentral.DelProducto, cancellationToken);

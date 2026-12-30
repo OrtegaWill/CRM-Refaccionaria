@@ -12,6 +12,7 @@ y la clave de firma de versiones. El central **nunca timbra**: no lleva datos fi
   - Ubuntu 24.04 o posterior: `libaio1t64` y `libnuma1`. El paquete no trae el nombre `libaio.so.1` que pide MySQL: el instalador crea el enlace
     `libaio.so.1 -> libaio.so.1t64` en `/usr/lib/x86_64-linux-gnu` si no existe. La desinstalación no lo quita.
   - Compruébelo después de instalar con `ldd <carpeta>/mysql/bin/mysqld`: no debe decir «not found».
+- El nombre (`--dominio`) no distingue mayúsculas: el instalador lo guarda en minúsculas (la sucursal también lo pasa a minúsculas al enlazarse).
 - El DNS del dominio debe apuntar a este equipo y el **puerto 80 debe estar abierto** para que la emisión automática del certificado (ACME) funcione; el 443 sirve el portal.
 - Con un MySQL existente (`--mysql existente`) hace falta el cliente de MySQL 8.4 y un administrador, solo para la primera vez.
 

@@ -507,6 +507,8 @@ Escenario: Un documento se factura una sola vez
   Cuando se solicita facturarla de nuevo o se reintenta el timbrado
   Entonces el sistema devuelve la factura existente y no emite otra
 
+*Nota a AC-FIS-01 (2026-12-30):* sin cambio de comportamiento; la elegibilidad del descuento por liquidación de crédito (SPEC-FIN-001 §15) depende de este estado: una venta ya facturada, individualmente o en una factura global timbrada, o con solicitud pendiente, no recibe descuento (DEC-349, IT-1348, contrato C7). La facturación sigue siendo por documento; no se introduce facturación parcial.
+
 # AC-FIS-02 — FR-FIS-005, BR-FIS-001
 Escenario: Sin datos fiscales la venta no se detiene
   Dado un cliente sin datos fiscales válidos

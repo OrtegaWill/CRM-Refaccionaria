@@ -283,7 +283,7 @@ No tiene dirección propia: es un panel que se abre con **Mis exportaciones** en
 
 ### Qué muestra
 
-Sus exportaciones, de la más reciente a la más antigua (20 como máximo): reporte, formato, fecha en que se pidió, filas, fecha en que vence (cuando está Lista) y estado (**En espera**, **Preparándose**, **Lista**, **Falló**, **Caducó**). Una caducada dice "El archivo caducó. Vuelve a pedirlo desde el reporte." Sin exportaciones dice "Todavía no tienes exportaciones".
+Sus exportaciones, de la más reciente a la más antigua (20 como máximo): reporte, formato, fecha en que se pidió, filas, fecha en que vence (cuando está Lista) y estado (**En espera**, **Preparándose**, **Lista**, **Falló**, **Caducó**). Una caducada dice "El archivo caducó. Vuelva a pedirlo desde el reporte." Sin exportaciones dice "Todavía no tienes exportaciones".
 
 ### Botones y opciones
 
@@ -322,11 +322,11 @@ Las exportaciones de todas las personas de la empresa, en las sucursales donde u
 | **Consultar de nuevo** | Repite la consulta | Con "No hay exportaciones con esos filtros" | El mismo | Muestra el motivo |
 | **Reintentar** | Vuelve a leer la lista | Después de un error | El mismo | Muestra el motivo |
 | **Primero**, **Anterior**, **Siguiente**, **Último** | Cambian de página | Con más de una página | El mismo | Muestra el motivo |
-| **Volver al inicio** | Regresa al Inicio | Con "No tienes permiso para ver las exportaciones de la empresa" | Ninguno adicional | No aplica |
+| **Volver al inicio** | Regresa al Inicio | Con "No tiene permiso para ver las exportaciones de la empresa" | Ninguno adicional | No aplica |
 
 ### Campos y filtros
 
-- **Desde (AAAA-MM-DD)** y **Hasta (AAAA-MM-DD)**: las dos o ninguna, con 366 días como máximo. Vacías, se ven todas. Si falta una: "Escribe también esta fecha, o borra las dos." Si pasa del máximo: "El periodo pasa de 366 días. Acórtalo o borra las dos fechas." Si una fecha no es válida: "Escribe una fecha real como AAAA-MM-DD o elígela en el calendario." Si **Hasta** es anterior: "«Hasta» no puede ser antes de «Desde». Corrige una de las dos."
+- **Desde (AAAA-MM-DD)** y **Hasta (AAAA-MM-DD)**: las dos o ninguna, con 366 días como máximo. Vacías, se ven todas. Si falta una: "Escriba también esta fecha, o borre las dos." Si pasa del máximo: "El periodo pasa de 366 días. Acórtelo o borre las dos fechas." Si una fecha no es válida: "Escribe una fecha real como AAAA-MM-DD o elígela en el calendario." Si **Hasta** es anterior: "«Hasta» no puede ser antes de «Desde». Corrija una de las dos."
 - **Usuario** (permite escribir para buscar), **Sucursal**, **Estado** y **Reporte** (permite buscar): con **Todos** o **Todas** no filtran.
 
 ### Atajos de teclado

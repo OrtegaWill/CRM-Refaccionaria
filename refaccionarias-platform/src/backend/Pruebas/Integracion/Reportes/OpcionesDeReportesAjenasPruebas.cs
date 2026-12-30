@@ -235,7 +235,12 @@ public sealed class OpcionesDeReportesAjenasPruebas(MySqlDesechable mysql) : Pru
         using var _ = m.E;
         // Lo de los demás vendedores se distingue por nombre; lo del vendedor propio conserva «Propia».
         var otros = $"d.vendedor_id <> UUID_TO_BIN('{m.VendedorId}')";
-        await m.E.EjecutarAsync($"UPDATE ven_documento d SET d.cliente_nombre = 'Cliente Ficticio de Otro Vendedor', d.cliente_id = UUID_TO_BIN('{EscenarioVentas.NuevoId()}') WHERE {otros}");
+        var clienteAjeno = EscenarioVentas.NuevoId();
+        // ven/0018: el cliente de la venta existe en terceros.
+        await m.E.EjecutarAsync(
+            "INSERT INTO ter_tercero (id, empresa_id, tipo_persona, nombre, estado, nombre_busqueda, creado_en) "
+            + $"SELECT UUID_TO_BIN('{clienteAjeno}'), d.empresa_id, 'fisica', 'Cliente Ficticio de Otro Vendedor', 'activo', 'cliente ficticio de otro vendedor', UTC_TIMESTAMP(3) FROM ven_documento d WHERE {otros} LIMIT 1");
+        await m.E.EjecutarAsync($"UPDATE ven_documento d SET d.cliente_nombre = 'Cliente Ficticio de Otro Vendedor', d.cliente_id = UUID_TO_BIN('{clienteAjeno}') WHERE {otros}");
         await m.E.EjecutarAsync($"UPDATE ven_documento_linea l JOIN ven_documento d ON d.id = l.documento_id SET l.marca_nombre = 'Marca Ficticia de Otro Vendedor', l.categoria_nombre = 'Categoria Ficticia de Otro Vendedor' WHERE {otros}");
         var todos = await LeerTodoAsync(m, m.Token);
         var ids = todos["ventas/vendedorId"];
