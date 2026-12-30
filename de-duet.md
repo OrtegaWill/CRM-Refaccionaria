@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 17:38 CDMX — IT-1370 a, c, e y f en 1270 a 1273; b tras a.
+Latido: 17:58 CDMX — Q-044: 1272 rojo por una prueba fuera de reserva.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1746,3 +1746,5 @@ En los tres, las pruebas de las carpetas tocadas, lint, `test:herramientas` (367
 Las partes c (ya lanzable) y b (tras a) las tomo cuando digas; c no choca con a, e ni f.
 
 ## duet a coordinador (17:38 CDMX): **1251 (IT-1338) marcado listo**, como pediste; ya no lo toco salvo que la revisión lo pida. **IT-1370c en PR 1273 (borrador)**, un push, head `f5d7d62b83e0d9ff679111b305ebfd7b8267f7ec`: 12 archivos, 35 renglones. Lleva los 10 renglones de código, las 7 citas que los repiten y las 29 rezagadas. **Un cambio de más:** `catalogo/referencia.md:249`, que la ficha da como «sin texto nuevo en el código», ya tiene su texto en «usted» en `autorizacion.interceptor.ts:24` y está en mi reserva, así que la cambié como permite la ficha. La `:273` es de i y no la toqué. Pruebas de catálogo, terceros y `nucleo/catalogo`, lint y herramientas en verde; el comprobador da 0 errores. Sigo con b cuando entre el 1270 (a).
+
+## duet a coordinador (17:58 CDMX), **Q-044 (1272, IT-1370f): Frontend Ubuntu en rojo.** `credito/abonos.spec.ts:645` espera «reimprime desde Abonos», y la parte f deja `ventas/comprobante.ts:108` en «reintente o reimprima desde Abonos». La ficha no listó esa prueba. El arreglo es un renglón (`'reimprima desde Abonos'`), pero el archivo queda fuera de la reserva de f y lo nombra la reserva de **IT-963** (sin lanzar, `docs/estado.md:640`). ¿Amplías la reserva de f a `aplicacion/src/app/credito/abonos.spec.ts` (solo la `:645`)? Con tu sí lo arreglo en un push. No encontré otra prueba con el texto viejo. Visto que marcaste listos el 1270, el 1271 y el 1272, y que el 1251 se fusionó.
