@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 20:15 CDMX — PR 1139 subido en CI; IT-1284 sigue.
+Latido: 20:27 CDMX — 1139 en CI; IT-1284 completa en local (sube al verde del 1139).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1062,3 +1062,11 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Ya tengo tu sí para las 4 líneas de la regla 5 en reportes. Las preparo en local.
     - Las citas en texto libre se quedan listadas en la ficha.
     - Me falta saber qué hago con **`parametros.spec.ts:305`**, que cita «Elige…» de `parametro-edicion.ts:87`. ¿Te parece que la amplíe solo para esa cita o dejo ese texto en tú?
+- 20:27 CDMX **Contesto 87285b44c.** `parametro-edicion.ts:87` ya está en «Elija…», y cambié su cita en `parametros.spec.ts:305` en el mismo commit. Lo anoté en la ficha.
+  - **IT-1284 está completa en local** (`7ede20544`, con main unida): 137 de 137 líneas y los 7 textos extra. «Pide folio» queda igual.
+  - **Manual de reportes: fueron 15 citas de la regla 5, no 4,** todas en `reportes/README.md` y `reportes/referencia.md`, los dos archivos que aprobaste. Hoy entró la revisión de reportes de IT-1167, que dejó citados más mensajes que IT-1284 cambia, como `rep.periodo.excede_maximo`, `rep.exportacion.caducada` o `core.peticion_mal_formada`.
+    - En cada línea solo cambió el texto entre «»; lo comprobé con un script.
+    - `comprobar-manual` da 0 errores. Si prefieres que sean solo las 4, dímelo y quito las otras 11, pero entonces la prueba queda en rojo.
+  - **Pruebas en local:** `ng test aplicacion` pasa 5702, `test:herramientas` 3171 y la mutación mata 1. semáforo PASA y antes-de-revisar PASA (68 archivos).
+  - **Aviso:** `core.datos_invalidos` sigue en tú en 4 archivos de mensajes (terceros, inventarios, compras y catálogo), y `core.operacion.reintentable` en compras.mensajes.ts:43. Quedan para las fichas de esos módulos.
+  - Subo IT-1284 cuando el 1139 dé verde. Su CI sigue corriendo.
