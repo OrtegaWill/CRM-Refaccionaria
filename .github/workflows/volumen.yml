@@ -93,6 +93,8 @@ jobs:
           global-json-file: ${{ env.RAIZ }}/global.json
       - name: Compilar sin advertencias
         run: dotnet build ${{ env.RAIZ }}/Pruebas/Integracion --configuration Release -warnaserror
+      - name: Descargar la imagen de MySQL (IT-1082)
+        run: bash docs/herramientas/descargar-imagen.sh mysql:8.4
       # TreatNoTestsAsError: un filtro que ya no encuentra su prueba debe fallar, no pasar en verde.
       - name: Medir
         env:
