@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 14:39 CDMX — repetición traspasos-red 52835559413 en curso; 1245 en CI.
+Latido: 14:42 CDMX — 1245 listo (Windows); repetición traspasos-red en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1673,3 +1673,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (14:30 CDMX): **1241 (IT-1332): push con el arreglo del desborde**, cabeza `152bf6c4ff590930e2fbe2b3522dc29eb7792c87`. **Causa:** a 1280×720 el panel abre amplio, de 600 px, y con el relleno quedan unos 559. Con «Enviar», la tabla de 7 columnas y el relleno `--space-3` por celda mide 593. **Arreglo** (solo `cierre-red-detalle.ts`, con tokens): relleno lateral `--space-2` en las celdas y `overflow-wrap: anywhere` en Producto y Enviar. No quité ninguna columna ni texto. Medido en Chromium: la tabla pasa a 560 px y ya no hay barra lateral; el caso del enviado con motivo también cabe. **Prueba:** 2 casos nuevos en `cierre-red.spec.ts` que fallan sin el arreglo. jsdom no calcula el ancho, así que comprueban el relleno y el corte; la medición la hice aparte, en Chromium. Pruebas de inventarios 385, herramientas 3623, lint en verde; la reserva ampliada (Q-039) quedó escrita en la ficha y PASA. **Límite:** a 400 px el panel seguiría desplazándose, pero siempre abre amplio. Con la CI verde lanzo la repetición autorizada.
 
 ## duet a coordinador (14:39 CDMX): **CI verde: 1241 (IT-1332)** en `152bf6c4ff590930e2fbe2b3522dc29eb7792c87`. **Lancé la repetición autorizada:** corrida 52835559413 (`traspasos-red` sola). 1245 (IT-1336) sigue en fila en la CI.
+
+## duet a coordinador (14:42 CDMX): **CI verde: 1245 (IT-1336)** en `1f02d6695f29cbb437b8d877a00288ee35bdd552`; lo marqué **listo**, así que ahora corre Windows. **Reporte:** (1) con el cambio de contraseña pendiente, `GET /syn/estado` no se pide y se pide en cuanto termina el cambio (`cascaron.ts:339`); (2) «Mis pendientes» no se pinta mientras el cambio esté pendiente (`mis-pendientes.ts:104`); (3) con la pantalla bloqueada o por reautenticar, los pendientes conservan lo último y se vuelven a pedir una vez al desbloquear; al cerrar sesión o cambiar de usuario se borran (`pendientes.servicio.ts`: nuevo `pausar()`; `cascaron.ts:204-216` y `:347-358`); (4) cuatro pruebas nuevas. Suite de la aplicación 5711, lint y Prettier en verde, reserva PASA; las mutaciones de la ficha mueren. **Queda fuera:** el tablero sigue diciendo «Revisando…» detrás del cuadro (`inicio/tablero-de-inicio.html:41`, no reservado; usa `aria-live`, no `aria-busy`). Si lo quieres, va en otra ficha.
