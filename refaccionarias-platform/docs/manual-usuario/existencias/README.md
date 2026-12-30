@@ -36,7 +36,13 @@ Para ver costos se necesita además **Consultar y escribir el costo de referenci
    - **Reservado**: piezas apartadas.
    - **Disponible**: lo que todavía se puede usar.
    - **En tránsito**: piezas que van en un traspaso.
+
+   ![Lista de existencias por producto y almacén](imagenes/01-existencias-lista.png)
+
 4. Para ver la historia del producto, seleccione **Kardex** en su fila.
+
+   ![Movimientos de un producto en un almacén](imagenes/02-existencias-kardex.png)
+
 5. En el kardex puede filtrar por **Desde (AAAA-MM-DD)**, **Hasta (AAAA-MM-DD)** y **Tipo**, y seleccionar **Aplicar**. Marque **Más recientes primero** si quiere ver arriba lo último.
 
 ### Registrar una entrada o una salida manual

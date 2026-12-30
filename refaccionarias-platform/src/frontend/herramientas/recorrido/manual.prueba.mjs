@@ -6,11 +6,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resultados } from './comun.mjs';
+import { nuevoTokenDeTerminal } from './entorno-real.mjs';
 import {
+  PREFIJO_TERMINAL_DEL_RECORRIDO,
   capitulosPedidos,
   comprobar,
   comprobarCapturas,
   descubrirCapitulos,
+  entornoDesechable,
+  exigirEntornoDesechable,
   preparar,
   problemasDelTexto,
 } from './manual.mjs';
@@ -312,10 +316,55 @@ describe('descubrimiento de capítulos', () => {
   });
 });
 
+/** El entorno que levanta `recorrido.mjs`: API local, terminal de desarrollo y carpeta temporal. */
+const DESECHABLE = {
+  api: 'http://127.0.0.1:41234/api/v1',
+  tokenTerminal: nuevoTokenDeTerminal(),
+  carpeta: '/tmp/recorrido-x',
+};
+
+describe('la guarda del entorno desechable (antes de sembrarManual)', () => {
+  it('acepta el de recorrido.mjs y su prefijo es el de entorno-real.mjs', () => {
+    expect(nuevoTokenDeTerminal().startsWith(PREFIJO_TERMINAL_DEL_RECORRIDO)).toBe(true);
+    expect(entornoDesechable(DESECHABLE)).toEqual([]);
+    expect(() => exigirEntornoDesechable(DESECHABLE)).not.toThrow();
+  });
+
+  it('rechaza un central, otra terminal o un estado sin carpeta', () => {
+    expect(
+      entornoDesechable({ ...DESECHABLE, api: 'https://central.refaccionaria.mx/api/v1' }),
+    ).toHaveLength(1);
+    expect(entornoDesechable({ ...DESECHABLE, tokenTerminal: 'terminal-sucursal-1' })).toHaveLength(
+      1,
+    );
+    expect(entornoDesechable({ ...DESECHABLE, carpeta: undefined })).toHaveLength(1);
+    expect(entornoDesechable(undefined)).toHaveLength(3);
+    expect(() => exigirEntornoDesechable({})).toThrow(/^Manual: .*entorno desechable/);
+  });
+
+  it.each([
+    ['un central', { ...DESECHABLE, api: 'https://central.refaccionaria.mx/api/v1' }],
+    ['otra terminal', { ...DESECHABLE, tokenTerminal: 'terminal-sucursal-1' }],
+    ['sin carpeta temporal', { ...DESECHABLE, carpeta: undefined }],
+  ])('preparar se niega en %s sin sembrar ni cargar capítulos', async (_que, estado) => {
+    const sembrar = vi.fn(async () => ({}));
+    const cargar = vi.fn(async () => ({}));
+    const c = { llamar: vi.fn(), exigir: vi.fn(), iniciarSesion: vi.fn() };
+    await expect(
+      preparar(c, {}, { estado, argv: ['manual', '--capitulo', 'humo'], sembrar, cargar }),
+    ).rejects.toThrow(/entorno desechable/);
+    expect(sembrar).not.toHaveBeenCalled();
+    expect(cargar).not.toHaveBeenCalled();
+    expect(c.llamar).not.toHaveBeenCalled();
+    expect(c.exigir).not.toHaveBeenCalled();
+    expect(c.iniciarSesion).not.toHaveBeenCalled();
+  });
+});
+
 describe('preparar del recorrido manual', () => {
   it('siembra con sembrar-manual (llena la s del orquestador) y junta lo de cada capítulo; uno que falla no tumba a los demás', async () => {
     const s = {};
-    const estado = { contrasenaTemporal: 'temporal' };
+    const estado = { ...DESECHABLE, contrasenaTemporal: 'temporal' };
     const sembrar = vi.fn(async () => ({
       admin: 'token',
       claveAdmin: 'clave',
