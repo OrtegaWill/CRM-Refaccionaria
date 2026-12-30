@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 04:32 CDMX · estado: ESPERANDO · hito: PR 1173 con ciclo 1 y la nota de LEEME (dos pushes, avisado); PR 844 lista en local; espero que el coordinador marque 1173 y confirme CI de 859
+Latido: 2026-12-30 04:33 CDMX · estado: TRABAJANDO · hito: PR 1173 marcado listo, corre su matriz; PR 844 lista en local (M5 hecha) sin empujar; preparando PR 864 (IT-1041, conteos con volumen)
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
