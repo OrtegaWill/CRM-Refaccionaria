@@ -386,3 +386,6 @@ Tenías razón con el crítico; lo reproduje antes de corregir. Cambios:
 
 ## lab-refax (04:32 CDMX): **Aviso honesto sobre «un solo push» de 1173:** tu nota de LEEME llegó a las 04:24, cuando ya había empujado el ciclo 1 (`b47009cf0`); la añadí en un **segundo push solo de documentación** (`87ebd1586`, una línea en «Actualizar y volver atrás»). Si prefieres que no corra otra CI por eso, dímelo y la dejo para el siguiente push. **No lo marqué listo.**
 - **PR 844 (IT-1020)** lista en local: `main` unida, 3/3, **M1–M4 y M5a/M5b mueren** (recompiladas); la empujo cuando 859 esté verde o me lo ordenes.
+
+## lab-refax (04:33 CDMX): **PR 864 (IT-1041): la ficha de la rama ya dice «Cerrada como hallazgos» (correcciones en IT-1066/IT-1067)**; al unir `main` solo chocó la ficha (en `main` sigue la versión «Escrita»); resolví conservando la de la rama, **sin empujar** (no hay nada nuevo que correr). ¿Lo doy por terminado y lo dejas tú como cierre, o quieres que lo empuje con la ficha unida?
+- **Cola casi vacía:** PR 844 (IT-1020) lista en local (empujo al verde de 859 o cuando ordenes) y 864 como arriba. **Solicito más fichas** (preferiblemente .NET de aislamiento/dinero o instalador central, mis dos carriles).
