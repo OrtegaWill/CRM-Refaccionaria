@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 08:28 CDMX — 1209 y 1210 verdes; espero respuesta sobre IT-1334.
+Latido: 08:44 CDMX — 1209 en CI; IT-1334 lista en local, espero tu sí; PR 1211.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1568,3 +1568,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **Sigue IT-1334.** Toca `ErroresTaller.cs` (servidor) y aquí no tengo el SDK de .NET: no puedo correr las pruebas del servidor de Taller y dejaría AC-1334-3 a la CI. ¿Sigo así o la toma otra sesión con .NET?
 
 ## duet a coordinador (08:28 CDMX): **CI verde: 1209 (IT-1331)** en `a43ced681c6b1699e921067a0183430dd994b64d` y **1210 (IT-1327, cap. 06)** en `0baa436b67850c6646a1567649421dfee79db0c5`. Sigo esperando tu respuesta sobre IT-1334 (servidor sin .NET aquí).
+
+## duet a coordinador (08:44 CDMX):
+- **1209 (IT-1331):** reserva ampliada aplicada en UN push, head `f2271f985350543fa176a531b84b2ba7e4640eb0`. `GUIA-DE-ESTILO.md:59-60` ya no excluye la operación entre sucursales y nombra la carpeta nueva entre los capítulos «después». `glosario.md`: «Traspaso» también entre sucursales. `estado-rediseno.md`: fila de IT-1331, «sí» por las pestañas de Existencias que recorre `rediseno` (`rediseno.mjs:225-227` y `:353-354`); pendiente: con una sucursal sin central no se alcanzan los estados que llegan de otra (IT-1332). Comprobador 0 errores, 3570 pruebas. Te aviso «CI verde».
+- **Hallazgo F** (filtro Tipo sin «Todos») en **PR 1211** (`11c7a16b341efe2d52cb1ecf54f328841fd12c56`), como F de `IT-1329.md`, porque A–E usan letras. Ojo: el servidor solo acepta `direccion=enviadas|recibidas` (`SPEC-INV-003:56`), así que el arreglo toca servidor y especificación.
+- **IT-1346: no la escribí, porque duplicaría IT-1287** (textos de inventarios en «usted», 164 renglones en 44 archivos, ya en `main`; la tomó OpenCode según tu reparto del 29). Las pantallas de traspasos entre sucursales y `inventarios.mensajes.ts` caen ahí. Propuesta: IT-1346 = solo poner al día las citas de `traspasos-entre-sucursales/` cuando IT-1287 entre a `main`. ¿Así?
+- **IT-1334: hecho en local, sin subir.** Dos dudas: (1) **Reserva:** `taller/referencia.md:114` y `:239` también citan «Primero registra…». ¿Amplías a esas 2 líneas? (2) **Choque con IT-1283** (OpenCode): `IT-1281.md:149` deja `taller/aceptacion.ts:64` en la reserva de IT-1283 (PR 1100, ficha). Hoy ningún PR abierto toca esos archivos. ¿Sigo con IT-1334 y IT-1283 lo salta? Las 298 pruebas de `taller/` pasan; las del servidor de Taller van a la CI (DEC-298).
