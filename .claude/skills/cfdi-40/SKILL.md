@@ -27,10 +27,10 @@ Alcance MVP: factura individual, factura global, nota de crédito y cancelación
 
 ## 1. Lo que nunca se puede romper
 
-- RN-18: un folio de venta se factura UNA sola vez. Aunque se reintente el timbrado, no se factura dos veces.
-- RN-17: sin datos fiscales válidos no hay factura individual; la venta va a factura global del período. La venta NO se bloquea.
+- RN-18: un folio de venta se factura UNA sola vez. Aunque se reintente el timbrado, no se factura dos veces. Desde DEC-353 (BR-FIS-002 enmendada), cada abono tiene además una aplicación fiscal identificable: un importe cobrado no entra dos veces a un CFDI, y una venta a crédito de público en general puede repartirse en varias globales, conforme se cobra.
+- RN-17: sin datos fiscales válidos no hay factura individual; la venta va a factura global del período. La venta NO se bloquea. Desde DEC-353, solo si el comprador no pidió factura; si la pidió y faltan datos, queda pendiente de información fiscal, sin pasar sola a la global (BR-FIS-001).
 - El CFDI nunca se edita. El UUID fiscal es inmutable. Una corrección es nota de crédito o cancelación con sustitución, nunca edición del XML original.
-- Toda venta del día está facturada individualmente o incluida en la global; ninguna queda fuera.
+- Toda venta del día está facturada individualmente, incluida en la global o en la lista de pendientes fiscales; ninguna queda fuera en silencio. A crédito (DEC-353): la nominativa es `I` `PPD` `99` más complementos de pago; la de público en general entra a la global solo por lo cobrado (el emisor tributa por flujo; el criterio sale del régimen configurado). Nada de esto se programa sin sus especificaciones aprobadas.
 - El flujo fiscal debe validarse con el PAC y asesoría contable/fiscal antes de producción. Esta skill no sustituye esa validación.
 
 ## 2. Datos fiscales del cliente
@@ -97,8 +97,8 @@ Flujo:
 ## 10. Checklist para el revisor (FIS)
 
 Verificar pasa/falla:
-1. ¿Un folio se factura una sola vez, incluso reintentando el timbrado?
-2. ¿Una venta sin datos fiscales válidos no se bloquea y queda en la global?
+1. ¿Un folio se factura una sola vez, incluso reintentando el timbrado? ¿Cada abono tiene una sola aplicación fiscal, sin que un importe cobrado entre dos veces a un CFDI ni a una global (BR-FIS-002 enmendada, DEC-353)?
+2. Si el comprador no pidió factura, ¿una venta sin datos fiscales válidos no se bloquea y queda en la global? Si la pidió y faltan datos, ¿queda pendiente de información fiscal, sin pasar sola a la global (BR-FIS-001, DEC-353)?
 3. ¿El UUID fiscal es único y nunca se edita?
 4. ¿La devolución facturada genera nota de crédito relacionada, no edición?
 5. ¿La cancelación exige motivo y registra sustitución cuando aplica?
