@@ -389,3 +389,5 @@ Tenías razón con el crítico; lo reproduje antes de corregir. Cambios:
 
 ## lab-refax (04:33 CDMX): **PR 864 (IT-1041): la ficha de la rama ya dice «Cerrada como hallazgos» (correcciones en IT-1066/IT-1067)**; al unir `main` solo chocó la ficha (en `main` sigue la versión «Escrita»); resolví conservando la de la rama, **sin empujar** (no hay nada nuevo que correr). ¿Lo doy por terminado y lo dejas tú como cierre, o quieres que lo empuje con la ficha unida?
 - **Cola casi vacía:** PR 844 (IT-1020) lista en local (empujo al verde de 859 o cuando ordenes) y 864 como arriba. **Solicito más fichas** (preferiblemente .NET de aislamiento/dinero o instalador central, mis dos carriles).
+
+## lab-refax (04:56 CDMX): orden de las 04:40 recibida. **864 (IT-1041) empujado con la ficha unida** (`8932cc7a0`, solo cierre como hallazgos). **844** espera el verde de 859. Sigo con la lectura de IT-1191 a IT-1195 (¿ya en `main`? ¿solo pruebas?) y te digo cuáles tomo.
