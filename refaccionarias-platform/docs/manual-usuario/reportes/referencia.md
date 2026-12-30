@@ -45,21 +45,21 @@ El nombre del reporte, los botones, los filtros, la tabla con sus totales y, deb
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
 | **Todos los reportes** | Regresa a la lista | Para cambiar de reporte | Ninguno adicional | No aplica |
-| **Exportar: Hoja de cálculo** | Genera una hoja de cálculo con los filtros actuales | Para trabajar las cifras | El del reporte | «El reporte tiene demasiadas filas para un archivo. Acota el periodo o los filtros.» <!-- error: rep.exportacion.demasiadas_filas --> |
-| **Exportar: PDF** | Genera un PDF con los filtros actuales | Para imprimir o compartir | El del reporte | «Ya tienes varias exportaciones en curso. Espera a que terminen.» <!-- error: rep.exportacion.demasiadas_en_curso --> |
+| **Exportar: Hoja de cálculo** | Genera una hoja de cálculo con los filtros actuales | Para trabajar las cifras | El del reporte | «El reporte tiene demasiadas filas para un archivo. Acote el periodo o los filtros.» <!-- error: rep.exportacion.demasiadas_filas --> |
+| **Exportar: PDF** | Genera un PDF con los filtros actuales | Para imprimir o compartir | El del reporte | «Ya tiene varias exportaciones en curso. Espere a que terminen.» <!-- error: rep.exportacion.demasiadas_en_curso --> |
 | **Mis exportaciones** | Abre el panel con sus archivos | Para descargar lo pedido | El del reporte | Muestra el motivo y **Reintentar** |
 | **Hoy** | Pone el periodo de hoy | Reportes por periodo | El del reporte | No aplica |
 | **Ayer** | Pone el día anterior | Reportes por periodo | El del reporte | No aplica |
 | **Esta semana** | De lunes a hoy | Reportes por periodo | El del reporte | No aplica |
 | **Este mes** | Del día 1 a hoy | Reportes por periodo | El del reporte | No aplica |
 | **Mes anterior** | El mes anterior completo | Reportes por periodo | El del reporte | No aplica |
-| **Consultar** | Trae los datos con los filtros | Después de cambiar filtros | El del reporte | «Revisa los filtros: alguno no es válido para este reporte.» <!-- error: core.datos_invalidos --> |
+| **Consultar** | Trae los datos con los filtros | Después de cambiar filtros | El del reporte | «Revise los filtros: alguno no es válido para este reporte.» <!-- error: core.datos_invalidos --> |
 | **Quitar filtros** | Deja los filtros en «Todos» y consulta; conserva periodo, fecha de corte, agrupación y tipo de antigüedad | Aparece cuando hay algún filtro puesto | El del reporte | El mismo que **Consultar** |
 | **Consultar de nuevo** | Repite la consulta | Cuando no hay datos | El del reporte | El mismo que **Consultar** |
 | **Exportar** (dentro del aviso) | Genera la hoja de cálculo | Cuando el periodo es demasiado largo para la pantalla y cabe en un archivo | El del reporte | El mismo que **Exportar: Hoja de cálculo** |
 | **Reintentar** | Vuelve a pedir los datos | Después de un error | El del reporte | Muestra el motivo |
 | **Ver mis reportes** | Regresa a la lista | Con "Este reporte no está disponible" (sin permiso o módulo deshabilitado) | Ninguno adicional | No aplica |
-| Encabezado de columna | Ordena de menor a mayor, de mayor a menor o quita el orden (▲ ▼) | Para buscar los valores extremos | El del reporte | «Revisa los filtros: alguno no es válido para este reporte.» <!-- error: core.datos_invalidos --> |
+| Encabezado de columna | Ordena de menor a mayor, de mayor a menor o quita el orden (▲ ▼) | Para buscar los valores extremos | El del reporte | «Revise los filtros: alguno no es válido para este reporte.» <!-- error: core.datos_invalidos --> |
 | Folio | Abre el documento | Solo en Descuentos y precios autorizados, Devoluciones y cancelaciones y Ventas bajo margen | Calcular y confirmar ventas, aplicar saldo a favor y recuperar ventas en espera <!-- permiso: ven.venta.crear --> o Consultar los reportes de ventas de la sucursal <!-- permiso: rep.ventas.consultar --> | Sin el permiso, el folio no es un enlace |
 | **Primero**, **Anterior**, **Siguiente**, **Último** | Cambian de página (50 registros por página) | Con más de una página | El del reporte | Muestra el motivo |
 
@@ -289,7 +289,7 @@ Sus exportaciones, de la más reciente a la más antigua (20 como máximo): repo
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Descargar** | Guarda el archivo | Cuando está **Lista** | El del reporte; si lleva costo, también el de costo | «El archivo caducó. Vuelve a pedirlo.» <!-- error: rep.exportacion.caducada --> |
+| **Descargar** | Guarda el archivo | Cuando está **Lista** | El del reporte; si lleva costo, también el de costo | «El archivo caducó. Vuelva a pedirlo.» <!-- error: rep.exportacion.caducada --> |
 | **Ir a los reportes** | Cierra el panel y abre la lista | Cuando no hay exportaciones | El del reporte | No aplica |
 | **Reintentar** | Vuelve a leer la lista | Después de un error | El del reporte | Muestra el motivo |
 | **Cerrar** (X) | Cierra el panel | Al terminar | Ninguno adicional | No aplica |

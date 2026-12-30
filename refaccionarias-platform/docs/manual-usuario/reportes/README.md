@@ -77,7 +77,7 @@ La administración puede ver la lista de las exportaciones de todas las personas
 
    ![Reporte sin datos con el botón Consultar de nuevo](imagenes/03-reporte-sin-datos.png)
 
-2. En pantalla se consultan hasta 93 días (valor de fábrica). Si pide más, ve «El periodo es demasiado largo para consultarlo en pantalla. Acórtalo.» <!-- error: rep.periodo.excede_maximo -->
+2. En pantalla se consultan hasta 93 días (valor de fábrica). Si pide más, ve «El periodo es demasiado largo para consultarlo en pantalla. Acórtelo.» <!-- error: rep.periodo.excede_maximo -->
 3. Acorte el periodo, o seleccione **Exportar** dentro del aviso: aparece cuando el periodo todavía cabe en un archivo (hasta 1,100 días de fábrica) y genera la hoja de cálculo.
 
 ### Excepciones (bitácora) desde Reportes
@@ -92,23 +92,23 @@ Este reporte necesita el permiso Consultar la bitácora. <!-- permiso: core.bita
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «El periodo es demasiado largo para consultarlo en pantalla. Acórtalo.» <!-- error: rep.periodo.excede_maximo --> | El periodo pasa del máximo en pantalla | Acórtelo o expórtelo |
+| «El periodo es demasiado largo para consultarlo en pantalla. Acórtelo.» <!-- error: rep.periodo.excede_maximo --> | El periodo pasa del máximo en pantalla | Acórtelo o expórtelo |
 | «La fecha final es anterior a la inicial.» <!-- error: rep.periodo.invertido --> | Las fechas están al revés | Corrija **Desde** o **Hasta** |
 | «Falta una de las fechas del periodo.» <!-- error: rep.periodo.requerido --> | Falta **Desde** o **Hasta** | Escriba las dos fechas |
-| «La consulta tardó demasiado. Acota el periodo o exporta el reporte.» <!-- error: rep.consulta.demasiado_amplia --> | La consulta pasó del tiempo máximo | Acorte el periodo o exporte |
-| «Revisa los filtros: alguno no es válido para este reporte.» <!-- error: core.datos_invalidos --> | Un filtro o el orden elegido no sirve para este reporte. Sucede al ordenar por una columna de personas, por **Caja**, por **Importe de la última compra**, por **Descripción**, **Valor solicitado** o **Unidad** en Excepciones, o por un rango de días en Antigüedad | Si fue al ordenar, la tabla desaparece: seleccione **Todos los reportes** y abra de nuevo el reporte. Si no, corrija el filtro |
-| «Una fecha o un número del filtro no se entiende. Revísalos.» <!-- error: core.peticion_mal_formada --> | Fecha o número mal escrito | Escriba la fecha como AAAA-MM-DD y solo dígitos en los números |
-| «No tienes permiso para este reporte o para lo que pediste.» <!-- error: core.permiso.denegado --> | Falta un permiso | Pida el permiso a quien administra los usuarios |
+| «La consulta tardó demasiado. Acote el periodo o exporte el reporte.» <!-- error: rep.consulta.demasiado_amplia --> | La consulta pasó del tiempo máximo | Acorte el periodo o exporte |
+| «Revise los filtros: alguno no es válido para este reporte.» <!-- error: core.datos_invalidos --> | Un filtro o el orden elegido no sirve para este reporte. Sucede al ordenar por una columna de personas, por **Caja**, por **Importe de la última compra**, por **Descripción**, **Valor solicitado** o **Unidad** en Excepciones, o por un rango de días en Antigüedad | Si fue al ordenar, la tabla desaparece: seleccione **Todos los reportes** y abra de nuevo el reporte. Si no, corrija el filtro |
+| «Una fecha o un número del filtro no se entiende. Revíselos.» <!-- error: core.peticion_mal_formada --> | Fecha o número mal escrito | Escriba la fecha como AAAA-MM-DD y solo dígitos en los números |
+| «No tiene permiso para este reporte o para lo que usted pidió.» <!-- error: core.permiso.denegado --> | Falta un permiso | Pida el permiso a quien administra los usuarios |
 | «El módulo de este reporte no está habilitado.» <!-- error: core.modulo.deshabilitado --> | La sucursal no usa ese módulo | Avise a quien administra el sistema |
 | «El reporte, el filtro o la exportación no existe.» <!-- error: core.no_existe --> | Lo que pidió ya no existe | Regrese a la lista de reportes |
 | «El filtro contiene más de una moneda y no se suman monedas.» <!-- error: rep.moneda.mezclada --> | Hay importes en monedas distintas | Cambie el filtro |
 | «Hay un turno abierto en el periodo: este desglose se consulta después del corte.» <!-- error: rep.ventas.turnos_abiertos --> | Al agrupar ventas por forma de pago hay un turno sin cortar | Consulte después del corte o elija otro periodo |
 | «Aún no hay rangos de antigüedad configurados.» <!-- error: rep.antiguedad.sin_rangos --> | No se han definido los rangos de días | Pida a quien administra el sistema que los configure |
-| «El reporte tiene demasiadas filas para un archivo. Acota el periodo o los filtros.» <!-- error: rep.exportacion.demasiadas_filas --> | El archivo pasaría del máximo: 200,000 filas en hoja de cálculo o 5,000 en PDF, de fábrica | Acorte el periodo, filtre o use la hoja de cálculo |
-| «Ya tienes varias exportaciones en curso. Espera a que terminen.» <!-- error: rep.exportacion.demasiadas_en_curso --> | Ya hay 3 en preparación | Espere a que termine alguna |
+| «El reporte tiene demasiadas filas para un archivo. Acote el periodo o los filtros.» <!-- error: rep.exportacion.demasiadas_filas --> | El archivo pasaría del máximo: 200,000 filas en hoja de cálculo o 5,000 en PDF, de fábrica | Acorte el periodo, filtre o use la hoja de cálculo |
+| «Ya tiene varias exportaciones en curso. Espere a que terminen.» <!-- error: rep.exportacion.demasiadas_en_curso --> | Ya hay 3 en preparación | Espere a que termine alguna |
 | «El archivo todavía se está preparando.» <!-- error: rep.exportacion.no_lista --> | Aún no está listo | Espere y vuelva a intentar |
-| «El archivo caducó. Vuelve a pedirlo.» <!-- error: rep.exportacion.caducada --> | Pasó el plazo de conservación | Expórtelo de nuevo desde el reporte |
-| «El servidor estaba ocupado y no pudo terminar: vuelve a intentarlo.» <!-- error: core.operacion.reintentable --> | El servidor estaba ocupado | Seleccione **Reintentar** |
+| «El archivo caducó. Vuelva a pedirlo.» <!-- error: rep.exportacion.caducada --> | Pasó el plazo de conservación | Expórtelo de nuevo desde el reporte |
+| «El servidor estaba ocupado y no pudo terminar: vuelva a intentarlo.» <!-- error: core.operacion.reintentable --> | El servidor estaba ocupado | Seleccione **Reintentar** |
 
 En **Mis exportaciones**, un archivo con estado **Falló** muestra el motivo:
 
