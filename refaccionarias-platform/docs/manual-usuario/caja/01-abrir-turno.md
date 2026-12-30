@@ -28,8 +28,8 @@ El cajero, con **Abrir un turno de caja y ver las cajas de la sucursal**. <!-- p
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Elige la caja.» | Falta la caja. | Elíjala. |
-| «Escribe el fondo con punto decimal y dos decimales como máximo (puede ser 0).» | Fondo mal escrito. | Corríjalo. |
+| «Elija la caja.» | Falta la caja. | Elíjala. |
+| «Escriba el fondo con punto decimal y dos decimales como máximo (puede ser 0).» | Fondo mal escrito. | Corríjalo. |
 | «Esa caja ya tiene un turno abierto.» <!-- error: BR-POS-005 --> | Otra persona la abrió. | Elija otra. |
 | «Ya tiene un turno abierto.» <!-- error: pos.turno.usuario_con_turno_abierto --> | Ya abrió turno. | Use el que tiene. |
 | «La caja está desactivada.» <!-- error: pos.caja.inactiva --> | Caja inactiva. | Avise al administrador. |

@@ -1,0 +1,67 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+asesor1
+Inicio
+Venta
+Ventas
+Existen­cias
+Catálogo
+Clientes
+Segui­mien­to
+Taller
+Reportes
+Taller
+Tablero
+Órdenes
+Más opciones
+Orden S1S-000003
+En diagnóstico
+
+Distribuidora de Abarrotes La Huerta · ECO-501 · Camión de reparto blanco con caja seca
+
+Ver el expediente de la unidad
+
+Garantías activas
+
+La unidad no tiene garantías activas.
+
+Cancelar la orden
+Recepción
+Diagnóstico
+Presupuesto
+Trabajo
+Bitácora
+Versión 1
+Borrador
+1. Cambio de balatas traseras y ajuste de frenos
+$850.00
+
+Mano de obra · MO-FRN-01 · 1 Pieza × $850.00
+
+Editar
+Retirar
+2. Juego de balatas traseras para camión
+$2,900.00
+
+Refacción · BAL-7710 · 2 Pieza × $1,450.00
+
+Disponible: 6
+
+Editar
+Retirar
+Subtotal
+$3,232.76
+Descuento
+$0.00
+Impuestos
+$517.24
+Total
+$3,750.00
+Agregar línea
+Observaciones (opcional)
+Presentar al cliente por $3,750.00
+Imprimir
+Descartar versión
+Ctrl K Comandos

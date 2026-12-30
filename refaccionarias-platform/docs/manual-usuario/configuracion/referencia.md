@@ -23,7 +23,7 @@ Columnas **Parámetro**, **Descripción**, **Valor efectivo**, **Nivel** (Organi
 | **Editar** | Abre el panel del parámetro | Para cambiar su valor | El mismo | Ver mensajes abajo |
 | **Guardar en empresa** / **Guardar en sucursal** | Guarda el valor propio de ese nivel | Al cambiar el valor | El mismo | «El valor no es del tipo que pide este parámetro.» |
 | **Quitar excepción** | Borra el valor propio del nivel, previa confirmación; rige el superior o el de omisión | Para volver atrás | El mismo | «Este parámetro no admite una excepción en ese nivel.» |
-| **Recargar** | Vuelve a leer el parámetro y descarta lo escrito | Si otra persona lo cambió | El mismo | «No existe o no tienes acceso.» |
+| **Recargar** | Vuelve a leer el parámetro y descarta lo escrito | Si otra persona lo cambió | El mismo | «No existe o no tiene acceso.» |
 | **Reintentar** | Vuelve a pedir la lista | Si la lista no cargó | El mismo | El mensaje del error |
 | **Cerrar** | Cierra el panel | Al terminar | El mismo | No aplica |
 
@@ -33,15 +33,15 @@ Sin permiso, la pantalla dice «No tienes permiso para editar parámetros» y of
 
 El panel muestra la descripción, el **Código**, el **Valor efectivo**, el **Nivel del valor efectivo** y el **Valor por omisión**. Por cada nivel permitido dice «Excepción: …» o «Sin excepción en este nivel.» y ofrece **Valor para empresa** o **Valor para sucursal** (obligatorio para guardar). Según el parámetro es una lista **Sí** o **No**, una lista de opciones, una lista por nombre (almacén o lista de precios) o un campo de texto o número. Donde hay mínimo y máximo se indica, como «Entre 1 y 100.».
 
-El nivel Organización solo se consulta: «Este valor rige para toda la organización: cambiarlo o quitarlo exige permiso con alcance de organización y no se hace desde la aplicación. Configura el valor de tu empresa o sucursal.»
+El nivel Organización solo se consulta: «Este valor rige para toda la organización: cambiarlo o quitarlo exige permiso con alcance de organización y no se hace desde la aplicación. Configure el valor de su empresa o sucursal.»
 
 Mensajes al guardar:
 
-- «Escribe un valor.» si quedó vacío.
-- «Escribe un número válido.», «Escribe un número entero, sin decimales.», «El valor no puede ser menor que …», «El valor no puede ser mayor que …» (con el límite).
-- «Elige una de las opciones de la lista.»
+- «Escriba un valor.» si quedó vacío.
+- «Escriba un número válido.», «Escriba un número entero, sin decimales.», «El valor no puede ser menor que …», «El valor no puede ser mayor que …» (con el límite).
+- «Elija una de las opciones de la lista.»
 - «El valor está fuera del rango permitido para este parámetro.»
-- «Eso ya no está disponible: no existe, está inactivo o es de otra empresa o sucursal. Elige otro de la lista.»
+- «Eso ya no está disponible: no existe, está inactivo o es de otra empresa o sucursal. Elija otro de la lista.»
 - Si no hay nada que elegir: «Todavía no hay almacén que elegir. Créalo primero en Existencias → Almacenes.» (o el texto equivalente para almacén no vendible o lista de precios).
 - En una lista por nombre puede verse «Consultando el nombre…», «No se pudo leer el nombre», «Ya no está disponible» o «Valor guardado: …».
 - Al guardar o quitar: «Parámetro guardado» o «Excepción quitada».
@@ -127,20 +127,20 @@ El título **Catálogos generales**, los selectores **Catálogo** (**Monedas**, 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
 | **Nuevo elemento** | Abre el alta en el catálogo elegido | Para agregar | Editar parámetros y catálogos generales <!-- permiso: core.parametro.editar --> | «Ya existe un elemento con esa clave en este catálogo.» |
-| **Editar** | Abre el elemento | Para corregir | El mismo | «No existe o no tienes acceso.» |
-| **Crear elemento** / **Guardar cambios** | Guarda | Al terminar la captura | El mismo | «Elige un tipo de la lista: ningún módulo usa ese.» |
+| **Editar** | Abre el elemento | Para corregir | El mismo | «No existe o no tiene acceso.» |
+| **Crear elemento** / **Guardar cambios** | Guarda | Al terminar la captura | El mismo | «Elija un tipo de la lista: ningún módulo usa ese.» |
 | **Cancelar** | Cierra sin guardar | Para descartar | El mismo | No aplica |
-| **Desactivar** | Deja de ofrecerlo en pantallas nuevas, previa confirmación; no se borra | Cuando ya no se usa | El mismo | «No se puede desactivar: ya se usa en documentos o configuraciones. Déjalo activo.» |
+| **Desactivar** | Deja de ofrecerlo en pantallas nuevas, previa confirmación; no se borra | Cuando ya no se usa | El mismo | «No se puede desactivar: ya se usa en documentos o configuraciones. Déjelo activo.» |
 | **Reactivar** | Lo vuelve a ofrecer | Para recuperarlo | El mismo | El mensaje del error |
-| **Recargar** | Vuelve a leer el elemento | Si otra persona lo cambió | El mismo | «No existe o no tienes acceso.» |
+| **Recargar** | Vuelve a leer el elemento | Si otra persona lo cambió | El mismo | «No existe o no tiene acceso.» |
 | **Reintentar** | Vuelve a pedir la lista | Si no cargó | El mismo | El mensaje del error |
 
 Sin permiso dice «No tienes permiso para editar los catálogos». Si el catálogo está vacío, «Este catálogo no tiene elementos».
 
 ### Campos y filtros
 
-- **Clave** y **Descripción**, obligatorias: «Escribe la clave.», «Escribe la descripción.».
-- Motivos: **Tipo de motivo**, obligatorio: «Elige el tipo de la lista.». Los tipos que ofrece dependen de los módulos: Movimiento de caja; Ajuste de inventario; Cancelación de venta, Devolución de venta, Devolución de anticipo, Pérdida de cotización; Devolución a proveedor, Corrección de recepción, Cancelación de requisición, Rechazo de requisición, Cancelación de orden de compra, Cierre de orden de compra, Cancelación de documento del proveedor; Reversa de abono, Reversa de saldo inicial, Forma de pago a proveedor, Reversa de pago a proveedor; Pérdida de oportunidad. Un tipo que ningún módulo usa se ve con «(ningún módulo lo usa hoy)».
+- **Clave** y **Descripción**, obligatorias: «Escribe la clave.», «Escriba la descripción.».
+- Motivos: **Tipo de motivo**, obligatorio: «Elija el tipo de la lista.». Los tipos que ofrece dependen de los módulos: Movimiento de caja; Ajuste de inventario; Cancelación de venta, Devolución de venta, Devolución de anticipo, Pérdida de cotización; Devolución a proveedor, Corrección de recepción, Cancelación de requisición, Rechazo de requisición, Cancelación de orden de compra, Cierre de orden de compra, Cancelación de documento del proveedor; Reversa de abono, Reversa de saldo inicial, Forma de pago a proveedor, Reversa de pago a proveedor; Pérdida de oportunidad. Un tipo que ningún módulo usa se ve con «(ningún módulo lo usa hoy)».
 - Formas de pago: **Tipo de forma de pago** (**Efectivo**, **Electrónico (tarjeta, transferencia)**, **Otro**), obligatorio, y la casilla **Pide el folio de aprobación de la terminal**.
 - Divisiones territoriales: **Nivel** e **Identificador de la división superior (opcional)**.
 
@@ -165,23 +165,23 @@ Las series de la sucursal: **Tipo de documento**, **Prefijo**, **Siguiente**, **
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
 | **Nueva serie** | Abre el alta | Cuando falta una serie | Administrar series de folios <!-- permiso: core.folio.administrar --> | «Ya hay una serie para esta sucursal y este tipo de documento.» |
-| **Editar** | Abre la serie | Para corregir o desactivar | El mismo | «La serie ya entregó folios: su prefijo y su longitud no se cambian. Crea otra serie o desactiva esta.» |
+| **Editar** | Abre la serie | Para corregir o desactivar | El mismo | «La serie ya entregó folios: su prefijo y su longitud no se cambian. Cree otra serie o desactive esta.» |
 | **Crear serie** / **Guardar cambios** | Guarda | Al terminar | El mismo | «Otra serie de la empresa ya usa ese prefijo.» |
 | **Cancelar** | Cierra sin guardar | Para descartar | El mismo | No aplica |
-| **Recargar** | Vuelve a leer la serie | Si otra persona la cambió | El mismo | «No existe o no tienes acceso.» |
+| **Recargar** | Vuelve a leer la serie | Si otra persona la cambió | El mismo | «No existe o no tiene acceso.» |
 | **Reintentar** | Vuelve a pedir la lista | Si no cargó | El mismo | El mensaje del error |
 
 Sin permiso dice «No tienes permiso para administrar series». Sin series, «Todavía no hay series».
 
 ### Campos y filtros
 
-- **Tipo de documento**: obligatorio al crear («Escribe el tipo de documento.»), no se cambia después. Se escribe la clave del documento: ven.documento (venta), ven.cotizacion, ven.devolucion, ven.anticipo, pos.corte (corte de caja), com.compra, com.recepcion, com.devolucion, com.requisicion, com.orden (orden de compra), fin.abono, fin.pago_proveedor, inv.conteo, inv.ajuste, inv.traspaso, fis.ingreso (factura), fis.global, fis.egreso (nota de crédito), tal.orden (orden de taller).
+- **Tipo de documento**: obligatorio al crear («Escriba el tipo de documento.»), no se cambia después. Se escribe la clave del documento: ven.documento (venta), ven.cotizacion, ven.devolucion, ven.anticipo, pos.corte (corte de caja), com.compra, com.recepcion, com.devolucion, com.requisicion, com.orden (orden de compra), fin.abono, fin.pago_proveedor, inv.conteo, inv.ajuste, inv.traspaso, fis.ingreso (factura), fis.global, fis.egreso (nota de crédito), tal.orden (orden de taller).
 - **Prefijo**: obligatorio, hasta 10 caracteres y sin terminar en dígito; si no, «Revisa los datos: alguno no es válido.» seguido del motivo.
 - **Siguiente folio**: entero de 1 en adelante («El siguiente folio debe ser un número entero de 1 en adelante.»); al editar no puede retroceder: «El siguiente folio no puede ser menor que el actual: los folios no se reutilizan.». La ayuda dice «Solo puede avanzar: el folio vigente es …».
 - **Longitud**: cifras del número, rellenadas con ceros; entero de 1 a 18 («La longitud debe ser un número entero de 1 en adelante.»). Una serie nueva propone 6.
 - **Serie activa**: solo al editar.
 
-Si una serie necesaria está inactiva o falta, al hacer el documento verá «No hay una serie de folios activa para este documento en la sucursal. Pide al administrador que la active en Series.». Las series internas de inventario y la de taller se crean solas. Avisos: «Serie creada», «Serie guardada».
+Si una serie necesaria está inactiva o falta, al hacer el documento verá «No hay una serie de folios activa para este documento en la sucursal. Pida al administrador que la active en Series.». Las series internas de inventario y la de taller se crean solas. Avisos: «Serie creada», «Serie guardada».
 
 ### Atajos de teclado
 
@@ -222,7 +222,7 @@ Cada módulo con sus siglas (la pantalla no muestra un nombre largo), **Habilita
 | **Deshabilitar** | Apaga el módulo, previa confirmación; no borra datos | Cuando ya no se usa | El mismo | «No se puede deshabilitar: otros módulos habilitados dependen de este.» |
 | **Actualizar** | Vuelve a pedir la lista | Tras un error | El mismo | El mensaje del error |
 
-Los módulos obligatorios no tienen botón. Si hay trabajo abierto verá «No se puede deshabilitar: el módulo tiene procesos abiertos. Ciérralos primero.», con la lista de pendientes (de caja: turnos abiertos; de finanzas: documentos por cobrar o por pagar con saldo y saldos a favor; de facturación: comprobantes en cola, por confirmar o en cancelación; de inventarios: traspasos sin cerrar, conteos y ajustes sin resolver, reservas activas y existencias negativas sin regularizar; de taller: órdenes de servicio abiertas). Un módulo no contratado en la licencia responde «No se pudo completar la operación porque no cumple una regla.». Sin permiso dice «No tienes permiso para habilitar módulos». Mientras carga, «Cargando módulos…».
+Los módulos obligatorios no tienen botón. Si hay trabajo abierto verá «No se puede deshabilitar: el módulo tiene procesos abiertos. Ciérrelos primero.», con la lista de pendientes (de caja: turnos abiertos; de finanzas: documentos por cobrar o por pagar con saldo y saldos a favor; de facturación: comprobantes en cola, por confirmar o en cancelación; de inventarios: traspasos sin cerrar, conteos y ajustes sin resolver, reservas activas y existencias negativas sin regularizar; de taller: órdenes de servicio abiertas). Un módulo no contratado en la licencia responde «No se pudo completar la operación porque no cumple una regla.». Sin permiso dice «No tienes permiso para habilitar módulos». Mientras carga, «Cargando módulos…».
 
 La confirmación de **Deshabilitar** advierte: el módulo «dejará de estar disponible: sus pantallas y operaciones responderán que está deshabilitado. Si otro módulo lo necesita o tiene procesos abiertos, no se podrá.».
 
@@ -253,7 +253,7 @@ Administración > Más opciones > **Licencia**: `/administracion/licencia`, o **
 | **Confirmar e instalar** | Instala la licencia comprobada | Tras revisar la propuesta | El mismo | «El archivo no sustituye a la licencia instalada: el número solo sube. La instalada no cambió.» <!-- error: core.licencia.numero_anterior --> |
 | **Cancelar** | Descarta la propuesta | Si no es el archivo correcto | El mismo | No aplica |
 
-Junto al mensaje de rechazo, el servidor explica el motivo. Si el archivo no se puede leer: «No se pudo leer el archivo elegido.». Si no se sabe el resultado: «No se supo si la licencia quedó instalada.» y «Vuelve a confirmar: instalar el mismo archivo otra vez no cambia nada.». Al instalar verá «Licencia … instalada», con su número. Sin permiso de ver: «No tienes permiso para ver la licencia».
+Junto al mensaje de rechazo, el servidor explica el motivo. Si el archivo no se puede leer: «No se pudo leer el archivo elegido.». Si no se sabe el resultado: «No se supo si la licencia quedó instalada.» y «Vuelva a confirmar: instalar el mismo archivo otra vez no cambia nada.». Al instalar verá «Licencia … instalada», con su número. Sin permiso de ver: «No tienes permiso para ver la licencia».
 
 ### Campos y filtros
 
@@ -280,10 +280,10 @@ El «Umbral de confirmación: … %.» y una lista con «Versión … de Empresa
 | **Actualizar** | Vuelve a leer la lista | Para ver lo más reciente | Confirmar o rechazar en la sucursal una versión del central que espera confirmación <!-- permiso: syn.version.confirmar --> | El mensaje del error |
 | **Confirmar** | Aplica la versión ya, previa confirmación | Tras revisar los cambios | El mismo | «Ya no está en espera: llegó una más nueva o alguien la resolvió. La lista ya está actualizada.» |
 | **Rechazar** | Abre el formulario del motivo | Si no debe aplicarse | El mismo | El mensaje del error |
-| **Rechazar versión** | Rechaza; la sucursal sigue con la versión anterior | Con el motivo escrito | El mismo | «Escribe el motivo del rechazo.» |
+| **Rechazar versión** | Rechaza; la sucursal sigue con la versión anterior | Con el motivo escrito | El mismo | «Escriba el motivo del rechazo.» |
 | **Cancelar** | Cierra el formulario del motivo | Para arrepentirse | El mismo | No aplica |
 
-Sin permiso dice «No tienes permiso para confirmar versiones». Mientras carga, «Cargando versiones…». Avisos: «Versión … de … confirmada: los precios cambian ya en esta sucursal.» y «Versión … de … rechazada: la sucursal sigue vendiendo con la versión anterior.».
+Sin permiso dice «No tiene permiso para confirmar versiones». Mientras carga, «Cargando versiones…». Avisos: «Versión … de … confirmada: los precios cambian ya en esta sucursal.» y «Versión … de … rechazada: la sucursal sigue vendiendo con la versión anterior.».
 
 ### Campos y filtros
 

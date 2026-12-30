@@ -87,7 +87,7 @@ public sealed class LecturasDeVentasAjenasPruebas(MySqlDesechable mysql) : Prueb
         {
             await e.EjecutarAsync(
                 $"INSERT INTO {tabla}_autorizacion (id, empresa_id, linea_id, accion, excepcion, autorizacion_id, autorizador_id{columnas}) "
-                + $"SELECT UUID_TO_BIN(UUID()), l.empresa_id, l.id, 'ven.descuento.autorizar', 'descuento', UUID_TO_BIN(UUID()), l.id{valores} FROM {tabla} l WHERE l.{padre}");
+                + $"SELECT UUID_TO_BIN(UUID()), l.empresa_id, l.id, 'ven.descuento.autorizar', 'descuento', UUID_TO_BIN(UUID()), (SELECT id FROM core_usuario LIMIT 1){valores} FROM {tabla} l WHERE l.{padre}");
         }
 
         var regla = await ExigirAsync(HttpStatusCode.Created, e.PublicarAsync(

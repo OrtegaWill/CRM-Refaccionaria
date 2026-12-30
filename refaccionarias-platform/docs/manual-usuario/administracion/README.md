@@ -134,18 +134,18 @@ La bitácora es solo de consulta: no se puede cambiar ni borrar.
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
 | «Ya existe un usuario con ese nombre de acceso.» | El nombre de acceso está en uso | Escriba otro |
-| «No puedes asignar un alcance mayor que el tuyo.» | Intentó dar más alcance del que tiene | Pida ayuda a quien tenga ese alcance |
-| «El rol tiene permisos que exigen alcance de toda la empresa. Asígnalo con alcance de empresa.» | El rol trae permisos de administración | Elija **Toda la empresa** |
-| «No se puede quitar al último administrador de la empresa: asigna ese acceso a otra persona primero.» | Se quedaría sin administrador | Asigne antes el rol a otra persona |
-| «No puedes conceder permisos que tú no tienes, ni con un límite mayor al tuyo.» | El rol excede lo suyo | Quite el permiso o baje el límite |
-| «Un rol semilla no se edita. Cópialo y cambia la copia.» | Intentó cambiar un rol de origen | Cree una copia |
+| «No puede asignar un alcance mayor que el suyo.» | Intentó dar más alcance del que tiene | Pida ayuda a quien tenga ese alcance |
+| «El rol tiene permisos que exigen alcance de toda la empresa. Asígnelo con alcance de empresa.» | El rol trae permisos de administración | Elija **Toda la empresa** |
+| «No se puede quitar al último administrador de la empresa: asigne ese acceso a otra persona primero.» | Se quedaría sin administrador | Asigne antes el rol a otra persona |
+| «No puede conceder permisos que usted no tiene, ni con un límite mayor al suyo.» | El rol excede lo suyo | Quite el permiso o baje el límite |
+| «Un rol semilla no se edita. Cópielo y cambie la copia.» | Intentó cambiar un rol de origen | Cree una copia |
 | «Ya existe una PC con ese nombre en esta sucursal.» | El nombre está repetido | Escriba otro nombre |
 | «No puedes suspender ni revocar la computadora desde la que estás trabajando. Hazlo desde otra PC.» | Es la PC en uso | Hágalo desde otra PC |
-| «Esta solicitud ya fue resuelta, venció o ya se usó. Actualiza la lista.» | Otra persona la resolvió o venció | Seleccione **Actualizar** |
-| «No puedes autorizar tu propia solicitud. Pide a otra persona que la autorice.» | La solicitud es suya | Pida a otra persona |
-| «El límite de esa persona no alcanza para autorizar este valor. Pide a alguien con un límite mayor.» | El límite no basta | Busque a alguien con límite mayor |
+| «Esta solicitud ya fue resuelta, venció o ya se usó. Actualice la lista.» | Otra persona la resolvió o venció | Seleccione **Actualizar** |
+| «No puede autorizar su propia solicitud. Pida a otra persona que la autorice.» | La solicitud es suya | Pida a otra persona |
+| «El límite de esa persona no alcanza para autorizar este valor. Pida a alguien con un límite mayor.» | El límite no basta | Busque a alguien con límite mayor |
 | «Credenciales o acceso no válidos.» <!-- error: core.sesion.credenciales_o_acceso_no_validos --> | El acceso o la contraseña del autorizador no se aceptaron | Vuelva a escribirlos con cuidado: los intentos fallidos cuentan para el bloqueo de esa cuenta |
-| «Otra persona cambió este registro mientras lo editabas. Recarga para ver la versión vigente; tus cambios no se guardaron.» | Alguien más guardó antes | Seleccione **Recargar** y repita el cambio |
+| «Otra persona cambió este registro mientras usted lo editaba. Recargue para ver la versión vigente; sus cambios no se guardaron.» | Alguien más guardó antes | Seleccione **Recargar** y repita el cambio |
 | «No tienes permiso para realizar esta acción.» | Su rol no lo permite | Pida el permiso al administrador |
 | «No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.» | No hay red hacia el servidor | Revise la red de la sucursal |
 

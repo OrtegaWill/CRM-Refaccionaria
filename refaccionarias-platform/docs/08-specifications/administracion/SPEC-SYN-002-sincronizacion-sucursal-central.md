@@ -323,6 +323,8 @@ Con internet caído, la sucursal muestra lo último que recibió **con su fecha*
 
 Cada noche la sucursal envía los totales del día local cerrado: número e importe de ventas, cancelaciones y devoluciones; pagos por forma; movimientos por tipo; y existencia total por almacén. El central los compara con lo aplicado. Una diferencia sin eventos pendientes es una alerta. Es la prueba continua de «cero perdidas, cero duplicadas» (NFR-SIN-02).
 
+**Cómo se apaga (SC-039):** la alerta de conciliación se apaga sola cuando todos los días conciliados de la sucursal cuadran, también el que falló; que cuadre solo el siguiente no basta. El día en alerta se repite una vez cada 24 horas. Apagarla deja un renglón de bitácora. Las demás alertas no las tapa ni las apaga la conciliación.
+
 ## 9. Conflictos, versiones y excepciones
 
 ### 9.1 Conflictos

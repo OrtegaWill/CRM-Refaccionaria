@@ -13,6 +13,8 @@ import {
   esperarPeticion,
   identidadDePrueba,
   limpiar,
+  respuestaDeInicio,
+  responderPermisos,
 } from '../pruebas/aplicacion';
 import { App } from './app';
 import { INTERVALO_CENTRAL_MS } from './cascaron/cascaron';
@@ -170,6 +172,39 @@ describe('Aplicación con la bandera pcConParDeClaves (IT-017)', () => {
       });
       await vi.advanceTimersByTimeAsync(INTERVALO_CENTRAL_MS);
       m.ctl.expectOne(`${API}/syn/estado`).flush({ internet: true, central: 'no-configurado' });
+    });
+
+    it('IT-1336, AC-1336-1 y AC-1336-2: con el cambio de contraseña pendiente no pide GET /syn/estado; al cambiarla, de inmediato', async () => {
+      const m = await montar(true);
+      const sesion = TestBed.inject(SesionServicio);
+      const p = sesion.iniciar('ana', 'provisional');
+      (await esperarPeticion(m.ctl, `${API}/syn/desafios`)).flush({
+        desafio: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        venceEn: '2026-12-30T12:01:00Z',
+      });
+      (await esperarPeticion(m.ctl, `${API}/core/sesiones`)).flush({
+        ...respuestaDeInicio(),
+        debeCambiarContrasena: true,
+      });
+      await p;
+      responderPermisos(m.ctl, []);
+      await asentar(m.f);
+      await asentar(m.f);
+      expect(m.el.querySelector('app-cambio-contrasena')).not.toBeNull();
+      m.ctl.expectNone(`${API}/syn/estado`);
+      const cambio = sesion.cambiarContrasena('provisional', 'abcd');
+      m.ctl
+        .expectOne(`${API}/core/sesiones/contrasena`)
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await cambio;
+      await asentar(m.f);
+      // Sin esperar el minuto del intervalo.
+      (await esperarPeticion(m.ctl, `${API}/syn/estado`)).flush({
+        internet: true,
+        central: 'no-configurado',
+      });
+      await asentar(m.f);
+      expect(m.el.querySelector('[data-central]')?.textContent).toContain('Central no configurado');
     });
 
     it('criterio 9: con la bandera apagada no consulta nada de SYN', async () => {
