@@ -407,6 +407,7 @@ fi
 [ "$CERT_MODO" != archivo ] || aviso "Certificado de PRUEBA (--certificado-archivo): no es para producción; las sucursales lo rechazarán."
 revisar_ssh_y_actualizaciones
 # shellcheck source=/dev/null
+configurar_renovacion_certificado || aviso "La renovación diaria del certificado no quedó programada."   # IT-1266: solo en red local; en publico quita lo que hubiera
 [ ! -f "$PAQUETE/lib/alerta-certificado.sh" ] || { . "$PAQUETE/lib/alerta-certificado.sh"; configurar_alerta_certificado || aviso "La alerta del certificado no quedó programada."; }
 if [ -n "$RESP_DESTINO" ]; then
   if [ -f "$PAQUETE/lib/respaldo-remoto.sh" ]; then

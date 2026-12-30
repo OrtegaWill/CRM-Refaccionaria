@@ -67,6 +67,8 @@ certificado_vigente() {
   aut_rutas
   local crt="$PKI/central.crt"
   [ -s "$crt" ] && [ -s "$SEC/certificado.llave" ] || return 1
+  # IT-1266: la llave debe ser la pareja del certificado (una renovación cortada entre los dos cambios dejaría un par roto: se vuelve a emitir)
+  [ "$(openssl x509 -in "$crt" -noout -pubkey 2> /dev/null | sha256sum)" = "$(openssl pkey -in "$SEC/certificado.llave" -pubout 2> /dev/null | sha256sum)" ] || return 1
   openssl verify -CAfile "$AUT_CERT" "$crt" > /dev/null 2>&1 || return 1
   openssl x509 -in "$crt" -noout -checkend $((CERT_RENOVAR_ANTES_DIAS * 86400)) > /dev/null 2>&1 || return 1
   openssl x509 -in "$crt" -noout -checkhost "$DOMINIO" 2> /dev/null | grep -q 'does match' || return 1
@@ -89,10 +91,38 @@ extendedKeyUsage = serverAuth
 CNF
   openssl x509 -req -in "$tmp/solicitud" -CA "$AUT_CERT" -CAkey "$AUT_LLAVE" -CAcreateserial -CAserial "$tmp/serie" -days "$CERT_VIGENCIA_DIAS" -sha256 \
     -extfile "$tmp/ext.cnf" -out "$tmp/servidor.crt" 2> /dev/null || { rm -rf "$tmp"; die "No se pudo emitir el certificado del central."; }
-  install -m 640 -o root -g "$USUARIO_CADDY" "$tmp/llave" "$SEC/certificado.llave"
-  install -m 644 -o root -g root "$tmp/servidor.crt" "$PKI/central.crt"
+  # IT-1266 (CA-19): antes de cambiar nada se comprueba el nuevo contra la autoridad y que la llave es su pareja; luego se escriben junto a los vigentes y se
+  # cambian con mv (atómico): si algo falla antes, el certificado vigente queda intacto. Un corte entre los dos mv lo corrige certificado_vigente (par roto).
+  openssl verify -CAfile "$AUT_CERT" -purpose sslserver "$tmp/servidor.crt" > /dev/null 2>&1 || { rm -rf "$tmp"; die "El certificado emitido no valida con la autoridad: no se cambió nada."; }
+  [ "$(openssl x509 -in "$tmp/servidor.crt" -noout -pubkey | sha256sum)" = "$(openssl pkey -in "$tmp/llave" -pubout | sha256sum)" ] || { rm -rf "$tmp"; die "La llave emitida no es la pareja del certificado: no se cambió nada."; }
+  install -m 640 -o root -g "$USUARIO_CADDY" "$tmp/llave" "$SEC/certificado.llave.nueva" && install -m 644 -o root -g root "$tmp/servidor.crt" "$PKI/central.crt.nuevo" \
+    || { rm -rf "$tmp" "$SEC/certificado.llave.nueva" "$PKI/central.crt.nuevo"; die "No se pudo escribir el certificado nuevo: no se cambió nada."; }
+  mv -f "$SEC/certificado.llave.nueva" "$SEC/certificado.llave" && mv -f "$PKI/central.crt.nuevo" "$PKI/central.crt"
   rm -rf "$tmp"
   info "Certificado del central emitido (90 días)."
+}
+
+# configurar_renovacion_certificado: la tarea diaria de renovación (solo en red local; en publico Caddy renueva con ACME y se quita lo que hubiera).
+configurar_renovacion_certificado() {
+  local unidad temporizador recargar=0 s="/etc/systemd/system/$SERVICIO-renovar-certificado"
+  if [ "${RED:-}" != local ]; then
+    if [ -e "$s.timer" ] || [ -e "$s.service" ]; then
+      systemctl disable --now "$SERVICIO-renovar-certificado.timer" > /dev/null 2>&1 || true
+      rm -f "$s.timer" "$s.service"; systemctl daemon-reload; systemctl reset-failed "$SERVICIO-renovar-certificado.service" > /dev/null 2>&1 || true
+      info "Red pública: se quitó la renovación diaria del certificado propio."
+    fi
+    return 0
+  fi
+  [ -f "$CARPETA/renovar-certificado-central.sh" ] || { aviso "Falta $CARPETA/renovar-certificado-central.sh: el paquete no trae la renovación del certificado."; return 1; }
+  unidad="$(llenar "$PAQUETE/plantillas/renovar-certificado-central.service" "SERVICIO=$SERVICIO" "CARPETA=$CARPETA" "UNIDAD_CADDY=$UNIDAD_CADDY")"
+  temporizador="$(llenar "$PAQUETE/plantillas/renovar-certificado-central.timer" "SERVICIO=$SERVICIO")"
+  escribir_si_cambia "$s.service" 644 root:root "$unidad" && recargar=1
+  escribir_si_cambia "$s.timer" 644 root:root "$temporizador" && recargar=1
+  [ "$recargar" = 0 ] || systemctl daemon-reload
+  systemctl enable "$SERVICIO-renovar-certificado.timer" > /dev/null 2>&1
+  if [ "$recargar" = 1 ] || ! systemctl is-active --quiet "$SERVICIO-renovar-certificado.timer"; then systemctl restart "$SERVICIO-renovar-certificado.timer"; fi
+  info "Renovación diaria del certificado propio (con menos de 30 días emite otro de 90)."
+  return 0
 }
 
 # preparar_red_local: autoridad y certificado, sin tocar lo que ya sirve. Repetir el instalador no cambia archivos ni llaves.

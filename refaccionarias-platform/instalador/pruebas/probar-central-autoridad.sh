@@ -100,4 +100,62 @@ openssl verify -CAfile "$PKI/autoridad-central.crt" -purpose sslserver "$PKI/cen
 [ "$(salud_validada)" = 200 ] || falla "CA-23: tras restaurar, la salud debía responder 200 validada con la MISMA autoridad"
 pasa "CA-23 restaurar en un equipo limpio conserva la huella y la llave de la autoridad, emite otro certificado y responde validado con ella"
 
+# ---------------------------------------------------------------- CA-19: renovación diaria del certificado
+RU="$SV-renovar-certificado"
+[ -f "/etc/systemd/system/$RU.service" ] && [ -f "/etc/systemd/system/$RU.timer" ] && systemctl is-enabled --quiet "$RU.timer" && systemctl is-active --quiet "$RU.timer" \
+  || falla "CA-19: en red local la renovación diaria debía quedar instalada, habilitada y activa"
+grep -q '^Persistent=true' "/etc/systemd/system/$RU.timer" && grep -q '^OnCalendar=daily' "/etc/systemd/system/$RU.timer" || falla "CA-19: el temporizador debe ser diario y Persistent=true"
+huella_servida() { echo | openssl s_client -connect 127.0.0.1:443 -servername "$DOM" 2> /dev/null | openssl x509 -noout -fingerprint -sha256 2> /dev/null; }
+huella_archivo() { openssl x509 -in "$PKI/central.crt" -noout -fingerprint -sha256; }
+pid_caddy() { systemctl show -p MainPID --value "$SV-caddy.service"; }
+dias_restantes() { echo $(( ($(date -u -d "$(openssl x509 -in "$PKI/central.crt" -noout -enddate | cut -d= -f2)" +%s) - $(date -u +%s)) / 86400 )); }
+poner_certificado_de() {  # DÍAS: lo emite la autoridad con esa vigencia y lo deja en su lugar (como si ya llevara casi toda su vida), y Caddy lo sirve
+  local d="$T/corto"; rm -rf "$d"; mkdir -p "$d"
+  openssl ecparam -name prime256v1 -genkey -noout -out "$d/llave" 2> /dev/null
+  openssl req -new -key "$d/llave" -subj "/CN=$DOM" -out "$d/sol" 2> /dev/null
+  printf 'subjectAltName = DNS:%s\nbasicConstraints = critical, CA:FALSE\nkeyUsage = critical, digitalSignature\nextendedKeyUsage = serverAuth\n' "$DOM" > "$d/ext"
+  openssl x509 -req -in "$d/sol" -CA "$PKI/autoridad-central.crt" -CAkey "$SEC/autoridad/autoridad-central.llave" -CAcreateserial -CAserial "$d/serie" -days "$1" -sha256 -extfile "$d/ext" -out "$d/crt" 2> /dev/null
+  install -m 640 -o root -g "$SV-caddy" "$d/llave" "$SEC/certificado.llave"; install -m 644 "$d/crt" "$PKI/central.crt"
+  systemctl restart "$SV-caddy.service"; for _ in $(seq 1 30); do [ -n "$(huella_servida)" ] && break; sleep 1; done
+}
+poner_certificado_de 10
+[ "$(dias_restantes)" -le 10 ] || falla "CA-19 (preparación): el certificado de prueba debía quedar con 10 días o menos"
+HUELLA_CORTA="$(huella_servida)"; PID_CORTO="$(pid_caddy)"
+systemctl start "$RU.service" || { journalctl -u "$RU.service" -n 30 --no-pager >&2; falla "CA-19: la renovación con 10 días de vigencia debía terminar con éxito"; }
+[ "$(systemctl show -p Result --value "$RU.service")" = success ] || falla "CA-19: la unidad de renovación debía quedar con Result=success"
+for _ in $(seq 1 30); do [ -n "$(huella_servida)" ] && break; sleep 1; done
+[ "$(huella_servida)" = "$(huella_archivo)" ] && [ "$(huella_servida)" != "$HUELLA_CORTA" ] || falla "CA-19: Caddy debía servir el certificado NUEVO sin intervención (el reinicio lo hace la tarea)"
+[ "$(pid_caddy)" != "$PID_CORTO" ] || falla "CA-19: la renovación debía reiniciar Caddy"
+[ "$(dias_restantes)" -ge 85 ] && [ "$(dias_restantes)" -le 91 ] || falla "CA-19: el certificado renovado debía durar 90 días (quedan $(dias_restantes))"
+openssl verify -CAfile "$PKI/autoridad-central.crt" -purpose sslserver "$PKI/central.crt" > /dev/null 2>&1 || falla "CA-19: el certificado renovado debía validar con la MISMA autoridad"
+[ "$(huella_aut)" = "$HUELLA_ANTES" ] || falla "CA-19: la renovación no debe cambiar la autoridad"
+[ "$(salud_validada)" = 200 ] || falla "CA-19: tras renovar la salud debía responder 200 validada con la autoridad (la sucursal sigue conectada)"
+[ ! -e "$PKI/central.crt.nuevo" ] && [ ! -e "$SEC/certificado.llave.nueva" ] || falla "CA-19: no deben quedar archivos temporales de la renovación"
+pasa "CA-19 con 10 días de vigencia la tarea renueva a 90 días con la misma autoridad, reinicia Caddy y el enlace validado sigue respondiendo"
+# Con vigencia de sobra no hace nada: ni archivos ni reinicio.
+HUELLA_B="$(huella_archivo)"; PID_B="$(pid_caddy)"
+systemctl start "$RU.service" || falla "CA-19: con vigencia de sobra la tarea debía terminar con éxito"
+[ "$(huella_archivo)" = "$HUELLA_B" ] && [ "$(pid_caddy)" = "$PID_B" ] || falla "CA-19: con vigencia de sobra no debía cambiar el certificado ni reiniciar Caddy"
+pasa "CA-19 con vigencia de sobra la tarea no cambia el certificado ni reinicia Caddy"
+# Si la renovación falla (falta la llave de la autoridad), el vigente queda intacto y la unidad, fallida.
+poner_certificado_de 10
+HUELLA_C="$(huella_archivo)"; SERVIDA_C="$(huella_servida)"; PID_C="$(pid_caddy)"
+mv "$SEC/autoridad/autoridad-central.llave" "$T/llave.apartada"
+if systemctl start "$RU.service"; then mv "$T/llave.apartada" "$SEC/autoridad/autoridad-central.llave"; falla "CA-19: sin la llave de la autoridad la renovación debía fallar"; fi
+mv "$T/llave.apartada" "$SEC/autoridad/autoridad-central.llave"
+[ "$(systemctl show -p Result --value "$RU.service")" != success ] || falla "CA-19: la unidad debía quedar fallida"
+[ "$(huella_archivo)" = "$HUELLA_C" ] && [ "$(huella_servida)" = "$SERVIDA_C" ] && [ "$(pid_caddy)" = "$PID_C" ] || falla "CA-19: con la renovación fallida el certificado vigente debía quedar intacto y sin reinicio"
+grep -q 'ALERTA renovación del certificado' "$C/registro/alertas.log" || falla "CA-19: la falla debía quedar en alertas.log"
+systemctl reset-failed "$RU.service" 2> /dev/null || true
+pasa "CA-19 si la renovación falla el certificado vigente queda intacto, sin reinicio, la unidad fallida y la línea en alertas.log"
+
+# En publico no hay tarea de renovación propia (Caddy renueva con ACME): al pasar de local a publico se quita.
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$T/c.llave" -out "$T/c.crt" -days 20 -subj "/CN=$DOM" -addext "subjectAltName=DNS:$DOM" 2> /dev/null
+inst --red publico --cambiar-red --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave" --mysql instalar
+[ "$RC" -eq 4 ] || { tail -25 "$T/terminal.txt" >&2; falla "CA-19: --cambiar-red a publico debía salir con 4 (salió $RC)"; }
+[ ! -e "/etc/systemd/system/$RU.timer" ] && [ ! -e "/etc/systemd/system/$RU.service" ] && ! systemctl is-active --quiet "$RU.timer" || falla "CA-19: en publico no debe quedar la renovación diaria del certificado propio"
+pasa "CA-19 en publico no se instala la tarea de renovación (y al pasar de local a publico se quita)"
+inst --red publico --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave" --mysql instalar
+[ ! -e "/etc/systemd/system/$RU.timer" ] || falla "CA-19: repetir en publico no debe volver a instalar la renovación"
+
 echo "Todas las pruebas de IT-1266 (autoridad) pasaron."

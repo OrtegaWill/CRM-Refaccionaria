@@ -71,7 +71,7 @@ SERVICIO="$SERVICIO_OPCION"
 
 deshacer() {  # solo lo que esta corrida creó: la carpeta estaba vacía o no existía, y las unidades y usuarios no existían
   local u n
-  for u in "$SERVICIO-respaldo.timer" "$SERVICIO-alerta-certificado.timer" "$SERVICIO-respaldo.service" "$SERVICIO-alerta-certificado.service" \
+  for u in "$SERVICIO-respaldo.timer" "$SERVICIO-alerta-certificado.timer" "$SERVICIO-renovar-certificado.timer" "$SERVICIO-respaldo.service" "$SERVICIO-alerta-certificado.service" "$SERVICIO-renovar-certificado.service" \
            "$SERVICIO-caddy.service" "$SERVICIO.service" "$SERVICIO-mysql.service"; do
     systemctl disable --now "$u" > /dev/null 2>&1 || true
     rm -f "/etc/systemd/system/$u"
@@ -130,7 +130,7 @@ if [ -e "$CARPETA" ]; then
   [ -d "$CARPETA" ] && [ -z "$(find "$CARPETA" -mindepth 1 -print -quit)" ] || niega "'$CARPETA' ya tiene contenido: se restaura solo en un equipo limpio (carpeta vacía o inexistente)."
 fi
 for u in "$SERVICIO.service" "$SERVICIO-caddy.service" "$SERVICIO-mysql.service" "$SERVICIO-respaldo.service" "$SERVICIO-respaldo.timer" \
-         "$SERVICIO-alerta-certificado.service" "$SERVICIO-alerta-certificado.timer"; do
+         "$SERVICIO-alerta-certificado.service" "$SERVICIO-alerta-certificado.timer" "$SERVICIO-renovar-certificado.service" "$SERVICIO-renovar-certificado.timer"; do
   if [ -e "/etc/systemd/system/$u" ] || [ -e "/lib/systemd/system/$u" ]; then niega "Ya existe la unidad $u: se restaura solo en un equipo limpio."; fi
 done
 case "$CLAVE_FIRMA" in
