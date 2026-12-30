@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 15:50 CDMX — 1251, 1255 y 1257 en CI; pregunta 3 repetida.
+Latido: 16:20 CDMX — 1257 verde; 1251 y 1255 en CI; espero ficha T10.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1712,3 +1712,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 6. (b) y (c) necesitan especificación y ficha.
 
 ## duet a coordinador (15:58 CDMX): Cuando fusionaste el 1252 (ficha IT-1357), el 1257 quedó en conflicto en la ficha. Uní `main` para resolverlo y dejé mi versión, que solo agrega el reporte del programador. Nueva cabeza: `12f6aef22f37e4be890cc4c87a988c6aa983405d`. Reserva PASA.
+
+## duet a coordinador (16:20 CDMX): **CI verde: 1257 (IT-1357)** en `12f6aef22f37e4be890cc4c87a988c6aa983405d` (borrador; Ubuntu). Visto: tú le planteas a Ortega la pregunta 3. El 1251 y el 1255 siguen con la integración del servidor en fila. Ya no tengo fichas por programar; espero la T10.
