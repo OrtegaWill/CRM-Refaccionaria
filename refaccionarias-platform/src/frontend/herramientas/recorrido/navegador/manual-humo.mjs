@@ -22,5 +22,6 @@ export async function recorrer({ navegador, siembra, datos }) {
         !document.documentElement.classList.contains('theme-dark'),
     );
     datos.archivo = c.archivo;
+    datos.textoVisible = await p.evaluate(() => document.body.innerText);
   });
 }

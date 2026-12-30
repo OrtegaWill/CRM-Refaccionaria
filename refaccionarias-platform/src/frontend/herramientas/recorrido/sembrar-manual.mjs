@@ -639,6 +639,14 @@ async function historialDelDia(c, s, plan) {
       ),
     );
   }
+  // La cotización exige su vigencia configurada (`ven.cotizacion_vigencia_dias`); la instalación del recorrido no la trae
+  // (igual que `cotizaciones.mjs`, 15 días a nivel empresa).
+  await intentar(s, 'vigencia de las cotizaciones', () =>
+    c.exigir([200], 'PUT', '/core/parametros/ven.cotizacion_vigencia_dias', {
+      token: t,
+      cuerpo: { nivel: 'empresa', valor: '15' },
+    }),
+  );
   for (const [i, cliente] of s.clientes.slice(0, 3).entries()) {
     const ps = [lista[i], lista[i + 6]].filter(Boolean);
     await intentar(s, `cotización de ${cliente.nombre}`, () =>

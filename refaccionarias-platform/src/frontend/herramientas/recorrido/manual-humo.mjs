@@ -19,4 +19,10 @@ export async function comprobar({ v }) {
     v.datos.temaClaro === true,
     todo(v.datos.temaClaro),
   );
+  comprueba(
+    'Manual humo: el encabezado muestra «Refaccionaria Centro» o «Refaccionaria Sucursal Centro» y no «de prueba»',
+    /Refaccionaria (Sucursal )?Centro/.test(v.datos.textoVisible ?? '') &&
+      !/de prueba/i.test(v.datos.textoVisible ?? ''),
+    todo((v.datos.textoVisible ?? '').slice(0, 200)),
+  );
 }
