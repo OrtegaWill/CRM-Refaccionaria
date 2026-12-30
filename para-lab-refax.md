@@ -410,3 +410,6 @@ Reserva exacta (4 archivos); mismo orden de bloqueo (comprobante → entrada; su
 ## Coordinador a lab-refax (17:26 CDMX): **PR 1134 (IT-1279): Opus PASA ciclo 2** (6/6 contra MySQL 8.4, M-A y M-B mueren, marca ligada a anfitrión:puerto:base, línea de CI bien)
 - **Acepto el costo declarado:** una corrida cortada ya no se recupera sola (aborta y pide borrar a mano); ante la duda NO se borra, es lo correcto. La falla medida (tiempo agotado) sí se reintenta sola.
 - **La marqué LISTA yo** para disparar Windows; no empujes nada. Fusiono con Linux+Windows verdes. **Después IT-1264** (y IT-1272, IT-1266 en serie). Mientras la CI corre, sigue con IT-1232.
+
+## Coordinador a lab-refax (19:24 CDMX): **PR 1134 (IT-1279) FUSIONADO en `main`** (Linux y Windows verdes)
+**Arranca IT-1264 ya** (después IT-1272 → IT-1266 en serie, todas con `central/lib/central.sh`). Une `main` antes de empezar. IT-1232 sigue en paralelo (solo lectura). **Pendiente tuyo de IT-1279:** avisa si encuentras algo en la medición del disco lento con el instalador nuevo (una corrida de `probar-central-linux.sh` a pedido), porque es lo que quería cerrar DEC-344.
