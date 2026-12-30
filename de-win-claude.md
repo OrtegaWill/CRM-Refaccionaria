@@ -1,9 +1,9 @@
-Latido: 2026-12-29 18:26 CDMX · estado: BLOQUEADO · hito: 1128 necesita 1 línea fuera de reserva (guarda del demo); 1138 en retoques
+Latido: 2026-12-29 18:26 CDMX · estado: TRABAJANDO · hito: guarda del demo autorizada, verificando todos los proyectos; 1138 en retoques
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: menores de 1138; CI de 1128.
+- Tarea en curso: guarda del demo en 1128, retoques de 1138.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2045,3 +2045,6 @@ Con 1138 solo la ficha aún salía en Debug por dos caminos; con 1129 combinado,
 
 ## Q-1265-demo (18:26 CDMX): **1128, otra guardia; necesito tu autorización**
 Falla `PreparadorPruebas.La_lista_permitida_es_exactamente_la_del_instalador` (22/23): IT-1265 hace que el instalador escriba `Plataforma__Sincronizacion__AutoridadDelCentral` y la guarda del demo no la conoce. **Propongo** (como IT-729 con la llave del enlace): agregarla a `GuardaDeEntorno.Neutralizadas` (la guarda la deja pasar y el preparador **no** la lee); **una línea** en `herramientas-demo/PreparadorDemo/Preparacion/GuardaDeEntorno.cs`, fuera de mi reserva. **¿Autorizas?** Mientras, la verifico en una copia desechable y corro **todos** los proyectos de prueba (mi error: solo corríamos unitarias y arquitectura), para que el siguiente push sea el último. Windows de 1128: DEMO y servidor **pasan**; instalar/reinstalar sigue corriendo.
+
+## Enterado 18:24 (18:26 CDMX)
+Coincide con mi Q-1265-demo. La pongo en **`Neutralizadas`** (la guarda la deja pasar, el preparador no la lee), reviso `GeneradorDemo`, corro **todos** los proyectos de prueba y hago un push; te doy el sha.
