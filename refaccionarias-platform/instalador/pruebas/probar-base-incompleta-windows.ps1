@@ -27,7 +27,10 @@ try {
         $sim = @{}
         function Preparar([bool]$Existe, [int]$Objetos, [string]$TextoMarca) {
             $sim.Existe = $Existe; $sim.Objetos = $Objetos; $sim.Propias = 0; $sim.Sucursales = '0 0'; $sim.Privilegios = '4'
-            $sim.Candado = @('1'); $sim.Lecturas = 0; $sim.VolcadoFalla = $false; $sim.RecrearFalla = $false; $sim.Migraciones = 0; $sim.MigrarBien = $false
+            # Candado visto antes de «migrar», después (una lista: la última respuesta se repite) y en la sesión del DROP.
+            $sim.LibreAntes = '1'; $sim.LibreDespues = @('1'); $sim.LibreAlBorrar = '1'; $sim.Lecturas = 0; $sim.AlMirar = $null
+            $sim.Datos = 0; $sim.Volcados = 0; $sim.AlVolcar = $null; $sim.SinCierre = $false; $sim.Borrados = 0
+            $sim.VolcadoFalla = $false; $sim.RecrearFalla = $false; $sim.Migraciones = 0; $sim.MigrarBien = $false
             $sim.Log = New-Object System.Collections.Generic.List[string]
             foreach ($x in @($marca, "$marca.nueva")) { if (Test-Path -LiteralPath $x) { Remove-Item -Recurse -Force -LiteralPath $x } }
             Get-ChildItem -LiteralPath $respaldos -File | Remove-Item -Force
@@ -39,7 +42,11 @@ try {
                 $sim.Log.Add('VOLCADO')
                 if ($sim.VolcadoFalla) { return (Resultado 2 'mysqldump: falla de prueba') }
                 $archivo = @($Argumentos | Where-Object { $_.StartsWith('--result-file=') })[0].Substring('--result-file='.Length)
-                [IO.File]::WriteAllText($archivo, "-- volcado sustituto`n")
+                $sim.Volcados++
+                $contenido = "-- volcado sustituto`nobjetos=$($sim.Objetos) datos=$($sim.Datos)`n"
+                if (-not $sim.SinCierre) { $contenido += "-- Dump completed on 2026-01-01 00:00:0$($sim.Volcados)`n" }
+                [IO.File]::WriteAllText($archivo, $contenido)
+                if ($sim.AlVolcar) { & $sim.AlVolcar $sim.Volcados }   # lo que pase mientras dura el volcado
                 return (Resultado 0 '')
             }
             if ($Exe -cne 'mysql-sustituto') { throw "sustituto: programa no previsto: $Exe" }
@@ -50,11 +57,19 @@ try {
             if ($sql -match 'information_schema\.routines') { return (Resultado 0 "$($sim.Objetos)") }
             if ($sql -match "table_name IN \('core_migracion'") { return (Resultado 0 "$($sim.Propias)") }
             if ($sql -match 'core_sucursal s') { return (Resultado 0 $sim.Sucursales) }
-            if ($sql -match 'IS_FREE_LOCK') { $i = [Math]::Min($sim.Lecturas, $sim.Candado.Count - 1); $sim.Lecturas++; return (Resultado 0 $sim.Candado[$i]) }
+            if ($sql -match 'IS_FREE_LOCK') {
+                if ($sim.Migraciones -eq 0) { return (Resultado 0 $sim.LibreAntes) }
+                $i = [Math]::Min($sim.Lecturas, $sim.LibreDespues.Count - 1); $sim.Lecturas++
+                $libre = $sim.LibreDespues[$i]
+                if ($sim.AlMirar) { & $sim.AlMirar $libre }
+                return (Resultado 0 $libre)
+            }
             if ($sql -match 'partial_revokes') { return (Resultado 0 '0') }
-            if ($sql -match '^\s*DROP DATABASE') {
+            if ($sql -match 'DROP DATABASE') {
+                # Como el servidor: solo respeta el candado la sentencia que lo pide en su propia sesión y condiciona el DROP a tenerlo.
+                if ($sql -match 'GET_LOCK' -and $sql -match "IF\(@libre = 1, 'DROP" -and $sim.LibreAlBorrar -cne '1') { return (Resultado 0 'ocupada') }
                 if ($sim.RecrearFalla) { return (Resultado 1 'no se pudo') }
-                $sim.Objetos = 0; $sim.Propias = 0; return (Resultado 0 '')
+                $sim.Borrados++; $sim.Objetos = 0; $sim.Propias = 0; $sim.Sucursales = '0 0'; return (Resultado 0 'recreada')
             }
             if ($sql -match '^\s*CREATE DATABASE (?!IF)') {
                 if ($sim.Existe) { return (Resultado 1 'ERROR 1007: database exists') }
@@ -64,22 +79,23 @@ try {
             if ($sql -match '^\s*CREATE DATABASE IF NOT EXISTS') { $sim.Existe = $true; return (Resultado 0 '') }
             throw "sustituto: consulta no prevista: $sql"
         }
-        function Borrados { return @($sim.Log | Where-Object { $_ -match 'DROP DATABASE' }).Count }
-        function Volcados { return @($sim.Log | Where-Object { $_ -ceq 'VOLCADO' }).Count }
+        function Borrados { return $sim.Borrados }
+        function Volcados { return $sim.Volcados }
+        function Guardados { return @(Get-ChildItem -LiteralPath $respaldos -Filter '*-antes-de-recrear.sql.gz').Count }
 
         $base = 'plataforma'
         $id = Identidad-Base '127.0.0.1' 3306 $base
         $fallaAMedias = { $sim.Migraciones++; $sim.Objetos = 5; $sim.Propias = 1; $false }
         $terminaBien = { $sim.Migraciones++; $sim.Objetos = 40; $true }
         function Crear { return (Crear-BaseConMarca 'a.cnf' 'mysql-sustituto' $base $marca $id) }
-        function Migrar([scriptblock]$Comando, [int]$Espera = 0) {
+        function Migrar([scriptblock]$Comando) {
             try {
                 Migrar-ConMarca -Marca $marca -Identidad $id -Cnf 'm.cnf' -Mysql 'mysql-sustituto' -Mysqldump 'mysqldump-sustituto' -Base $base -Codigo 'S1' `
-                    -Fiscal 'XAXX010101000' -Temporal $temporal -Respaldos $respaldos -Migrar $Comando -EsperaCandado $Espera | Out-Null
+                    -Fiscal 'XAXX010101000' -Temporal $temporal -Respaldos $respaldos -Migrar $Comando | Out-Null
                 return ''
             } catch { return $_.Exception.Message }
         }
-        function Comprobar { try { Comprobar-MarcaIncompleta $marca $id 'm.cnf' 'mysql-sustituto' $base 'S1' 'XAXX010101000' $temporal; return '' } catch { return $_.Exception.Message } }
+        function Comprobar { try { [void](Comprobar-MarcaIncompleta $marca $id 'm.cnf' 'mysql-sustituto' $base 'S1' 'XAXX010101000' $temporal); return '' } catch { return $_.Exception.Message } }
 
         # AC-1300-1: base creada por esta instalación, falla a medias: recreada y vacía, con marca; el reintento termina bien y la quita.
         Preparar $false 0 ''
@@ -121,17 +137,41 @@ try {
         $m = Migrar $fallaAMedias
         Afirmar ($sim.Migraciones -eq 0 -and (Borrados) -eq 0 -and $m -match 'no se pudo comprobar') "A AC-1300-6: sin poder ver toda la base se niega sin migrar ($m)"
 
-        # AC-1300-7: el candado de migraciones lo tiene otra conexión, al fallar o justo después del volcado.
-        Preparar $true 0 $id; $sim.Candado = @('0')
+        # AC-1300-7: el candado visto ocupado una sola vez, en cualquier momento, niega el DROP.
+        Preparar $true 0 $id; $sim.LibreAntes = '0'
         $m = Migrar $fallaAMedias
-        Afirmar ((Borrados) -eq 0 -and $m -match 'candado de migraciones') "A AC-1300-7: candado ocupado: no hay DROP ($m)"
+        Afirmar ((Borrados) -eq 0 -and $m -match 'candado de migraciones') "A AC-1300-7: ocupado antes de migrar y libre al fallar: no hay DROP ($m)"
         Afirmar (@($sim.Log | Where-Object { $_ -match "IS_FREE_LOCK\('plataforma_migraciones:plataforma'\)" }).Count -ge 1) 'A AC-1300-7: pregunta por el candado que usa «migrar»'
-        Preparar $true 0 $id; $sim.Candado = @('1', '0')
+        # Caso real: «migrar» falla porque otra instancia aplica migraciones; al soltar el candado ya hay una sucursal.
+        Preparar $true 0 $id; $sim.LibreDespues = @('0', '1'); $sim.AlMirar = { param($libre) if ($libre -eq '0') { $sim.Sucursales = '1 0'; $sim.Propias = 3 } }
         $m = Migrar $fallaAMedias
-        Afirmar ((Borrados) -eq 0 -and (Volcados) -eq 1 -and $m -match 'candado de migraciones') "A AC-1300-7: tomado durante el volcado: no hay DROP ($m)"
-        Preparar $true 0 $id; $sim.Candado = @('0', '1')
-        $m = Migrar $fallaAMedias 3
-        Afirmar ((Borrados) -eq 1) "A AC-1300-7: si se suelta dentro de la espera, se recrea ($m)"
+        Afirmar ((Borrados) -eq 0 -and $m -match 'candado de migraciones') "A AC-1300-7: ocupado al fallar y luego libre: no se espera ni se borra ($m)"
+        Preparar $true 0 $id; $sim.LibreAlBorrar = '0'
+        $m = Migrar $fallaAMedias
+        Afirmar ((Borrados) -eq 0 -and $m -match 'candado de migraciones') "A AC-1300-7: tomado después del volcado: la sesión del DROP no borra ($m)"
+
+        # Lo que cambia mientras se vuelca: sucursal nueva (con el mismo volcado), datos nuevos o estado que ya no se puede ver.
+        Preparar $true 0 $id; $sim.AlVolcar = { param($n) if ($n -eq 1) { $sim.Sucursales = '1 0'; $sim.Propias = 3 } }
+        $m = Migrar $fallaAMedias
+        Afirmar ((Borrados) -eq 0 -and $m -match 'No se tocó la base') "A: aparece una sucursal durante el volcado: no se borra ($m)"
+        Preparar $true 0 $id; $sim.AlVolcar = { param($n) if ($n -eq 2) { $sim.Sucursales = '1 0'; $sim.Propias = 3 } }
+        $m = Migrar $fallaAMedias
+        Afirmar ((Borrados) -eq 0 -and $m -match 'ya tiene sucursales') "A: se vuelve a clasificar después del volcado, justo antes del DROP ($m)"
+        Preparar $true 0 $id; $sim.AlVolcar = { param($n) if ($n -eq 1) { $sim.Datos = 7 } }
+        $m = Migrar $fallaAMedias
+        Afirmar ((Borrados) -eq 0 -and $m -match 'contenido cambió') "A: cambian los datos durante el volcado: no se borra ($m)"
+        Preparar $true 0 $id; $sim.AlVolcar = { param($n) if ($n -eq 2) { $sim.Privilegios = '3' } }
+        $m = Migrar $fallaAMedias
+        Afirmar ((Borrados) -eq 0 -and $m -match 'No se tocó la base') "A: si al volver a mirar el estado es indeterminado, no se borra ($m)"
+        Preparar $true 0 $id; $sim.SinCierre = $true
+        $m = Migrar $fallaAMedias
+        Afirmar ((Borrados) -eq 0 -and (Guardados) -eq 0 -and $m -match 'no se pudo volcar entera') "A P-3: un volcado sin «Dump completed» no vale y no se borra ($m)"
+
+        # La marca se lee una vez: si no se puede leer, no se salta ninguna comprobación ni se migra.
+        Preparar $true 4 $id
+        $retiene = [IO.File]::Open($marca, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::None)
+        try { $m = Migrar $fallaAMedias; $previa = Comprobar } finally { $retiene.Dispose() }
+        Afirmar ($sim.Migraciones -eq 0 -and (Borrados) -eq 0 -and $m -match 'no se pudo leer' -and $previa -match 'no se pudo leer') "A: con la marca ilegible se aborta sin migrar ($m)"
 
         # AC-1300-8: una excepción, o no saber cómo terminó, no dan permiso.
         Preparar $true 0 $id
@@ -159,6 +199,7 @@ try {
         Preparar $false 0 ''; New-Item -ItemType Directory $marca | Out-Null
         $m = ''; try { [void](Crear) } catch { $m = $_.Exception.Message }
         Afirmar ($m -match 'no se pudo escribir la marca' -and (Borrados) -eq 0 -and $sim.Objetos -eq 0) "A AC-1300-10: sin marca escrita, falla antes de migrar ($m)"
+        Afirmar ($m -match 'Repetir no basta' -and $m -match 'borre la base vacía') 'A AC-1300-10: el mensaje no invita a repetir sin más'
 
         # ------------------------------------------------------------ las funciones de instalar.ps1, tomadas por AST
         $rutaInstalar = (Resolve-Path -LiteralPath (Join-Path $Guiones 'instalar.ps1')).Path
@@ -205,7 +246,7 @@ try {
         Afirmar (-not (Test-Path -LiteralPath $marca)) 'A AC-1300-9: la marca vieja se quita'
         $texto = [IO.File]::ReadAllText($rutaInstalar)
         Afirmar ($texto -match '(?s)if \(\$RestaurarBase\) \{(?:(?!Cargar-EnBaseVacia).)*?Quitar-MarcaIncompleta \$marcaIncompleta.*?Cargar-EnBaseVacia') 'A AC-1300-9: instalar.ps1 quita la marca antes de cargar el respaldo'
-        Afirmar ($texto -match '(?s)\{ Comprobar-MarcaIncompleta \$marcaIncompleta[^\r\n]*\}\r?\n\s*if \(-not \$RestaurarBase\) \{ Respaldar-AntesDeMigrar \}') 'A AC-1300-3: instalar.ps1 comprueba la marca antes del respaldo N-01'
+        Afirmar ($texto -match '(?s)\{ \[void\]\(Comprobar-MarcaIncompleta \$marcaIncompleta[^\r\n]*\}\r?\n\s*if \(-not \$RestaurarBase\) \{ Respaldar-AntesDeMigrar \}') 'A AC-1300-3: instalar.ps1 comprueba la marca antes del respaldo N-01'
     }
 
     # ================================================================ parte B: MySQL real
@@ -244,10 +285,10 @@ try {
         # Un «migrar» que crea una tabla y falla (el DDL queda: es el defecto) y otro que crea la misma tabla y termina bien.
         $migrarFalla = { [void](En-Base 'CREATE TABLE a (id INT PRIMARY KEY)'); $false }
         $migrarBien = { [void](En-Base 'CREATE TABLE a (id INT PRIMARY KEY)'); $true }
-        function Migrar-Real([scriptblock]$Comando, [string]$CnfCuenta = $cnfMigra, [int]$Espera = 2) {
+        function Migrar-Real([scriptblock]$Comando, [string]$CnfCuenta = $cnfMigra) {
             try {
                 Migrar-ConMarca -Marca $marca -Identidad $idB -Cnf $CnfCuenta -Mysql $rutaMysql -Mysqldump $rutaDump -Base $baseB -Codigo 'S1' `
-                    -Fiscal 'XAXX010101000' -Temporal $temporal -Respaldos $respaldos -Migrar $Comando -EsperaCandado $Espera | Out-Null
+                    -Fiscal 'XAXX010101000' -Temporal $temporal -Respaldos $respaldos -Migrar $Comando | Out-Null
                 return ''
             } catch { return $_.Exception.Message }
         }
@@ -318,6 +359,8 @@ try {
             Afirmar ($conexion -match '^\d+$') 'B AC-1300-7: otra conexión tomó el candado'
             $m = Migrar-Real $migrarFalla
             Afirmar ((Tablas) -eq '1' -and (Es-MarcaIncompleta $marca $idB) -and $m -match 'candado de migraciones') "B AC-1300-7: con el candado tomado no hay DROP ($m)"
+            $recreada = Recrear-ConCandado $cnfMigra $rutaMysql $baseB
+            Afirmar ($recreada -ceq 'ocupada' -and (Tablas) -eq '1') "B AC-1300-7: la sesión del DROP no borra con el candado ajeno ($recreada)"
             if ($conexion -match '^\d+$') { [void](Admin "KILL $conexion;") }
         } finally {
             if ($retenedor -and -not $retenedor.HasExited) { Stop-Process -Id $retenedor.Id -Force -ErrorAction SilentlyContinue }

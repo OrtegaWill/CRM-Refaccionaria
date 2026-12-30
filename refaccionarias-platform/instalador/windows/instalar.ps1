@@ -1159,7 +1159,7 @@ switch ($modo) {
         # D-P5: desde aquí la base tiene datos de esta instalación; con la configuración guardada, repetirla tras una falla no pide confirmación.
         if (-not $RestaurarBase) { Guardar-Parametros }
         # IT-1300: con la marca de esta base y la base con contenido se aborta aquí, antes de respaldar o migrar.
-        if (-not $RestaurarBase) { Comprobar-MarcaIncompleta $marcaIncompleta $identidadBase $cnfMig $clienteMysql $BaseDatos $SucursalCodigo $IdentificadorFiscal $tmpMysql }
+        if (-not $RestaurarBase) { [void](Comprobar-MarcaIncompleta $marcaIncompleta $identidadBase $cnfMig $clienteMysql $BaseDatos $SucursalCodigo $IdentificadorFiscal $tmpMysql) }
         if (-not $RestaurarBase) { Respaldar-AntesDeMigrar }
         Migrar-InstalacionNueva
         if ($RestaurarBase) {
