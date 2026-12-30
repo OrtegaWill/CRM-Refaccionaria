@@ -98,7 +98,7 @@ Flujo:
 
 Verificar pasa/falla:
 1. ¿Un folio se factura una sola vez, incluso reintentando el timbrado? ¿Cada abono tiene una sola aplicación fiscal, sin que un importe cobrado entre dos veces a un CFDI ni a una global (BR-FIS-002 enmendada, DEC-353)?
-2. ¿Una venta sin datos fiscales válidos no se bloquea y queda en la global?
+2. Si el comprador no pidió factura, ¿una venta sin datos fiscales válidos no se bloquea y queda en la global? Si la pidió y faltan datos, ¿queda pendiente de información fiscal, sin pasar sola a la global (BR-FIS-001, DEC-353)?
 3. ¿El UUID fiscal es único y nunca se edita?
 4. ¿La devolución facturada genera nota de crédito relacionada, no edición?
 5. ¿La cancelación exige motivo y registra sustitución cuando aplica?

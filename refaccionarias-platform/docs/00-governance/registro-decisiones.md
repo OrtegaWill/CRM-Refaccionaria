@@ -505,7 +505,7 @@ Alcance de DEC-058: confirma las decisiones, no los datos. Siguen PENDIENTES los
 
 *Marcas de este registro.* «Decisión de Ortega» es lo que él dictó. «**Propuesta del coordinador**» es una recomendación que Ortega todavía no aprueba. «**Pendiente de validación del contador**» es un punto que el contador tiene que validar antes del timbrado productivo. Ningún criterio fiscal se agregó por cuenta propia.
 
-(0) **Régimen y fundamento.** El emisor confirmado es una **Persona Física con Actividades Empresariales y Profesionales**. Acumula el ISR y causa el IVA por **flujo de efectivo**. Fundamentos: LISR art. 102; LIVA art. 1-B; CFF arts. 29 y 29-A; RMF 2026, regla 2.7.1.21 (criterio confirmado por el contador) y, cuando corresponda, regla 2.7.1.32. En operaciones con el público en general pactadas en pagos parciales o diferidos, quien tributa por flujo refleja en las facturas globales **solo los importes efectivamente recibidos**.
+(0) **Régimen y fundamento.** El emisor confirmado es una **Persona Física con Actividades Empresariales y Profesionales**. Acumula el ISR y causa el IVA por **flujo de efectivo**. Fundamentos, tal como los cita la decisión de Ortega del 2026-12-30 (criterio confirmado por el contador; este registro no parafrasea el texto legal): LISR art. 102; LIVA art. 1-B; CFF arts. 29 y 29-A; RMF 2026, regla 2.7.1.21 y, cuando corresponda, regla 2.7.1.32. En operaciones con el público en general pactadas en pagos parciales o diferidos, quien tributa por flujo refleja en las facturas globales **solo los importes efectivamente recibidos**.
 
 (1) **Clasificación por operación, según la solicitud de facturación del comprador (D-3).** No depende de que el cliente tenga RFC en el catálogo.
 - (a) Pide CFDI nominativo y da sus datos fiscales → **nominativa**.
@@ -516,7 +516,7 @@ Alcance de DEC-058: confirma las decisiones, no los datos. Siguen PENDIENTES los
 (2) **Nominativa a crédito.**
 - Al vender y entregar se emite un CFDI de ingreso (tipo `I`) por el total, con método `PPD` y forma `99`. El total queda como cuenta por cobrar y cada pago se registra contra ella.
 - Por los pagos se emiten CFDI tipo `P` (complemento de pago). Pueden ser individuales o agrupar pagos del mismo receptor, conforme a las disposiciones aplicables. **No se supone un `P` por abono.**
-- Plazo ordinario: a más tardar el 5.º día natural del mes siguiente al que se recibió el pago. Cuando el plazo se acerca, el sistema **avisa y no bloquea**.
+- Plazo ordinario: a más tardar el 5.º día natural del mes siguiente al que se recibió el pago. Que el sistema **avise y no bloquee** cuando el plazo se acerca es **propuesta del coordinador**.
 
 (3) **Público en general a crédito** (regla 2.7.1.21).
 - La venta completa se registra con su **comprobante de operación**, y lo que falta por pagar queda como cuenta por cobrar.
@@ -548,6 +548,7 @@ Alcance de DEC-058: confirma las decisiones, no los datos. Siguen PENDIENTES los
 - Que algún abono ya esté en una global **no impide** el descuento.
 - El descuento se aplica **solo sobre los conceptos o cantidades pendientes de facturación**. Lo ya facturado queda fuera, y este mecanismo no modifica ningún CFDI timbrado.
 - Una venta nominativa facturada completa desde el origen no tiene importe pendiente, así que **no hay descuento dentro de IT-1348** (se rechaza con `fin.abono.descuento_sobre_facturado`).
+- Esto **no reabre DEC-349 (11)**: la mecánica de descontar solo lo pendiente de facturación ya la confirmó el contador y no vuelve a quedar pendiente.
 - El reparto ratificado por el contador en DEC-349 (3) se aplica ahora **sobre lo pendiente**: `D` con impuesto, proporcional al total con impuesto pendiente de cada línea. Queda **registrado por decisión de Ortega y pendiente de validación del contador antes del timbrado productivo**.
 - DEC-349 (2) queda precisada. La facturación parcial a voluntad (por concepto o cantidad elegidos a mano) sigue fuera. La única aplicación parcial admitida es la que resulta del flujo de efectivo: globales por lo cobrado y complementos de pago.
 - La ficha IT-1348 pasa a «**En actualización (DEC-353): no programar**».
@@ -555,7 +556,7 @@ Alcance de DEC-058: confirma las decisiones, no los datos. Siguen PENDIENTES los
 (9) **DEC-245, distribución de abonos.** Se necesita una especificación que reparta cada abono entre conceptos y tasas: bases, impuestos, precisión decimal, redondeo, centavos residuales y conciliación con el total de la venta. El criterio de redondeo **lo propone el coordinador al contador** y se valida antes de timbrar en producción. De DEC-245 se conservan la tolerancia de $0.01 por comprobante, un concepto por tasa en la global y la periodicidad configurable.
 
 (10) **Contrato C7 ampliado** (Finanzas → Fiscal; puerto `IFacturacionDeVentas` de `Finanzas.Contratos`). Se conserva el historial de C6 y de C7 de DEC-349.
-- **Cada abono confirmado en FIN** genera un **evento fiscal trazable e idempotente**. Su contenido mínimo:
+- **Cada aplicación de un abono confirmado en FIN** (abono + documento de venta, porque un abono se reparte entre varios documentos, R-DL-6) genera un **evento fiscal trazable e idempotente**. Su contenido mínimo:
   - identificador del abono y de la venta;
   - fecha e importe del pago;
   - tipo de operación fiscal (`nominativa`, `publico_general` o `pendiente_informacion`);
@@ -564,10 +565,11 @@ Alcance de DEC-058: confirma las decisiones, no los datos. Siguen PENDIENTES los
   - relación con el CFDI o el complemento que lo incorporó.
 - En una venta **nominativa**, el evento alimenta los complementos de pago, que pueden agrupar pagos. En una de **público en general**, alimenta la acumulación de lo cobrado que falta incorporar a la global.
 - **Propuesta del coordinador:**
-  - FIN envía solo los hechos mínimos (abono, venta, fecha, importe, forma, abono que compensa); FIS calcula la distribución por concepto e impuesto, porque conoce las claves y las tasas.
-  - Como hoy no existe la entrega local de eventos entre módulos (SPEC-FIS-001 §6.1 punto 7), el evento se materializa con una tercera operación del puerto, en la transacción del abono o de su reversa. FIS la guarda en su propia tabla, idempotente por `abonoId`, y el evento `fin.abono.registrado` sigue igual.
-  - Se respetan la dependencia en un solo sentido (FIS → FIN opcional, sin ciclo) y el orden de bloqueos de DEC-349 (4): `ven_documento` → FIS → FIN.
-  - C5 (SPEC-FIS-001) no se construye aparte: lo cubre esta operación.
+  - FIN envía solo los hechos mínimos (abono, fecha, forma y, por aplicación, documento de venta e importe, más el abono que compensa); FIS calcula la distribución por concepto e impuesto, porque conoce las claves y las tasas. El tipo de operación fiscal lo deriva FIS y no viaja a FIN: la consulta de FIN solo recibe `admiteDescuento` y el importe pendiente (`arquitectura-modular.md` §2 regla 4).
+  - Como hoy no existe la entrega local de eventos entre módulos (SPEC-FIS-001 §6.1 punto 7), el evento se materializa con una tercera operación del puerto, en la transacción del abono o de su reversa. FIS la guarda en su propia tabla, idempotente por (`abonoId`, `documentoVentaId`), y el evento `fin.abono.registrado` sigue igual.
+  - Se respetan la dependencia en un solo sentido (FIS → FIN opcional, sin ciclo) y el orden de bloqueos de DEC-349 (4): `ven_documento` → FIS → FIN. Impacto: **todo** abono aplicado a ventas, y no solo el que lleva descuento, tomará primero `ven_documento`. Cambia el orden de SPEC-FIN-001 §5.1 y se coordina con IT-1238 (PR 1031).
+  - Sin FIS, sea no instalado o deshabilitado: el abono no se bloquea y FIN no guarda ningún estado fiscal, porque el abono y sus aplicaciones ya son datos de FIN. Al habilitarse, FIS recupera los abonos desde su fecha de habilitación con una consulta idempotente (abono + documento), una lectura neutra de `Finanzas.Contratos` que implementa FIN. Los anteriores a esa fecha quedan pendientes de validación del contador.
+  - C5 (SPEC-FIS-001) queda absorbido por C7 (esta operación y esa consulta) y no se construye aparte.
 - Detalle: SPEC-FIS-001 §6.1 punto 7, SPEC-FIN-001 §15.13 y `arquitectura-modular.md` §4.
 
 (11) **`fis.facturar_credito`** (**propuesta del coordinador**).
@@ -575,7 +577,9 @@ Alcance de DEC-058: confirma las decisiones, no los datos. Siguen PENDIENTES los
 - Encendido, distingue los dos casos: nominativa a crédito → CFDI `I` al vender, `PPD`, `99`; público en general a crédito → comprobante de operación más global por lo cobrado.
 - Solo surte efecto con el régimen confirmado del punto 0, que decide el criterio de flujo. El parámetro no lo decide.
 
-(12) **Regularización (D-3 d).** Es una especificación aparte, **pendiente de la respuesta a la pregunta 6 al contador**: cancelar y reemitir la global, o emitir un egreso a la global más la factura nominativa. Mientras no haya respuesta, no se escribe ni se programa. Requisito fijo: no duplicar importes ya incluidos en globales.
+(12) **Regularización (D-3 d).** Es una especificación aparte, **pendiente de la respuesta del contador**. Se relaciona con las preguntas 17 (venta ya incluida en la global que pide factura) y 21 (devolución de una venta que está o estuvo en la global) de `docs/cuestionario-contador.md`, y con la pregunta nueva que sigue. Mientras no haya respuesta, no se escribe ni se programa. Requisito fijo: no duplicar importes ya incluidos en globales.
+
+*Pregunta de regularización para el contador (DEC-353; se agrega al cuestionario).* «Una venta a crédito se trató como de público en general y parte de sus abonos ya está en una o varias facturas globales timbradas. Después, el comprador pide un CFDI nominativo de esa operación. ¿Qué camino se sigue? (a) Cancelar la global o las globales con el motivo que corresponda y reemitirlas sin esos importes, y emitir la factura nominativa. (b) Emitir un egreso a la global por los importes ya incluidos y la factura nominativa. (c) Otro. ¿Cambia la respuesta si el periodo de la global ya cerró, o si la venta todavía tiene saldo por cobrar?» Sugerencia del coordinador: en la primera entrega **se impide y se explica**, como en la pregunta 17.
 
 (13) **Especificaciones nuevas, que este registro no escribe.** Se redactan después de fusionar DEC-353; cada una pasa a «Aprobada» antes de su ficha.
 - (a) **Complemento de pago** (CFDI `P`). Contenido:
@@ -583,7 +587,7 @@ Alcance de DEC-058: confirma las decisiones, no los datos. Siguen PENDIENTES los
   - agrupación por receptor, conforme a las disposiciones aplicables;
   - parcialidad, saldo anterior, importe pagado y saldo insoluto por documento relacionado;
   - impuestos del pago por tasa;
-  - aviso del plazo del 5.º día natural (sin bloquear);
+  - aviso del plazo del 5.º día natural (sin bloquear: propuesta del coordinador);
   - reintento idempotente;
   - cancelación y sustitución del `P`;
   - reversa de un abono ya incluido en un `P` (pendiente de validación del contador);
@@ -610,7 +614,7 @@ Alcance de DEC-058: confirma las decisiones, no los datos. Siguen PENDIENTES los
 - (ii) IT-1348, reescrita sobre lo pendiente, va después de que Ortega apruebe el resumen y de la especificación (c), de la que toma la noción de «pendiente de facturación».
 - (iii) Las especificaciones (a), (b) y (d), y luego sus fichas: C7 ampliado primero, luego la global por cobros y luego el complemento de pago.
 - (iv) IT-1354 (marca `RFX` de folios, `SeriesDeFolio.cs`) sigue su propia línea en CORE: IT-1324 → IT-1339 → IT-1354. Tiene que estar fusionada **antes** de las fichas de (a) y (b), porque el CFDI `P` y las globales por cobros toman serie y folio de `IFolios`, y su prefijo debe caber en la serie del SAT (IT-1354, regla 6).
-- (v) (e), cuando llegue la respuesta a la pregunta 6.
+- (v) (e), cuando llegue la respuesta a la pregunta de regularización (punto 12; preguntas 17 y 21 del cuestionario).
 - (vi) Encender `fis.facturar_credito` solo después de (a) a (d), la certificación y DEC-311.
 - El identificador único de la venta (punto 6) es `ven_documento.id` y no el folio, así que el cambio de marca de IT-1354 no lo afecta.
 
@@ -619,4 +623,8 @@ Alcance de DEC-058: confirma las decisiones, no los datos. Siguen PENDIENTES los
 - el criterio de redondeo y de centavos residuales (punto 9);
 - la forma de agrupar pagos en el `P`;
 - la reversa de un abono ya incorporado a un `P` o a una global;
-- el procedimiento de regularización (pregunta 6).
+- el procedimiento de regularización (punto 12; preguntas 17 y 21 del cuestionario);
+- los abonos anteriores a la habilitación de FIS (punto 10).
+- **Decisión abierta, de Ortega y del contador** (no es solo una validación): la venta nominativa a crédito se factura completa al vender (CFDI `I`), así que **no recibe descuento por liquidación** (422 `fin.abono.descuento_sobre_facturado`, punto 8). Falta decidir si en ese caso se renuncia al descuento o se emite un egreso. Para ese caso, DEC-347 (1) («no genera nota de crédito ni complemento de pago») queda **sin aplicación práctica**. Nadie propone todavía una salida.
+
+(16) **Limpieza pendiente** (ficha pequeña posterior; solo documentos): quitar el nombre `fis.documento.ya_facturado`, que el código no usa (el código real es 409 `BR-FIS-002`), de SPEC-VEN-004 líneas 48 y 131 y de IT-613 línea 9. `catalogo-api.md` ya lo aclara.
