@@ -28,10 +28,10 @@ La cotización no aparta ni descuenta mercancía.
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «No se cotiza al público en general. Elige un cliente o crea un prospecto con su nombre.» <!-- error: ven.cotizacion.publico_general_no_permitido --> | Falta el cliente. | Elíjalo. |
-| «No hay días de vigencia configurados para las cotizaciones. Avisa al administrador: no se puede cotizar hasta que los defina.» <!-- error: ven.cotizacion.vigencia_no_configurada --> | Falta configurar. | Avise al administrador. |
+| «No se cotiza al público en general. Elija un cliente o cree un prospecto con su nombre.» <!-- error: ven.cotizacion.publico_general_no_permitido --> | Falta el cliente. | Elíjalo. |
+| «No hay días de vigencia configurados para las cotizaciones. Avise al administrador: no se puede cotizar hasta que los defina.» <!-- error: ven.cotizacion.vigencia_no_configurada --> | Falta configurar. | Avise al administrador. |
 | «La unidad no existe, está inactiva o no es del cliente.» <!-- error: ven.cotizacion.unidad_no_valida --> | Unidad no válida. | Elija otra. |
-| «Esa cotización ya existe con otro contenido: lo que enviaste no quedó guardado. Revisa desde Cotizaciones lo que quedó guardado.» <!-- error: ven.cotizacion.ya_creada --> | Se envió dos veces. | Revise la lista. |
+| «Esa cotización ya existe con otro contenido: lo que usted envió no quedó guardado. Revise desde Cotizaciones lo que quedó guardado.» <!-- error: ven.cotizacion.ya_creada --> | Se envió dos veces. | Revise la lista. |
 
 ## Relacionado
 

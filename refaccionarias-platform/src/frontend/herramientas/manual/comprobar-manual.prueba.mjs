@@ -4,10 +4,12 @@ import { basename, join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { conBarras, rutaDe } from '../rutas.mjs';
 import {
+  IMAGENES_PENDIENTES,
   PALABRAS_PROHIBIDAS,
   buscarPalabrasProhibidas,
   comprobarManual,
   extraerRutas,
+  leerPendientes,
   normalizar,
   rutaExiste,
 } from './comprobar-manual.mjs';
@@ -17,6 +19,9 @@ const FIXTURES = rutaDe('./fixtures/', import.meta.url);
 const MANUAL = rutaDe('../../../../docs/manual-usuario/', import.meta.url);
 const GUION = rutaDe('./comprobar-manual.mjs', import.meta.url);
 
+/** La lista que trae una imagen pendiente del caso «pendientes» (y la misma repetida, con `./`). */
+const LISTA_PENDIENTES = join(FIXTURES, 'regla-2', 'pendientes.txt');
+const LISTA_YA_EXISTE = join(FIXTURES, 'regla-2', 'pendientes-ya-existe.txt');
 const caso = (regla, tipo) => join(FIXTURES, `regla-${regla}`, tipo);
 /** Los errores como «archivo:línea:regla», con el archivo relativo a la carpeta del caso. */
 const errores = (carpeta, opciones) =>
@@ -107,6 +112,63 @@ describe('Guion de comprobación del manual (IT-1150)', () => {
       expect(r.errores.map((e) => `${basename(e.archivo)}:${e.linea}`)).toEqual([
         'capitulo.md:5',
         '04-sin-citar.png:1',
+      ]);
+    });
+  });
+
+  describe('regla 2: imágenes pendientes (IT-1303)', () => {
+    const carpeta = caso(2, 'pendientes');
+    it('la imagen que falta y está en la lista es aviso y no error', () => {
+      const r = comprobarManual(carpeta, { pendientes: ['imagenes/02-turno-abierto.png'] });
+      expect(r.errores).toEqual([]);
+      expect(r.avisos.map((a) => `${basename(a.archivo)}:${a.linea}:${a.mensaje}`)).toEqual([
+        'capitulo.md:5:imagen pendiente «imagenes/02-turno-abierto.png» (IT-1303)',
+      ]);
+    });
+    it('la imagen que falta y no está en la lista sigue siendo error', () => {
+      expect(errores(carpeta)).toEqual(['capitulo.md:5:2']);
+      expect(errores(carpeta, { pendientes: [] })).toEqual(['capitulo.md:5:2']);
+      expect(errores(carpeta, { pendientes: ['imagenes/03-otra.png'] })).toEqual([
+        'capitulo.md:5:2',
+      ]);
+      expect(errores(carpeta, { pendientes: ['otra/imagenes/02-turno-abierto.png'] })).toEqual([
+        'capitulo.md:5:2',
+      ]);
+    });
+    it('la de la lista que ya existe es error en la lista, para quitarla', () => {
+      const r = comprobarManual(carpeta, {
+        pendientes: ['imagenes/02-turno-abierto.png', 'imagenes/01-turno-sin-abrir.png'],
+      });
+      expect(r.errores).toEqual([
+        {
+          archivo: 'opción pendientes',
+          linea: 1,
+          regla: 2,
+          mensaje:
+            'la imagen pendiente «imagenes/01-turno-sin-abrir.png» ya existe: quítela de la lista de pendientes',
+        },
+      ]);
+      expect(errores(carpeta, { listaPendientes: LISTA_YA_EXISTE })).toEqual([
+        '../pendientes-ya-existe.txt:3:2',
+      ]);
+    });
+    it('lee la lista sin comentarios, líneas vacías ni repetidas', () => {
+      expect(leerPendientes(LISTA_PENDIENTES)).toEqual([
+        { ruta: 'imagenes/02-turno-abierto.png', linea: 3 },
+      ]);
+      expect(errores(carpeta, { listaPendientes: LISTA_PENDIENTES })).toEqual([]);
+    });
+    it('la lista del manual no trae repetidas ni rutas fuera de una carpeta imagenes/', () => {
+      const entradas = leerPendientes(IMAGENES_PENDIENTES).map((e) => e.ruta);
+      expect(entradas.length).toBeGreaterThan(0);
+      expect(entradas).toEqual([...entradas].sort());
+      for (const e of entradas) expect(e).toMatch(/^([\w.-]+\/)*imagenes\/[^/]+\.png$/);
+    });
+    it('--borrador no cambia: la que falta sin estar en la lista es aviso de borrador', () => {
+      const r = comprobarManual(carpeta, { borrador: true, pendientes: [] });
+      expect(r.errores).toEqual([]);
+      expect(r.avisos.map((a) => a.mensaje)).toEqual([
+        'falta la imagen «imagenes/02-turno-abierto.png»',
       ]);
     });
   });
@@ -209,12 +271,34 @@ describe('Guion de comprobación del manual (IT-1150)', () => {
       expect(r.stderr).toContain('regla-2/malo/capitulo.md:3: aviso [regla 2]');
       expect(r.stderr).toContain('regla-2/malo/imagenes/04-sin-citar.png:1: [regla 2]');
     });
+    it('con --pendientes, la imagen de la lista sale como aviso y no falla', () => {
+      const r = correr('regla-2/pendientes', '--pendientes', 'regla-2/pendientes.txt');
+      expect(r.status).toBe(0);
+      expect(r.stderr).toContain(
+        'regla-2/pendientes/capitulo.md:5: aviso [regla 2] imagen pendiente «imagenes/02-turno-abierto.png» (IT-1303)',
+      );
+      expect(r.stdout).toContain('1 aviso(s)');
+    });
+    it('sin --pendientes, la misma imagen falla', () => {
+      const r = correr('regla-2/pendientes');
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain('regla-2/pendientes/capitulo.md:5: [regla 2]');
+    });
+    it('con --pendientes, la imagen de la lista que ya existe falla en «lista:línea»', () => {
+      const r = correr('regla-2/pendientes', '--pendientes', 'regla-2/pendientes-ya-existe.txt');
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain('regla-2/pendientes-ya-existe.txt:3: [regla 2]');
+    });
+    it('con --pendientes sin archivo o con uno que no existe, explica el uso', () => {
+      expect(correr('regla-2/pendientes', '--pendientes').status).toBe(2);
+      expect(correr('regla-2/pendientes', '--pendientes', 'regla-2/no-hay.txt').status).toBe(2);
+    });
     it('sin carpeta, explica el uso', () => {
       expect(correr().status).toBe(2);
     });
   });
 
-  it('la carpeta del manual está en orden', () => {
-    expect(comprobarManual(MANUAL).errores).toEqual([]);
+  it('la carpeta del manual está en orden (con su lista de imágenes pendientes, IT-1303)', () => {
+    expect(comprobarManual(MANUAL, { listaPendientes: IMAGENES_PENDIENTES }).errores).toEqual([]);
   });
 });
