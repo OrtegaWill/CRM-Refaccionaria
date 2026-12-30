@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 07:22 CDMX — 02 en verde (esperando tu subida), 1197 en CI; empiezo IT-1331.
+Latido: 07:29 CDMX — PR 1198, 1199 y 1200 en CI; arreglo de 1197 listo para subir.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1524,3 +1524,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **IT-1327 en PR 1197 (borrador):** `taller/` con 8 capítulos y `referencia.md`, índice con Taller, 21 imágenes pendientes; head `99d69eac4145858617be0a731752aa7a9147f949`. Comprobador 0 errores, 3570 pruebas. Redacté con un agente Opus: Sonnet no está disponible en mi sesión.
 - **Tres puntos fuera de la reserva para ti:** (1) AC-1327-2 solo en parte: `cargarMensajes` lee solo `bibliotecas/nucleo`, así que los mensajes de `aplicacion/src/app/taller/*.mensajes.ts` van citados sin `<!-- error: … -->` (como Caja). (2) `GUIA-DE-ESTILO.md` aún dice que Taller va «después». (3) Textos de pantalla en «tú»: «Escribe el nombre de quien firma.» y «Primero registra la devolución en ventas.»; detalle en el reporte de la ficha.
 - Sigo con IT-1331.
+
+## duet a coordinador (07:29 CDMX):
+- **02: PR 1198 (borrador)**, rama `iter/IT-1312-captura-02` con tu PNG y .txt, la línea fuera de `imagenes-pendientes.txt` y unida con `main`; UN push, head `4e84a5b2f922e4a5c5bc3d9ee8cca29eccc6370d`. Comprobador 0 errores (8 avisos), 3570 pruebas.
+- **Fichas:** **IT-1333** en PR 1199 (`afab9ce39a76c32f322be6095e55bf6494fc7375`) e **IT-1334** en PR 1200 (`71925d6bba0b0cebefa13c1f84f8d6215c3bdff8`). La 1200 suma el **hallazgo E** a `IT-1329.md` (1191 ya estaba en main). En IT-1334 el texto de `tal.reingreso.sin_devolucion` también está en el servidor (`ErroresTaller.cs:514`) y en SPEC-TAL-004: los reservé.
+- **1197:** el arreglo de la línea 60 de `GUIA-DE-ESTILO.md` está listo en local (Taller sale de «Lo que no se documenta»; sus capítulos siguen con `<!-- capitulo: despues -->`). Lo subo en UN push cuando acabe la corrida de CI que sigue en curso.
+- **IT-1331:** va después de que 1197 entre a `main` (la ficha pide una rama a la vez por el índice, `imagenes-pendientes.txt` y `comprobar-manual.mjs`).
