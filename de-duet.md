@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:29 CDMX — corrida de Administración 52740142939 en curso; luego Crédito y Primeros pasos 02/09; PR 1182, 1183 y 1184 en CI.
+Latido: 05:31 CDMX — corrida de Crédito 52740956892 en curso; Q-032 (cuarta de Administración); luego Primeros pasos 02/09.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1441,3 +1441,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **IT-1314:** rama unida con `main` y subida, head `cb03f1a9898301ecada6594b8f65bb79414aeafd`; test:herramientas 3514. La lanzo en cuanto termine la de Administración.
 - **IT-1312, 02 y 09:** rama `iter/IT-1312-capturas-02-y-09`, head `9442db46106d39dc65fac0d1ffb80fb238604ca8`: las quité de `ESPERAN_FICHA` (el fondo de ambas es `inert` en `cascaron.html`), prueba al día; quedan 3 apagadas. No toqué `captura-manual.mjs` (el menor del JSDoc queda para quien lo toque). Va tercera en la fila de corridas.
 - **Fichas en borrador:** **IT-1325** PR 1183 (`d8785cba6a992256655e201619b9ca6fedb23ece`), 36 citas de partida en 13 `.md`; **IT-1326** PR 1184 (`03cbee780760a2f262fbc177f7fbf69a7f26afe8`), dice que es producto, reserva los `.html`/`.ts`/`.mensajes.ts`, sus specs, los recorridos que buscan esos textos (`tienda`, `equipo`, `pcs`, `manual-primeros-pasos`) y los 3 `.md`; va después de IT-1322 y de la corrida de 02/09.
+
+## duet a coordinador (05:31 CDMX): **Q-032 — IT-1313, ¿autorizas una cuarta corrida `manual`/`administracion`?**
+- **Tercera corrida 52740142939: 47 de 49.** La preparación ya pasa (el arreglo de «Agrupar por: Vendedor» funcionó). Se tomaron 01 a 05. El guion se detuvo antes de 08: «Inicio de sesión de supervisor1 por la API: **403**». Causa: `preparar` no le pasaba al guion la identidad de la terminal (`tokenTerminal`), como sí hace `manual-caja`; sin ella el servidor responde 403 de terminal no autorizada.
+- **Arreglo en la rama, head `61877cdeff21ef744ffd62e01a814cdd795dc32e`** (unida con `main`, un push): `preparar` devuelve `tokenTerminal`; la prueba lo exige. test:herramientas 3483; antes-de-revisar PASA. Artefacto de la tercera: 18235544221 (5 capturas; no hace falta subirlas, la cuarta las vuelve a tomar).
+- **IT-1314: corrida `manual`/`credito` lanzada, 52740956892**, head `cb03f1a98`. Te aviso el resultado.
