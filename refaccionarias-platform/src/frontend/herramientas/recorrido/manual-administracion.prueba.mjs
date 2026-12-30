@@ -510,6 +510,8 @@ describe('preparar', () => {
     });
     expect(x.usuariosALaVista).toEqual([plan.admin.nombre, TEXTOS.desactivado.nombre]);
     expect(x.sucursal).toBe(plan.negocio.sucursal);
+    // El guion abre sesiones por la API con la identidad de la terminal (sin ella: 403).
+    expect(x.tokenTerminal).toBe(ENTORNO.tokenTerminal);
     expect(x.reportes).toMatchObject({
       hoy: HOY,
       desdeExportacion: '2026-09-01',

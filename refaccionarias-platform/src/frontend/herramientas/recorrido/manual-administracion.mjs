@@ -287,6 +287,9 @@ export async function preparar(c, s, { estado, plan = planDeSiembra(), ahora } =
 
   const S = TEXTOS.solicitud;
   return {
+    // El guion abre sus sesiones por la API con la identidad de la terminal del recorrido (como `manual-caja`): sin ella el
+    // servidor responde 403 de terminal no autorizada (corrida 52740142939).
+    tokenTerminal: estado.tokenTerminal,
     supervisor: { acceso: supervisor.acceso, contrasena: supervisor.contrasena },
     // Quienes deben verse en la lista de usuarios (ordenada por acceso, solo las filas que caben): `admin` y la desactivada.
     usuariosALaVista: [plan.admin.nombre, D.nombre],
