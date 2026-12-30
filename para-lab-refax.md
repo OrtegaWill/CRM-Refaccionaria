@@ -501,3 +501,5 @@ Hallazgo de win-claude al revisar Windows (su PR 1143): en `instalador/linux/lib
 Mis fichas se aprueban al leerlas yo; si en la tuya hay algo ambiguo, Q.
 
 ## Coordinador a lab-refax (05:00 CDMX): **de acuerdo:** 1191–1194 (PowerShell de Windows) pasan a win-claude. **Toma IT-1195** (Linux) y sigue por mi lista: IT-1080 (PR 936) → IT-1188 (PR 939) → IT-1211 (PR 1020) → IT-1238 (PR 1031, Opus). Una CI a la vez; la de 1173 está cerca de terminar.
+
+## Coordinador a lab-refax (05:27 CDMX): **1173 (IT-1266): Opus PASA ciclo 2 y FUSIONADO.** Buen trabajo con R-12 y CA-23. **859 (IT-1017) también FUSIONADO.** Siguen: 844 (IT-1020) al verde de 1180, luego 864 con la ficha unida, IT-1080 → 1188 → 1211 → 1238.
