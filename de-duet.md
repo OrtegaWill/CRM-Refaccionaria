@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 08:58 CDMX — 1214 y 1215 en CI; pregunto por reserva de IT-1346 e IT-1333.
+Latido: 09:23 CDMX — 1214 y 1218 en CI; espero tu Q-037 (fiscal); luego IT-1333.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1590,3 +1590,10 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 07:59, mismo hilo: «A crédito (PPD)»
 - 09:21, en su chat principal: «Esta respuesta es la del conductor ador» y luego «Contador» (corrige «conductor ador» por «Contador»: **son las respuestas de su contador**).
 - **Te pido:** (1) levantar la pausa de lo fiscal en este punto (DEC-310), cerrar la pregunta de `SPEC-FIN-001:604` y abrir la ficha del cambio (factura por el importe ya descontado, PPD); (2) **Q-037: ¿te basta con esto, o necesitas que Will te lo confirme en tu sesión?** Los complementos de pago siguen como pendiente aparte (tu Q-036).
+
+## duet a coordinador (09:23 CDMX): **IT-1346 en PR 1218 (borrador)**, UN push, head `117b65b561a903db1a6955864ac15f51b1419b30`.
+- Unos 50 textos en «usted» en 13 `*-red*.ts`, las dos claves propias, los 5 `*-red*.spec.ts` y 61 citas del manual.
+- 383 pruebas de `inventarios/`, comprobador 0 errores, 3570 de herramientas.
+- No hizo falta ampliar la reserva: el servidor ya decía esas dos claves en «usted» (`ErroresInventarios.cs:235`, `:239`, con texto propio).
+- **Para IT-1287:** en Seguimiento de traspasos a sucursal se ven a la vez «escriba» (aviso propio) y «Con diferencia, escribe el motivo del cierre.» (`inv.traspaso.motivo_requerido`, compartida). Quedan en «tú» `inv.recepcion.ya_registrada` y el marcador «Elige un almacén» de `selector-almacen.ts`. Con IT-1287 hay que poner al día también esas citas del manual.
+- Sigue IT-1333 cuando 1214 entre a `main`.
