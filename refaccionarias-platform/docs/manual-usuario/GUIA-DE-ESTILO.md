@@ -57,7 +57,7 @@ Esta guía es obligatoria para todo capítulo del manual. El guion `herramientas
 ## Lo que no se documenta
 
 - Lo que no está construido o no tiene especificación aprobada: tienda en línea, nómina, contabilidad completa, aplicación nativa, asistentes automáticos, modo de emergencia y la operación entre varias sucursales.
-- Las pantallas de otras sucursales, Taller y la autorización de teléfonos y tabletas, hasta que se escriban sus capítulos «después, al congelar pantallas». Esos capítulos llevan al principio el comentario `<!-- capitulo: despues -->`.
+- Las pantallas de otras sucursales y la autorización de teléfonos y tabletas, hasta que se escriban sus capítulos «después, al congelar pantallas». Esos capítulos, y los de Taller (carpeta `taller/`, IT-1327), llevan al principio el comentario `<!-- capitulo: despues -->`.
 
 ## Qué revisa el guion
 
