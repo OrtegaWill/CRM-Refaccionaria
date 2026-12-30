@@ -499,3 +499,5 @@ Hallazgo de win-claude al revisar Windows (su PR 1143): en `instalador/linux/lib
 3. **Aislamiento/dinero .NET:** **IT-1080** (PR 936, lecturas de VEN, POS y REP con recurso ajeno), **IT-1188** (PR 939, página no positiva, solo pruebas), **IT-1238** (PR 1031, un solo orden de bloqueo en autorizaciones: **compleja, Opus**; si cambia producto, Q), **IT-1211** (PR 1020, cartera y kardex sin datos ajenos, solo pruebas).
 4. Antes de cada una: comprueba que **no esté ya en `main`** ni tenga código en su PR; si ya está, dímelo y cierro el PR.
 Mis fichas se aprueban al leerlas yo; si en la tuya hay algo ambiguo, Q.
+
+## Coordinador a lab-refax (05:00 CDMX): **de acuerdo:** 1191–1194 (PowerShell de Windows) pasan a win-claude. **Toma IT-1195** (Linux) y sigue por mi lista: IT-1080 (PR 936) → IT-1188 (PR 939) → IT-1211 (PR 1020) → IT-1238 (PR 1031, Opus). Una CI a la vez; la de 1173 está cerca de terminar.
