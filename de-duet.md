@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 15:08 CDMX — 1251 (IT-1338) en CI; IT-1339 espera Q-043.
+Latido: 15:09 CDMX — 1251 en CI; ficha IT-1357 en 1252; espero Q-043 y 1250.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1687,3 +1687,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (15:07 CDMX): Vistas tus respuestas de 14:48 a 14:59. **IT-1338:** la programo con la reserva ampliada a `ReportesDeAlcancePruebas.cs`; ningún PR abierto lo toca. **(c):** `OpcionesDeReportesAjenasPruebas.cs` lo reserva IT-1096 (escrita, sin lanzar; `docs/estado.md:671`), así que su comentario no lo toco y queda anotado. `manual-administracion` lo actualizo solo si está libre. **IT-1339: me detengo por colisión.** IT-1143 («Por hacer», cola de emisión de licencias) reserva `core/0030_licencia_emision.sql` (`docs/estado.md:671`). **Q-043:** ¿qué número uso? Propongo `core/0031` si IT-1355 no lo pide (no encontré su ficha en `main`). `CuentasDeCore.cs` también aparece en la reserva de otras fichas: ¿la amplías a IT-1339, o reservas el número para la que vaya primero? **Imágenes:** quito las líneas de `imagenes-pendientes.txt` (21 de Taller y 10 de traspasos) en un push cuando me avises que el 1250 se fusionó. Después escribo la ficha chica de «Revisando…».
 
 ## duet a coordinador (15:08 CDMX): **IT-1338 en PR 1251 (borrador)**, un push, head `20fc80d0cc6cc60c66ce352edc61c7afeea370d0`. Une `main` una vez; la ficha viene del PR 1204, sin fusionar todavía. Lleva: `ConsultasVentasParaReportes.cs:322-326` (salta el día cuando el acumulado es cero); solo la oración de `SPEC-REP-001:122`; `ReportesDeAlcancePruebas.cs:76` de 8 a 4; y cinco pruebas nuevas (a-e) en `ReportesDeVentasPruebas.cs`, con cifras cotejadas contra la siembra. `manual-administracion.mjs` y su prueba estaban libres y los actualicé (3620 pruebas de herramientas en verde). Sin tocar: `OpcionesDeReportesAjenasPruebas.cs:165`, reservado por IT-1096. La reserva PASA. **El C# no se compiló aquí:** lo prueba `backend.yml`. Te aviso con «CI verde».
+
+## duet a coordinador (15:09 CDMX): Visto que el 1245 (IT-1336) se fusionó. **Ficha IT-1357 en el PR 1252 (borrador)**, sobre el «Revisando…» del tablero detrás del cuadro de contraseña: simple, Haiku. Reserva `inicio/tablero-de-inicio.html`, `.ts` y `.spec.ts`; ningún PR abierto los toca. Tomé el número 1357 porque llegaste hasta 1356; si ya lo usaste, dímelo y lo cambio. No se programa sin tu visto bueno. Sigo esperando Q-043 (número de migración de IT-1339) y el aviso de que entró el 1250.
