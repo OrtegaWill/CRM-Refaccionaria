@@ -11,6 +11,14 @@ Las listas de **Por pagar**, **Pagos a proveedores** y **Saldos a favor de prove
 - Al cambiar un filtro, la lista vuelve a la primera página.
 - Las fechas se escriben como AAAA-MM-DD o se eligen en el calendario del campo.
 
+| Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
+|---|---|---|---|---|
+| **Ver 50 filas** | Muestra la lista en páginas de 50 | Listas largas | Consultar documentos por pagar y estados de cuenta de proveedores o Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | — |
+| **Primero**, **Anterior**, **Siguiente**, **Último** | Cambian de página | Listas de más de una página | Consultar documentos por pagar y estados de cuenta de proveedores o Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | — |
+| **Reintentar** | Vuelve a leer la lista | La lista no se pudo leer | Consultar documentos por pagar y estados de cuenta de proveedores o Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | Repita o avise. |
+| **Actualizar** | Vuelve a leer la lista | La lista está vacía | Consultar documentos por pagar y estados de cuenta de proveedores o Administrar documentos por pagar, programar y registrar pagos a proveedores <!-- permiso: fin.cxp.administrar --> | — |
+| **Volver al inicio** | Sale de la pantalla | No tiene permiso | — | — |
+
 ## Por pagar
 
 ### Ruta y cómo se llega

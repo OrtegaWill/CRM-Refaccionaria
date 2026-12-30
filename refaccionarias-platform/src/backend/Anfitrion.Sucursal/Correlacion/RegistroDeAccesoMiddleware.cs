@@ -22,11 +22,19 @@ public sealed class RegistroDeAccesoMiddleware(RequestDelegate siguiente, ILogge
     /// distinguir mayúsculas, como el enrutado, y con barras repetidas (<c>movil//ficha</c>); <c>movilidad</c> o <c>movil-x</c> no coinciden.
     /// La barra codificada <c>%2F</c> cuenta como barra en todo el tramo: el servidor la deja así en la ruta y la petición responde 404,
     /// pero la ficha seguiría viva y en claro en el registro (IT-1210). Solo decide qué se oculta: lo demás se registra como llegó.
+    /// El primer separador va sin <c>+</c>: el patrón no está anclado y con <c>+</c> se reintenta desde cada barra, en tiempo cuadrático (IT-1293).
     /// </summary>
     private static readonly Regex FichaDeMovil = new(
-        @"((?:/|%2F)+syn(?:/|%2F)+activacion(?:/|%2F)+movil(?:/|%2F)+)(?!/|%2F).+$",
+        @"((?:/|%2F)syn(?:/|%2F)+activacion(?:/|%2F)+movil(?:/|%2F)+)(?!/|%2F).+$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline,
         TimeSpan.FromMilliseconds(50));
+
+    /// <summary>
+    /// Segunda red (IT-1293): la ficha se oculta por su forma, venga tras el separador que venga (<c>%5C</c>, <c>;</c>, espacio…), sin él
+    /// o con el prefijo mal escrito; una lista de separadores no se puede cerrar. Tiene 64 hexadecimales; desde 48 se oculta, porque una
+    /// ficha recortada es adivinable, y así también cae con el <c>5C</c> o el <c>20</c> pegados delante. Un GUID sin guiones o un SHA-1 no llegan.
+    /// </summary>
+    private static readonly Regex FormaDeFicha = new("[0-9A-Fa-f]{48,}", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(50));
 
     private readonly ILogger _registro = fabrica.CreateLogger(Categoria);
 
@@ -56,12 +64,15 @@ public sealed class RegistroDeAccesoMiddleware(RequestDelegate siguiente, ILogge
         }
     }
 
-    /// <summary>Sustituye la ficha de descarga del móvil por un marcador; la usan el registro de acceso y los ámbitos de registro (IT-1173).</summary>
+    /// <summary>
+    /// Sustituye la ficha de descarga del móvil por un marcador; la usan el registro de acceso, el de errores y los ámbitos de registro (IT-1173).
+    /// Recibe la ruta completa: recortar antes dejaría un comienzo de ficha que la regla de forma ya no reconoce (IT-1293).
+    /// </summary>
     internal static string EnmascararFicha(string ruta)
     {
         try
         {
-            return FichaDeMovil.Replace(ruta, "$1" + MarcadorFicha);
+            return FormaDeFicha.Replace(FichaDeMovil.Replace(ruta, "$1" + MarcadorFicha), MarcadorFicha);
         }
         catch (RegexMatchTimeoutException)
         {
