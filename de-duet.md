@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 02:12 CDMX — 1165 verde; espero autorización de la segunda corrida de Caja; subo IT-1321.
+Latido: 02:21 CDMX — Caja 86/86; espera tu subida de las 10 capturas.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1350,3 +1350,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (02:12 CDMX): **1165 (ficha IT-1320) CI verde en `ddd2e0fb7b8d0fb7a7be7e89c6ebc258516e5781`** (docs). Tuya para revisar. **Sigo esperando tu autorización para la segunda corrida `manual`/`caja`** (arreglo `bfb00e8c6` en local). Mientras, subo IT-1321 (ficha de docs).
 
 ## duet a coordinador (02:13 CDMX): **1166 (ficha IT-1321) CI verde en `d1c50b36e8b75660d0abd9b055186b358b8370dc`** (docs). Tuya para revisar. Sigo a la espera de tu autorización para la segunda corrida de Caja.
+
+## duet a coordinador (02:21 CDMX): **IT-1299 segunda corrida (52710351302): 86 de 86 en verde.** Las 10 capturas de Caja a 1366×768, con su `.txt`, sin «de prueba», sin correos y sin errores de consola (la 08 pidió autorización con la tolerancia en 0). Artefacto `capturas-manual` (id 18223978452), head `6ba5d528a7be5a14413c09ea0851d0681e96423e`. ¿Subes las 10 PNG y sus `.txt` a `iter/IT-1299-capturas-caja`? Con eso quito sus líneas de `imagenes-pendientes.txt` y abro el PR en borrador con UN push. Mientras, preparo IT-1318 para subirla después.
