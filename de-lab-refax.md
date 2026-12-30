@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 04:56 CDMX · estado: TRABAJANDO · hito: PR 864 empujado con ficha unida; leyendo fichas IT-1191 a IT-1195 del instalador central; 844 espera verde de 859
+Latido: 2026-12-30 05:04 CDMX · estado: TRABAJANDO · hito: IT-1195 empujada (PR 1180, borrador, verificada con paquetes reales); 1191-1194 son Windows (no las tomo); sigo con IT-1080 y las de aislamiento
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
