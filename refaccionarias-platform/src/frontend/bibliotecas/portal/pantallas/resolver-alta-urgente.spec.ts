@@ -205,8 +205,8 @@ describe('Portal: adoptar y unir altas urgentes (IT-815; SPEC-SYN-003 §6; IT-80
     const m = await montar();
     await m.pulsar('[data-unir]');
     await m.enviar('[data-form-unir]');
-    expect(m.raiz().textContent).toContain('Elige el concepto al que se une');
-    expect(m.raiz().textContent).toContain('Escribe una nota');
+    expect(m.raiz().textContent).toContain('Elija el concepto al que se une');
+    expect(m.raiz().textContent).toContain('Escriba una nota');
     expect(m.q('[data-confirmacion]')).toBeNull();
     m.ctl.expectNone(`${LISTA}/a-1/unir`);
   });

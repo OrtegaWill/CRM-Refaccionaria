@@ -150,7 +150,7 @@ const TONOS_DE_PC: Readonly<Record<string, TonoInsignia>> = {
       <div class="seleccion">
         <label for="portal-pcs-sucursal">Sucursal</label>
         <select id="portal-pcs-sucursal" (change)="elegirSucursal($event)">
-          <option value="" [selected]="!sucursal()">Elige una sucursal</option>
+          <option value="" [selected]="!sucursal()">Elija una sucursal</option>
           @for (s of sucursales(); track s.id) {
             <option [value]="s.id" [selected]="s.id === sucursal()">{{ s.nombre }}</option>
           }
@@ -173,7 +173,7 @@ const TONOS_DE_PC: Readonly<Record<string, TonoInsignia>> = {
           <h2 id="portal-revocar-pc">¿Revocar la PC {{ pc.nombre }}?</h2>
           <p>
             La PC deja de operar en cuanto la sucursal se conecte y no se puede volver a activar. Se
-            te pedirá repetir el segundo factor.
+            le pedirá repetir el segundo factor.
           </p>
           <div class="acciones">
             <button uiBoton type="button" variante="destructivo" (click)="revocar(pc)">
@@ -210,7 +210,7 @@ const TONOS_DE_PC: Readonly<Record<string, TonoInsignia>> = {
           }
         }
         @if (!sucursal()) {
-          <p data-sin-sucursal>Elige una sucursal para ver sus PCs.</p>
+          <p data-sin-sucursal>Elija una sucursal para ver sus PCs.</p>
         } @else if (cargandoPcs()) {
           <ui-esqueleto texto="Cargando las PCs" />
         } @else if (errorPcs(); as texto) {

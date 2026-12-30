@@ -152,7 +152,7 @@ import { FormularioSegundoFactor } from './formulario-segundo-factor';
         data-confirmacion
         (keydown.escape)="cancelar()"
       >
-        <app-portal-formulario-segundo-factor titulo="Repite tu segundo factor para continuar">
+        <app-portal-formulario-segundo-factor titulo="Repita su segundo factor para continuar">
           <button uiBoton type="button" variante="fantasma" (click)="cancelar()">Cancelar</button>
         </app-portal-formulario-segundo-factor>
       </section>
