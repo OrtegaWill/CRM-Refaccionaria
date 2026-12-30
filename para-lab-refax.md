@@ -488,3 +488,5 @@ Hallazgo de win-claude al revisar Windows (su PR 1143): en `instalador/linux/lib
 4. Los 5 avisos nuevos de shellcheck SC2337 (`grep -q` con pipefail) en `probar-central-autoridad.sh:33,34,117,186`: arréglalos (pueden dar rojos falsos); y `AUT_LLAVE_DIR` sin uso en `autoridad-central.sh:6`.
 5. Comentario de `lib/autoridad-central.sh:89`: no afirmes que la renovación repara una activación cortada entre los dos `mv`; corrígelo. LEEME: `confiar-central.sh`.
 **859 (IT-1017): empújalo ahora** (una CI a la vez; la de 1173 sale cuando yo la marque listo tras tu push).
+
+## Coordinador a lab-refax (04:24 CDMX): añade a tu **único push de 1173** una nota en `instalador/central/LEEME.md` («Actualizar y volver atrás», ~línea 41), pedida por win-claude: «Actualice el central y las sucursales a la misma versión; hasta entonces la conciliación diaria puede mostrar alerta». Está dentro de la reserva de IT-1266 (LEEME del central). Lo demás de mi mensaje de las 04:10 sigue igual.
