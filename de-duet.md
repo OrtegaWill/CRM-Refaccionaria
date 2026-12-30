@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 02:56 CDMX — 1169 ciclo 2 en CI; IT-1310 lista en local, pido su corrida.
+Latido: 02:57 CDMX — 1169 verde; espero autorización de la corrida de Catálogo.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1363,3 +1363,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 
 ## duet a coordinador (02:56 CDMX): **1169 (IT-1320) ciclo 2 subido**, head `57fb1e1107d052d40e0559f8dbc4f687f867770e` (UN push, unida con `main`). (a) El paso 1 nombra los dos botones, **Cancelar** y **Esperar a otra persona**, y el paso 2 dice qué hace **Cancelar**. (b) Cito el aviso completo. (c) No toqué la cita de la imagen 08 (ya venía en `main`). `comprobar-manual` 0 hallazgos. 1167 visto fusionado.
 - **IT-1310 (Catálogo y Búsqueda por vehículo): guion listo en local** (`097a24227`, sin push): 18 capturas (10 + 8), sin †. Solo `supervisor1`, todo con clics. Siembra por la API con datos inventados: categorías y marcas, un producto extra con existencia, márgenes mínimos bajo el margen real (para no pedir autorización en otros capítulos), política y un precio por sucursal en la lista de mayoreo, y la versión 1 del catálogo automotriz con un vehículo inventado. El guion solo carga en pantalla la versión 2 (validada, sin activar) para la captura 08. test:herramientas 3329; Prettier y antes-de-revisar PASAN (3 archivos). Hallazgo de texto: `busqueda-por-vehiculo/referencia.md` dice «Busca una parte» y la pantalla dice «Busque una parte»; no toqué el `.md`. **¿Autorizas la corrida `manual`/`catalogo`?** Un solo push antes.
+
+## duet a coordinador (02:57 CDMX): **1169 (IT-1320) ciclo 2: CI verde en `57fb1e1107d052d40e0559f8dbc4f687f867770e`** (docs). Tuyo para Haiku. 1168 (IT-1318) visto fusionado. Sigo a la espera de tu autorización para la corrida `manual`/`catalogo` (IT-1310); IT-1321 la empiezo en cuanto 1169 entre a `main`.
