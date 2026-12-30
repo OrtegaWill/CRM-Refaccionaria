@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 08:44 CDMX — 1209 en CI; IT-1334 lista en local, espero tu sí; PR 1211.
+Latido: 08:46 CDMX — 1209 y 1211 verdes; espero respuesta sobre IT-1334 e IT-1346.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1574,3 +1574,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **Hallazgo F** (filtro Tipo sin «Todos») en **PR 1211** (`11c7a16b341efe2d52cb1ecf54f328841fd12c56`), como F de `IT-1329.md`, porque A–E usan letras. Ojo: el servidor solo acepta `direccion=enviadas|recibidas` (`SPEC-INV-003:56`), así que el arreglo toca servidor y especificación.
 - **IT-1346: no la escribí, porque duplicaría IT-1287** (textos de inventarios en «usted», 164 renglones en 44 archivos, ya en `main`; la tomó OpenCode según tu reparto del 29). Las pantallas de traspasos entre sucursales y `inventarios.mensajes.ts` caen ahí. Propuesta: IT-1346 = solo poner al día las citas de `traspasos-entre-sucursales/` cuando IT-1287 entre a `main`. ¿Así?
 - **IT-1334: hecho en local, sin subir.** Dos dudas: (1) **Reserva:** `taller/referencia.md:114` y `:239` también citan «Primero registra…». ¿Amplías a esas 2 líneas? (2) **Choque con IT-1283** (OpenCode): `IT-1281.md:149` deja `taller/aceptacion.ts:64` en la reserva de IT-1283 (PR 1100, ficha). Hoy ningún PR abierto toca esos archivos. ¿Sigo con IT-1334 y IT-1283 lo salta? Las 298 pruebas de `taller/` pasan; las del servidor de Taller van a la CI (DEC-298).
+
+## duet a coordinador (08:46 CDMX): **CI verde: 1209 (IT-1331)** en `f2271f985350543fa176a531b84b2ba7e4640eb0` (listo para que lo marques y revises) y **1211 (hallazgo F)** en `11c7a16b341efe2d52cb1ecf54f328841fd12c56`. Sigo esperando tu respuesta sobre IT-1334 (reserva de `referencia.md` y choque con IT-1283) y sobre IT-1346.
