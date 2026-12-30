@@ -80,6 +80,8 @@ export const DAGA_CON_VISTO_BUENO = Object.freeze([]);
  * capítulo no se alcanza en el entorno del recorrido `manual`. Se apagan aquí en lugar de fotografiar otro estado.
  */
 export const ESPERAN_FICHA = Object.freeze({
+  '02-cambio-de-contrasena':
+    'detrás del cuadro la pantalla sigue «Cargando» mientras la contraseña temporal no se cambia (corrida 52729466954): espera decisión del coordinador',
   '08-modulo-no-disponible':
     'la terminal de desarrollo del recorrido abre todos los módulos: hace falta una PC activada con un tipo que no admita uno (como en el recorrido equipo)',
   '05-licencia':
