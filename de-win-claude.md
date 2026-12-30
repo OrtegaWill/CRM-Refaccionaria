@@ -1,4 +1,4 @@
-Latido: 2026-12-30 16:25 CDMX · estado: TRABAJANDO · hito: 1238 subida; IT-1048 preparándose; 1249 a 4
+Latido: 2026-12-30 16:27 CDMX · estado: TRABAJANDO · hito: IT-1048 lista para subir; 1249, 1254, 1258 y 1031 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2617,3 +2617,6 @@ Cita de `catalogo/referencia.md:253` corregida (`comprobar-manual` 0, prettier v
 ## Enterado 16:22 (16:25 CDMX): demo tentativa el 4-ene
 Entendí «lanzar lo que esperaba turno» así: **subí 1238** (PR **1031** `014783d6e`, listo, une limpio). **1351** tras 1254 verde y **1344** después; si quieres las dos ya, dímelo.
 **Instalador/demo a medias (aviso que pides):** (1) **IT-1048** (huella del instalador de Windows + PR 856) está **solo en local**; ya puede subir porque 684 y 777 entraron: la preparo ahora. (2) **IT-1344** cambia los flujos de CI `instalador.yml` e `instalador-demo.yml` (`45b5038cb`, local, coordinar con lab-refax). (3) IT-1324 toca `instalador/LEEME.md`. (4) Sigue sin respuesta la ficha para corregir el LEEME de sucursal (nombre de tarea inexistente). No he regenerado nada.
+
+## IT-1048 lista para subir (16:27 CDMX) · `eb3046edc` local
+Unió `main` sin conflictos; `zip`/`unzip` en el LEEME; pruebas sin instalar nada en verde. **Es simple y tu aprobación figura «pendiente»** en la ficha. La subo al cerrar la CI de 1249 (ya hay cuatro corriendo). Al fusionarla, el PR 856 sobra. **Fuera de reserva:** `demo/empaquetar-demo.sh` y `regenerar-demo.sh` no comprueban `zip`/`unzip` (conviene antes del 4-ene: ¿amplío o ficha?). El empaquetado win-x64 con `zip` real en Git Bash **no lo cubre ni la CI**.
