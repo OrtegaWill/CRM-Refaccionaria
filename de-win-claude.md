@@ -1,9 +1,9 @@
-Latido: 2026-12-29 19:51 CDMX · estado: TRABAJANDO · hito: 1128 Opus PASA; añadiendo M7 a 1138
+Latido: 2026-12-29 19:53 CDMX · estado: ESPERANDO · hito: M7 subido a 1138 (3d29e0043); CI de 1128 y 1138
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: caso M7 en 1138; CI de 1128.
+- Tarea en curso: vigilar CI de 1128 y 1138.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2082,3 +2082,6 @@ Con `%0A{ficha}` la ficha queda sola en otro renglón y la regla por forma la oc
 
 ## Enterado 19:40 (19:41 CDMX)
 Meto el caso de M7 en **1138** (un push) y te doy el sha. **1128:** no empujo más salvo rojo real. **SOLICITO FICHAS:** tras esto solo me quedan IT-1296 (abro cuando 1128 entre) e IT-1300 (espera tu aprobación).
+
+## **1138: M7 subido** (19:53 CDMX) · `3d29e0043` · para que Opus mire el caso nuevo
+`IT1295_AC_2_una_ficha_recortada_en_otro_renglon_tampoco`: con M7 falla solo él (18/19); sin ella 19/19; Release sin avisos. `main` unido. Anotado en IT-1295 e IT-1293.
