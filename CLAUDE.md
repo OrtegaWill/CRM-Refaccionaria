@@ -120,10 +120,16 @@ Los nombres M-01 a M-26 son obsoletos. Equivalencias:
 8. **Compatibilidad** solo por tabla de aplicaciones (BR-AUT-001),
    motor obligatorio (BR-AUT-002), números normalizados (BR-AUT-003),
    cruzada bidireccional y sustitución direccional (BR-AUT-004).
-9. **Fiscal:** sin datos fiscales válidos la venta va a la factura
-   global y no se bloquea (BR-FIS-001); un documento se factura una
-   sola vez (BR-FIS-002); la devolución facturada genera nota de
-   crédito (BR-FIS-003). El PAC es CFDI express, solo en modo demo (DEC-295): no inventar otro ni activar el timbrado productivo.
+9. **Fiscal:** si el comprador no pidió factura, sin datos fiscales
+   válidos la venta va a la factura global y no se bloquea; si la pidió
+   y faltan datos, queda pendiente de información fiscal, sin pasar
+   sola a la global (BR-FIS-001). La venta conserva un identificador
+   único; cada abono tiene una aplicación fiscal identificable; un
+   importe cobrado no entra dos veces a un CFDI, lo facturado no se
+   refactura y los reintentos no duplican (BR-FIS-002). La devolución
+   facturada genera nota de crédito (BR-FIS-003). A crédito, el
+   criterio (flujo de efectivo) se deriva del régimen del emisor; el
+   sistema no calcula declaraciones (DEC-353). El PAC es CFDI express, solo en modo demo (DEC-295): no inventar otro ni activar el timbrado productivo.
 10. **Taller:** orden de servicio (TAL), consumo de inventario (INV) y
     documento comercial (VEN) son tres objetos distintos. Se reserva
     al autorizar, la salida ocurre al entregar la pieza al técnico, el
