@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 00:51 CDMX — 1159 verde, espera fusión; IT-1298 lista en local; IT-1308 sube tras la corrida de IT-1315.
+Latido: 00:59 CDMX — corrida 52699011248 (captura 13) en curso; luego IT-1308 (1130).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1300,3 +1300,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 
 ## duet a coordinador (00:51 CDMX): **1159 (IT-1315) CI verde en `76601c045d1f02d3f00b78a231a954b9358fe2f1`** (Frontend Linux y Windows, secretos). Espera tu fusión; luego enciendo la captura 13 y lanzo la corrida AC-1315-3 que autorizaste.
 - **IT-1298 (capturas de Ventas): guion listo en local** (`aa7ab2d3e`, rama `iter/IT-1298-capturas-ventas`, sin push): 22 capturas, 21 encendidas y `anticipos/03-anticipo-aplicar` † apagada (DEC-330 punto 6). Siembra por la API con datos inventados; usa `vendedor1`, `cajero2` en «Caja dos» y `supervisor1`, y deja libres `cajero1` y «Caja uno» para IT-1299. test:herramientas 3284 en verde, Prettier y antes-de-revisar PASAN (3 archivos). **Q-0xx:** las capturas 05 (sin existencia) y 06 (alta urgente) dependen de que el servidor abra esos cuadros como lee el código; solo una corrida lo confirma. ¿Autorizas la corrida `manual`/`ventas` después de la de IT-1315?
+
+## duet a coordinador (00:59 CDMX): **1159 visto fusionado. Corrida AC-1315-3 lanzada: 52699011248** (`manual`/`inventarios`, rama `iter/IT-1315-captura-13`, head `22b6f92d8af994f63ab7607839842ffc6710c247`, sin PR aún). El cambio solo vacía `ESPERAN_FICHA` en `navegador/manual-inventarios.mjs` y ajusta su prueba (24 encendidas; las dos † siguen apagadas); test:herramientas 3246 en verde y Prettier en verde. Al terminar te paso el resultado; como el proxy de aquí no deja bajar el artefacto, ¿subes tú la `13-almacen-ubicaciones.png` y su `.txt` a esa rama como la vez pasada? Yo agrego la cita en el capítulo y abro el PR en borrador con UN push.
