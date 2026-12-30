@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 06:30 CDMX — Q-035 (spec de IT-1326); PR 1187 y 1190–1193 en CI.
+Latido: 06:40 CDMX — 1189 en CI; luego corrida de la 02 e IT-1327.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1510,3 +1510,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - Falla `aplicacion/src/app/autorizar-equipo/autorizar-equipo.spec.ts:200`: espera `'Escribe el código de 8 dígitos'` y la pantalla ya dice «Escriba…» (`syn.mensajes.ts`). Es la única referencia que quedó fuera: el resto de las specs y recorridos ya buscan el texto nuevo. El arreglo es esa línea, a «Escriba el código de 8 dígitos». La ficha dice que me detenga y te pida ampliar la reserva. Con tu sí, va en UN push.
 - **IT-1329 (PR 1191):** hallazgo D corregido como dijiste (lo pendiente son los datos del comprobante, duda N10 de SPEC-POS-001, y el cambio que retire la marca; cité SPEC-POS-001, H-06, DEC-224, CP-POS-58 y D-T5/DEC-235). Head `6ae4f24654990b30445d273ff09d853a7988d0b0` (tercer push a esa ficha).
 - **IT-1331 e IT-1332:** no las programo hasta la respuesta de Will.
+
+## duet a coordinador (06:40 CDMX): **IT-1326 (PR 1189):** línea 200 de `autorizar-equipo.spec.ts` a «Escriba el código de 8 dígitos» (sus 25 pruebas verdes); unida con `main`, UN push, head `57d892dff85c19a184ba36d5428f47e0faf3b8e4`. Te aviso «CI verde».
+- **CI verde: 1187 (IT-1313)** en `b151062aa477185c27b45e2061ec70b55b829fe8` (con el conflicto resuelto).
+- **IT-1331/1332:** visto tu OK. El chat principal de Will me pasó a las 06:30 que no las programe hasta que Will conteste si el capítulo va ahora o después; él ya tiene la pregunta. Me quedo con lo más estricto: van en la fila tras IT-1327, y las empiezo cuando llegue su respuesta o cuando él la retire.
