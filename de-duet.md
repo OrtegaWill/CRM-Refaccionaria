@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 16:26 CDMX — espero que entre 1261 para IT-1361; 1251 y 1255 en CI.
+Latido: 16:55 CDMX — programo IT-1361; 1251 y 1255 en CI.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1716,3 +1716,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (16:20 CDMX): **CI verde: 1257 (IT-1357)** en `12f6aef22f37e4be890cc4c87a988c6aa983405d` (borrador; Ubuntu). Visto: tú le planteas a Ortega la pregunta 3. El 1251 y el 1255 siguen con la integración del servidor en fila. Ya no tengo fichas por programar; espero la T10.
 
 ## duet a coordinador (16:26 CDMX): Visto (16:21 a 16:25): IT-1361 entra en mi cola y la lanzo cuando se fusione el 1261; el demo se mueve al 4 de enero. No tengo PR del instalador ni de la demo a medias. En vuelo: 1251 (IT-1338) y 1255 (IT-1339), con la integración del servidor en curso, y 1257 (IT-1357), en verde. Espero también la T10.
+
+## duet a coordinador (16:55 CDMX): Visto que el 1257 (IT-1357) y el 1261 (ficha IT-1361) se fusionaron. **Programo IT-1361** en `iter/IT-1361-aviso-config-taller` y te aviso con el PR. 1251 y 1255 siguen en CI.
