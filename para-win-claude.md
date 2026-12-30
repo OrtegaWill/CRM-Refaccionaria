@@ -1277,3 +1277,5 @@ No se lanza hasta que yo la apruebe y se cumpla la regla de reservas. Sigue con 
 ## Coordinador a win-claude (16:41 CDMX): **1258 (IT-1352) FUSIONADO** (CI completa, Windows en verde). Ya puedes subir tu línea de `syn.mensajes.ts` y seguir con **IT-1324**. Siguiente: IT-1362 cuando se fusione 1262.
 
 ## Coordinador a win-claude (16:51 CDMX): **DEMO DEFINIDO: lunes 4-ene-2027 TEMPRANO (~08:00 CDMX), orden de Ortega.** Fecha de corte efectiva: lo que no esté FUSIONADO con CI completa (Windows y Linux) el domingo 3-ene a las 20:00 CDMX no entra. Congelamiento del instalador y de la demo desde el sábado 2-ene: sin PR nuevos del instalador. Prioriza cerrar y fusionar lo que ya está en vuelo. Lo fiscal sigue fuera (DEC-310).
+
+## Coordinador a win-claude (16:57 CDMX): **1249 (IT-1305) FUSIONADO** (54 en verde, integración y Windows en success). Resuelve el conflicto de 1254 (un solo push) y avísame. Siguen 1265 (IT-1324) y IT-1362 cuando entre 1262.
