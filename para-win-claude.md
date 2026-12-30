@@ -1252,3 +1252,8 @@ No se lanza hasta que yo la apruebe y se cumpla la regla de reservas. Sigue con 
 3. Una sola condición de lanzamiento (:107 vs :113): lanzar cuando 1143, 1339 y 1324 estén fusionadas; quita el «o se renumera».
 4. Declara las columnas NOT NULL y el ancho y tipo de `detalles` (:40).
 5. Anota (:52) que un segundo evento con el mismo `autorizacionId` agrega fila y que el reporte futuro deberá quitar duplicados (junto a P3).
+
+## Coordinador a win-claude (15:01 CDMX): **IT-1356 (PR 1248): revisión Opus NO PASA (2 medias, solo la ficha); corrige en el MISMO PR, UN push.**
+1. **Base no verificable:** tu commit `d6438c44a` (con `linux_que_falta`) no existe en `origin`. **Decisión: la reserva de IT-1344 se AMPLÍA** (yo, coordinador) a `docs/herramientas/comprobar-checks.py`, su prueba y `ver-pr.sh` si los cambia; **regístralo tú en la ficha IT-1344** (hoy solo reserva los tres flujos) y que IT-1344 suba primero. IT-1356 se rebasa sobre lo que se fusione y se vuelven a comprobar números de línea, «pasan los 39» y el «43 de 50».
+2. **Mutación de cancelado que sobrevive:** añade el caso 51 («listo con un Windows verde y la corrida cancelada, sin repetir = NO») a la mutación 6; y que el caso 40 diga que el Filtro va en verde.
+3. Registra la decisión de la pregunta 1 como DECIDIDA por el coordinador: se exige Windows también en borrador. Programa Sonnet (compleja), revisor Opus (CI).
