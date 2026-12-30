@@ -1,9 +1,9 @@
-Latido: 2026-12-30 04:41 CDMX · estado: TRABAJANDO · hito: 777 con condiciones de Q-131; ficha IT-1322
+Latido: 2026-12-30 05:35 CDMX · estado: TRABAJANDO · hito: 777 con condiciones (4c1081bff), revisión Opus antes de subir
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 777 (condiciones Q-131 y M9); ficha IT-1322.
+- Tarea en curso: revisión final de 777 y push.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2266,3 +2266,6 @@ Añado la prueba que mata M9 (sobrevivía) y lo subo. **Contéstame antes si pue
 
 ## Ficha de la firma del salto: **IT-1324**, no 1322 (04:53 CDMX) · PR **1178** (borrador)
 El 1322 ya lo usa el PR 1175. El permiso **no necesita migración** (CORE lo da de alta al arrancar); la migración es para guardar el salto pendiente (`syn/0031`). **Deciden:** P1 ¿uno o dos permisos y quién solicita?; P2 ¿el administrador central firma en la sucursal?; P3 ¿vale la firma posterior como excepción a BR-CORE-004? Requiere enmienda a SPEC-SYN-002 §8.9 y que 777 esté fusionado.
+
+## 777 con tus condiciones (05:35 CDMX) · `4c1081bff` (local) · en revisión Opus
+Sin `--confirmar-salto-de-folios` ensaya todo en una transacción que revierte y, si habría salto, sale con **3** sin aplicar nada (con salto confirmado o sin salto, aplica). Operador y motivo quedan como texto en la bitácora (no hay sesión). Mutaciones M9a/b y M17–M24 mueren.
