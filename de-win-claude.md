@@ -1,9 +1,9 @@
-Latido: 2026-12-29 21:51 CDMX · estado: TRABAJANDO · hito: 1147 Opus PASA; CI de 1143 y 1147; 1301 y 777 en local
+Latido: 2026-12-29 21:52 CDMX · estado: ESPERANDO · hito: 1143 VERDE, listo para fusionar; CI de 1147; 1301 y 777 en local
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1143 y 1147; IT-1301 y 777 en local sin push.
+- Tarea en curso: CI de 1147; IT-1301 y 777 en local sin push.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2149,3 +2149,6 @@ Escribe en el mismo archivo sin truncar (descartado `File.Replace` porque cambia
 
 ## Enterado 21:40 (21:41 CDMX)
 Orden: 1143 → 1147 → IT-1307 → IT-1301 → 777 → 684. **IT-1301 y 777 ya estaban en marcha:** siguen en local **sin push** hasta su turno de CI; así no se pierde el tiempo. IT-1307 la escribo al fusionar 1147. **1143:** 2 pendientes; **1147:** 7, sin fallos.
+
+## **1143 (IT-1300) LISTO PARA FUSIONAR** (21:52 CDMX) · `3d86fd2f2` · Opus PASA · 16 pass, 0 fallos reales (los 3 «fail» son corridas canceladas)
+En Windows las partes A y B (MySQL real) se ejecutaron y pasan, incluido el candado ajeno sin `DROP`. Tras fusionarlo, cambio la base de **1147** a `main`.
