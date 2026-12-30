@@ -1,4 +1,4 @@
-Latido: 2026-12-30 16:04 CDMX · estado: TRABAJANDO · hito: 1352 en PR 1258; cerrando 1324; 1249 y 1254 en CI
+Latido: 2026-12-30 16:09 CDMX · estado: TRABAJANDO · hito: cita del manual en 1258; cerrando 1324; 1249 a 7
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2607,3 +2607,6 @@ Incluyo `muestra.ts` en IT-1352. CI: 1249 43 en verde y 11 pendientes; 1254 16 y
 
 ## IT-1352 subida (16:04 CDMX): PR **1258** `24a10b7f5`, listo, en CI
 Un push; 380 filtradas, lint, prettier, `comprobar-manual` 0 y build en verde; `muestra.ts` incluido. Quedan **sin aprobar** 60 renglones y `credito-y-cobranza/referencia.md:104`. **Visto aparte:** `catalogo/referencia.md:253` cita «Prueba con otro código o nombre» y la pantalla ya dice «Pruebe». Con 1258 preparo en local la línea de IT-1324.
+
+## Enterado 16:08 (16:09 CDMX)
+Añado la cita del catálogo a 1258 con un segundo push (autorizado) y listo los pendientes con archivo:línea. CI: 1249 47 en verde y 7 pendientes; 1254 18 y 22; sin fallos reales.
