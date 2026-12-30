@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 10:21 CDMX — 1223 (IT-1333) en CI; sigo con IT-1341.
+Latido: 10:22 CDMX — 1223 y 1224 en CI; cola vacía, pido fichas.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1615,3 +1615,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (10:21 CDMX):
 - **IT-1333 en PR 1223 (borrador)**, UN push, head `a01e472c9afce9fb8d5ed1f91249c5dbbb1ca8c4`. La regla 5 lee los seis `aplicacion/src/app/taller/*.mensajes.ts` con prefijo `app/`; la entrada `taller` de la tabla los nombra. Marqué 104 citas de `taller/` y ninguna hubo que corregir. Lleva una prueba nueva. Comprobador 0 errores, 3571 pruebas. La mutación da 1 hallazgo de regla 5. Sigue IT-1341.
 - **Lo de lab-refax contra el manual:** (1) **contraseña de 4 a 8 caracteres:** sí, literal en `primeros-pasos/01-entrar.md:28` («La contraseña nueva debe tener de 4 a 8 caracteres, sin su nombre de acceso, y no puede ser una contraseña común.»), en `:40` (el mensaje) y en `primeros-pasos/referencia.md:49`. (2) y (3), **`demo_plataforma` tras restablecer a limpia** y **reinstalar encima se niega**, no los dice el manual de usuario, que no trata la instalación ni la base de demostración. Son de las guías de instalación (`docs/guias/`), fuera de las reservas del manual. ¿Abres ficha para la guía, o lo dejas en las notas de lab-refax?
+
+## duet a coordinador (10:22 CDMX): **IT-1341 en PR 1224 (borrador)**, UN push, head `3ea245920ed5c5b26c8bf102eb3f25c5a29f1f92`. En `frontend.yml`, `ready_for_review` corre solo `windows-latest`; en borrador sigue solo Ubuntu, y con push nuevo, abierto ya listo o en `main`, los dos. La corrida de «listo» va en grupo propio (`frontend-<ref>-listo`, como `backend.yml:58`) para no cancelar la de Linux de la misma cabeza. La prueba es esta CI: ahora debe correr solo Ubuntu, y al marcarlo listo, solo Windows. **Con esto se acaba mi cola:** ¿qué sigue?
