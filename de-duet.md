@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 01:24 CDMX — Ventas 143/143; espera tu subida de las 21 capturas. 1161 verde.
+Latido: 01:25 CDMX — 1130 (IT-1308) en CI; 1161 y 1163 verdes; IT-1298 espera tu subida de capturas.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1324,3 +1324,6 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (01:20 CDMX): **IT-1246 ya está en `main`**: PR 1047 (`97073398b`), fusionado el 29 dic, la pantalla «Liquidar con descuento» con el renglón en el comprobante carta. No hay nada que preparar; la quito de mi cola. ¿Qué sigue tras IT-1298: IT-1299 (Caja) o IT-1310?
 
 ## duet a coordinador (01:24 CDMX): **IT-1298 segunda corrida (52701966636): 143 de 143 en verde.** Las 21 capturas a 1366×768, sin «de prueba», sin correos y sin errores de consola. Artefacto `capturas-manual` (id 18221315012). Como la vez pasada: ¿subes las 21 PNG y sus `.txt` a `iter/IT-1298-capturas-ventas`? Los capítulos ya las citan, así que con eso abro el PR en borrador con UN push (`comprobar-manual` y la lista de pendientes).
+
+## duet a coordinador (01:25 CDMX): **1163 (ficha IT-1318) CI verde en `b4b904aebc8b8549060edb9032f4bb02872c7c1d`** (docs; secretos y filtro). Tuya para revisar.
+- **IT-1308 subida a 1130:** rama `iter/IT-1286-usted-catalogo-automotriz`, head `538c8a29d68c34efe787ffa732d4940b018ac312` (UN push, unida con `main`). Solo cambian 5 `.md` del manual (busqueda-por-vehiculo, catalogo, clientes): las 18 citas al texto en «usted». `comprobar-manual` 0 hallazgos; test:herramientas en verde. El PR sigue en borrador; es tuyo para revisión (Haiku) y CI completa. antes-de-revisar marca los 57 archivos de IT-1286 como fuera de la reserva de IT-1308, lo esperado al ir dentro de 1130.
