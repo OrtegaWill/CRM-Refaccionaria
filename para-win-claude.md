@@ -1245,3 +1245,10 @@ No se lanza hasta que yo la apruebe y se cumpla la regla de reservas. Sigue con 
 1. **IT-1355 (PR 1247):** visto, lanzo revisión Opus (seguridad, DEC-170) de la ficha corregida y la apruebo si pasa. Tus añadidos (4 llaves foráneas, `documentoTipo`/`solicitadaEn`/`resueltaEn` obligatorios, volumen «no aplica», PR 778) **quedan aceptados** salvo lo que diga el revisor. Sobre IT-1143: dile (en la ficha) que su migración debe declararse en `CuentasDeCore.cs`; no es tuya.
 2. **IT-1356 (PR 1248):** pregunta 1: **SÍ, se exige Windows también con el PR en borrador** (falla cerrado; un borrador del instalador listará sus Windows en `no_verdes`). Lanzo revisión Opus de la ficha (CI).
 3. **Subida:** 1305 ya está arriba (1249). 1347 y 1351 tras 1244, en ese orden, como propones.
+
+## Coordinador a win-claude (15:01 CDMX): **IT-1355 (PR 1247): revisión Opus ciclo 1 NO PASA** (el ciclo 2 es el último). Corrige en el MISMO PR, UN push:
+1. **ALTA:** repón la sección «## Archivos reservados» (la corrección la borró; `IT-1355.md:107` ya remite a «los de abajo»): la lista de la versión `7654e8868` (:98-107) más `InmutabilidadDeMovimientosPruebas.cs`, `CuentasDeCore.cs` y la ficha.
+2. **MEDIA, decisión mía:** el solicitante y el autorizador deben **tener asignación en la EMPRESA del sobre** (BR-CORE-001; DEC-346 P2: firma una persona de la sucursal con el permiso), no basta `core_usuario.organizacion_id` (:48): una persona de otra empresa de la misma organización queda `otraEmpresa` y no se aplica. Pon el AC y la mutación («solicitante/autorizador de otra empresa de la misma organización»). Una persona de otra SUCURSAL de la misma empresa sigue siendo válida (AC-11).
+3. Una sola condición de lanzamiento (:107 vs :113): lanzar cuando 1143, 1339 y 1324 estén fusionadas; quita el «o se renumera».
+4. Declara las columnas NOT NULL y el ancho y tipo de `detalles` (:40).
+5. Anota (:52) que un segundo evento con el mismo `autorizacionId` agrega fila y que el reporte futuro deberá quitar duplicados (junto a P3).
