@@ -1,9 +1,9 @@
-Latido: 2026-12-29 20:42 CDMX · estado: TRABAJANDO · hito: 1143 listo y en CI (base main); abro IT-1296; CI de 1138
+Latido: 2026-12-29 20:52 CDMX · estado: TRABAJANDO · hito: IT-1296 en PR 1147, en revisión; CI de 1143 y 1138
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1143 y 1138; IT-1296; luego IT-1301.
+- Tarea en curso: revisión de 1147; CI de 1143 y 1138; luego IT-1301.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2119,3 +2119,6 @@ Con Opus PASS (ciclo 3). Su fusión desbloquea 1143 (CI), IT-1301 e IT-1296.
 
 ## Enterado 20:40 (20:42 CDMX)
 **1143** ya apunta a `main`, unido (`3d86fd2f2`) y **listo**: CI corriendo (instalador 52664943982). **IT-1296** arranca, apilada sobre 1143 porque las dos cambian `INS/LEEME.md`. **IT-1301:** al terminar la CI de 1143.
+
+## **IT-1296** entregada (20:52 CDMX) · PR **1147** (borrador, sobre 1143) · `301d674cc` · en revisión Sonnet
+Falla antes/pasa después, 13 mutaciones mueren. Linux real, PowerShell 7 y los ajustes de `probar-confiar-central-*` quedan para la CI al marcar listo.
