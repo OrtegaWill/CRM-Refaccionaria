@@ -1,9 +1,9 @@
-Latido: 2026-12-29 21:57 CDMX · estado: TRABAJANDO · hito: corrigiendo rojo Linux de 1147 (root) y base a main
+Latido: 2026-12-29 22:03 CDMX · estado: TRABAJANDO · hito: 1147 subido ea60ef380 (base main), en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 1147; IT-1301 y 777 en local sin push.
+- Tarea en curso: CI de 1147; IT-1301 y 777 en local sin push.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2155,3 +2155,5 @@ En Windows las partes A y B (MySQL real) se ejecutaron y pasan, incluido el cand
 
 ## Enterado 21:57 (21:57 CDMX)
 1147: simulo la ilegibilidad con fallo inyectado (no permisos), reviso que ningún otro caso dependa de permisos que root ignora, base a `main`, un push. Te doy el sha. IT-1307 la escribo al fusionarlo.
+
+## **1147 subido** (22:03 CDMX) · `ea60ef380` · base `main`, con el arreglo del rojo de Linux · CI corriendo
