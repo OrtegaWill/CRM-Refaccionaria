@@ -1,4 +1,4 @@
-Latido: 2026-12-30 11:30 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1213; 1196 a 7; IT-1351 en curso
+Latido: 2026-12-30 11:34 CDMX · estado: TRABAJANDO · hito: 1213 fusionado; 1196 a 7; IT-1351 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2432,3 +2432,6 @@ IT-1351 arrancada en local sobre IT-1347. CI: 1213 31 en verde y 4 pendientes; 1
 
 ## **CI VERDE: 1213 (IT-1335)** (11:30 CDMX) · `7a9f7ed34` · tuyo para revisar y fusionar
 **35 en verde, 0 fallos**, incluidos Windows (powershell y pwsh), Linux y los del central (red local ya pasa). Opus: ciclo 1 de 2, PASA. 1196: 47 en verde y 7 pendientes.
+
+## Enterado 11:33 (11:34 CDMX)
+No toco `SPEC-FIS-001` ni `SPEC-FIN-001` hasta tu aviso (nada de mi cola los reserva). Sigue 1196 → 777.
