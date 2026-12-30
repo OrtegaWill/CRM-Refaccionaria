@@ -14,7 +14,7 @@ import { pagina, permisos } from '../../pruebas/ter-cat';
 import { FORMAS_URL, MOTIVOS_URL, POS, VEN } from '../../pruebas/ven';
 import { AnticipoDetalle } from './anticipo-detalle';
 
-const CAUSA = 'Escribe la referencia del reembolso.';
+const CAUSA = 'Escriba la referencia del reembolso.';
 const ETIQUETA = 'Referencia del reembolso (Terminal)';
 
 /** IT-348, U4 (diseno-interfaz §4): «Devolver» apagado por falta de referencia dice por qué. */

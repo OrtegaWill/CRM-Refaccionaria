@@ -103,7 +103,7 @@ describe('Sucursales y empresa (IT-016, alcance 4; SPEC-CORE-001 §11)', () => {
     const { f, ctl, el } = await montar([{ permiso: 'core.rol.administrar', limite: null }]);
     await asentar(f);
     ctl.expectNone((r) => r.url.startsWith(LISTA));
-    expect(el.textContent).toContain('No tienes permiso');
+    expect(el.textContent).toContain('No tiene permiso');
   });
 
   it('alta: POST con código y nombre', async () => {
@@ -113,7 +113,7 @@ describe('Sucursales y empresa (IT-016, alcance 4; SPEC-CORE-001 §11)', () => {
     boton(panel(), 'Crear sucursal')?.click();
     await asentar(m.f);
     m.ctl.expectNone((r) => r.method === 'POST');
-    expect(panel().textContent).toContain('Escribe el código de la sucursal.');
+    expect(panel().textContent).toContain('Escriba el código de la sucursal.');
     escribir(campoPorEtiqueta(panel(), 'Código'), 'SUR');
     escribir(campoPorEtiqueta(panel(), 'Nombre'), 'Sur');
     await asentar(m.f);
@@ -221,7 +221,7 @@ describe('Sucursales y empresa (IT-016, alcance 4; SPEC-CORE-001 §11)', () => {
           (b) => b.textContent?.trim() === 'Dar de baja',
         ) as HTMLButtonElement;
       expect(dar().disabled).toBe(true);
-      escribir(campoPorEtiqueta(dialogo(), 'Escribe «CEN»'), 'cen ');
+      escribir(campoPorEtiqueta(dialogo(), 'Escriba «CEN»'), 'cen ');
       await asentar(m.f);
       expect(dar().disabled).toBe(true);
       boton(dialogo(), 'Cancelar')?.click();
@@ -230,7 +230,7 @@ describe('Sucursales y empresa (IT-016, alcance 4; SPEC-CORE-001 §11)', () => {
 
       accion('baja').click();
       await asentar(m.f);
-      escribir(campoPorEtiqueta(dialogo(), 'Escribe «CEN»'), 'CEN');
+      escribir(campoPorEtiqueta(dialogo(), 'Escriba «CEN»'), 'CEN');
       await asentar(m.f);
       expect(dar().disabled).toBe(false);
       dar().click();
@@ -269,7 +269,7 @@ describe('Sucursales y empresa (IT-016, alcance 4; SPEC-CORE-001 §11)', () => {
         );
       await asentar(m.f);
       expect(panel().querySelector('[data-error]')?.textContent).toContain(
-        'en la que estás trabajando',
+        'en la que está trabajando',
       );
       expect(panel().textContent).not.toContain('interno');
     });

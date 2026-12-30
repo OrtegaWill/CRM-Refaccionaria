@@ -252,7 +252,7 @@ describe('Consumos por unidad (IT-620; SPEC-VEN-004 §5, FR-VEN-017)', () => {
       { status: 422, statusText: 'x' },
     );
     await m.esperar();
-    expect(m.el.querySelector('[data-error]')?.textContent).toContain('Revisa los datos');
+    expect(m.el.querySelector('[data-error]')?.textContent).toContain('Revise los datos');
     expect(m.el.querySelector('[data-totales]')).toBeNull();
   });
 

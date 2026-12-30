@@ -65,6 +65,10 @@ jobs:
           - nombre: taller-ejemplos
             argumentos: taller-ejemplos
             minutos: 45
+          # IT-1229: conteo ciego, ajuste, traspaso entre almacenes, resurtido y kardex; siembra su propio mundo y va solo.
+          - nombre: inventarios
+            argumentos: inventarios
+            minutos: 45
           # IT-1072: Administración > PCs; enciende `pcConParDeClaves` en su copia, por eso va solo.
           - nombre: pcs
             argumentos: pcs
@@ -142,8 +146,8 @@ jobs:
         run: dotnet build ${{ env.BACKEND }}/Anfitrion.Sucursal --configuration Release
       - name: Descargar las imágenes de MySQL y del navegador
         run: |
-          docker pull mysql:8.4
-          docker pull "$IMAGEN_NAVEGADOR"
+          bash docs/herramientas/descargar-imagen.sh mysql:8.4
+          bash docs/herramientas/descargar-imagen.sh "$IMAGEN_NAVEGADOR"
       - name: Recorrer movil
         working-directory: ${{ env.FRONTEND }}
         run: |
