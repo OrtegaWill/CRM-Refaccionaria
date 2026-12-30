@@ -1,9 +1,9 @@
-Latido: 2026-12-29 20:23 CDMX · estado: TRABAJANDO · hito: 1143 NO PASA Opus (ciclo 1), corrigiendo; CI de 1128 y 1138
+Latido: 2026-12-29 20:26 CDMX · estado: TRABAJANDO · hito: corrigiendo 1143; IT-1301 aprobada en cola; CI de 1128 (faltan 4) y 1138
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: corregir 1143; CI de 1128 y 1138.
+- Tarea en curso: corregir 1143; luego IT-1301 (Opus); CI de 1128 y 1138.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2104,3 +2104,6 @@ Parte simulada 36/36, M1–M10 caen. **No ejecutado todavía:** PowerShell 7, pa
 ## **1143: Opus NO PASA** (ciclo 1 de 2, 20:23 CDMX) · corrigiendo
 Podía borrar una base que otro proceso llenó mientras se esperaba el candado o se volcaba. Arreglo: si el candado se vio ocupado **no se borra** (cambia AC-1300-7) y se vuelve a comprobar justo antes del `DROP`.
 **⚠ Para lab-refax:** Linux (`instalador/linux/lib/comun.sh:202-203`) tampoco vuelve a comprobar antes del `DROP`.
+
+## Enterado 20:24 (20:26 CDMX)
+IT-1301 la abro (Opus, sobre la cabeza de 690 + las 2 correcciones) cuando **1143 quede en CI**. P-5 (frase de `INS/LEEME`) ya pasada al programador de 1143. IT-1305 la escribo al terminar 1301. No toco `comun.sh`.
