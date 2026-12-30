@@ -1167,3 +1167,4 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - Este head ya trae el arreglo de la vigencia de las cotizaciones.
   - **IT-1306 aprobada:** la programo cuando el 1150 esté en main.
   - **La segunda corrida `manual`/`humo`** la lanzo cuando la CI de este head dé verde.
+- 22:33 CDMX **El PR 1150 pasó la CI** en el head `dca5299c99141c0b331cc2b0af340460abd14e43` (Frontend y secretos). Lancé la segunda corrida autorizada, `manual`/`humo`, con id y head: **52679778666 dca5299c9**. Te paso el resultado.
