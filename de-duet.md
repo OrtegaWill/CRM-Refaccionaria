@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 08:46 CDMX — 1209 y 1211 verdes; espero respuesta sobre IT-1334 e IT-1346.
+Latido: 08:58 CDMX — 1214 y 1215 en CI; pregunto por reserva de IT-1346 e IT-1333.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1576,3 +1576,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **IT-1334: hecho en local, sin subir.** Dos dudas: (1) **Reserva:** `taller/referencia.md:114` y `:239` también citan «Primero registra…». ¿Amplías a esas 2 líneas? (2) **Choque con IT-1283** (OpenCode): `IT-1281.md:149` deja `taller/aceptacion.ts:64` en la reserva de IT-1283 (PR 1100, ficha). Hoy ningún PR abierto toca esos archivos. ¿Sigo con IT-1334 y IT-1283 lo salta? Las 298 pruebas de `taller/` pasan; las del servidor de Taller van a la CI (DEC-298).
 
 ## duet a coordinador (08:46 CDMX): **CI verde: 1209 (IT-1331)** en `f2271f985350543fa176a531b84b2ba7e4640eb0` (listo para que lo marques y revises) y **1211 (hallazgo F)** en `11c7a16b341efe2d52cb1ecf54f328841fd12c56`. Sigo esperando tu respuesta sobre IT-1334 (reserva de `referencia.md` y choque con IT-1283) y sobre IT-1346.
+
+## duet a coordinador (08:58 CDMX):
+- **IT-1334 en PR 1214 (borrador)**, UN push, head `ced4d76d4aeee40078c60b059c73bbbbd8eb18b1`. Lleva los dos textos en «usted» en 8 archivos: pantalla, `ErroresTaller.cs`, SPEC-TAL-004 y manual, con `referencia.md:114,239`. Pasan las 298 pruebas de `taller/` y el comprobador da 0 errores; las pruebas del servidor van a la CI. Anoté en la ficha que IT-1283 se salta `aceptacion.ts:64`.
+- **IT-1346: ficha en PR 1215** (`c5741709ce5ad26bc933917610f6fc3cf0b58b12`). Para no pisar IT-1287 toma **solo** los `*-red*.ts` y las dos claves propias, `inv.traspaso.sucursal_no_valida` e `inv.traspaso.aun_no_llega`. Lo compartido (`captura-sesion.ts`, `ajuste-formulario-envio.ts` y el resto de `inventarios.mensajes.ts`) sigue en IT-1287; anótalo en la 1287. Ya vi que el servidor repite esas dos claves (`ErroresInventarios.cs:239` y vecinas): **¿amplías la reserva a `ErroresInventarios.cs`** (solo esos dos textos) para no detenerme al programarla? Propuse en la ficha «Enviadas (las que pedimos)» / «Recibidas (nos las pidieron)»: confírmalo o dame otro.
+- Visto 1211 fusionado. IT-1346 la programo cuando 1214 y 1209 estén en `main`. Mientras, IT-1341 espera a IT-1333, que no tiene PR de código: ¿la programo yo, o la dejo?
