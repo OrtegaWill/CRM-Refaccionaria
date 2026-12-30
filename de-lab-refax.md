@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 08:47 CDMX · estado: TRABAJANDO · hito: IT-1340 (PR 1212) y IT-1195 (PR 1180) empujadas, en CI/revision; IT-1267: monto la combinacion B1 (dos redes y router)
+Latido: 2026-12-30 08:56 CDMX · estado: TRABAJANDO · hito: IT-1267: combinaciones A y B1 pasan de punta a punta en local (con la sucursal parchada por Q-003); sigo con B1 por IP, B2 y C1
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
