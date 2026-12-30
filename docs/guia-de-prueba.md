@@ -531,7 +531,7 @@ Marque cada casilla solo si **vio** el resultado. Lo que el sistema debe **imped
 
 ### 4.2 Lo que el sistema debe impedir
 
-- [ ] **Vender sin existencia.** Cajero: **Venta**, `FIL-001`, **Cobrar** (F9). Sale «No hay existencia suficiente. Decide qué hacer con cada producto.» Si elige «Vender sin existencia (pide autorización)» el sistema responde «No hay existencia suficiente y la sucursal no permite vender sin existencia. Vende lo disponible o quita la línea.» Solo se puede quitar la línea o vender 0.
+- [ ] **Vender sin existencia.** Cajero: **Venta**, `FIL-001`, **Cobrar** (F9). Sale «No hay existencia suficiente. Decide qué hacer con cada producto.» y solo ofrece «Vender solo lo disponible» y «Quitar de la venta»: con la venta en negativo apagada (así viene) no aparece «Vender sin existencia». Solo se puede quitar la línea o vender 0.
 - [ ] **Descuento sin permiso.** Cajero: ponga `BAL-001` en el ticket, **Descuento o precio**, `10`, **Aplicar**: el renglón dice «Pide autorización». Al cobrar pide la autorización de otra persona; si se **Cancela**, la venta no se hace con descuento. (Ningún rol de origen da descuento sin autorización.)
 - [ ] **Cajero no ve costos.** Con `cajero1` en el menú **no** aparece la sección Compras; en **Existencias** no están **Valuación** ni **Existencia inicial**; en **Catálogo** no está **Margen mínimo**; los productos no muestran costo.
 - [ ] **Almacenista no ve costos.** En la compra, sin columnas **Costo** ni **Importe**, y no tiene **Historial de costos**.

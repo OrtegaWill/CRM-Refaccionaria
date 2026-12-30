@@ -82,6 +82,8 @@ Cambios respecto de la Fase 1: `TAL → AUT` deja de ser obligatoria (la unidad 
 | POS | FIN | Opcional | Cobro de abonos | Documento por cobrar, abono | La caja no cobra abonos |
 | FIS | VEN | Obligatoria | Se factura un documento de venta | Documento, líneas, impuestos, cliente | No aplica |
 | FIS | TER | Obligatoria (transitiva) | Datos fiscales del receptor | Identificador fiscal | No aplica |
+| FIS | FIN | Opcional (contrato C7; DEC-349, Aprobada; IT-1348) | FIN debe saber si una venta ya está facturada antes de dar el descuento por liquidación, y FIS debe conocer ese descuento para facturar por `Total − D`. FIS **implementa** el puerto `IFacturacionDeVentas` que declara `Finanzas.Contratos`; sustituye al C6 propuesto | Estado de facturación por venta (neutro, referencia opaca); registro y reversa del descuento | Sin implementación (FIS nunca instalado), FIN trata toda venta como sin facturar; FIS deshabilitado o estado desconocido: se niega el descuento |
+| FIN | FIS | Ninguna en compilación (§2 regla 4) | En ejecución **FIN consulta a FIS** por C7, a través del puerto que FIN declara; FIN no referencia `Fiscal.*` ni lee tablas `fis_*` | — | — |
 | INV | CAT | Obligatoria | Los movimientos son de productos | Producto, unidad | No aplica |
 | COM | TER | Obligatoria | Toda compra tiene proveedor | Proveedor, condiciones | No aplica |
 | COM | INV | Obligatoria para productos | La recepción genera entradas | Solicitud de entrada, costo | Compras solo de servicios y gastos |
@@ -98,6 +100,8 @@ Cambios respecto de la Fase 1: `TAL → AUT` deja de ser obligatoria (la unidad 
 | TAL | FIS | Ninguna directa | La factura se emite sobre el documento de venta | — | — |
 | REP | Todos | Opcional (lectura) | Consultas publicadas por cada módulo (COM: `IConsultasCompras`; TER: `ITerceros.NombresAsync`, IT-466; FIN: `IConsultasPorPagar`, IT-469; TAL: `IConsultasTaller`, IT-581) | Vistas de lectura | El reporte de ese módulo no está disponible |
 | SYN | Todos | Opcional (eventos) | Lee la bandeja de salida común | Eventos | Sin sincronización |
+
+**Nota sobre C7 (DEC-349).** No es el patrón de C2: en C2 el puerto lo declara VEN, que no es ni el consumidor (FIS) ni el proveedor (POS). En C7 el puerto lo declara el **consumidor** (FIN) y lo implementa el **proveedor** (FIS). Es una excepción **acotada a puertos neutros** (sin términos fiscales ni de giro en `Finanzas.Contratos`), que no crea ciclo: la única arista de compilación es FIS → FIN. Las operaciones del puerto corren en la transacción del llamador (ADR-005; §2 regla 6), con el orden de bloqueos `ven_documento` → FIS → FIN de IT-1348 §8.
 
 Las diez dependencias que D-15 §3.3 pide analizar están en la matriz: CRM → clientes, ventas → inventarios, ventas → finanzas, taller → clientes, taller → vehículos (TER para la unidad, AUT opcional), taller → inventarios, taller → ventas, taller → CRM, compras → inventarios y compras → proveedores.
 

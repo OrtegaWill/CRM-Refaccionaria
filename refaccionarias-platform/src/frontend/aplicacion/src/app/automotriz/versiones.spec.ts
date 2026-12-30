@@ -44,7 +44,7 @@ describe('Versiones del catálogo (IT-032; SPEC-AUT-001 §5.1 y §6.4, BR-AUT-00
 
   it('sin permiso lo dice y no pide nada', async () => {
     const m = await montar([], ['cat.producto.consultar']);
-    expect(m.el.textContent).toContain('No tienes permiso para importar el catálogo');
+    expect(m.el.textContent).toContain('No tiene permiso para importar el catálogo');
     m.ctl.expectNone((r) => r.url.startsWith(AUT));
   });
 
@@ -73,7 +73,7 @@ describe('Versiones del catálogo (IT-032; SPEC-AUT-001 §5.1 y §6.4, BR-AUT-00
     // Sin número no se envía.
     (m.el.querySelector('[data-cargar]') as HTMLElement).click();
     await asentar(m.f);
-    expect(m.el.textContent).toContain('Escribe el número de la versión');
+    expect(m.el.textContent).toContain('Escriba el número de la versión');
     m.ctl.expectNone((r) => r.method === 'POST');
     escribir(campoPorEtiqueta(m.el, 'Número de versión'), '4');
     (m.el.querySelector('[data-cargar]') as HTMLElement).click();
@@ -143,7 +143,7 @@ describe('Versiones del catálogo (IT-032; SPEC-AUT-001 §5.1 y §6.4, BR-AUT-00
     });
     await asentar(m.f);
     expect(m.el.querySelector('[data-procesando]')).toBeNull();
-    expect(m.el.textContent).toContain('Ya puedes activarla');
+    expect(m.el.textContent).toContain('Ya puede activarla');
     peticion(m.ctl, 'versiones').flush(pagina([]));
   });
 
@@ -198,7 +198,7 @@ describe('Versiones del catálogo (IT-032; SPEC-AUT-001 §5.1 y §6.4, BR-AUT-00
       new Event('submit', { cancelable: true }),
     );
     await asentar(m.f);
-    expect(capa().textContent).toContain('Escribe el motivo del descarte.');
+    expect(capa().textContent).toContain('Escriba el motivo del descarte.');
     m.ctl.expectNone((r) => r.method === 'POST');
     escribir(campoPorEtiqueta(capa(), 'Motivo'), 'Archivo equivocado');
     (capa().querySelector('form') as HTMLFormElement).dispatchEvent(

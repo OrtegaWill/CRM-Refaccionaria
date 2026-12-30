@@ -80,8 +80,8 @@ export class ImpuestoFormulario {
     if (this.ocupado()) return;
     this.error.set(null);
     const tasa = aDecimal(this.tasa());
-    this.errorClave.set(this.i || this.clave().trim() ? null : 'Escribe la clave.');
-    this.errorNombre.set(this.nombre().trim() ? null : 'Escribe el nombre.');
+    this.errorClave.set(this.i || this.clave().trim() ? null : 'Escriba la clave.');
+    this.errorNombre.set(this.nombre().trim() ? null : 'Escriba el nombre.');
     this.errorTasa.set(tasa === null || tasa > 100 ? 'La tasa es un porcentaje de 0 a 100.' : null);
     if (this.errorClave() || this.errorNombre() || this.errorTasa() || tasa === null) return;
 

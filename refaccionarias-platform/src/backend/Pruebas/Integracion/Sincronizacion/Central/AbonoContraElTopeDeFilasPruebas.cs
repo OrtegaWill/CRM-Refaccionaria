@@ -1,9 +1,12 @@
 using System.Globalization;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using MySqlConnector;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Finanzas;
+using Plataforma.Sincronizacion.Aplicacion;
 using Xunit;
 using Xunit.Abstractions;
 using static Plataforma.Pruebas.Integracion.Sincronizacion.Central.ArnesDeAplicacion;
@@ -21,8 +24,11 @@ public sealed class AbonoContraElTopeDeFilasPruebas(MySqlDesechable mysql, ITest
     private const int TopeDeFilas = 5_000;
     private const int TopeDeBytes = 1_048_576;
 
-    /// <summary>Un lote entero cabe: el abono grande es un solo evento y el límite del lote (1 MiB) no es lo que se mide aquí.</summary>
-    private static readonly Dictionary<string, string?> SinTopeDeLote = new() { ["Plataforma:Sincronizacion:Enlace:BytesPorLote"] = "67108864" };
+    /// <summary>
+    /// Un lote entero cabe: el abono grande es un solo evento y el límite del lote (1 MiB) no es lo que se mide aquí. Se asigna tras el arranque: por
+    /// configuración, un valor mayor que el tope de la ruta no deja arrancar (IT-1251). El servidor de pruebas no aplica ese tope.
+    /// </summary>
+    private static void SinTopeDeLote(EscenarioCentral c) => c.Servicios.GetRequiredService<IOptions<OpcionesDelEnlace>>().Value.BytesPorLote = 67_108_864;
 
     private sealed record EventoSalido(string Tipo, int Version, string Cuerpo, Guid Operacion);
 
@@ -207,9 +213,10 @@ public sealed class AbonoContraElTopeDeFilasPruebas(MySqlDesechable mysql, ITest
     {
         const int n = 200;
         using var s = await ProducirAsync(n);
-        var (c, _, token, servidor) = await CentralAsync(MySql, RutaDeMigracionesDelProducto, SinTopeDeLote);
+        var (c, _, token, servidor) = await CentralAsync(MySql, RutaDeMigracionesDelProducto);
         await using var _c = c;
         using var _s = servidor;
+        SinTopeDeLote(c);
         await CopiarReferenciasAsync(s, c);
         var medida = Medida(s.Eventos.Single(x => x.Tipo == "fin.abono.registrado").Cuerpo);
         Assert.True(medida.Filas < TopeDeFilas && medida.Bytes < TopeDeBytes, $"{medida.Filas} filas y {medida.Bytes} bytes");
@@ -246,9 +253,10 @@ public sealed class AbonoContraElTopeDeFilasPruebas(MySqlDesechable mysql, ITest
         var medida = Medida(abono.Cuerpo);
         Assert.True(medida.Filas > TopeDeFilas || medida.Bytes > TopeDeBytes, $"El abono de {DocumentosPorEncima} documentos mide {medida.Filas} filas y {medida.Bytes} bytes: no rebasa el tope.");
 
-        var (c, _, token, servidor) = await CentralAsync(MySql, RutaDeMigracionesDelProducto, SinTopeDeLote);
+        var (c, _, token, servidor) = await CentralAsync(MySql, RutaDeMigracionesDelProducto);
         await using var _c = c;
         using var _s = servidor;
+        SinTopeDeLote(c);
         await CopiarReferenciasAsync(s, c);
 
         var vuelta = await EnviarYAplicarAsync(c, token, s);

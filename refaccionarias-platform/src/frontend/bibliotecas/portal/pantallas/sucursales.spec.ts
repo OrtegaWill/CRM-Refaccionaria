@@ -123,7 +123,7 @@ describe('Portal: sucursales y enlace (IT-644; SPEC-SYN-003 §6 y §7.1)', () =>
     await m.listo();
     m.ctl.expectOne(`${P}/sucursales?empresaId=e-1`).flush({ elementos: [] });
     await m.listo();
-    expect(m.raiz().textContent).toContain('No hay sucursales a tu alcance');
+    expect(m.raiz().textContent).toContain('No hay sucursales a su alcance');
 
     m.boton('Nueva sucursal').click();
     await m.listo();
@@ -255,7 +255,7 @@ describe('Portal: sucursales y enlace (IT-644; SPEC-SYN-003 §6 y §7.1)', () =>
       .flush({ codigo: 'core.no_existe', mensaje: 'x' }, { status: 404, statusText: 'Not Found' });
     await m.listo();
     expect(m.raiz().querySelector('[data-aviso-enlace]')?.textContent).toContain(
-      'Ya no existe o no está a tu alcance.',
+      'Ya no existe o no está a su alcance.',
     );
 
     TestBed.resetTestingModule();
@@ -265,7 +265,7 @@ describe('Portal: sucursales y enlace (IT-644; SPEC-SYN-003 §6 y §7.1)', () =>
       .expectOne(`${P}/sucursales`)
       .flush({ codigo: 'core.permiso.denegado', mensaje: 'x' }, { status: 403, statusText: 'x' });
     await n.listo();
-    expect(n.raiz().textContent).toContain('No tienes permiso para ver esta lista.');
+    expect(n.raiz().textContent).toContain('No tiene permiso para ver esta lista.');
     expect(n.raiz().textContent).not.toContain('No hay sucursales');
   });
 });

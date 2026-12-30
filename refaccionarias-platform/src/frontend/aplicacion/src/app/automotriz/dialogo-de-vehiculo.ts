@@ -12,7 +12,7 @@ import { PasosDeVehiculo, VehiculoElegido } from './pasos-de-vehiculo';
   template: `
     <div class="formulario">
       <p class="texto">
-        Elige marca, modelo, año y motor. Con el vehículo, la búsqueda muestra primero lo que aplica
+        Elija marca, modelo, año y motor. Con el vehículo, la búsqueda muestra primero lo que aplica
         y dice cuándo hay que verificar.
       </p>
       <app-pasos-de-vehiculo (elegida)="ref.cerrar($event)" />

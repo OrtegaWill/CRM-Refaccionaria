@@ -82,7 +82,7 @@ flowchart TB
 Puntos clave:
 
 - La terminal no guarda datos de negocio. Todo vive en el servidor de la sucursal (ADR-012).
-- La sucursal siempre inicia la comunicación con el nivel central (conexiones salientes). No se exponen puertos de la sucursal a internet.
+- La sucursal siempre inicia la comunicación con el nivel central (conexiones salientes). No se exponen puertos de la sucursal a internet, salvo en una sucursal instalada en un servidor público: ahí el 443 solo atiende a las IP o rangos permitidos y el 80 solo al emisor de certificados (DEC-342).
 - Las tareas en segundo plano corren dentro del mismo proceso: vencimientos, cola de timbrado, envío de eventos, respaldos, verificación de saldos.
 
 ## 5. Componentes (C4 nivel 3): el servidor de sucursal

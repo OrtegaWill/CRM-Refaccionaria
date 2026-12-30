@@ -63,7 +63,7 @@ describe('Impuestos (IT-029 C6; SPEC-CAT-001 §5.1, FR-CAT-008)', () => {
     await asentar(m.f);
     boton(panel(), 'Crear impuesto')?.click();
     await asentar(m.f);
-    expect(panel().textContent).toContain('Escribe la clave');
+    expect(panel().textContent).toContain('Escriba la clave');
     expect(panel().textContent).toContain('porcentaje de 0 a 100');
     m.ctl.expectNone(I);
     escribir(campoPorEtiqueta(panel(), 'Clave'), 'EXE');
@@ -106,7 +106,7 @@ describe('Impuestos (IT-029 C6; SPEC-CAT-001 §5.1, FR-CAT-008)', () => {
     limpiar();
     TestBed.resetTestingModule();
     const s = await montar([]);
-    expect(s.el.textContent).toContain('No tienes permiso');
+    expect(s.el.textContent).toContain('No tiene permiso');
     s.ctl.expectNone((r) => r.url.startsWith(I));
   });
 

@@ -259,6 +259,11 @@ try {
     Write-Host '== Hallazgos H1, H2 y H4 (IT-300)'
     Correr-Hijo 'probar-hallazgos-windows.ps1' @{ Guiones = $V1 }
 
+    Write-Host '== Pruebas con sustitutos (probar-sust-*, IT-1191)'
+    $sustitutos = @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter 'probar-sust-*-windows.ps1' -File | Sort-Object Name)
+    if (-not $sustitutos.Count) { Falla 'no hay ningún probar-sust-*-windows.ps1' }
+    foreach ($s in $sustitutos) { Correr-Hijo $s.Name @{ Guiones = $V1 } }
+
     # IT-1132: con los perfiles apagados en el equipo de prueba no se vería si el instalador apaga el cortafuegos: se encienden y al final se devuelven.
     $perfilesOriginales = @(Get-NetFirewallProfile | ForEach-Object { New-Object psobject -Property @{ Nombre = "$($_.Name)"; Activo = "$($_.Enabled)" } })
     Set-NetFirewallProfile -Name @($perfilesOriginales | ForEach-Object { $_.Nombre }) -Enabled True
@@ -294,6 +299,32 @@ try {
     Afirmar ($entorno -contains 'Plataforma__Migraciones__EjecutarAlArrancar=false') 'en operación normal el servidor solo verifica (ADR-014 D5)'
     $svc = Get-CimInstance Win32_Service -Filter "Name='$Servicio'"
     Afirmar ($svc.StartMode -eq 'Auto' -and $svc.State -eq 'Running') 'el servicio queda en inicio automático y ejecutándose'
+
+    Write-Host '== Humo posinstalación sobre la instalación real (IT-1247, AC-1126-1)'
+    # Con los valores por omisión con que lo usa quien instala (sin -PuertosCerrados ni -Respaldo). La huella es la que IMPRIMIÓ el instalador:
+    # calcularla del archivo haría la comprobación circular. Antes de mostrar la salida se comprueba que no lleve secretos (DEC-276).
+    function Humo-Real([string]$SalidaInstalador, [string]$Version) {
+        $m = [regex]::Matches($SalidaInstalador, 'Huella SHA-256 de la autoridad[^\r\n]*?((?:[0-9A-F]{2}:){31}[0-9A-F]{2})')
+        if (-not $m.Count) { Falla 'AC-1247-3: el instalador no imprimió la línea «Huella SHA-256 de la autoridad …»; el humo no se corre con una huella calculada del archivo' }
+        $huellaImpresa = $m[$m.Count - 1].Groups[1].Value
+        $secretos = @($temporal, $codigo) + @(Get-ChildItem -LiteralPath (Join-Path $Carpeta 'secretos') -Filter 'mysql-*.clave.dpapi' | ForEach-Object { Leer-Protegido $_.FullName })
+        if ($secretos.Count -lt 4) { Falla 'AC-1247-5: no se encontraron las contraseñas de MySQL de la instalación, así que la salida del humo no se puede comprobar' }
+        if ($env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA) { $secretos += $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA }
+        $lineas = New-Object System.Collections.Generic.List[string]; $interrupcion = ''
+        $global:LASTEXITCODE = 0
+        try { & (Join-Path $PSScriptRoot 'humo-posinstalacion.ps1') -Carpeta $Carpeta -Servicio $Servicio -Url "https://127.0.0.1:$Puerto" -Huella $huellaImpresa -VersionEsperada $Version *>&1 | ForEach-Object { $lineas.Add("$_") } }
+        catch { $interrupcion = "$_" }
+        $codigoHumo = $global:LASTEXITCODE; $global:LASTEXITCODE = 0
+        $todo = ($lineas -join "`n") + "`n" + $interrupcion
+        foreach ($s in $secretos) {
+            if (-not $s) { Falla 'AC-1247-5: no se pudo leer un secreto de la instalación, así que la salida del humo no se puede comprobar' }
+            if ($todo.Contains($s)) { Falla 'AC-1247-5: la salida del humo contiene un secreto de la instalación (DEC-276); no se muestra' }
+        }
+        $lineas | ForEach-Object { Write-Host $_ }
+        if ($interrupcion -or $codigoHumo -ne 0 -or $lineas -cnotcontains 'RESULTADO: PASA') { Falla "AC-1247-2: el humo sobre la instalación real (versión $Version) salió con código $codigoHumo $interrupcion" }
+        Pasa "AC-1247-2: humo en verde sobre la instalación real (versión $Version), con la huella que imprimió el instalador y sin secretos en su salida"
+    }
+    Humo-Real $script:UltimaSalida $ver1
 
     Write-Host '== HTTPS y certificado (AC2)'
     $sinConfianza = $false; try { Invoke-WebRequest "https://localhost:$Puerto/api/v1/core/salud" -UseBasicParsing | Out-Null } catch { $sinConfianza = $true }
@@ -712,6 +743,7 @@ static class Programa {
     Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-e") 'la actualización correcta cambió la versión'
     Afirmar (-not (Test-Path -LiteralPath $marca)) 'la actualización correcta borró la marca una-cuenta'
     Verificar-Limitada 'tras la actualización correcta'
+    Humo-Real $script:UltimaSalida "$ver1-e"
 
     Afirmar ((Get-FileHash $maestra -Algorithm SHA256).Hash -eq $huellaMaestra) 'la llave maestra es la misma tras reinstalar y actualizar'
     Afirmar ((Get-FileHash $enlaceLlave -Algorithm SHA256).Hash -eq $huellaEnlace) 'A-2: la llave del enlace es la misma tras actualizar y volver atrás'
@@ -949,6 +981,8 @@ static class Programa {
     Set-Location $T
     Afirmar ($script:UltimaSalida -notmatch 'ya tiene datos de esta sucursal') 'D-P5: reinstalar tras desinstalar, con la configuración guardada, sigue sin confirmación'
     $conteos = Conteos
+    Write-Host '== Instalación inicial incompleta: marca y recreación de la base (IT-1300)'
+    Correr-Hijo 'probar-base-incompleta-windows.ps1' @{ Guiones = $V1; Mysql = $mysqlExe; Cnf = $cnfRaiz }
     [void](Administrar "CREATE DATABASE $ajena; CREATE TABLE $ajena.pedidos (id INT PRIMARY KEY); INSERT INTO $ajena.pedidos VALUES (1);")
     Stop-Service -Name $Servicio -Force
     $antes = Foto-Mysql
@@ -998,13 +1032,19 @@ static class Programa {
     Set-Location $T
     Afirmar ((Salud) -and (Consulta 'SELECT id FROM core_prueba_buena').Trim() -eq '11') 'N-01: tras devolver la base, repetir con una versión buena funciona sin perder datos'
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
-    Variante (Join-Path $T 'v5') "$ver1-h" (Join-Path $T 'v8') @{ '9006_prueba_falla.sql' = 'ESTO NO ES SQL;' }
+    # IT-1300: el guion crea una tabla y después falla (MySQL no deshace el DDL). El reintento con v5 crea la misma tabla: solo termina bien si la base se recreó.
+    Variante (Join-Path $T 'v5') "$ver1-h" (Join-Path $T 'v8') @{ '9005_prueba_buena.sql' = "CREATE TABLE core_prueba_buena (id INT PRIMARY KEY) ENGINE=InnoDB;`nESTO NO ES SQL;" }
     $mensaje = ''; try { Instalar (Join-Path $T 'v8') @{ BaseDatos = $media } } catch { $mensaje = "$_" }
     Set-Location $T
     Afirmar ($mensaje -match 'Las migraciones fallaron') "la instalación limpia con migración rota falla al migrar ($mensaje)"
+    $marcaIncompleta = Join-Path $Carpeta 'instalacion-incompleta'
+    $objetosMedia = "SELECT (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$media') + (SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema='$media') + (SELECT COUNT(*) FROM information_schema.events WHERE event_schema='$media') + (SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema='$media')"
+    Afirmar ("$(Administrar $objetosMedia)".Trim() -eq '0') 'AC-1300-1: tras el fallo la base creada por esta instalación quedó recreada y vacía'
+    Afirmar ((Test-Path -LiteralPath $marcaIncompleta -PathType Leaf) -and [IO.File]::ReadAllText($marcaIncompleta).Trim() -ceq "127.0.0.1:${MysqlPuerto}:$media") 'AC-1300-1: tras el fallo sigue la marca, con anfitrión, puerto y base'
     Instalar (Join-Path $T 'v5') @{ BaseDatos = $media }
     Set-Location $T
     Afirmar (Salud) 'D-P5: una instalación limpia que falló a medias se repite sin confirmación'
+    Afirmar (-not (Test-Path -LiteralPath $marcaIncompleta)) 'AC-1300-1: al terminar bien no queda la marca'
 
     Write-Host '== Cortafuegos de Windows al cambiar de puerto (SPEC-INS-001 §6, IT-1132)'
     $puertoAnterior = $Puerto; $otroPuerto = $Puerto + 2

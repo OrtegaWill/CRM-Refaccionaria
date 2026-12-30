@@ -1,16 +1,16 @@
 <div class="bloqueo" role="dialog" aria-modal="true" aria-labelledby="titulo-bloqueo">
   <form class="tarjeta" novalidate (submit)="desbloquear($event)">
     @if (reautenticando()) {
-      <h2 id="titulo-bloqueo" class="titulo">Tu sesión terminó</h2>
+      <h2 id="titulo-bloqueo" class="titulo">Su sesión terminó</h2>
       <p class="texto">
-        Lo que tenías capturado sigue aquí. Escribe la contraseña de
+        Lo que usted tenía capturado sigue aquí. Escriba la contraseña de
         <strong>{{ sesion.usuario() }}</strong> para continuar. Si va a trabajar otra persona,
-        cierra la sesión: se descartará lo capturado.
+        cierre la sesión: se descartará lo capturado.
       </p>
     } @else {
       <h2 id="titulo-bloqueo" class="titulo">Pantalla bloqueada</h2>
       <p class="texto">
-        Bloqueaste la pantalla. Lo que tenías capturado sigue aquí. Escribe la contraseña de
+        Usted bloqueó la pantalla. Lo que usted tenía capturado sigue aquí. Escriba la contraseña de
         <strong>{{ sesion.usuario() }}</strong> para continuar.
       </p>
     }

@@ -38,7 +38,7 @@ import {
 } from './reversa-abono';
 
 export const AVISO_REVERSA_SIGUE_SIN_SABERSE =
-  'Sigue sin saberse si la reversa quedó registrada. No la repitas: consúltala de nuevo en un momento.';
+  'Sigue sin saberse si la reversa quedó registrada. No la repita: consúltela de nuevo en un momento.';
 
 /** Las entradas del diario de cobros que son una reversa de abono (el cobro de un abono es de tipo `abono`). */
 const esReversaEnDuda = (e: { tipo: string; documentoId: string; ruta?: string }): boolean =>
@@ -66,10 +66,10 @@ const esReversaEnDuda = (e: { tipo: string; documentoId: string; ruta?: string }
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para ver abonos"
+      tituloSinPermiso="No tiene permiso para ver abonos"
       [revision]="clienteId() ?? ''"
       tituloVacio="No hay abonos con ese filtro"
-      descripcionVacio="Un abono entra por caja, en tu turno, y se aplica a lo que el cliente debe."
+      descripcionVacio="Un abono entra por caja, en su turno, y se aplica a lo que el cliente debe."
       elementos="abonos"
     >
       @if (puedeCobrar()) {
@@ -81,13 +81,13 @@ const esReversaEnDuda = (e: { tipo: string; documentoId: string; ruta?: string }
         <ui-aviso filtros tono="advertencia" titulo="Envío sin confirmar" data-en-duda>
           @if (d.abonos > 0) {
             <span data-abono-en-duda>
-              Hay un abono del que no se sabe si quedó registrado. Abre «Registrar abono» para
+              Hay un abono del que no se sabe si quedó registrado. Abra «Registrar abono» para
               consultarlo antes de cobrar otro.
             </span>
           }
           @if (d.reversas > 0) {
             <span data-reversa-en-duda>
-              Hay una reversa de abono de la que no se sabe si quedó registrada. Consúltala antes de
+              Hay una reversa de abono de la que no se sabe si quedó registrada. Consúltela antes de
               repetirla.
             </span>
             <button
@@ -212,6 +212,13 @@ export class Abonos {
     { clave: 'cliente', encabezado: 'Cliente', peso: 2, valor: (a) => a.tercero?.nombre ?? '' },
     { clave: 'fecha', encabezado: 'Fecha', valor: (a) => mostrarFecha(a.creadoEn) },
     { clave: 'importe', encabezado: 'Importe', tipo: 'cifra', valor: (a) => importeFin(a.importe) },
+    // El descuento por liquidación (SPEC-FIN-001 §15.6) va aparte: «Importe» es solo el dinero cobrado.
+    {
+      clave: 'descontado',
+      encabezado: 'Descontado',
+      tipo: 'cifra',
+      valor: (a) => (a.descuento ? importeFin(a.descuento.importe) : ''),
+    },
     { clave: 'registro', encabezado: 'Registró', valor: (a) => a.registradoPor?.nombre ?? '' },
     { clave: 'estado', encabezado: 'Estado', peso: 2, minimo: 4, plantilla: this.celdaEstado() },
     // Dos botones (Reimprimir y Revertir): con peso 1, a 1280 px «Revertir» salía de su columna y no recibía el clic (IT-283).

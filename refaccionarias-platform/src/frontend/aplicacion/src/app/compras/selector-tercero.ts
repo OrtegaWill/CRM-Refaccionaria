@@ -29,7 +29,7 @@ import { Busqueda, OpcionSelector, Selector } from '@ui/pesados';
       <!-- Diseño 2026-12 (pedido de Will): un solo combo; se escribe y salen las coincidencias del servidor. -->
       <ui-selector
         [etiqueta]="etiqueta()"
-        [marcador]="todos() ?? 'Escribe nombre, teléfono o identificador'"
+        [marcador]="todos() ?? 'Escriba nombre, teléfono o identificador'"
         [opciones]="opcionesCombo()"
         [error]="error()"
         [buscable]="true"

@@ -62,7 +62,7 @@ type Filtro = 'todos' | 'sin-convertir' | 'convertidos';
       </header>
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para ver los prospectos">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para ver los prospectos">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {

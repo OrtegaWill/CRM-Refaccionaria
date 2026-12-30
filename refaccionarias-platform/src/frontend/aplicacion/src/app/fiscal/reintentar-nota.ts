@@ -108,7 +108,7 @@ function esperaDe(e: ErrorDeApi): Espera | null {
   const faltantes = e.cuerpo?.['faltantes'];
   return {
     texto: conocido?.texto ?? 'Falta algo para poder emitirla.',
-    queHacer: conocido?.queHacer ?? 'Revisa la configuración fiscal.',
+    queHacer: conocido?.queHacer ?? 'Revise la configuración fiscal.',
     faltantes: Array.isArray(faltantes)
       ? faltantes.map((f: { mensaje?: unknown }) => String(f?.mensaje ?? ''))
       : [],
@@ -167,7 +167,7 @@ function esperaDe(e: ErrorDeApi): Espera | null {
       }
       @if (bloqueado()) {
         <ui-aviso tono="advertencia" titulo="No llegó la respuesta del servidor" data-sin-respuesta>
-          No se sabe si la nota quedó registrada. Repite el mismo envío; no se emite dos veces.
+          No se sabe si la nota quedó registrada. Repita el mismo envío; no se emite dos veces.
         </ui-aviso>
         <div class="acciones">
           <button
@@ -234,7 +234,7 @@ export class ReintentarNota {
   protected queHacer(): string {
     return (
       this.comprobante().rechazo?.queHacer ??
-      'Corrige lo que motivó el problema y vuelve a emitir la nota de crédito.'
+      'Corrija lo que motivó el problema y vuelva a emitir la nota de crédito.'
     );
   }
 
@@ -296,7 +296,7 @@ export class ReintentarNota {
     if (e.clase === 'version') {
       this.error.set({
         ...e,
-        mensaje: 'El comprobante cambió. Se volvió a leer: revísalo y envía de nuevo.',
+        mensaje: 'El comprobante cambió. Se volvió a leer: revíselo y envíe de nuevo.',
       });
       this.releer.emit();
       return;

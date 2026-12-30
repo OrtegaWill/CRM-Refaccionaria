@@ -8,7 +8,7 @@ import { cuerpoDe } from './cuerpo-de.mjs';
 import { base, deDonde, foto, irA, limpio, observado, paso, registrar } from './lib.mjs';
 
 // Textos literales del producto (activar-pc.ts, dispositivo.servicio.ts, syn.mensajes.ts, sesion/mensajes.ts y las plantillas).
-const FALTA_CODIGO = 'Escribe el código de 8 dígitos que te dio el administrador.';
+const FALTA_CODIGO = 'Escriba el código de 8 dígitos que le dio el administrador.';
 const CODIGO_NO_VALIDO =
   'El código no es válido: puede estar mal escrito, vencido, usado o con demasiados intentos. Pide un código nuevo al administrador.';
 const PC_SIN_IDENTIDAD =
@@ -16,7 +16,7 @@ const PC_SIN_IDENTIDAD =
 const MOTIVOS = {
   suspendida: {
     texto:
-      'Este equipo está suspendido. Pide al administrador que lo reactive. No necesitas un código.',
+      'Este equipo está suspendido. Pida al administrador que lo reactive. No necesita un código.',
     tono: 'advertencia',
   },
   revocada: {
@@ -25,19 +25,19 @@ const MOTIVOS = {
   },
   'no-reconocida': {
     texto:
-      'El certificado de este equipo no está registrado en esta sucursal. Pide ayuda al administrador.',
+      'El certificado de este equipo no está registrado en esta sucursal. Pida ayuda al administrador.',
     tono: 'peligro',
   },
 };
 const TERMINAL_RECHAZADA =
-  'Esta PC ya no está autorizada para operar. Lo que tenías capturado se conserva en pantalla, pero no se puede continuar desde aquí. Avisa al administrador para que la autorice.';
+  'Esta PC ya no está autorizada para operar. Lo que usted tenía capturado se conserva en pantalla, pero no se puede continuar desde aquí. Avise al administrador para que la autorice.';
 const AYUDA_SUSPENDIDA =
-  'Esta PC está suspendida. Pide al administrador que la reactive: no hace falta activarla otra vez.';
+  'Esta PC está suspendida. Pida al administrador que la reactive: no hace falta activarla otra vez.';
 const AYUDA_REVOCADA =
   'Esta PC ya no está autorizada en el sistema. Puedes activarla de nuevo con un código nuevo del administrador.';
 const SIN_CAPTURA = 'No hay nada capturado sin guardar.';
 const NO_ADMITIDO =
-  'El tipo de esta PC no incluye ese módulo. Úsalo desde otra PC de la sucursal o pide al administrador que cambie el tipo de esta PC.';
+  'El tipo de esta PC no incluye ese módulo. Úselo desde otra PC de la sucursal o pida al administrador que cambie el tipo de esta PC.';
 
 let R;
 let S;
@@ -56,6 +56,42 @@ const esUrlDe = (re) => (r) => re.test(new URL(r.url()).pathname);
 const SYN_EQUIPO = /\/api\/v1\/syn\/equipo$/;
 
 const PERMISOS = /\/api\/v1\/core\/sesiones\/permisos$/;
+
+/** Peticiones `/api/` de cada página que aún no terminan, y cuándo cambió esa cuenta por última vez. */
+const enVuelo = new WeakMap();
+
+function contarEnVuelo(p) {
+  const cuenta = { pendientes: new Set(), cambio: Date.now() };
+  enVuelo.set(p, cuenta);
+  const esApi = (q) => new URL(q.url()).pathname.startsWith('/api/');
+  p.on('request', (q) => {
+    if (!esApi(q)) return;
+    cuenta.pendientes.add(q);
+    cuenta.cambio = Date.now();
+  });
+  for (const fin of ['requestfinished', 'requestfailed'])
+    p.on(fin, (q) => {
+      if (cuenta.pendientes.delete(q)) cuenta.cambio = Date.now();
+    });
+}
+
+/**
+ * Espera a que la página lleve `reposo` ms sin peticiones `/api/` en vuelo. Sin esto, lo que el inicio aún está pidiendo llega
+ * después de suspender o revocar la PC: recibe 403, abre el diálogo y tapa el siguiente clic.
+ */
+async function apiEnReposo(p, { reposo = 500, tope = 15000 } = {}) {
+  const cuenta = enVuelo.get(p);
+  const limite = Date.now() + tope;
+  while (cuenta.pendientes.size > 0 || Date.now() - cuenta.cambio < reposo) {
+    if (Date.now() > limite)
+      throw new Error(
+        `Las peticiones /api/ no quedaron en reposo en ${tope} ms; pendientes: ` +
+          ([...cuenta.pendientes].map((q) => `${q.method()} ${q.url()}`).join(', ') ||
+            'ninguna (se siguen lanzando nuevas)'),
+      );
+    await p.waitForTimeout(50);
+  }
+}
 
 /**
  * Una computadora: contexto propio a 1280×720, con el mismo registro de consola y red que `entrar` (que no sirve: espera el inicio de
@@ -78,6 +114,7 @@ async function abrir(navegador, nombre, certificado) {
   const p = await ctx.newPage();
   const origen = certificado ? S.https : base;
   registrar(nombre, p);
+  contarEnVuelo(p);
   p.on('console', (m) => {
     if (
       m.type() === 'error' &&
@@ -143,10 +180,12 @@ async function iniciarSesion(p, persona) {
   await p.getByRole('button', { name: 'Entrar' }).click();
   await p.locator('app-tablero-de-inicio h1').waitFor(); // Inicio del diseño 2026-12
   const r = await permisos;
-  return {
+  const entrada = {
     dispositivo: r.request().headers()['x-dispositivo'] ?? null,
     modulos: (await r.json().catch(() => ({}))).modulosDeLaPc ?? null,
   };
+  await apiEnReposo(p);
+  return entrada;
 }
 
 /** La activación en el navegador con un código; deja la pantalla en el inicio de sesión. */

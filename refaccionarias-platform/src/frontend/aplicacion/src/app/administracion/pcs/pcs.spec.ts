@@ -141,7 +141,7 @@ describe('PCs (IT-017, alcance 4; SPEC-SYN-001 §5 y §7)', () => {
       const { f, ctl, el } = await montar([{ permiso: 'core.rol.administrar', limite: null }]);
       await asentar(f);
       ctl.expectNone((r) => r.url.startsWith(LISTA));
-      expect(el.textContent).toContain('No tienes permiso');
+      expect(el.textContent).toContain('No tiene permiso');
     });
 
     it('el filtro por estado manda ?estado= y vuelve a la página 1', async () => {
@@ -199,8 +199,8 @@ describe('PCs (IT-017, alcance 4; SPEC-SYN-001 §5 y §7)', () => {
       boton(dialogo() as HTMLElement, 'Registrar PC')?.click();
       await asentar(m.f);
       m.ctl.expectNone((r) => r.method === 'POST');
-      expect(dialogo()?.textContent).toContain('Escribe el nombre de la PC.');
-      expect(dialogo()?.textContent).toContain('Elige el tipo de PC.');
+      expect(dialogo()?.textContent).toContain('Escriba el nombre de la PC.');
+      expect(dialogo()?.textContent).toContain('Elija el tipo de PC.');
     });
 
     it('FR-SYN-001: manda { nombre, tipo }, avisa y recarga la lista', async () => {
@@ -313,10 +313,10 @@ describe('PCs (IT-017, alcance 4; SPEC-SYN-001 §5 y §7)', () => {
           (b) => b.textContent?.trim() === 'Revocar',
         ) as HTMLButtonElement;
       expect(aceptar().disabled).toBe(true);
-      escribir(campoPorEtiqueta(dialogo() as HTMLElement, 'Escribe «Mostrador 2»'), 'mostrador');
+      escribir(campoPorEtiqueta(dialogo() as HTMLElement, 'Escriba «Mostrador 2»'), 'mostrador');
       await asentar(m.f);
       expect(aceptar().disabled).toBe(true);
-      escribir(campoPorEtiqueta(dialogo() as HTMLElement, 'Escribe «Mostrador 2»'), 'Mostrador 2');
+      escribir(campoPorEtiqueta(dialogo() as HTMLElement, 'Escriba «Mostrador 2»'), 'Mostrador 2');
       await asentar(m.f);
       expect(aceptar().disabled).toBe(false);
       m.ctl.expectNone((r) => r.method === 'POST');
@@ -345,7 +345,7 @@ describe('PCs (IT-017, alcance 4; SPEC-SYN-001 §5 y §7)', () => {
       m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina(TODAS));
       await asentar(m.f);
       expect(m.el.querySelector('[data-error-accion]')?.textContent).toContain(
-        'No puedes suspender ni revocar la computadora desde la que estás trabajando',
+        'No puede suspender ni revocar la computadora desde la que está trabajando',
       );
     });
 
@@ -806,7 +806,7 @@ describe('PCs: método, protección, código vigente y acciones nuevas (IT-851)'
     await asentar(m.f);
     const t = dialogo()?.textContent ?? '';
     expect(t).toContain(
-      'Revocar cierra las sesiones abiertas de Mostrador 2 y deja de poder operar. Para usarla otra vez, autorízala de nuevo con un código: conserva su nombre, su caja y su historial.',
+      'Revocar cierra las sesiones abiertas de Mostrador 2 y deja de poder operar. Para usarla otra vez, autorícela de nuevo con un código: conserva su nombre, su caja y su historial.',
     );
     expect(t).not.toContain('definitivo');
     expect(t).not.toContain('como otra PC');
@@ -887,7 +887,7 @@ describe('PCs: textos claros de código, columnas y avisos (IT-1064)', () => {
     await codigoDe('pc-4', 'Generar código de Taller 1');
     const t = avisoDelCodigo();
     expect(t).toContain(
-      'Escríbelo en Taller 1 al correr el programa autorizar-equipo (lo explica la guía «Autorizar equipos»).',
+      'Escríbalo en Taller 1 al correr el programa autorizar-equipo (lo explica la guía «Autorizar equipos»).',
     );
     expect(t).not.toContain('Activar esta computadora');
     expect(t).not.toMatch(/guion/i);
@@ -901,7 +901,7 @@ describe('PCs: textos claros de código, columnas y avisos (IT-1064)', () => {
   it('(b) con método navegador (no pendiente) sigue «Activar esta computadora»', async () => {
     await codigoDe('pc-5', 'Autorizar de nuevo Vieja');
     const t = avisoDelCodigo();
-    expect(t).toContain('Escríbelo en Vieja, en la pantalla «Activar esta computadora».');
+    expect(t).toContain('Escríbalo en Vieja, en la pantalla «Activar esta computadora».');
     expect(t).not.toContain('autorizar-equipo');
   });
 
@@ -921,7 +921,7 @@ describe('PCs: textos claros de código, columnas y avisos (IT-1064)', () => {
       `Protección. ${AYUDA_PROTECCION}`,
     );
     expect(AYUDA_METODO).toBe(
-      'Equipo: autorizada con el programa en la PC. Navegador: autorizada desde el navegador.',
+      'Equipo: autorizado con un certificado instalado en el equipo. Navegador: autorizada desde el navegador.',
     );
     expect(AYUDA_PROTECCION).toBe(
       'Dónde guarda la PC su permiso: TPM es el chip de seguridad; Software, el almacén de Windows; Archivo, un archivo protegido.',
@@ -941,10 +941,10 @@ describe('PCs: textos claros de código, columnas y avisos (IT-1064)', () => {
   it('(e) los textos nuevos de «Autorizar de nuevo» y de la PC suspendida', async () => {
     const m = await conLista();
     expect(m.el.querySelector('[data-ayuda-suspendida]')?.textContent?.trim()).toBe(
-      'Para autorizarla de nuevo, reactívala si va a seguir en uso, o revócala si se reemplaza.',
+      'Para autorizarla de nuevo, reactívela si va a seguir en uso, o revóquela si se reemplaza.',
     );
     expect(AYUDA_SUSPENDIDA).toBe(
-      'Para autorizarla de nuevo, reactívala si va a seguir en uso, o revócala si se reemplaza.',
+      'Para autorizarla de nuevo, reactívela si va a seguir en uso, o revóquela si se reemplaza.',
     );
     boton(m.el, 'Autorizar de nuevo Vieja')?.click();
     await asentar(m.f);
@@ -958,5 +958,135 @@ describe('PCs: textos claros de código, columnas y avisos (IT-1064)', () => {
       expect(AYUDA_METODO).not.toMatch(palabra);
       expect(AYUDA_PROTECCION).not.toMatch(palabra);
     }
+  });
+});
+
+describe('PCs: teléfonos y tabletas, y el tipo de una PC ya autorizada (IT-1118)', () => {
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+    vi.unstubAllGlobals();
+  });
+
+  const elegir = async (m: Awaited<ReturnType<typeof conLista>>, combo: Element, texto: string) => {
+    (combo as HTMLElement).click();
+    await asentar(m.f);
+    Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
+      .find((o) => o.textContent?.trim() === texto)
+      ?.click();
+    await asentar(m.f);
+  };
+  const texto = () => (dialogo()?.textContent ?? '').replace(/\s+/g, ' ');
+
+  for (const [etiqueta, tipo] of [
+    ['Teléfono', 'movil'],
+    ['Tableta', 'tableta'],
+  ] as const) {
+    it(`el filtro ofrece «${etiqueta}» y manda ?tipo=${tipo}`, async () => {
+      const m = await conLista();
+      await elegir(m, m.el.querySelectorAll('[role="combobox"]')[1], etiqueta);
+      const q = m.ctl.expectOne((r) => r.url === LISTA);
+      expect(q.request.params.get('tipo')).toBe(tipo);
+      q.flush(pagina([]));
+    });
+
+    it(`el alta ofrece «${etiqueta}», cambia su texto y manda tipo ${tipo}`, async () => {
+      const m = await conLista([PROPIA]);
+      boton(m.el, 'Registrar PC')?.click();
+      await asentar(m.f);
+      const d = dialogo() as HTMLElement;
+      escribir(campoPorEtiqueta(d, 'Nombre de la PC'), 'Equipo 7');
+      await elegir(m, d.querySelector('[role="combobox"]') as Element, etiqueta);
+      expect(texto()).toContain(
+        'Después de registrarla, genere su código y escríbalo en la página /autorizar-equipo del teléfono o tableta.',
+      );
+      expect(texto()).not.toContain('esa computadora');
+      boton(d, 'Registrar PC')?.click();
+      await asentar(m.f);
+      const q = m.ctl.expectOne(LISTA);
+      expect(q.request.body).toEqual({ nombre: 'Equipo 7', tipo });
+      q.flush({ ...PEND, nombre: 'Equipo 7', tipo }, { status: 201, statusText: 'Created' });
+      await asentar(m.f);
+      m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina([PROPIA]));
+    });
+  }
+
+  it('el alta de una PC conserva el texto de siempre', async () => {
+    const m = await conLista([PROPIA]);
+    boton(m.el, 'Registrar PC')?.click();
+    await asentar(m.f);
+    await elegir(m, (dialogo() as HTMLElement).querySelector('[role="combobox"]')!, 'Caja');
+    expect(texto()).toContain(
+      'Después de registrarla, genere su código y escríbalo en esa computadora para activarla.',
+    );
+    expect(texto()).not.toContain('/autorizar-equipo');
+  });
+
+  const CASOS: readonly (readonly [string, Dispositivo, string])[] = [
+    ['un teléfono pendiente', { ...PEND, tipo: 'movil' }, 'Generar código de Taller 1'],
+    ['una tableta pendiente', { ...PEND, tipo: 'tableta' }, 'Generar código de Taller 1'],
+    [
+      'un teléfono revocado',
+      { ...REVO, tipo: 'movil', metodo: 'equipo' },
+      'Autorizar de nuevo Vieja',
+    ],
+    [
+      'un teléfono activo',
+      { ...OTRA, tipo: 'movil', metodo: 'equipo' },
+      'Autorizar de nuevo Mostrador 2',
+    ],
+  ];
+  for (const [caso, pc, accion] of CASOS) {
+    it(`el código de ${caso} manda a /autorizar-equipo`, async () => {
+      const m = await conLista([pc]);
+      boton(m.el, accion)?.click();
+      await asentar(m.f);
+      if (accion.startsWith('Autorizar de nuevo')) {
+        confirmarCon('Generar código');
+        await asentar(m.f);
+      }
+      m.ctl
+        .expectOne(`${LISTA}/${pc.id}/codigo`)
+        .flush(
+          { codigo: '61842957', venceEn: '2026-12-01T10:15:00Z' },
+          { status: 201, statusText: 'Created' },
+        );
+      await asentar(m.f);
+      expect(texto()).toContain(`Escríbalo en el teléfono o tableta ${pc.nombre}: abra ahí`);
+      expect(texto()).toContain('/autorizar-equipo');
+      expect(texto()).not.toContain('programa');
+      expect(texto()).not.toContain('Activar esta computadora');
+    });
+  }
+
+  for (const [caso, pc] of [
+    ['activa', OTRA],
+    ['suspendida', SUSP],
+  ] as const) {
+    it(`«Editar» una PC ${caso} no deja cambiar el tipo y dice por qué`, async () => {
+      const m = await conLista();
+      boton(m.el, `Editar ${pc.nombre}`)?.click();
+      await asentar(m.f);
+      const combo = (dialogo() as HTMLElement).querySelector('[role="combobox"]') as HTMLElement;
+      combo.click();
+      await asentar(m.f);
+      expect(document.querySelector('[role="option"]')).toBeNull();
+      expect(texto()).toContain('El tipo no se cambia en una PC ya autorizada.');
+      expect(await violacionesAxe(dialogo() as HTMLElement)).toEqual([]);
+    });
+  }
+
+  it('«Editar» una pendiente sí deja cambiar el tipo', async () => {
+    const m = await conLista();
+    boton(m.el, 'Editar Taller 1')?.click();
+    await asentar(m.f);
+    await elegir(m, (dialogo() as HTMLElement).querySelector('[role="combobox"]')!, 'Teléfono');
+    expect(texto()).not.toContain('El tipo no se cambia');
+    boton(dialogo() as HTMLElement, 'Guardar')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${LISTA}/pc-4`);
+    expect(q.request.body).toEqual({ nombre: 'Taller 1', tipo: 'movil', version: 1 });
   });
 });

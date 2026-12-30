@@ -24,7 +24,7 @@ import { PERMISOS_FIN } from './permisos';
 import { PagoProveedorFormulario } from './pago-proveedor-formulario';
 import { PagoProveedorReversa } from './pago-proveedor-reversa';
 
-const MENSAJE_FECHA = 'Escribe una fecha real con el formato AAAA-MM-DD, por ejemplo 2026-12-31.';
+const MENSAJE_FECHA = 'Escriba una fecha real con el formato AAAA-MM-DD, por ejemplo 2026-12-31.';
 function fechaDe(texto: string): { valida: boolean; valor: string | null } {
   const t = texto.trim();
   if (t === '') return { valida: true, valor: null };
@@ -49,10 +49,10 @@ import { CampoFecha } from '../administracion/compartido/campo-fecha';
       [consulta]="consulta"
       [puedeVer]="puedeAdministrar()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para ver los pagos a proveedores"
+      tituloSinPermiso="No tiene permiso para ver los pagos a proveedores"
       [revision]="revision()"
       [habilitada]="fechasValidas()"
-      mensajeSinFiltro="Corrige las fechas del filtro: AAAA-MM-DD, por ejemplo 2026-12-31."
+      mensajeSinFiltro="Corrija las fechas del filtro: AAAA-MM-DD, por ejemplo 2026-12-31."
       tituloVacio="No hay pagos con ese filtro"
       descripcionVacio="Un pago registrado aquí baja el saldo de los documentos por pagar."
       varianteVacio="sin-resultados"

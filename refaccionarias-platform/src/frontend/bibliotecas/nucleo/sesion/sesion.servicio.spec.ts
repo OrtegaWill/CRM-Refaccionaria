@@ -129,6 +129,15 @@ describe('SesionServicio (IT-012)', () => {
       preparar();
       expect(MENSAJE_CREDENCIALES).toBe('Credenciales o acceso no válidos.');
     });
+    it('IT-1282: los avisos de sesión hablan de usted', () => {
+      preparar();
+      expect(MENSAJE_TERMINAL).toContain('Pida al administrador que la autorice.');
+      expect(MENSAJE_SERVIDOR).toContain('Inténtelo de nuevo; si sigue, avise al administrador.');
+      expect(MENSAJE_BLOQUEO_TEMPORAL).toBe(
+        'Su cuenta está bloqueada de forma temporal. Inténtelo más tarde.',
+      );
+      expect(MENSAJE_ACCESO_NO_DISPONIBLE).toContain('Revise su contraseña');
+    });
 
     const causas = [
       {
@@ -451,7 +460,7 @@ describe('SesionServicio (IT-012)', () => {
         .flush({ codigo: 'syn.dispositivo.modulo_no_admitido' }, { status: 403, statusText: 'x' });
       expect(sesion.estado()).toBe('activa');
       expect(TestBed.inject(NotificacionServicio).actual()?.texto).toBe(
-        'Esta PC no abre ese módulo. Úsalo desde otra PC de la sucursal o pide al administrador que cambie el tipo de esta PC.',
+        'Esta PC no abre ese módulo. Úselo desde otra PC de la sucursal o pida al administrador que cambie el tipo de esta PC.',
       );
     });
 

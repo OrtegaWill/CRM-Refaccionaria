@@ -23,6 +23,8 @@ BASE_DATOS=$BASE
 DOMINIO=$DOMINIO
 CORREO_CERTIFICADO=$CORREO_CERT
 CERTIFICADO=$CERT_MODO
+RED=$RED
+IP=$([ "$RED" = local ] && printf %s "${IP_CENTRAL:-}")
 PUERTO_INTERNO=$PUERTO_INTERNO
 MYSQL_MODO=$MYSQL_MODO
 MYSQL_ANFITRION=$MYSQL_ANF
@@ -163,8 +165,10 @@ act_recargar_caddy() {
     esperar_mysql "$CLIENTE_MYSQL" 90 --defaults-extra-file="$MY_MIG" -e "SELECT 1" "$BASE" || aviso "MySQL no aceptó consultas sin el endurecimiento nuevo."
   fi
   systemctl is-active --quiet "$UNIDAD_CADDY" || return 0
-  if [ "$ACT_UNIDAD_CADDY_CAMBIO" = 1 ]; then systemctl restart "$UNIDAD_CADDY" || aviso "Caddy no reinició con su unidad anterior."
-  elif [ "$ACT_CADDYFILE_CAMBIO" = 1 ]; then systemctl reload "$UNIDAD_CADDY" || aviso "Caddy no recargó su Caddyfile anterior."; fi
+  # IT-1263: con "admin off" no hay recarga; el Caddyfile anterior solo se toma reiniciando.
+  if [ "$ACT_UNIDAD_CADDY_CAMBIO" = 1 ] || [ "$ACT_CADDYFILE_CAMBIO" = 1 ]; then
+    systemctl restart "$UNIDAD_CADDY" || aviso "Caddy no reinició con su configuración anterior."
+  fi
 }
 
 # IT-735: un volcado solo sirve si se descomprime entero y termina con la línea que escribe mysqldump al acabar. Devuelve 0 si está íntegro.
@@ -363,6 +367,7 @@ RESPALDO=$RESPALDO" ) || die "No se pudo escribir la marca de actualización; no
     . "$PAQUETE/lib/alerta-certificado.sh"
     configurar_alerta_certificado || aviso "La alerta de vencimiento del certificado no quedó configurada."
   fi
+  configurar_renovacion_certificado || aviso "La renovación diaria del certificado no quedó programada."   # IT-1266: solo en red local
   info "Central actualizado de $VERSION_INSTALADA a $VERSION: https://$DOMINIO (salud y portal responden). Certificado vence: $(vencimiento_certificado || true)."
   if [ ${#AVISOS[@]} -gt 0 ]; then
     info "Terminó con ${#AVISOS[@]} aviso(s): revíselos arriba."
@@ -384,6 +389,7 @@ act_aplicar() {
   registrar "migrar: $(tail -1 "$TMP_MYSQL/migrar.txt")"
   systemctl enable "$UNIDAD" > /dev/null 2>&1
   systemctl start "$UNIDAD"
+  [ "$RED" != local ] || [ "$CERT_MODO" = archivo ] || preparar_red_local   # IT-1264: conserva la autoridad; solo emite si falta o vence
   instalar_caddy
   verificar_instalacion || exit 1
 }

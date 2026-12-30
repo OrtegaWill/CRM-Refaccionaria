@@ -116,7 +116,7 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
     expect(m.el.querySelector('ui-campo .error')).toBeNull();
     escribir(desde, '2026-02-31');
     await asentar(m.f);
-    expect(m.el.textContent).toContain('Escribe una fecha real como AAAA-MM-DD');
+    expect(m.el.textContent).toContain('Escriba una fecha real como AAAA-MM-DD');
     escribir(desde, '2026-12-20');
     escribir(hasta, '2026-12-19');
     await asentar(m.f);
@@ -446,7 +446,7 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
     f.detectChanges();
     await asentar(f);
     expect((f.nativeElement as HTMLElement).textContent).toContain(
-      'No tienes permiso para consultar las ventas',
+      'No tiene permiso para consultar las ventas',
     );
   });
 });

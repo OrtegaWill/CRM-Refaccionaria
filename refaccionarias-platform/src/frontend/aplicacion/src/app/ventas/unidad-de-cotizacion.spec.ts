@@ -336,9 +336,9 @@ describe('Unidad del cliente en la venta (IT-612; SPEC-VEN-004 §5 y §7, BR-VEN
   });
 
   for (const [codigo, texto] of [
-    ['ven.unidad.requerida', 'Este cliente exige la unidad en cada venta: elige la unidad.'],
-    ['ven.unidad.no_es_del_cliente', 'La unidad no es del cliente de la venta: elige otra.'],
-    ['ven.unidad.inactiva', 'La unidad está dada de baja: elige otra.'],
+    ['ven.unidad.requerida', 'Este cliente exige la unidad en cada venta: elija la unidad.'],
+    ['ven.unidad.no_es_del_cliente', 'La unidad no es del cliente de la venta: elija otra.'],
+    ['ven.unidad.inactiva', 'La unidad está dada de baja: elija otra.'],
   ] as const) {
     it(`${codigo} (mutación 6): se ve en el selector con el foco en él y el ticket se conserva`, async () => {
       const m = await vender();

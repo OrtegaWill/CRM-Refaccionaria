@@ -53,6 +53,7 @@ Cobro y movimiento: turno `FOR SHARE` (se busca sin bloqueo y se bloquea por lla
 - Respuesta 201: `documentoTipo`, `documentoId`, `folio`, `aplicado`, `cambio`, `pagos`, `turnoId` y `abono` (`terceroNombre`, `moneda`, `aplicaciones`, `saldoFavor`, `saldoRestanteDelCliente`). Clave repetida con otro cuerpo: 409 `fin.abono.ya_registrado` con el registro original.
 - Orden de bloqueos: turno `FOR SHARE` primero, después FIN (`IAbonos.RegistrarAsync`) bloquea línea y documentos. Nunca al revés. El pago y la copia se guardan en la misma transacción; un fallo deja todo sin efecto.
 - POS no depende de TER: el nombre del cliente lo devuelve FIN en `AbonoRegistrado.TerceroNombre` y POS lo guarda como copia del momento. El comprobante (`GET /comprobantes/{abonoId}`) trae `abono` con `terceroNombre` y `moneda` y sale solo de la copia, sin costo.
+- Descuento por liquidación (SPEC-FIN-001 §15, IT-1245): `abono.descuento` `{ tipo, valor }` y `autorizacionId` al nivel del cobro. POS revisa solo la forma; FIN calcula, reparte y exige `fin.abono.autorizar_descuento`. Los pagos son solo lo cobrado: el descuento no es pago ni entra al corte. La copia lo guarda en el JSON `aplicaciones` (`descuento` por documento y `otorgado` en la primera); las copias anteriores se leen igual.
 - El abono suma al efectivo esperado del turno por los pagos en efectivo (menos el cambio).
 - Corte de turno ajeno: necesita ambos permisos de cierre (`pos.corte.realizar` y `pos.corte.autorizar_diferencia`) y motivo; ver Cierre de caja.
 

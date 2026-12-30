@@ -10,6 +10,7 @@ import {
   cuerpoDeCarta,
   descripcionConUnidad,
   escaparHtml,
+  rotuloDeDescuentoDeAbono,
 } from './comprobante-carta';
 
 export { descripcionConUnidad, escaparHtml };
@@ -139,6 +140,20 @@ function textoDeAbono(
     filas.push(derecha('  Saldo del documento', importe(x.saldoDespues), n));
   }
   if (a) filas.push(derecha('ABONO', importe(a.importe), n));
+  // Descuento por liquidación (SPEC-FIN-001 §15.6; texto de P-DL-2): aparte del dinero, nunca sumado al abono.
+  if (a?.descuento && a.descuento.importe > 0) {
+    const etiqueta = rotuloDeDescuentoDeAbono(a.descuento);
+    const cifra = importe(a.descuento.importe);
+    if (etiqueta.length + 1 + cifra.length <= n) filas.push(derecha(etiqueta, cifra, n));
+    // En 58 mm no cabe junto a la cifra: la etiqueta completa en su renglón y la cifra debajo, a la derecha.
+    else if (etiqueta.length <= n) filas.push(etiqueta, derecha('', cifra, n));
+    else {
+      // Ni sola cabe (un porcentaje con decimales en 58 mm): el porcentaje baja al renglón de la cifra, sin partirse.
+      const k = etiqueta.indexOf(' (');
+      if (k < 0) filas.push(...ajustar(etiqueta, n), derecha('', cifra, n));
+      else filas.push(etiqueta.slice(0, k), derecha(etiqueta.slice(k + 1), cifra, n));
+    }
+  }
   pagosDe(c, n, filas, importe);
   if (a) filas.push(derecha('Saldo del cliente', importe(a.saldoRestanteDelCliente), n));
   for (const t of abajo) filas.push(centrar(cortar(t, n), n));
