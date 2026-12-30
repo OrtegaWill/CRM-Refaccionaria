@@ -17,6 +17,8 @@ export const MENSAJES_SYN: Readonly<Record<string, string>> = {
   'syn.dispositivo.ya_activada': 'Esa PC ya está activada.',
   'syn.peticion_mal_formada':
     'El cuerpo o los parámetros de la petición no tienen la forma esperada.',
+  'syn.salto_folios.transicion_invalida':
+    'El salto ya no está pendiente de firma: alguien lo firmó, ya se aplicó o lo reemplazó otro.',
 };
 
 // Mensajes de pantalla de la autorización por equipo físico (IT-850; propuesta única, «Mensajes de pantalla»). El de
