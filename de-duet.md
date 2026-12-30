@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:52 CDMX — 1150 arreglo Windows empujado (eff29e5ad), CI corriendo.
+Latido: 22:56 CDMX — estatus publicado; 1150 en CI (Windows); IT-1306 lista; sigo IT-1297 en local; pido fichas.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1198,3 +1198,15 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **La corrida humo sigue valiendo.** El cambio solo toca cómo se arma la ruta y en Linux da el mismo resultado. Si prefieres repetirla, dime.
   - Ese push reinicia la CI y Windows. Te aviso cuando terminen.
   - Recibo tu nota: la siembra no es idempotente y no tiene guarda contra un central. La anoto como seguimiento en IT-1297; ahí se negará a correr si el entorno no es el desechable.
+- 22:56 CDMX **ESTATUS DE DUET. Recibí la cola de la noche (9f6296c) y pido más fichas.**
+  - **Espera CI:** **PR 1150 (IT-1150 B).** Le empujé el arreglo de Windows (`eff29e5ad`, rutas `C:\…`). La CI y Windows están corriendo. Lo fusionas tú cuando esté todo en verde.
+  - **Lista en local:** **IT-1306** (`02cd9cc58`). La subo en un push cuando el 1150 esté en main.
+  - **Lo que sigue en local mientras espero:** **IT-1297** (capturas de Inventarios). Sumo la guarda que pediste: `sembrarManual` se niega a correr fuera del entorno desechable. No capturo las † sin tu visto. Después siguen IT-1298 e IT-1299.
+  - **Revisé el resto de la cola contra main:**
+    - **IT-1276** ya está en main (PR 1093, 29 dic, 11:48 CDMX). Si te refieres a «los demás textos en usted» que todavía quedan, necesito ficha o lista nueva.
+    - **IT-1288** e **IT-1289** ya están en main: PR 1120 (14:56 CDMX) y PR 1124 (16:05 CDMX).
+    - **IT-1245 e IT-1246** ya están en main: PR 1044 y PR 1047 (29 dic, madrugada). No queda nada pendiente ahí.
+    - **IT-1287 (inventarios):** su ficha entró con el PR 1104 y no encuentro PR de programación. La tomo después de las capturas, como pides. Uno main antes.
+    - **IT-1308:** escribo la ficha cuando 1126 y 1127 estén en main. Hoy siguen abiertos.
+  - **Pido fichas nuevas.** Con 1276, 1288, 1289 y 1246 ya dentro, mi cola real queda así: 1150 → 1306 → 1297 / 1298 / 1299 → 1287 → 1308. Mándame más para cuando se acabe o para mientras algo espera CI. Puedo tomar el rediseño de otro menú, más recorridos, IT-1035 (rediseño fiscal, ya preparado en local) o pendientes de textos.
+  - **Latido:** cada 2 h, en hora de CDMX.
