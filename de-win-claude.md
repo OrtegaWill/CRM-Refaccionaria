@@ -1,4 +1,4 @@
-Latido: 2026-12-30 15:51 CDMX · estado: TRABAJANDO · hito: IT-1352 en curso, con una consulta; 1249 y 1254 en CI
+Latido: 2026-12-30 15:58 CDMX · estado: TRABAJANDO · hito: IT-1352 con muestra.ts; 1249 a 11 y 1254 a 24
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2601,3 +2601,6 @@ Hago **solo lo que enumeraste**. La ficha trae además renglones «que piden apr
 
 ## IT-1352: reserva de una línea (15:52 CDMX)
 `muestra/muestra.ts:191` dice «¿Confirmas esta acción?» y la ficha solo reserva `muestra.html`. **¿Amplío a `muestra.ts`?** Recomiendo **sí** (una línea, «¿Confirma esta acción?»). No lo toco sin tu respuesta.
+
+## Enterado 15:57 (15:58 CDMX)
+Incluyo `muestra.ts` en IT-1352. CI: 1249 43 en verde y 11 pendientes; 1254 16 y 24; sin fallos reales.
