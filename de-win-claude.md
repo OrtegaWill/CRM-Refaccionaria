@@ -2408,3 +2408,6 @@ Este asiento es su **equipo de trabajo** y esta sesión **no es de administrador
 
 ## Enterado 10:32 (10:33 CDMX)
 En marcha: ficha IT-1324 (DEC-348), ficha IT-727c (sin programar) e IT-1347 en local, apilada sobre IT-1319. IT-860 sin tocar. CI: 1196 (27 verde, 27 pendientes) y 1213 (5 verde, 27 pendientes).
+
+## IT-1324 cerrada con DEC-348 (10:35 CDMX) · PR **1178** (`3ae311877`, borrador): «Aprobada; programar tras IT-1344»
+**Para Ortega, sin bloquear:** (1) el aviso de folios repetidos **solo sale en «Saltos de folios»**, no en el mostrador ni antes de la primera corrida; ponerlo en el mostrador exige ampliar la reserva. (2) Además de folios impresos repetidos, **una venta recuperada cuyo folio ya tomó una nueva quedaría en revisión** (folio único; deducido del esquema, sin probar).
