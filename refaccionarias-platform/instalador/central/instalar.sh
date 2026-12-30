@@ -378,6 +378,7 @@ elif [ "$CAMBIO_SERVICIO" = 1 ]; then systemctl restart "$UNIDAD"; fi
 instalar_caddy
 [ "$RED" = local ] || abrir_puerto_publico 80
 abrir_puerto_publico 443
+[ "$RED" != local ] || [ "$CAMBIAR_RED" = 0 ] || cerrar_puerto_publico 80   # IT-1264: de publico a local el 80 ya no se usa
 
 # ---------------------------------------------------------------- ceremonia de la clave de firma (§2.2)
 FIRMA_TEXTO="sin clave de firma"

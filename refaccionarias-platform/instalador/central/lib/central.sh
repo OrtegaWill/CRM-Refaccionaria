@@ -151,6 +151,29 @@ abrir_puerto_publico() {  # PUERTO
   return 0
 }
 
+# IT-1264: --cambiar-red de publico a local deja de usar el 80. Cierra solo lo que ESTE instalador abrió (lo anotado en cortafuegos.abierto); si lo abrió otra
+# regla, no se toca y se avisa.
+cerrar_puerto_publico() {  # PUERTO
+  local p="$1" f="$CONF/cortafuegos.abierto" gestor puerto resto zona restantes="" cerrado=0
+  [ -f "$f" ] || { info "El puerto $p ya no se usa; no hay una regla anotada por este instalador. Si otra regla lo abrió, ciérrela a mano."; return 0; }
+  while read -r gestor puerto resto; do
+    [ -n "$gestor" ] || continue
+    if [ "$puerto" = "$p" ]; then
+      case "$gestor" in
+        ufw) if ufw delete allow "$p/tcp" > /dev/null 2>&1; then info "ufw: puerto $p cerrado."; cerrado=1; else aviso "No se pudo cerrar el puerto $p en ufw; ciérrelo a mano."; restantes+="$gestor $puerto $resto"$'\n'; fi;;
+        firewalld) zona="${resto##* }"; [ "$zona" != "$resto" ] || zona=""
+          if firewall-cmd --permanent ${zona:+--zone="$zona"} --remove-port="$p/tcp" > /dev/null 2>&1 && firewall-cmd --reload > /dev/null 2>&1; then info "firewalld: puerto $p cerrado."; cerrado=1
+          else aviso "No se pudo cerrar el puerto $p en firewalld; ciérrelo a mano."; restantes+="$gestor $puerto $resto"$'\n'; fi;;
+        *) restantes+="$gestor $puerto $resto"$'\n';;
+      esac
+    else restantes+="$gestor $puerto $resto"$'\n'
+    fi
+  done < "$f"
+  ( umask 077; printf '%s' "$restantes" > "$f" )
+  [ "$cerrado" = 1 ] || info "El puerto $p ya no se usa; si otra regla lo abrió, ciérrelo a mano."
+  return 0
+}
+
 # ---------------------------------------------------------------- SSH y actualizaciones: solo se leen y se avisa (DEC-287, 7). Nada de /etc/ssh se escribe.
 revisar_ssh_y_actualizaciones() {
   local t

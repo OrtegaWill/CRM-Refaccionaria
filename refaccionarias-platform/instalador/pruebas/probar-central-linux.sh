@@ -81,7 +81,7 @@ pasa "revisiones 1, 2 y 8 (comprobaciones estáticas y valor_cnf)"
 ln -s /etc "$T/enlace"; camino_con_enlaces "$T/enlace/x" && ! camino_con_enlaces "$(cd "$T" && pwd -P)" || falla "revisión 2.º ciclo: camino_con_enlaces"
 for r in /. /./etc /tmp/. /opt// /var/lib// /home// /opt/x/../y; do ! ruta_normal "$r" || falla "ruta_normal debía rechazar '$r'"; done
 # El USO: instalar.sh de verdad (paquete falso, nada se instala) sale con 2 con cada ruta peligrosa.
-mkdir -p "$T/falso/lib" "$T/falso/servidor" "$T/falso/portal"; cp "$INST/central/instalar.sh" "$T/falso/"; cp "$INST/central/lib/central.sh" "$INST/linux/lib/comun.sh" "$INST/linux/lib/cifrado.sh" "$T/falso/lib/"
+mkdir -p "$T/falso/lib" "$T/falso/servidor" "$T/falso/portal"; cp "$INST/central/instalar.sh" "$T/falso/"; cp "$INST/central/lib/central.sh" "$INST/central/lib/autoridad-central.sh" "$INST/linux/lib/comun.sh" "$INST/linux/lib/cifrado.sh" "$T/falso/lib/"
 for r in / /. /./etc /tmp/. /opt// /var/lib// /home// /etc/x /usr/x /opt /var/lib; do
   rc=0; "$T/falso/instalar.sh" --red publico --carpeta "$r" --dominio a.test --correo-certificado a@b.co --clave-firma ninguna --operador-correo o@b.co --operador-organizacion-nombre X > /dev/null 2>&1 < /dev/null || rc=$?
   [ "$rc" -eq 2 ] || falla "instalar.sh --carpeta '$r' debía salir con 2 (salió $rc)"

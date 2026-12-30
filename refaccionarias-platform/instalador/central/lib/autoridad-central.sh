@@ -8,7 +8,8 @@ AUT_VIGENCIA_DIAS=3650; CERT_VIGENCIA_DIAS=90; CERT_RENOVAR_ANTES_DIAS=30
 
 # aut_restricciones DOMINIO IP: el texto de la restricción de nombres (crítica) en la sintaxis de OpenSSL.
 aut_restricciones() {
-  local r="permitted;DNS:$1"
+  # «permitted;DNS:nombre» admite también sus subdominios; el «excluded;DNS:.nombre» los quita: solo el nombre exacto.
+  local r="permitted;DNS:$1, excluded;DNS:.$1"
   if [ -n "${2:-}" ]; then
     r="$r, permitted;IP:$2/255.255.255.255, excluded;IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0"
   else
@@ -21,7 +22,8 @@ aut_restricciones() {
 autoridad_admite() {
   aut_rutas
   local texto; texto="$(openssl x509 -in "$AUT_CERT" -noout -ext nameConstraints 2> /dev/null)" || return 1
-  grep -qE "(^|[ ,])DNS:$1\$" <<< "$texto" || return 1
+  grep -oE 'DNS:[^ ,]+' <<< "$texto" | grep -qxF "DNS:$1" || return 1   # comparación literal: el nombre no se usa como expresión regular
+  grep -oE 'DNS:[^ ,]+' <<< "$texto" | grep -qxF "DNS:.$1" || return 1
   if [ -n "${2:-}" ]; then
     grep -qF "IP:$2/255.255.255.255" <<< "$texto" || return 1
   else

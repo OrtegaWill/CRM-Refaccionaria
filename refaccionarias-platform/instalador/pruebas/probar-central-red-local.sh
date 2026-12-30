@@ -121,9 +121,10 @@ emitir_de_prueba() {  # SAN NOMBRE_ARCHIVO: certificado de la autoridad (con su 
 }
 emitir_de_prueba "DNS:$DOM" bueno; openssl verify -CAfile "$AUT" -purpose sslserver "$T/bueno.crt" > /dev/null 2>&1 || falla "CA-14: un certificado para el nombre del central debía validar"
 emitir_de_prueba "DNS:otro.prueba.test" otro_nombre; ! openssl verify -CAfile "$AUT" -purpose sslserver "$T/otro_nombre.crt" > /dev/null 2>&1 || falla "CA-14: un certificado para otro nombre NO debía validar"
+emitir_de_prueba "DNS:sub.$DOM" subdominio; ! openssl verify -CAfile "$AUT" -purpose sslserver "$T/subdominio.crt" > /dev/null 2>&1 || falla "CA-14: un subdominio del nombre NO debía validar (solo el nombre exacto)"
 emitir_de_prueba "IP:192.0.2.77" otra_ipv4; ! openssl verify -CAfile "$AUT" -purpose sslserver "$T/otra_ipv4.crt" > /dev/null 2>&1 || falla "CA-14: un certificado para una IPv4 NO debía validar (sin --ip todas están excluidas)"
 emitir_de_prueba "IP:2001:db8::77" otra_ipv6; ! openssl verify -CAfile "$AUT" -purpose sslserver "$T/otra_ipv6.crt" > /dev/null 2>&1 || falla "CA-14: un certificado para una IPv6 NO debía validar"
-pasa "CA-14 la autoridad (crítica, pathlen 0, 10 años) valida su nombre y rechaza otro nombre, una IPv4 y una IPv6"
+pasa "CA-14 la autoridad (crítica, pathlen 0, 10 años) valida su nombre y rechaza un subdominio, otro nombre, una IPv4 y una IPv6"
 
 # ---------------------------------------------------------------- CA-18: en local nada escucha en el 80 y el cortafuegos no lo abre
 ! ss -ltnpH 'sport = :80' | grep -q caddy || falla "CA-18: Caddy escucha en el 80"
@@ -177,11 +178,23 @@ else echo "OMITE  --ip: esta máquina no tiene una IPv4 privada"; fi
 
 # ---------------------------------------------------------------- CA-24: un central anterior, sin RED, se repite como publico, sin cambios
 desmontar
+# Un ufw simulado (activo; recuerda lo que se le abre y lo que se le cierra): con él el instalador abre y, al pasar a local, cierra el 80 de verdad.
+mkdir -p "$T/bin"; : > "$T/ufw.estado"; : > "$T/ufw.log"
+cat > "$T/bin/ufw" <<UFW
+#!/bin/sh
+case "\$1" in
+  status) echo "Status: active";;
+  show) cat "$T/ufw.estado";;
+  allow) echo "ufw allow \$2 comment '\$4'" >> "$T/ufw.estado"; echo "allow \$2" >> "$T/ufw.log";;
+  delete) grep -vF "ufw allow \$3 " "$T/ufw.estado" > "$T/ufw.nuevo"; cat "$T/ufw.nuevo" > "$T/ufw.estado"; echo "delete \$3" >> "$T/ufw.log";;
+esac
+UFW
+chmod +x "$T/bin/ufw"; export PATH="$T/bin:$PATH"
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$T/c.llave" -out "$T/c.crt" -days 2 -subj "/CN=$DOM" -addext "subjectAltName=DNS:$DOM" 2> /dev/null
 inst --red publico --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave" --mysql instalar
 [ "$RC" -eq 4 ] || { tail -25 "$T/terminal.txt" >&2; falla "CA-24: la instalación publico debía salir con 4 y salió $RC"; }
 grep -q '^RED=publico$' "$C/configuracion/parametros-instalacion.env" || falla "CA-24: los parámetros deben guardar RED=publico"
-! ss -ltnpH 'sport = :80' | grep -q caddy || true
+ss -ltnpH 'sport = :80' | grep -q caddy || falla "CA-24: en publico Caddy debía escuchar en el 80 (redirección)"
 sed -i '/^RED=/d;/^IP=/d' "$C/configuracion/parametros-instalacion.env"   # así quedó un central anterior a la enmienda
 CADDY1="$(sha256sum "$C/proxy/Caddyfile" "$C/pki/central.crt" | cut -d' ' -f1 | paste -sd,)"
 inst --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave" --mysql instalar
@@ -190,6 +203,31 @@ inst --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archi
 grep -q '^RED=publico$' "$C/configuracion/parametros-instalacion.env" || falla "CA-24: sin RED debía contar como publico"
 grep -q 'http://' "$C/proxy/Caddyfile" || falla "CA-24: el Caddyfile debía seguir siendo el de publico (con la redirección del 80)"
 inst --red local --dominio "$DOM" --mysql instalar; [ "$RC" -eq 3 ] || falla "CA-24: pasar a local sin --cambiar-red debía salir con 3 y salió $RC"
+# --cambiar-red de publico a local: se crea la autoridad con el mismo nombre, Caddy deja el 80 y la salud responde validada con la autoridad.
+inst --red local --cambiar-red --dominio "$DOM" --mysql instalar
+[ "$RC" -eq 4 ] || { tail -25 "$T/terminal.txt" >&2; falla "--cambiar-red: de publico a local debía salir con 4 y salió $RC"; }
+grep -q '^RED=local$' "$C/configuracion/parametros-instalacion.env" && [ -s "$C/pki/autoridad-central.crt" ] || falla "--cambiar-red: faltan RED=local o la autoridad"
+! ss -ltnpH 'sport = :80' | grep -q caddy || falla "--cambiar-red: de publico a local Caddy no debía seguir en el 80"
+grep -q '^delete 80/tcp$' "$T/ufw.log" || { cat "$T/ufw.log" >&2; falla "--cambiar-red: de publico a local el instalador debía cerrar el 80 en el cortafuegos"; }
+! grep -qE '^ufw 80 ' "$C/configuracion/cortafuegos.abierto" || falla "--cambiar-red: el 80 no debía seguir anotado como abierto"
+grep -qE '^ufw 443 ' "$C/configuracion/cortafuegos.abierto" || falla "--cambiar-red: el 443 debía seguir abierto y anotado"
+[ "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 --cacert "$C/pki/autoridad-central.crt" --resolve "$DOM:443:127.0.0.1" "https://$DOM/api/v1/salud")" = 200 ] || falla "--cambiar-red: la salud debía responder 200 validada con la autoridad"
+pasa "--cambiar-red de publico a local crea la autoridad, deja el 80 y responde validado con ella"
+# cerrar_puerto_publico con un ufw y un firewalld simulados: cierra solo lo anotado por este instalador y deja lo demás.
+( mkdir -p "$T/bin-unidad"; printf '#!/bin/sh\necho "ufw $*" >> "%s"\n' "$T/cmd.txt" > "$T/bin-unidad/ufw"; printf '#!/bin/sh\necho "firewall-cmd $*" >> "%s"\n' "$T/cmd.txt" > "$T/bin-unidad/firewall-cmd"; chmod +x "$T/bin-unidad/ufw" "$T/bin-unidad/firewall-cmd"
+  PATH="$T/bin-unidad:$PATH"; CONF="$T/conf"; SERVICIO=s; mkdir -p "$CONF"; : > "$T/cmd.txt"
+  printf 'ufw 80 s\nufw 443 s\nfirewalld 80 s publica\nfirewalld 443 s publica\n' > "$CONF/cortafuegos.abierto"
+  cerrar_puerto_publico 80 > /dev/null
+  grep -q 'ufw delete allow 80/tcp' "$T/cmd.txt" && grep -q 'firewall-cmd --permanent --zone=publica --remove-port=80/tcp' "$T/cmd.txt" && ! grep -q '443' "$T/cmd.txt" || exit 1
+  [ "$(paste -sd, "$CONF/cortafuegos.abierto")" = "ufw 443 s,firewalld 443 s publica" ] || exit 2 ) || falla "cerrar_puerto_publico debía cerrar solo el 80 anotado y dejar el 443 (código $?)"
+pasa "cerrar_puerto_publico cierra solo el 80 que abrió este instalador y deja el 443 (ufw y firewalld simulados)"
+# Y de local a publico (con el certificado de prueba por archivo): vuelve el Caddyfile con la redirección del 80.
+inst --red publico --cambiar-red --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave" --mysql instalar
+[ "$RC" -eq 4 ] || { tail -25 "$T/terminal.txt" >&2; falla "--cambiar-red: de local a publico debía salir con 4 y salió $RC"; }
+grep -q '^RED=publico$' "$C/configuracion/parametros-instalacion.env" && grep -q 'http://' "$C/proxy/Caddyfile" || falla "--cambiar-red: de local a publico faltan RED=publico o la redirección del 80"
+ss -ltnpH 'sport = :80' | grep -q caddy || falla "--cambiar-red: de local a publico Caddy debía volver a escuchar en el 80"
+[ "$(grep -c "^allow 80/tcp$" "$T/ufw.log")" -ge 2 ] || { cat "$T/ufw.log" >&2; cat "$T/ufw.estado" >&2; tail -15 "$T/terminal.txt" >&2; falla "--cambiar-red: de local a publico el instalador debía volver a abrir el 80"; }
+pasa "--cambiar-red de local a publico restaura el Caddyfile publico y el 80"
 # Al repetir uno ya instalado no se exige IP pública (se conserva la regla de hoy): con ACME y un dominio que resuelve a una IP privada NO sale con 3.
 RC=0; printf '' | timeout 60 "$PKG/instalar.sh" "${BASE_ARGS[@]}" --dominio "$DOM" --correo-certificado a@b.co --mysql instalar > "$T/terminal.txt" 2>&1 || RC=$?
 { [ "$RC" -ne 3 ] && ! grep -q 'IP privada' "$T/terminal.txt"; } || { tail -5 "$T/terminal.txt" >&2; falla "CA-24: al repetir no debía exigirse una IP pública (salió $RC)"; }
