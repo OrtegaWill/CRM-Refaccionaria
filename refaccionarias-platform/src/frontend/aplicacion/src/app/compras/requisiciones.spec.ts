@@ -107,7 +107,7 @@ describe('Requisiciones (IT-402; SPEC-COM-002 §5.1, FR-COM-006, US-COM-010)', (
 
   it('sin permiso de requisición ni de compra no pide nada y lo dice', async () => {
     const m = await montar(['cat.costo.consultar']);
-    expect(m.el.textContent).toContain('No tienes permiso para ver requisiciones');
+    expect(m.el.textContent).toContain('No tiene permiso para ver requisiciones');
     m.ctl.expectNone((r) => r.url.startsWith(URL));
   });
 
@@ -142,7 +142,7 @@ describe('Requisiciones (IT-402; SPEC-COM-002 §5.1, FR-COM-006, US-COM-010)', (
     await m.esperar();
     (panel().querySelector('[data-registrar]') as HTMLButtonElement).click();
     await m.esperar();
-    expect(panel().textContent).toContain('Agrega al menos un producto');
+    expect(panel().textContent).toContain('Agregue al menos un producto');
     m.ctl.expectNone(URL);
     escribir(campoPorEtiqueta(panel(), 'Cantidad'), '1,5');
     (panel().querySelector('[data-agregar-linea]') as HTMLButtonElement).click();
@@ -259,7 +259,7 @@ describe('Detalle de requisición: cancelar y rechazar (IT-402; SPEC-COM-002 §5
     await m.esperar();
     (panel().querySelector('[data-confirmar]') as HTMLButtonElement).click();
     await m.esperar();
-    expect(panel().textContent).toContain('Elige el motivo');
+    expect(panel().textContent).toContain('Elija el motivo');
     m.ctl.expectNone(`${URL}/rq-1/cancelar`);
     await elegirOpcion(m.esperar, panel(), 'Motivo', 'Motivo de prueba nueve');
     (panel().querySelector('[data-confirmar]') as HTMLButtonElement).click();

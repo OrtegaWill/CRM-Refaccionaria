@@ -88,7 +88,7 @@ cert() {  # DÍAS PREFIJO: certificado autofirmado desechable de esos días en $
   openssl req -x509 -newkey rsa:2048 -nodes -keyout "$T/$2.llave" -out "$T/$2.crt" -days "$1" -subj "/CN=$DOM" -addext "subjectAltName=DNS:$DOM" 2> /dev/null
 }
 cert 30 c30; cert 14 c14; cert 15 c15
-COMUN=(--carpeta "$C" --nombre-servicio "$SV" --dominio "$DOM" --certificado-archivo "$T/c30.crt" --llave-certificado-archivo "$T/c30.llave")
+COMUN=(--red publico --carpeta "$C" --nombre-servicio "$SV" --dominio "$DOM" --certificado-archivo "$T/c30.crt" --llave-certificado-archivo "$T/c30.llave")
 MYSQL_PKG="${PLATAFORMA_PAQUETE_MYSQL:-}"; [ -z "$MYSQL_PKG" ] || COMUN+=(--paquete-mysql "$MYSQL_PKG")
 NUEVA=(--operador-correo operador@prueba.test --operador-organizacion-nombre "Proveedor de prueba" --admin-correo admin@cliente.test --organizacion "Cliente de prueba")
 UNIDADES=("$SV-respaldo.timer" "$SV-alerta-certificado.timer" "$SV-respaldo.service" "$SV-alerta-certificado.service" "$SV-caddy.service" "$SV.service" "$SV-mysql.service")

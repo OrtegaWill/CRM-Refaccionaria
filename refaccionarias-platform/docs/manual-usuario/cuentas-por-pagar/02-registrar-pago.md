@@ -56,8 +56,8 @@ Un pago no se edita ni se borra. Si está mal, se revierte completo y se captura
 | «Ese pago ya estaba registrado» | El pago ya había entrado. | No haga nada más. |
 | «Ese pago ya estaba revertido» | Ya estaba revertido. | No haga nada más. |
 | «Otra persona cambió este pago mientras trabajabas. Cierra este panel y ábrelo de nuevo para ver lo vigente.» | Alguien lo modificó. | Cierre y vuelva a abrir. |
-| «La autorización ya no sirve: venció, ya se usó o es de otra línea o de otro valor. Vuelve a pedirla.» <!-- error: core.autorizacion.no_valida --> | La autorización no se pudo usar. | Pídala otra vez. |
-| «Revisa los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> | Un dato se rechazó, como una fecha futura o un texto demasiado largo. | Corrija y guarde. |
+| «La autorización ya no sirve: venció, ya se usó o es de otro valor. Vuelva a pedirla.» <!-- error: core.autorizacion.no_valida --> | La autorización no se pudo usar. | Pídala otra vez. |
+| «Revise los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> | Un dato se rechazó, como una fecha futura o un texto demasiado largo. | Corrija y guarde. |
 
 ## Relacionado
 

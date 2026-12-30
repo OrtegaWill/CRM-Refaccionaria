@@ -1,0 +1,89 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+almacenista1
+Inicio
+Existen­cias
+Compras
+Catálogo
+Taller
+Reportes
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Más opciones
+Traspasos
+Solicitar traspaso
+Estado
+Todos
+Origen
+Todos los almacenes
+Destino
+Todos los almacenes
+Ver 50 filas
+FOLIO
+ORIGEN → DESTINO
+ESTADO
+PRODUCTOS
+SOLICITÓ
+ENVIADO EL
+S1T-000004
+PRINCIPAL · Almacén principal → BODEGA · Bodega trasera
+Recibido parcial
+1
+Benito Ramírez Olguín
+2026-12-29 23:55
+S1T-000003
+PRINCIPAL · Almacén principal → BODEGA · Bodega trasera
+Enviado
+1
+Benito Ramírez Olguín
+2026-12-29 23:55
+S1T-000002
+PRINCIPAL · Almacén principal → BODEGA · Bodega trasera
+Autorizado
+1
+Benito Ramírez Olguín
+S1T-000001
+PRINCIPAL · Almacén principal → BODEGA · Bodega trasera
+Solicitado
+1
+Benito Ramírez Olguín
+Página 1 de 1 · 4 traspasos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Traspaso S1T-000004
+
+Recibido parcial
+
+Folio
+S1T-000004
+Origen
+PRINCIPAL · Almacén principal
+Destino
+BODEGA · Bodega trasera
+Motivo
+Surtir la bodega trasera
+Solicitó
+Benito Ramírez Olguín
+Enviado
+Benito Ramírez Olguín · 2026-12-29 23:55
+Producto	Solicitada	Enviada	Recibida	Dañada	Diferencia
+SLK-1043 · Foco halógeno 1157 24 V doble polo Solkara	6	6	4	0	2
+Cerrar
+Recibir
+Cerrar traspaso
+Cerrar traspaso
+
+Hay faltante o daño. Se cierra con diferencia y se crea un ajuste por autorizar; el destino ya no espera ese tránsito.
+
+Motivo
+Cancelar
+Cerrar traspaso

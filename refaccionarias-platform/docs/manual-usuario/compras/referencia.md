@@ -214,7 +214,7 @@ Proveedor, Producto, Código del proveedor, Principal, Último costo, Estado y A
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
 | **Agregar producto** | Liga un producto a un proveedor | Alta | Compras | «Ese proveedor ya tiene ese producto.» <!-- error: com.producto_proveedor.repetido --> |
-| **Editar** | Cambia el renglón | Corregir datos | Compras | «Otra persona cambió este registro mientras trabajabas. Se volvió a leer; revisa y confirma de nuevo.» <!-- error: core.version_obsoleta --> |
+| **Editar** | Cambia el renglón | Corregir datos | Compras | «Otra persona cambió este registro mientras usted trabajaba. Se volvió a leer; revise y confirme de nuevo.» <!-- error: core.version_obsoleta --> |
 | **Volver a leer** | Recarga el renglón | Cambió mientras editaba | Compras | — |
 
 ### Campos y filtros

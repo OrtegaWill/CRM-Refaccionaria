@@ -15,10 +15,19 @@ Para definir: **Registrar movimientos manuales y existencias de apertura; fijar 
 ## Pasos
 
 1. Entre a **Existencias**, pestaña **Mínimos y máximos** (`/existencias/minimos`).
+
+   ![Lista de mínimos y máximos](imagenes/07-minimos-lista.png)
+
 2. Seleccione **Definir umbrales**, elija el **Producto** y el **Almacén**. Para cambiar uno ya definido, seleccione **Editar** en su fila.
+
+   ![Formulario para definir mínimo, reorden y máximo](imagenes/08-minimos-definir.png)
+
 3. Escriba **Mínimo**, **Punto de reorden** y **Máximo**, en ese orden de menor a mayor.
 4. Seleccione **Guardar**. Aparece «Mínimos y máximos guardados».
 5. Entre a la pestaña **Resurtido** (`/existencias/resurtido`). Aparecen los productos cuyo disponible es menor o igual a su punto de reorden, con la **Cantidad sugerida**. Si no hay máximo, dice **Sin máximo definido**.
+
+   ![Lista de resurtido](imagenes/09-resurtido-lista.png)
+
 6. La sugerencia no descuenta lo que ya está pedido y no ha llegado; Compras toma esta lista y lo descuenta (capítulo «Compras, órdenes, recepciones y proveedores»).
 
 ## Si algo sale mal

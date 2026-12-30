@@ -117,9 +117,9 @@ export class FormularioDeClasificacionTer {
     this.error.set(null);
     const esTipo = this.datos.vista === 'tipos';
     const medida = this.medidaUso();
-    this.errorClave.set(this.e || this.clave().trim() ? null : 'Escribe la clave.');
-    this.errorNombre.set(this.nombre().trim() ? null : 'Escribe el nombre.');
-    this.errorMedida.set(!esTipo || medida ? null : 'Elige si se mide en kilómetros o en horas.');
+    this.errorClave.set(this.e || this.clave().trim() ? null : 'Escriba la clave.');
+    this.errorNombre.set(this.nombre().trim() ? null : 'Escriba el nombre.');
+    this.errorMedida.set(!esTipo || medida ? null : 'Elija si se mide en kilómetros o en horas.');
     if (this.errorClave() || this.errorNombre() || this.errorMedida()) return;
 
     this.ocupado.set(true);
