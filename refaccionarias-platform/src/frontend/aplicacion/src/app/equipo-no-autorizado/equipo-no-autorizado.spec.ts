@@ -16,10 +16,10 @@ function montar(motivo: 'suspendida' | 'revocada' | 'no-reconocida' | null, comp
 describe('Equipo no autorizado (IT-850)', () => {
   it('criterio 11: los ocho textos de la propuesta, literales', () => {
     expect(mensajes.MENSAJE_EQUIPO_PC_SIN_IDENTIDAD).toBe(
-      'Esta computadora no está autorizada. Si abriste otra cuenta de Windows, vuelve a la de siempre. Si no, pide un código al administrador y ejecuta «Autorizar equipo».',
+      'Esta computadora no está autorizada. Si abrió otra cuenta de Windows, vuelva a la de siempre. Si no, pida un código al administrador y ejecute «Autorizar equipo».',
     );
     expect(mensajes.MENSAJE_EQUIPO_TELEFONO_SIN_IDENTIDAD).toBe(
-      'Este dispositivo no está autorizado. Pide un código al administrador y escríbelo aquí.',
+      'Este dispositivo no está autorizado. Pida un código al administrador y escríbalo aquí.',
     );
     expect(mensajes.MENSAJE_EQUIPO_IPHONE_OTRO_NAVEGADOR).toBe(
       'En este iPhone el sistema se abre con Safari.',
@@ -28,16 +28,16 @@ describe('Equipo no autorizado (IT-850)', () => {
       'Este equipo está suspendido. Pida al administrador que lo reactive. No necesita un código.',
     );
     expect(mensajes.MENSAJE_EQUIPO_REVOCADO).toBe(
-      'Se retiró la autorización de este equipo. Para usarlo otra vez, pide un código nuevo.',
+      'Se retiró la autorización de este equipo. Para usarlo otra vez, pida un código nuevo.',
     );
     expect(mensajes.MENSAJE_EQUIPO_NO_RECONOCIDO).toBe(
       'El certificado de este equipo no está registrado en esta sucursal. Pida ayuda al administrador.',
     );
     expect(mensajes.MENSAJE_EQUIPO_CODIGO_NO_VALIDO).toBe(
-      'El código no es válido o ya venció. Pide uno nuevo.',
+      'El código no es válido o ya venció. Pida uno nuevo.',
     );
     expect(mensajes.MENSAJE_EQUIPO_DEMASIADOS_INTENTOS).toBe(
-      'Hubo demasiados intentos. Espera 15 minutos y vuelve a probar.',
+      'Hubo demasiados intentos. Espere 15 minutos y vuelva a probar.',
     );
   });
 

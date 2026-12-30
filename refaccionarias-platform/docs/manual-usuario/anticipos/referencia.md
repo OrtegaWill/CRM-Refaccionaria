@@ -30,7 +30,7 @@ Los anticipos de la sucursal: **Folio**, **Cliente**, **Importe**, **Saldo**, **
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Elegir cliente** | Busca y elige al cliente | Siempre | El de recibir | «Un anticipo es de un cliente identificado, no del público en general.» <!-- error: ven.anticipo.cliente_no_identificado --> |
+| **Elegir cliente** | Busque y elija al cliente | Siempre | El de recibir | «Un anticipo es de un cliente identificado, no del público en general.» <!-- error: ven.anticipo.cliente_no_identificado --> |
 | **Importe del anticipo** | Cantidad que deja el cliente | Siempre | El de recibir | «Escribe un importe mayor que cero, con punto decimal.» |
 | **Observaciones** | Nota libre | Opcional | El de recibir | No falla |
 | **Continuar al cobro** | Pasa al cobro; se apaga mientras falte cliente o importe | Al terminar | El de recibir | No falla |
