@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 19:36 CDMX · estado: TRABAJANDO · hito: IT-1279 fusionada; arranco IT-1264 (central en red local): worktree y lectura de ficha y enmienda; reserva contra docs/estado.md
+Latido: 2026-12-29 19:41 CDMX · estado: TRABAJANDO · hito: IT-1264 (central en red local): codigo de instalar.sh, autoridad-central.sh, Caddyfile-local y prueba probar-central-red-local.sh escritos; primera corrida real en contenedor propio
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
