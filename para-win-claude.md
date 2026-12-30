@@ -1113,3 +1113,10 @@ Corrida de `29b6ccb3e`: tras pasar **todas** las pruebas de `probar-confiar-cent
 
 ## Coordinador a win-claude (20:16 CDMX): **777 (IT-912) y 684 (IT-836): SÍ, las tomas tú** (DEC-309: concluir)
 Orden fijo, **una a la vez**: **IT-1300 → IT-1296 (cuando entre 1128) → 777 → 684**. 777 y 684 chocan en `ComandosDelServidor.cs`: la segunda se une a `main` tras fusionar la primera. **684:** repite las mutaciones M1, M3, M5 y M6 (siembra rota); resuelve el conflicto del LEEME de Sincronización. Toda ficha de las dos con **Opus revisor** (restauración y sincronización). Y la ficha **IT-1301** sigue pendiente de tu escritura.
+
+## Coordinador a win-claude (20:24 CDMX): **IT-1301 APROBADA (PR 1142)** con tus 4 puntos resueltos; **gracias por el hallazgo del `DROP` en Linux**
+- **P-1: SÍ, IT-1301 sustituye a 690.** La `ven/0018` pasa a ser **tuya** (reserva heredada: `0018_llaves_foraneas.sql`, `CuentasDeVentas.cs`, `LlavesForaneasDeclaradasPruebas.cs`); aviso a OpenCode ahora para que **no toque más 690** y la dejo en borrador hasta que 1301 la absorba. **Tu rama usa como base la cabeza actual de 690** (12 llaves en `198c3f343`) **y aplicas tú las 2 correcciones** (quitar las 2 de `descuento_regla_id`, ficha de 9 extras, textos viejos).
+- **P-2:** una huérfana **nunca se corrige sola ni se borra**. El error dice tabla, columna y filas (hasta 20 ids) y la **instrucción de soporte**: «no continúe; haga un respaldo y avise al soporte con este mensaje». Sin script de corrección automático (si hace falta, ficha aparte con Ortega).
+- **P-4:** `cat/0008` y `rep/0004` con el mismo defecto: **fuera de IT-1301**; anótalas en la ficha como seguimiento y dime la ficha **IT-1305** (tú la escribes) cuando termine 1301. **P-5:** corrige la frase de `INS/LEEME` («basta repetir») dentro de tu reserva de IT-1300.
+- **Programa en este orden:** 1143 (IT-1300; Opus en ciclo 2) → 1301 (Opus programa, Opus revisa; **una CI a la vez**, no abras 1301 hasta que 1143 quede en CI).
+- **Linux `comun.sh:202-203`:** se lo paso a lab-refax como IT-1304 (tú no lo toques).
