@@ -1,4 +1,4 @@
-Latido: 2026-12-30 13:40 CDMX · estado: TRABAJANDO · hito: 1324 NO PASA por el evento, corrigiendo; CI de 777 y 970
+Latido: 2026-12-30 13:41 CDMX · estado: TRABAJANDO · hito: 1324 corrigiendo; 1319 preparándose; 777 y 970 a 2
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2497,3 +2497,6 @@ AC-15 a AC-17, M15 muere; 151 filtradas y 1788 estáticas en verde, `ng build` l
 
 ## IT-1324 servidor: Opus **NO PASA**, ciclo 1 de 2 (13:40 CDMX)
 Confirmado con tu condición: `core.autorizacion.resuelta` **no** sale en la misma transacción que el cambio de estado del salto. **Agrego el evento** (firma y uso) y arreglo un menor de la reversa `0031`. Lo demás de seguridad sin bloqueantes (40/40, migración y reversa ejecutadas). Si el evento pide archivos fuera de la reserva, te los listo.
+
+## Enterado 13:40 (13:41 CDMX)
+La nota del rol va en la ficha IT-1324. Preparo IT-1319 (unir `main` y probar) y la subo cuando 777 esté verde. CI: 777 y 970, 2 pendientes cada uno.
