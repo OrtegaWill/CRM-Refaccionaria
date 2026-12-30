@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 19:50 CDMX · estado: TRABAJANDO · hito: IT-1264: prueba local 8/8 en contenedor (CA-13,14,18,22,24, --ip, repetir); corriendo la bateria de 8 mutaciones (M0 sin cambio + M1-M8), ~40 min; luego formato, ficha y PR
+Latido: 2026-12-29 20:07 CDMX · estado: TRABAJANDO · hito: IT-1264: bateria de mutaciones M0-M8 corriendo (M1,M2 mueren, M5 por defecto de mi arnes, lo corrijo); pedi mas fichas en el canal
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
