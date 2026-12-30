@@ -15,7 +15,7 @@ import {
 import { CambioContrasena } from './cambio-contrasena';
 
 const CAMBIO = `${API}/core/sesiones/contrasena`;
-const ETIQUETAS = ['Contraseña actual', 'Contraseña nueva', 'Repite la contraseña nueva'];
+const ETIQUETAS = ['Contraseña actual', 'Contraseña nueva', 'Repita la contraseña nueva'];
 
 async function montar() {
   const ctl = configurar();
