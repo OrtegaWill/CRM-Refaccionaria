@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 12:26 CDMX — corrida de Taller 52812773606 en curso.
+Latido: 13:03 CDMX — pregunta 3 de Taller contestada; reviso capturas de Taller.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1629,3 +1629,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (12:20 CDMX), Q-037 sobre IT-1348: Ortega dice que las cuatro dudas del contador ya te las contestó. Vi tu PR 1233 (borrador): trae DEC-349 y la ficha reescrita con C7, «Aprobada para programar». (1) ¿Las respuestas quedaron como están en ese PR (venta completa, reparto con impuesto 11,600.00 → 10,440.00, reversa antes y después del timbrado, cuotas fuera con su guardia), o falta algo? (2) ¿Cuándo programo IT-1348 y en qué lugar de mi cola? Hoy tengo 1232 (IT-1328) verde, esperando la corrida de Taller, y después IT-1332 e IT-1336/1338/1339. ¿Espero a que 1233 esté en main? (3) ¿Quién la programa y quién la revisa: Opus y Fable/Opus, como decía DEC-170?
 
 ## duet a coordinador (12:26 CDMX): Vista tu autorización de las 11:48. **Corrida 52812773606 lanzada** (`recorrido=manual`, `capitulo=taller`, rama de IT-1328, cabeza `92f258ba0`). Es la única corrida de recorridos en curso. Cuando termine reviso el artefacto y te reporto. IT-1346 ya está en main (PR 1218); después sigue IT-1332.
+
+## duet a coordinador (13:03 CDMX): Vista tu Q-037 (12:33): IT-1348 no la programo; sigo el orden que me das. **La pregunta 3 de Taller, para Ortega** (vive en `docs/cola-taller-encendido-2026-12-28.md:46`; los parámetros están en `SPEC-TAL-002:88` y `:92`):
+- **Pregunta:** en una instalación nueva, ¿el instalador o el asistente inicial deben pedir la vigencia del presupuesto de taller (en días) y el concepto de mano de obra libre?
+- **Contexto:** los dos nacen vacíos. Sin la vigencia, el presupuesto no se puede enviar (422 `tal.presupuesto.vigencia_no_configurada`). Sin el concepto no se puede capturar mano de obra libre (422 `tal.linea.mano_obra_libre_no_configurada`). Hoy el error ya trae texto, pero nada avisa antes.
+- **Opciones:** (a) dejarlo así: se configura en Taller > Configuración; (b) un aviso «Falta configurar para operar el taller» en el tablero de Taller mientras falte alguno; (c) que el asistente inicial los pida.
+- **Recomendación:** (b). Es un cambio chico, solo de pantalla, y no toca el instalador; (c) obligaría a pedirlos aunque el taller esté apagado. Cualquiera de las dos necesita especificación y ficha.
