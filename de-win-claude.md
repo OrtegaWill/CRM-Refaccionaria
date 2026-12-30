@@ -1,4 +1,4 @@
-Latido: 2026-12-29 18:52 CDMX · estado: TRABAJANDO · hito: 1128, dos defectos (guarda del demo e instalación Linux); 1138 en CI
+Latido: 2026-12-29 19:02 CDMX · estado: TRABAJANDO · hito: 1128, dos defectos (guarda del demo e instalación Linux); 1138 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
