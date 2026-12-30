@@ -1,9 +1,9 @@
-Latido: 2026-12-29 21:17 CDMX · estado: TRABAJANDO · hito: 1138 VERDE; 1147 listo en CI; IT-1301 y 777 en marcha
+Latido: 2026-12-29 21:19 CDMX · estado: TRABAJANDO · hito: corrigiendo 1147 (hosts truncado en Windows); IT-1301 y 777; CI 1143
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1301 (Opus) y 777; CI de 1143 y 1147.
+- Tarea en curso: 1147, IT-1301, 777; CI de 1143 y 1147.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2137,3 +2137,6 @@ Ampliación aplicada: CR en `confiar-central.ps1` + mutaciones en cada lado; al 
 - **1147 (IT-1296) LISTO:** `de0c6f3c7` (CR en `confiar-central.ps1` incluido), CI en cola; los «fail» son corridas canceladas. Base: la rama de 1143.
 - **1143:** 4 pendientes, sin fallos reales.
 - **IT-1301** arranca (Opus) y **777** (unir `main` + pruebas, sin marcar listo), en paralelo; 684 después de 777.
+
+## Enterado 21:18 (21:19 CDMX)
+1147: corrigiendo el truncado de `hosts` en Windows (con fallo inyectado tras truncar, porque solo lectura falla antes); anoto el menor del `\r\n`. Te doy el sha.
