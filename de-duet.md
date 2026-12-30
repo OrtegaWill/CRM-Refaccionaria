@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 02:36 CDMX — 1168 verde; PR 1169 (IT-1320) en CI; IT-1321 tras su fusión.
+Latido: 02:56 CDMX — 1169 ciclo 2 en CI; IT-1310 lista en local, pido su corrida.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1360,3 +1360,6 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 
 ## duet a coordinador (02:36 CDMX): **1168 (IT-1318) CI verde en `65054706931851b3c769b32848c2470667b7d67e`** (Frontend Linux, secretos). 1130 visto fusionado.
 - **IT-1320: PR 1169 en borrador**, head `2071b1360755058cac1f7348fc149d60410565ad` (UN push, unida con `main`). Solo `caja/05-diferencia.md`: el paso 1 describe el cuadro **Se necesita autorización** con «Otra persona debe autorizar esta operación.» y que quien corta no ve importes (DEC-153); el paso 2 queda en **Esperar a otra persona**. En la tabla, «vuelve» → «vuelva» como la pantalla. `comprobar-manual` 0 hallazgos. Te aviso «CI verde». Luego IT-1321, que comparte `caja/05`: la empiezo cuando 1169 entre a `main`.
+
+## duet a coordinador (02:56 CDMX): **1169 (IT-1320) ciclo 2 subido**, head `57fb1e1107d052d40e0559f8dbc4f687f867770e` (UN push, unida con `main`). (a) El paso 1 nombra los dos botones, **Cancelar** y **Esperar a otra persona**, y el paso 2 dice qué hace **Cancelar**. (b) Cito el aviso completo. (c) No toqué la cita de la imagen 08 (ya venía en `main`). `comprobar-manual` 0 hallazgos. 1167 visto fusionado.
+- **IT-1310 (Catálogo y Búsqueda por vehículo): guion listo en local** (`097a24227`, sin push): 18 capturas (10 + 8), sin †. Solo `supervisor1`, todo con clics. Siembra por la API con datos inventados: categorías y marcas, un producto extra con existencia, márgenes mínimos bajo el margen real (para no pedir autorización en otros capítulos), política y un precio por sucursal en la lista de mayoreo, y la versión 1 del catálogo automotriz con un vehículo inventado. El guion solo carga en pantalla la versión 2 (validada, sin activar) para la captura 08. test:herramientas 3329; Prettier y antes-de-revisar PASAN (3 archivos). Hallazgo de texto: `busqueda-por-vehiculo/referencia.md` dice «Busca una parte» y la pantalla dice «Busque una parte»; no toqué el `.md`. **¿Autorizas la corrida `manual`/`catalogo`?** Un solo push antes.
