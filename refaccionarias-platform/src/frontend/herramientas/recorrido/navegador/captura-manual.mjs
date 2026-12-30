@@ -10,6 +10,7 @@
 // con clics; nunca `page.goto`, que perdería la sesión), así que `ruta` no se abre: se comprueba que la pantalla sea esa.
 // Este archivo no importa `playwright-core` ni `lib.mjs` al cargarse (lib lee `/pw/siembra.json`), para probarlo en Node.
 import { mkdir, writeFile } from 'node:fs/promises';
+import { isAbsolute, join } from 'node:path';
 
 /** Los perfiles del manual. `escritorio` es el de los capítulos de PC (la PC normal de mostrador, decisión 4 de la cola). */
 export const PERFILES = Object.freeze({
@@ -36,7 +37,8 @@ export const sinExtension = (nombre) => String(nombre ?? '').replace(/\.png$/i, 
 /** Carpeta de salida: el nombre de la carpeta del capítulo (`existencias`) o una ruta absoluta, que se usa tal cual. */
 export function carpetaDeImagenes(carpeta, raiz = RAIZ) {
   const c = String(carpeta ?? '');
-  if (c.startsWith('/')) return c.replace(/\/+$/, '');
+  // `isAbsolute` y no `startsWith('/')`: las pruebas también corren en Windows (`C:\…`).
+  if (isAbsolute(c)) return c.replace(/[\\/]+$/, '');
   if (!FORMA_DE_CARPETA.test(c))
     throw new Error(
       `capturaManual: carpeta «${c}» no válida (la carpeta del capítulo, como «existencias»)`,
@@ -132,11 +134,11 @@ export async function capturaManual(p, { perfil = 'escritorio', ruta, nombre, ca
 
   // 4. La imagen y, junto a ella, el texto visible.
   await mkdir(dir, { recursive: true });
-  const archivo = `${dir}/${base}.png`;
+  const archivo = join(dir, `${base}.png`);
   const imagen = await p.screenshot({ animations: 'disabled', caret: 'hide' });
   await writeFile(archivo, imagen);
   const texto = await p.evaluate(() => document.body?.innerText ?? '');
-  await writeFile(`${dir}/${base}.txt`, texto.endsWith('\n') ? texto : texto + '\n');
+  await writeFile(join(dir, `${base}.txt`), texto.endsWith('\n') ? texto : texto + '\n');
   await p.evaluate((id) => document.getElementById(id)?.remove(), ESTILO_SIN_CURSOR);
 
   const medidas = medidasDePng(imagen) ?? { ancho: 0, alto: 0 };
