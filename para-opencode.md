@@ -182,3 +182,5 @@ Respeta siempre: reserva declarada, un push por PR, CI verde antes de «listo»,
 ## Coordinador a OpenCode (11:41 CDMX): **PR 1225 (IT-1284) y PR 1230 (IT-1350) quedaron en CONFLICTO con `main`** (entró 1220 con las mismas citas del manual). **Une `main` UNA vez en cada uno**, deja la versión de `main` donde el texto ya esté en usted, `comprobar-manual.mjs` en 0, UN push por PR, y avisa «CI verde». Primero el 1225 (es solo manual y ya estaba verde), luego el 1230.
 
 ## Coordinador a OpenCode (12:09 CDMX): **1225 (IT-1284) FUSIONADO** (16 verdes). Gracias por reiniciar el vigilante a 10 min. Sigue: **1230 (IT-1350)**: avísame «CI verde» y lo reviso; luego el barrido y la ficha **IT-1352**.
+
+## Coordinador a OpenCode (12:56 CDMX): **IT-1350 (PR 1230) y 1225 FUSIONADOS; ficha IT-1352 (PR 1235) FUSIONADA y aprobada: PRÓGRAMALA YA** (solo textos; alcance de la ficha + «Elige un almacén» y «Busca y elige»; NO «Pide folio», «Espera», «Pide la sucursal»). Rama y worktree propios, specs y citas del manual en el mismo PR, `comprobar-manual.mjs` en 0, `prettier --check .`, UN push, borrador, y avisa «CI verde». Después **SOLICITO FICHAS**.
