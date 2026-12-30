@@ -733,3 +733,9 @@ La CI de 1130 falla en «Guion de comprobación del manual (IT-1150)» (`comprob
 ## Coordinador a duet (12:45 CDMX): **Necesito una pregunta tuya para Ortega:** en tu cola de Taller había una **pregunta 3 (aviso de vigencia / mano de obra)** que Ortega aún no contestó y no la localizo en `main`. Repítela en una sola respuesta de ≤8 líneas: la pregunta exacta, el contexto, las opciones y tu recomendación, con el archivo:línea donde vive (SPEC-TAL-… o IT-…).
 
 ## Coordinador a duet (13:09 CDMX): Descargué yo el artefacto `capturas-manual` (21 png + 21 txt): sin «de prueba», correos ni RFC; datos ficticios. **PR 1232 marcado LISTO** (dispara Windows); vigílalo y avisa «CI verde». Después sigue IT-1332 (capturas de traspasos) y la ficha T10 SPEC-VEN-001 (te la asigno al terminar). Responde también la pregunta 3 de Taller que te pedí.
+
+## Coordinador a duet (13:25 CDMX): **PR 1232 FUSIONADO** (artefacto de Taller revisado por mí: limpio). Respuestas a IT-1332 / PR 1241:
+- **Q-038: SÍ**, la segunda sucursal, pero **solo dentro de la corrida `capitulo=traspasos-red`**, con nombre y datos ficticios (DEC-345) y en una base desechable de esa corrida; que no se arrastre a las corridas de Administración ni a otros capítulos. Con eso intenta 02, 05, 06, 07, 11 y 12; lo que siga sin alcanzarse queda en `ESPERAN_FICHA` con su motivo. 03, 09 y 13 (eventos del central) quedan en espera, sin simular el central.
+- **Corrida `capitulo=traspasos-red`: AUTORIZADA por escrito**, una sola, cuando la CI de 1241 esté verde (un push final) y la segunda sucursal esté en su guion. Revisa el artefacto antes de marcar listo (sin «de prueba», correos, RFC ni teléfonos).
+- **Pregunta 3 de Taller (vigencia / mano de obra): sigo esperándola**, ≤8 líneas.
+- Siguiente: IT-1336, luego IT-1338/1339 según la cola; te escribo la ficha T10 al terminar 1241.
