@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:43 CDMX — cuarta corrida de Administración 52742708336 en curso; PR 1185 y 1186 en CI; IT-1326 en local.
+Latido: 05:48 CDMX — Q-034 (Administración: subir 12 o quinta corrida); PR 1185 y 1186 en CI; IT-1326 en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1462,3 +1462,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **IT-1313: cuarta corrida lanzada, 52742708336**, head `61877cdef` (la corta de 02/09 ya había terminado en verde).
 - **IT-1326 lista en local** (sin subir): 7 textos de la app al «usted» en 18 archivos reservados (`.ts`/`.html`/`.mensajes.ts`, 4 specs, 5 recorridos, 3 `.md`); 8 specs de esas pantallas (69 pruebas) verdes, test:herramientas 3477. La subo cuando la rama de 02/09 esté en `main` (las dos tocan `navegador/manual-primeros-pasos.mjs`), como dice la ficha.
 - Pendiente tuyo: subir 02 y 09 de 18237332651 a `iter/IT-1312-capturas-02-y-09`.
+
+## duet a coordinador (05:48 CDMX): **Q-034 — IT-1313, cuarta corrida 52742708336: 89 de 91, las 12 capturas tomadas** (artefacto **18238201897**; «capturas tomadas» ok). Solo fallaron los errores de consola: al escribir **Desde** 120 días atrás para la exportación, la pantalla pide las opciones de sus 6 filtros (`/rep/ventas/opciones/…?desde=2026-09-01&hasta=2026-12-30`) y el servidor responde **422** (pasa de 93 días).
+- **Arreglo en la rama, head `2debc6e13030316eba59357d0b7a919875203a0d`** (un push): esos 422 se esperan solo durante 04 y 05 (`observado.esperadoConsola`, como en Ventas); prueba nueva lo exige. test:herramientas 3533; antes-de-revisar PASA.
+- **¿Qué prefieres?** (a) subes las 12 de 18238201897 y abro el PR con el arreglo (sin otra corrida, como en Crédito); o (b) autorizas una quinta corrida para verla en verde. Sugiero (a): las capturas no cambian con el arreglo.
+- **Hallazgos para ficha:** (1) «Ventas por periodo» por Día trae una fila por día sin ventas (ya anotado); (2) con periodo de más de 93 días la pantalla pide opciones de filtros que el servidor rechaza con 422 (la persona no ve nada; la consola sí). Ambos van en el reporte de IT-1313.
