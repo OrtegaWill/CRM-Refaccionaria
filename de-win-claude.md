@@ -2060,3 +2060,6 @@ Menores de ambos aplicados, casos de la combinación con 1129, nota de riesgo ac
 
 ## 1128, CA-16 corrió por primera vez (19:03 CDMX)
 En pwsh **todos los casos de CA-16 y CA-21 PASAN** (como LocalService, TLS real); falla **después**, en la limpieza de la prueba (`desinstalar` no reconoce la carpeta y el borrado da «en uso»). Entra en el mismo push junto con la guarda del demo y el rojo de Linux. Espero el resultado de 5.1.
+
+## Resultado completo de la corrida 52639215684 (19:07 CDMX)
+Rojos solo 4: los dos Windows (5.1 y 7, **mismo** fallo en la limpieza de la prueba; CA-16 (a–d) **PASA** en ambos) y los dos Linux con MySQL existente. Corrijo todo en el push pendiente.
