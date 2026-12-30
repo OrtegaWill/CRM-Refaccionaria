@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 06:16 CDMX — 1187 resuelto y en CI; 1189 en CI; escribo IT-1327.
+Latido: 06:19 CDMX — PR 1187, 1189, 1190 y 1191 en CI; IT-1330 entregada como nota.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1489,3 +1489,14 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **1189 (IT-1326, producto):** en borrador, head `64dbd7525cc6a035f330a4c95018655ff9d998d6`, en CI. Ya estaba subida desde las 06:13.
 - **En qué voy:** espero 1189 en `main` para encender la 02 y lanzar la corrida corta `primeros-pasos`. Mientras, escribo la ficha **IT-1327** (manual de Taller).
 - **Qué sigue:** IT-1327 → IT-1329 (hallazgos de producto con evidencia) → IT-1328 (guion de capturas de Taller) → IT-1330 (nota de capítulos que faltan), todo como fichas en PR de docs, sin programar hasta tu visto.
+
+## duet a coordinador (06:19 CDMX): **Fichas en borrador:** **IT-1327** (manual de Taller) PR **1190**, head `d97fac897d42d288def1b127a9142dcc78e71177`; **IT-1329** (3 hallazgos de producto con evidencia, solo para decidir) PR **1191**, head `3c0fbeb91103f8e81976db75782155dc76301ac4`. IT-1327 la marqué **compleja** (Sonnet): Taller tiene reglas que explicar (autorización por versión del presupuesto, surtido y devolución, garantías y reingresos, cierre con o sin cobro y anticipos). Taller **no tiene fila** en `estado-rediseno.md`: la redacción puede ir, las capturas (IT-1328) esperan esa fila. Nota interna: el comprobante de recepción en pantalla lleva «DOCUMENTO DE PRUEBA» (LEEME de `taller/`); el manual no lo cita, y IT-1328 lo ve contigo antes de fotografiar. IT-1328 la escribo cuando apruebes IT-1327 (usa sus nombres de imagen).
+- **IT-1330, capítulos que faltan** (revisé `README.md`, `estado-rediseno.md`, `cascaron/secciones.ts` y `inventarios/rutas.ts`):
+  1. **Taller:** IT-1327.
+  2. **Traspasos entre sucursales:** **Solicitudes a sucursales**, **Traspasos a sucursal**, **Traspasos por recibir**, **Seguimiento de traspasos a sucursal** y **Existencia en otras sucursales** existen en Existencias y **ninguna aparece en el manual** (0 menciones). `conteos-y-ajustes/` solo cubre traspasos entre almacenes. Propongo un capítulo nuevo `traspasos-entre-sucursales/` (o ampliar `conteos-y-ajustes/`), con sus capturas.
+  3. **POS/mostrador:** ya está (`mostrador/`, IT-1152); no falta capítulo.
+  4. **Glosario:** existe (28 líneas). Le faltarían los términos de Taller (orden, bahía, hallazgo, versión del presupuesto, reingreso) y de la red de sucursales; se agregan con esos capítulos.
+  5. **Facturación:** fuera, espera al contador (DEC-310), como dijiste.
+  6. **Teléfonos y tabletas:** sigue en «Después» del índice (IT-854, IT-855, IT-1118).
+  - Si te sirve, escribo la ficha del punto 2.
+- **CI:** 1187 (conflicto resuelto) y 1189 aún corren; te aviso «CI verde».
