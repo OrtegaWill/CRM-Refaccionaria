@@ -23,6 +23,8 @@ BASE_DATOS=$BASE
 DOMINIO=$DOMINIO
 CORREO_CERTIFICADO=$CORREO_CERT
 CERTIFICADO=$CERT_MODO
+RED=$RED
+IP=$([ "$RED" = local ] && printf %s "${IP_CENTRAL:-}")
 PUERTO_INTERNO=$PUERTO_INTERNO
 MYSQL_MODO=$MYSQL_MODO
 MYSQL_ANFITRION=$MYSQL_ANF
@@ -386,6 +388,7 @@ act_aplicar() {
   registrar "migrar: $(tail -1 "$TMP_MYSQL/migrar.txt")"
   systemctl enable "$UNIDAD" > /dev/null 2>&1
   systemctl start "$UNIDAD"
+  [ "$RED" != local ] || [ "$CERT_MODO" = archivo ] || preparar_red_local   # IT-1264: conserva la autoridad; solo emite si falta o vence
   instalar_caddy
   verificar_instalacion || exit 1
 }

@@ -83,10 +83,10 @@ for r in /. /./etc /tmp/. /opt// /var/lib// /home// /opt/x/../y; do ! ruta_norma
 # El USO: instalar.sh de verdad (paquete falso, nada se instala) sale con 2 con cada ruta peligrosa.
 mkdir -p "$T/falso/lib" "$T/falso/servidor" "$T/falso/portal"; cp "$INST/central/instalar.sh" "$T/falso/"; cp "$INST/central/lib/central.sh" "$INST/linux/lib/comun.sh" "$INST/linux/lib/cifrado.sh" "$T/falso/lib/"
 for r in / /. /./etc /tmp/. /opt// /var/lib// /home// /etc/x /usr/x /opt /var/lib; do
-  rc=0; "$T/falso/instalar.sh" --carpeta "$r" --dominio a.test --correo-certificado a@b.co --clave-firma ninguna --operador-correo o@b.co --operador-organizacion-nombre X > /dev/null 2>&1 < /dev/null || rc=$?
+  rc=0; "$T/falso/instalar.sh" --red publico --carpeta "$r" --dominio a.test --correo-certificado a@b.co --clave-firma ninguna --operador-correo o@b.co --operador-organizacion-nombre X > /dev/null 2>&1 < /dev/null || rc=$?
   [ "$rc" -eq 2 ] || falla "instalar.sh --carpeta '$r' debía salir con 2 (salió $rc)"
 done
-rc=0; "$T/falso/instalar.sh" --carpeta /opt/ok-x --dominio a.test --correo-certificado a@b.co --clave-firma ninguna --operador-correo o@b.co --operador-organizacion-nombre X > /dev/null 2>&1 < /dev/null || rc=$?
+rc=0; "$T/falso/instalar.sh" --red publico --carpeta /opt/ok-x --dominio a.test --correo-certificado a@b.co --clave-firma ninguna --operador-correo o@b.co --operador-organizacion-nombre X > /dev/null 2>&1 < /dev/null || rc=$?
 [ "$rc" -ne 2 ] || falla "una carpeta válida no debía salir con 2"
 pasa "--carpeta peligrosa sale con 2 desde instalar.sh"
 # valor_cnf se usa al escribir el .cnf de administrador.
@@ -182,7 +182,7 @@ enlace_libaio() {  # después de instalar
 mkdir "$T/pq"; tar -xzf "$PAQUETE_TAR" -C "$T/pq"; PKG="$(find "$T/pq" -mindepth 1 -maxdepth 1 -type d | head -1)"
 [ -x "$PKG/instalar.sh" ] || falla "el paquete no trae instalar.sh"
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$T/c.llave" -out "$T/c.crt" -days 2 -subj "/CN=$DOM" -addext "subjectAltName=DNS:$DOM,DNS:$DOM2" 2> /dev/null
-COMUN=(--carpeta "$C" --nombre-servicio "$SV" --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave")
+COMUN=(--red publico --carpeta "$C" --nombre-servicio "$SV" --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave")
 MYSQL_PKG="${PLATAFORMA_PAQUETE_MYSQL:-}"; [ -z "$MYSQL_PKG" ] || COMUN+=(--paquete-mysql "$MYSQL_PKG")
 NUEVA=(--operador-correo operador@prueba.test --operador-organizacion-nombre "Proveedor de prueba" --admin-correo admin@cliente.test --organizacion "Cliente de prueba")
 RC=0
