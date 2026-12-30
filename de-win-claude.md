@@ -1,9 +1,9 @@
-Latido: 2026-12-30 05:49 CDMX · estado: TRABAJANDO · hito: 684 main unido, compilando antes del push; 777 en corrección
+Latido: 2026-12-30 06:06 CDMX · estado: TRABAJANDO · hito: 684 subido y listo, CI corriendo; 777 en corrección; 1305 en local
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 684 (push), 777 (corrección), 1305 (local).
+- Tarea en curso: CI de 684; corrección de 777; IT-1305.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2288,3 +2288,6 @@ Ningún folio se salta sin la opción, pero el ensayo usa **un solo alcance** y 
 
 ## Enterado 05:49 (05:49 CDMX): 684 pasa delante
 `main` unido sin conflictos; compilo y corro Arquitectura, un push y aviso «CI verde».
+
+## 684 subido (06:06 CDMX) · `42f6b2832` · listo para revisar, CI corriendo
+Release 0 avisos y Arquitectura 446/446 antes del push. Aviso «CI verde» al terminar.
