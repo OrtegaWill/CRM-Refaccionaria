@@ -155,6 +155,53 @@ internal static class EstadoDeLaSucursal
                 return Resultado.Correcto();
             },
             cancelacion);
+
+    /// <summary>
+    /// Alerta de la conciliación (SPEC-SYN-002 §8.10; SC-039). Va dentro de la transacción de quien ya bloqueó la fila de la sucursal. Nunca pisa la marca
+    /// de otra causa. Si el día ya estaba en alerta (<paramref name="diaRepetido"/>), no repite el renglón de bitácora ni mueve la fecha de la marca.
+    /// </summary>
+    public static async Task AlertarConciliacionAsync(
+        IConexionOperacion operacion, IdentidadDelEnlace identidad, bool diaRepetido, IReadOnlyDictionary<string, object?> detalle, DateTimeOffset ahora, CancellationToken cancelacion)
+    {
+        _ = await new ComandosSql(operacion).EjecutarAsync(
+            "UPDATE syn_estado_sucursal SET alerta = @alerta, alerta_en = @ahora, actualizado_en = @ahora WHERE sucursal_id = @s AND empresa_id = @e "
+            + "AND (alerta IS NULL OR (alerta = @alerta AND @repetido = 0))",
+            cancelacion, ("@alerta", EstadosDeConciliacion.AlertaDeConciliacion), ("@ahora", ahora), ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId),
+            ("@repetido", diaRepetido ? 1 : 0));
+        if (!diaRepetido)
+        {
+            await EscritorDeBitacora.EscribirAsync(
+                operacion, ReglasDelEnlace.EntidadDeBitacora, identidad.EnlaceId, EstadosDeConciliacion.AlertaDeConciliacion, null, EscritorDeBitacora.Serializar(detalle),
+                null, null, null, cancelacion, identidad.EmpresaId, identidad.SucursalId, ahora);
+        }
+    }
+
+    /// <summary>
+    /// Apaga la alerta de la conciliación, y solo esa, si la sucursal no tiene ningún día sin cuadrar (SPEC-SYN-002 §8.10; SC-039). Deja un renglón de
+    /// bitácora si la apagó. Va dentro de la transacción de quien ya bloqueó la fila de la sucursal y guardó el día recibido.
+    /// </summary>
+    public static async Task ApagarConciliacionAsync(
+        IConexionOperacion operacion, IdentidadDelEnlace identidad, IReadOnlyDictionary<string, object?> detalle, DateTimeOffset ahora, CancellationToken cancelacion)
+    {
+        var sql = new ComandosSql(operacion);
+        var sinCuadrar = await sql.ContarAsync(
+            "SELECT COUNT(*) FROM syn_conciliacion WHERE sucursal_id = @s AND empresa_id = @e AND estado <> 'cuadra'",
+            cancelacion, ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId));
+        if (sinCuadrar > 0)
+        {
+            return;
+        }
+
+        var apagadas = await sql.EjecutarAsync(
+            "UPDATE syn_estado_sucursal SET alerta = NULL, alerta_en = NULL, actualizado_en = @ahora WHERE sucursal_id = @s AND empresa_id = @e AND alerta = @alerta",
+            cancelacion, ("@ahora", ahora), ("@s", identidad.SucursalId), ("@e", identidad.EmpresaId), ("@alerta", EstadosDeConciliacion.AlertaDeConciliacion));
+        if (apagadas > 0)
+        {
+            await EscritorDeBitacora.EscribirAsync(
+                operacion, ReglasDelEnlace.EntidadDeBitacora, identidad.EnlaceId, EstadosDeConciliacion.AlertaResuelta, null, EscritorDeBitacora.Serializar(detalle),
+                null, null, null, cancelacion, identidad.EmpresaId, identidad.SucursalId, ahora);
+        }
+    }
 }
 
 /// <summary>

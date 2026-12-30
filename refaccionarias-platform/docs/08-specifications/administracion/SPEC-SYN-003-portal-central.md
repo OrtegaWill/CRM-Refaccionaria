@@ -178,7 +178,7 @@ Las fórmulas son las de SPEC-REP-001 §5: el portal **no inventa otra definici�
 | **Al día** | Llamó hace poco y no hay atraso | — |
 | **Sin conexión** | No llama desde hace más de `syn.monitoreo.minutos_sin_conexion` | Revisar internet o el servidor. La sucursal puede estar vendiendo con normalidad |
 | **Atrasada** | Llama, pero lo aplicado va detrás de lo generado más de lo permitido | Esperar o revisar la velocidad |
-| **Con error** | Hueco, operación en revisión, versión rechazada, reloj mal o servidor duplicado | Abrir el detalle |
+| **Con error** | Hueco, operación en revisión, versión rechazada, reloj mal, servidor duplicado o alerta de conciliación (SPEC-SYN-002 §8.10, SC-039) | Abrir el detalle |
 | **Actualización necesaria** | Su aplicación ya no alcanza la versión mínima | Actualizar con el instalador |
 
 Se ven además: versión, pendientes, espacio en disco, último respaldo correcto, desfase del reloj, versiones activas y PCs. El aviso fuera del portal (correo u otro canal) es la duda N4.
