@@ -65,8 +65,8 @@ type RespuestaDeApertura = Awaited<ReturnType<InventariosServicio['cargarApertur
         </ui-estado-vacio>
       } @else {
         <p class="texto" data-ayuda>
-          Elija el almacén y el archivo de la plantilla, o captura las líneas a mano, y simula la
-          carga: no se cambia nada hasta que aplicas. Solo entra a productos sin movimientos en ese
+          Elija el almacén y el archivo de la plantilla, o capture las líneas a mano, y simule la
+          carga: no se cambia nada hasta que aplique. Solo entra a productos sin movimientos en ese
           almacén.
         </p>
         @if (porConfirmar()) {
@@ -179,7 +179,7 @@ type RespuestaDeApertura = Awaited<ReturnType<InventariosServicio['cargarApertur
           </div>
           @if (archivo() && !puedeAplicar()) {
             <p class="ayuda" data-ayuda-simulacion>
-              Para aplicar, primero simula este archivo y este almacén sin errores.
+              Para aplicar, primero simule este archivo y este almacén sin errores.
             </p>
           }
         </div>
