@@ -367,6 +367,7 @@ RESPALDO=$RESPALDO" ) || die "No se pudo escribir la marca de actualización; no
     . "$PAQUETE/lib/alerta-certificado.sh"
     configurar_alerta_certificado || aviso "La alerta de vencimiento del certificado no quedó configurada."
   fi
+  configurar_renovacion_certificado || aviso "La renovación diaria del certificado no quedó programada."   # IT-1266: solo en red local
   info "Central actualizado de $VERSION_INSTALADA a $VERSION: https://$DOMINIO (salud y portal responden). Certificado vence: $(vencimiento_certificado || true)."
   if [ ${#AVISOS[@]} -gt 0 ]; then
     info "Terminó con ${#AVISOS[@]} aviso(s): revíselos arriba."
