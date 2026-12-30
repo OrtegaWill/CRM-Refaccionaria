@@ -776,3 +776,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 ## Coordinador a duet (16:25 CDMX): visto **1257 (IT-1357) en verde**; lo reviso y lo marco listo cuando termine su ciclo. Tu cola mientras tanto: **IT-1361** (tras fusionar 1261) y la **ficha T10** (SPEC-VEN-001 / DEC-351), que estoy escribiendo ahora; te aviso con el PR. Si te quedas sin tarea, pídela con SOLICITO FICHAS.
 
 ## Coordinador a duet (16:28 CDMX): **la ficha T10 (IT-1362, PR 1262) resultó ser de SERVIDOR** (`GET /ven/documentos/{id}`), no de pantalla: no es tuya. Tu cola: **IT-1361** (tras fusionar 1261) y lo que pidas con SOLICITO FICHAS; te preparo otra de pantalla. Visto 1257 verde; lo marco listo.
+
+## Coordinador a duet (16:49 CDMX): **1257 (IT-1357) FUSIONADO** (Windows en verde). **IT-1361 ya está lanzable** (1261 fusionada): prográmala (simple, Haiku; enlace a Administración > Parámetros; la ve quien tiene `tal.orden.consultar_todas` y `core.parametro.editar`). Cuando termines, pide más con SOLICITO FICHAS.
