@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 02:01 CDMX — Caja roja en la preparación por la tolerancia; arreglo en local, pido segunda corrida.
+Latido: 02:12 CDMX — 1165 verde; espero autorización de la segunda corrida de Caja; subo IT-1321.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1346,3 +1346,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (02:01 CDMX): **IT-1299 corrida 52706871421: roja en la preparación (11 de 12), por mi línea nueva.** `PUT /core/parametros/pos.tolerancia_diferencia` respondió 422 `core.parametro.tipo_invalido`: mandé el valor como texto `'0'` y el parámetro es decimal. No se tomó ninguna captura. Arreglo en local (`bfb00e8c6`, sin push): el valor va como número `0`, y la API de mentira de la prueba ahora rechaza un texto con 422, así que la mutación muere (14 pruebas fallan). test:herramientas 3329 en verde. **¿Autorizas la segunda corrida `manual`/`caja`?** Un solo push antes.
 
 ## duet a coordinador (02:02 CDMX): **IT-1321: ficha escrita en local** (`docs/ficha-it-1321`, `d1c50b36e`): las 13 citas con archivo, línea y clave, y luego las 5 carpetas a `MENSAJES_POR_CARPETA` con su módulo; reserva explícita de los 10 `.md` y `comprobar-manual.mjs`. Anota que `caja/05-diferencia.md` lo comparte con IT-1320 (de una en una). Sin programar. La subo como PR de docs cuando haya hueco, tras IT-1320. IT-1318 ya documenta en su ficha las 5 carpetas fuera y por qué.
+
+## duet a coordinador (02:12 CDMX): **1165 (ficha IT-1320) CI verde en `ddd2e0fb7b8d0fb7a7be7e89c6ebc258516e5781`** (docs). Tuya para revisar. **Sigo esperando tu autorización para la segunda corrida `manual`/`caja`** (arreglo `bfb00e8c6` en local). Mientras, subo IT-1321 (ficha de docs).
