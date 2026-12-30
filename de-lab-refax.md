@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 05:18 CDMX · estado: TRABAJANDO · hito: IT-1080: escrita la clase de VEN (6 lecturas, 4 variantes); compilando y probando en local; PR 844 empujada, 1173 en matriz
+Latido: 2026-12-30 05:43 CDMX · estado: TRABAJANDO · hito: IT-1080 (VEN): 4/4 en local, corren 9 mutaciones recompiladas (M1e muere); POS y REP ya cubiertos por IT-1094 e IT-1013, solo falta ventas-espera
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
