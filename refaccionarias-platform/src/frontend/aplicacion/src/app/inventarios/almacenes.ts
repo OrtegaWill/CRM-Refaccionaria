@@ -35,10 +35,10 @@ import { Ubicaciones } from './ubicaciones';
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para consultar los almacenes"
+      tituloSinPermiso="No tiene permiso para consultar los almacenes"
       [revision]="revision()"
       tituloVacio="Todavía no hay almacenes"
-      descripcionVacio="Los almacenes y sus claves son del negocio: crea el primero cuando los tengas."
+      descripcionVacio="Los almacenes y sus claves son del negocio: cree el primero cuando los tenga."
       elementos="almacenes"
       (activar)="abrir($event)"
     >

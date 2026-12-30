@@ -67,7 +67,7 @@ Este registro se aplica en el momento. Los ajustes y mermas que piden autorizaci
 | «Todavía no hay motivos configurados. Pide al administrador que los dé de alta en Administración, Catálogos, Motivos.» | No hay motivos para elegir. | Avise al administrador. |
 | «No hay existencia disponible suficiente y la sucursal no permite existencia negativa.» <!-- error: BR-INV-006 --> | La salida es mayor que lo disponible. | Revise la cantidad; la pantalla muestra el disponible. |
 | «Ese concepto no maneja existencias.» <!-- error: BR-CAT-005 --> | El producto no lleva inventario. | Revise que sea el producto correcto. |
-| «Un almacén no vendible no vende, no consume órdenes ni reserva. Usa ajuste, merma, traspaso o devolución a proveedor.» <!-- error: inv.almacen.no_vendible --> | La operación no se permite en ese almacén. | Use otro almacén u otra operación. |
+| «Un almacén no vendible no vende, no consume órdenes ni reserva. Use ajuste, merma, traspaso o devolución a proveedor.» <!-- error: inv.almacen.no_vendible --> | La operación no se permite en ese almacén. | Use otro almacén u otra operación. |
 | «No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo.» | No llegó la respuesta. | Seleccione **Reintentar**; no se duplica. |
 
 Si escribe un número con coma, la pantalla le pide usar punto decimal y no usar separador de miles.

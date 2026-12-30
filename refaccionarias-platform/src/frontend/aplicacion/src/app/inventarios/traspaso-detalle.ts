@@ -113,7 +113,7 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
 
         @if (porConfirmar()) {
           <ui-aviso tono="advertencia" data-por-confirmar>
-            No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo. Mientras no
+            No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo. Mientras no
             se confirme no se puede autorizar, enviar, recibir ni cerrar.
             <button
               uiBoton
@@ -137,7 +137,7 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
             <ui-campo
               #campoCodigo
               etiqueta="Código de barras o código"
-              marcador="Escanea o escribe y pulsa Enter: suma una pieza recibida"
+              marcador="Escanee o escriba y pulse Enter: suma una pieza recibida"
               [(valor)]="codigo"
               [error]="errorCodigo()"
               [deshabilitado]="ocupado() || porConfirmar()"
@@ -545,7 +545,7 @@ export class TraspasoDetalle {
       this.error.set(
         conMensajeDeConflicto(
           r.error,
-          'Otra persona cambió este traspaso mientras trabajabas. Ya se volvió a leer: revisa lo que ves y lo que capturaste, y confirma de nuevo.',
+          'Otra persona cambió este traspaso mientras usted trabajaba. Ya se volvió a leer: revise lo que ve y lo que usted capturó, y confirme de nuevo.',
         ),
       );
       return;
@@ -612,14 +612,14 @@ export class TraspasoDetalle {
         this.errorModo.set(
           n === null && (this.envio()[l.id] ?? '').includes(',')
             ? errorDeCantidad(this.envio()[l.id], '')
-            : `Revisa la cantidad de ${l.nombre}: no puede ser mayor que la solicitada (${cantidad(l.cantidadSolicitada)}).`,
+            : `Revise la cantidad de ${l.nombre}: no puede ser mayor que la solicitada (${cantidad(l.cantidadSolicitada)}).`,
         );
         return;
       }
       if (esMayor(n, 0)) lineas.push({ lineaId: l.id, cantidad: n });
     }
     if (lineas.length === 0) {
-      this.errorModo.set('Escribe al menos una cantidad a enviar.');
+      this.errorModo.set('Escriba al menos una cantidad a enviar.');
       return;
     }
     const todoSolicitado =
@@ -685,7 +685,7 @@ export class TraspasoDetalle {
     const texto = textoDelCampo(this.campoCodigo(), this.codigo()).trim();
     this.aviso.set(null);
     if (!texto) {
-      this.errorCodigo.set('Escanea o escribe un código.');
+      this.errorCodigo.set('Escanee o escriba un código.');
       return;
     }
     this.errorCodigo.set(null);
@@ -740,7 +740,7 @@ export class TraspasoDetalle {
       const dt = this.danada()[l.id]?.trim();
       if ((rt && r === null) || (dt && d === null)) {
         this.errorModo.set(
-          errorDeCantidad(`${rt ?? ''}${dt ?? ''}`, `Revisa las cantidades de ${l.nombre}.`),
+          errorDeCantidad(`${rt ?? ''}${dt ?? ''}`, `Revise las cantidades de ${l.nombre}.`),
         );
         return;
       }
@@ -755,7 +755,7 @@ export class TraspasoDetalle {
       lineas.push({ lineaId: l.id, cantidadRecibida: r ?? 0, ...(d ? { cantidadDanada: d } : {}) });
     }
     if (lineas.length === 0) {
-      this.errorModo.set('Captura al menos una pieza recibida o dañada.');
+      this.errorModo.set('Capture al menos una pieza recibida o dañada.');
       return;
     }
     const cuerpo = { lineas, version: t.version };

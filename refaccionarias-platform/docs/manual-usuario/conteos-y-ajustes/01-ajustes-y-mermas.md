@@ -42,13 +42,13 @@ Si aparece **No sabemos si quedó registrada**, no la capture de nuevo. Seleccio
 | «La cantidad debe ser mayor que cero.» | Cantidad no válida. | Corríjala. |
 | «Elige el almacén.» | Falta el almacén. | Elíjalo. |
 | «Elige un motivo.» | Falta el motivo. | Elíjalo. |
-| «Agrega al menos una línea.» <!-- error: inv.ajuste.sin_lineas --> | No hay productos. | Agregue uno. |
+| «Agregue al menos una línea.» <!-- error: inv.ajuste.sin_lineas --> | No hay productos. | Agregue uno. |
 | «Hay un producto elegido sin agregar: agrégalo o quítalo antes de solicitar.» | Quedó un producto a medias. | Agréguelo o seleccione **Quitar el producto elegido**. |
-| «Ese ajuste ya estaba registrado y no se duplicó. Revísalo en la lista: si lo que capturaste es distinto, haz una solicitud nueva.» <!-- error: inv.ajuste.ya_registrado --> | Ya había entrado. | Revise la lista. |
+| «Ese ajuste ya estaba registrado y no se duplicó. Revíselo en la lista: si lo que usted capturó es distinto, haga una solicitud nueva.» <!-- error: inv.ajuste.ya_registrado --> | Ya había entrado. | Revise la lista. |
 | «No hay existencia disponible suficiente y la sucursal no permite existencia negativa.» <!-- error: BR-INV-006 --> | La salida no alcanza. | Revise la cantidad. |
-| «La autorización no es válida o venció. Vuelve a intentarlo.» <!-- error: core.autorizacion.no_valida --> | No se pudo usar la autorización. | Pídala otra vez. |
+| «La autorización no es válida o venció. Vuelva a intentarlo.» <!-- error: core.autorizacion.no_valida --> | No se pudo usar la autorización. | Pídala otra vez. |
 | «Quien solicitó el ajuste no puede autorizarlo.» <!-- error: inv.ajuste.autoautorizacion_no_permitida --> | Usted lo pidió. | Pida a otra persona. |
-| «Para rechazar un ajuste escribe el motivo.» <!-- error: inv.ajuste.motivo_requerido --> | Falta el motivo. | Escríbalo. |
+| «Para rechazar un ajuste escriba el motivo.» <!-- error: inv.ajuste.motivo_requerido --> | Falta el motivo. | Escríbalo. |
 | «Esta acción no es válida en el estado actual del ajuste.» <!-- error: inv.ajuste.transicion_invalida --> | Ya se decidió. | Revise su estado. |
 | «Después del cierre llegó una recepción que no está conciliada con el ajuste. No se puede autorizar: la salida es rechazar el ajuste y conciliar la diferencia.» <!-- error: inv.ajuste.recepcion_posterior_sin_conciliar --> | Llegó mercancía después. | Rechace y concilie. |
 

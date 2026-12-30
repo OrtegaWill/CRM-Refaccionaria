@@ -221,7 +221,7 @@ describe('Seguimiento de traspasos a sucursal (IT-465; SPEC-INV-003 §5.1, AC-IN
       .expectOne(`${DETALLE}/cerrar`)
       .flush({ codigo: 'inv.traspaso.motivo_requerido' }, { status: 422, statusText: 'x' });
     await m.esperar();
-    expect(panel().querySelector('[data-error]')?.textContent).toContain('escribe el motivo');
+    expect(panel().querySelector('[data-error]')?.textContent).toContain('escriba el motivo');
     await pulsar(m, 'data-cerrar-traspaso');
     m.ctl
       .expectOne(`${DETALLE}/cerrar`)
