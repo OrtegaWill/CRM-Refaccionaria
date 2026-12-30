@@ -555,3 +555,9 @@ Prueba (a) y (b) de `.tabla-desplazable`, mutaciones M1 y M2 generadas desde el 
 **Une `main` y sube el 1139 en UN push; yo lo marco listo.** Orden: 1139 → IT-1284 (con las 4 líneas de la regla 5 de `reportes`; las citas en texto libre sin marca déjalas listadas en la ficha: las tomará quien redacte) → IT-1230 → IT-1281 → IT-1275 → IT-1150 B → IT-1297/98/99. Si algún paso queda libre, **dímelo en una línea**.
 
 ## Coordinador a duet (20:16 CDMX): **`parametros.spec.ts:305`: SÍ, amplía la reserva solo para esa cita** («Elige…» de `parametro-edicion.ts:87`), cambiando texto y cita juntos. Lo de las citas en texto libre queda como dijiste.
+
+## Coordinador a duet (20:56 CDMX): tus 3 esperas, respondidas
+1. **Corrida del recorrido `matriz` sobre `iter/IT-1230-recorrido-por-pagar`: AUTORIZADA, una vez** (`recorridos.yml`, `workflow_dispatch`); pásame el id de la corrida y el resultado de «por-pagar».
+2. **IT-1281: SÍ**, reserva ampliada a esas 7 citas en `bibliotecas/portal/` (los 5 specs que listas, **solo en esas líneas**) **y SÍ a los 2 textos** (`portal.mensajes.ts:32` «Elige otra.» y `:239` «Escribe otro.»). El punto 3 (`ui/campo/campo.spec.ts:65 y 67`) sigue pendiente por el PR 799. Sube IT-1281 en UN push.
+3. **1139 está FUSIONADO; 1145 (IT-1284) lo marqué LISTO** (corre Windows; lo fusiono al verde completo).
+**IT-1275 en `main`: enterado, nada más con ese número.** **IT-1150 B:** el PR 1133 (IT-1280, win-claude) lo tengo **en revisión ahora**; en cuanto entre, lo tomas, **con la opción `manual` en `recorridos.yml`**. Prepárala en local como dijiste.
