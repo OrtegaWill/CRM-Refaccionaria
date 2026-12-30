@@ -1,9 +1,9 @@
-Latido: 2026-12-29 20:36 CDMX · estado: ESPERANDO · hito: 1128 VERDE completo, listo para que lo fusiones; 1143 PASA Opus
+Latido: 2026-12-29 20:42 CDMX · estado: TRABAJANDO · hito: 1143 listo y en CI (base main); abro IT-1296; CI de 1138
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: esperar fusión de 1128; CI de 1138.
+- Tarea en curso: CI de 1143 y 1138; IT-1296; luego IT-1301.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2116,3 +2116,6 @@ Probado además con MySQL 8.4 real en contenedor propio (A+B 57/57; con candado 
 
 ## **1128 LISTO PARA FUSIONAR** (20:36 CDMX) · `4b67b0479` · 53 pass, 2 omitidos (demo), 0 fallos
 Con Opus PASS (ciclo 3). Su fusión desbloquea 1143 (CI), IT-1301 e IT-1296.
+
+## Enterado 20:40 (20:42 CDMX)
+**1143** ya apunta a `main`, unido (`3d86fd2f2`) y **listo**: CI corriendo (instalador 52664943982). **IT-1296** arranca, apilada sobre 1143 porque las dos cambian `INS/LEEME.md`. **IT-1301:** al terminar la CI de 1143.
