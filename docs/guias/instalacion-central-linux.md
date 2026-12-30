@@ -2,13 +2,25 @@
 
 Guía paso a paso del central (SPEC-INS-002). La ejecuta una persona con permisos de administrador en el servidor.
 
-> **El central en red local aún no se puede instalar con este instalador.** La enmienda de SPEC-INS-002 que lo permite ya está aprobada (DEC-342, 2026-12-29), pero el cambio del instalador todavía no está incorporado (IT-1264 e IT-1266).
+> **Dos modos de red.** `--red publico` (por omisión): un dominio que resuelva a una IP pública del equipo, con certificado de Let's Encrypt (ACME) o por archivo. `--red local` (SPEC-INS-002, enmienda DEC-342): el central en una red privada, con una **autoridad propia** limitada a su nombre (y a su IP si se da `--ip`), certificado de 90 días que se renueva solo y solo el puerto 443. El nombre en red local es el del equipo (con o sin punto; sin `localhost` ni `.local`); no distingue mayúsculas.
 
-Lo que sigue es el único camino que el instalador admite hoy para un central que sirva a las sucursales: **un dominio que resuelva a una IP pública del equipo, con certificado de Let's Encrypt (ACME)**. No lo use como receta para un equipo de red local:
+**Red local, en corto.** (1) `sudo ./instalar.sh --red local --dominio <nombre> --ip <ip-privada> …`. (2) Obtenga la **huella** de la autoridad con `sudo ./instalar.sh --mostrar-autoridad` y entréguela a cada sucursal **por otro medio que el archivo** (llamada, mensaje, papel). (3) En cada sucursal: `sudo ./confiar-central.sh --archivo <autoridad-central.crt> --huella <huella> --nombre <nombre> --ip-central <ip>` y luego `--probar`. (4) Asigne al central una **IP fija o reservada**: si cambia, la autoridad y el certificado ya no valen y hay que repetir el proceso (`--renovar-autoridad` y volver a confiar). Para rotar la autoridad sin cortar: `--preparar-autoridad`, agregarla en cada sucursal y `--activar-autoridad`; después `confiar-central --quitar <huella>` retira la anterior.
 
-- `--dominio` no admite una dirección IP ni un nombre sin punto.
-- Con ACME, el dominio debe resolver a una interfaz del equipo y Let's Encrypt debe alcanzar el puerto 80.
-- El certificado por archivo es **solo para pruebas**: el instalador avisa que las sucursales lo rechazarán.
+`confiar-central.sh --probar` imprime cuatro comprobaciones: 1. nombre resuelve, 2. el puerto responde, 3. el certificado valida con la autoridad guardada (o el almacén del sistema si no hay), 4. la salud responde. Un `FALLA  n.` dice cuál falló.
+
+### Cómo se conecta la sucursal con el central (matriz de redes)
+
+| Caso | Qué pone usted | Qué prueba la integración continua |
+|---|---|---|
+| **A.** Central y sucursal en la misma red | Nombre del central en el DNS o en el equipo de la sucursal (`confiar-central --ip-central`); IP fija o reservada | Una red, de punta a punta |
+| **B1.** Redes distintas con una VPN o un router que enruta | La ruta de ida y de vuelta (o la VPN) y que el 443 del central sea alcanzable | Dos redes y un router; sin la ruta, `confiar-central` falla en el paso 2 |
+| **B2.** Un router que traduce direcciones (DNAT) y filtra por origen | Un reenvío de un puerto del router (p. ej. el 8443) al 443 del central, y el filtro que deja pasar solo a las sucursales | Con el reenvío, funciona; hacia otro servidor, falla en el paso 3; desde un equipo ajeno el puerto no abre |
+| **C1.** Central público con un certificado de una autoridad pública | Dominio, certificado y llave | Con una raíz de prueba en el almacén del sistema |
+| **C2, C3** | — | Todavía no disponible (IT-1268) |
+
+**Probar el filtro (B2).** Desde un equipo que **no** sea una sucursal, abra una conexión al puerto del router (`bash -c '</dev/tcp/<router>/<puerto>'` con `timeout`): no debe abrir.
+
+**Con certificado por archivo (`--certificado-archivo`)**, si viene de una autoridad que el sistema de la sucursal ya conoce, la sucursal lo acepta sin `confiar-central`.
 
 **La integración continua prueba Ubuntu 22.04, 24.04 y 26.04** (flujo `instalador-central`, corrida 52564029127, commit `d6ac05dfc`, donde `ubuntu-latest` es Ubuntu 26.04), en máquinas desechables. Eso no sustituye la validación en un servidor real.
 
@@ -570,7 +582,7 @@ El desinstalador nunca toca SSH ni el puerto 22.
 
 **Validación:** pendiente de validar en una instalación real.
 
-Estado al 29 de diciembre de 2026. **No prometa sincronización con esta instalación:**
+Estado al 30 de diciembre de 2026. La prueba de punta a punta (`probar-red-local-extremo.sh`, combinaciones A, B1, B2 y C1) enlaza una sucursal, ve latidos y un evento, pero **con los identificadores sembrados a mano en el central** (D-1): el portal todavía no los crea. **No prometa sincronización con esta instalación:**
 
 - Una sucursal instalada de forma normal **no sincroniza** con un central cuyo portal creó otra empresa: cada uno tiene identificadores distintos (hueco H-1). El enlace puede aceptarse y el portal mostrarse «Al día» sin datos.
 - La ficha que hace que el central adopte los identificadores de la sucursal (IT-727c) está **bloqueada**.

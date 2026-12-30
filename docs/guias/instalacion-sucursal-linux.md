@@ -259,7 +259,7 @@ El registro de la instalación está en `/opt/plataforma/registro/instalacion.lo
 
 **Validación:** pendiente de validar en una instalación real (PCs y navegadores de la sucursal).
 
-**Modo red local o público:** la sucursal se instala hoy en red local; el certificado del central en modo local depende de IT-1262.
+**Enlazar con un central en red local.** Antes de `enlazar-central`, la sucursal debe confiar en la autoridad del central: `sudo ./confiar-central.sh --archivo <autoridad-central.crt> --huella <huella> --nombre <nombre-del-central> --ip-central <ip>` (la huella llega por otro medio que el archivo) y `sudo ./confiar-central.sh --probar --url https://<nombre-del-central>`. Con un central público de certificado reconocido por el sistema no hace falta. Detalle de la matriz de redes en [`instalacion-central-linux.md`](instalacion-central-linux.md). **No ejecute `enlazar-central` contra un central real** mientras la ficha IT-727c siga bloqueada.
 
 El instalador crea una **autoridad local** propia (10 años) y un certificado del servidor (730 días) que se renueva solo cuando le quedan menos de 60. Cada PC debe confiar en la autoridad; la renovación no obliga a repetirlo.
 

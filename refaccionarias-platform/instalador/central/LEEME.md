@@ -139,3 +139,6 @@ Las tres unidades de larga vida corren con refuerzos de systemd. Se comprueba co
   Guarde la clave aparte del destino del respaldo.
 - **R-6, sin rotación en caliente:** las llaves del portal no se pueden rotar con el servicio en marcha; perder la adicional invalida las contraseñas del portal.
 - **Sin clave de firma el central no publica versiones.** Perderla obliga a reconfigurar todas las sucursales: por eso la custodia de las dos copias cifradas.
+
+## Prueba de punta a punta (IT-1267)
+`pruebas/probar-red-local-extremo.sh --combinacion A|B1|B2|C1 [--por-ip] --paquete-central P --paquete-sucursal P` monta un central y una sucursal reales en contenedores con systemd (Docker; una combinación de red por corrida: A una red, B1 dos redes y un router, B2 con reenvío de puerto y filtro por origen, C1 central público con raíz de prueba). Comprueba, con «falla antes» incluido: instalar los dos, la huella, `confiar-central`, `--probar`, el enlace, dos latidos, un evento, la renovación del certificado y `humo-central.sh`. Los identificadores del central se siembran por SQL (D-1: el portal aún no los crea). La corre la CI (`instalador-central.yml`, trabajo `extremo`, solo con el PR listo). Matriz y guía: `docs/guias/instalacion-central-linux.md`.
