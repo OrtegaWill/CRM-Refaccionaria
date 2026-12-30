@@ -27,6 +27,34 @@ function Pasa([string]$t) { Write-Host "PASA   $t" }
 function Falla([string]$t) { throw "FALLA  $t`n--- última salida:`n$script:UltimaSalida" }
 function Afirmar([bool]$condicion, [string]$t) { if ($condicion) { Pasa $t } else { Falla $t } }
 
+# IT-1296: un hosts con finales de línea solo CR no se pierde al reescribirlo. Corre las funciones del guion, sacadas de su texto, sobre un hosts temporal.
+function Probar-FinesCR([string]$Guion, [string]$Donde) {
+    $ast = [System.Management.Automation.Language.Parser]::ParseFile($Guion, [ref]$null, [ref]$null)
+    $nombres = 'Leer-Hosts', 'Es-LineaPropia', 'Linea-Propia', 'Otras-Ips', 'Escribir-Hosts'
+    $funciones = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $nombres -contains $n.Name }, $true))
+    if ($funciones.Count -ne $nombres.Count) { Falla "confiar-central.ps1 no tiene las funciones $($nombres -join ', ')" }
+    foreach ($f in $funciones) { . ([scriptblock]::Create($f.Extent.Text)) }
+    function Clear-DnsClientCache { }
+    function Resolve-DnsName { param($Name, [switch]$DnsOnly, [switch]$NoHostsFile, $ErrorAction) }
+    function Resolver([string]$N) { return @() }
+    $hosts = Join-Path $Donde 'hosts-solo-cr'   # nunca el del equipo
+    $bytesDeTexto = [Text.Encoding]::GetEncoding(28591); $marca = '# plataforma confiar-central C:\Plataforma'
+    $propia = "127.0.0.1 central.prueba.test $marca"
+    function Poner([string]$Texto) { [IO.File]::WriteAllBytes($hosts, $bytesDeTexto.GetBytes($Texto)) }
+    function Quedo([string]$Texto) { return ($bytesDeTexto.GetString([IO.File]::ReadAllBytes($hosts)) -ceq $Texto) }
+
+    Poner "127.0.0.1 localhost`r$propia`r"; Escribir-Hosts ''
+    Afirmar (Quedo "127.0.0.1 localhost`r") 'solo CR, la propia al final: no se borra todo hosts'
+    Poner "192.0.2.9 vecino.prueba.test`r$propia"; Escribir-Hosts ''
+    Afirmar (Quedo "192.0.2.9 vecino.prueba.test`r") 'solo CR: la línea ajena anterior a la propia queda'
+    Poner "127.0.0.1 localhost`r$propia`r192.0.2.8 ultimo.prueba.test`r`n"
+    Afirmar (@(Linea-Propia).Count -eq 1) 'solo CR: la propia en medio se reconoce'
+    Escribir-Hosts ''
+    Afirmar (Quedo "127.0.0.1 localhost`r192.0.2.8 ultimo.prueba.test`r`n") 'solo CR: la propia en medio se quita y lo demás conserva sus finales'
+    Poner "192.0.2.7 central.prueba.test`r$propia"
+    Afirmar ((@(Otras-Ips 'central.prueba.test') -join ',') -ceq '192.0.2.7') 'solo CR: la línea ajena con el mismo nombre se ve aunque la propia vaya después'
+}
+
 # ---------------------------------------------------------------- certificados de prueba
 $TODAS = 'excluded;IP:0.0.0.0/0.0.0.0,excluded;IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0'; $SIN4 = 'excluded;IP:0.0.0.0/0.0.0.0'; $SOLO = 'permitted;IP:127.0.0.2/255.255.255.255'
 function Ssl([string[]]$Argumentos) { $r = Invoke-Nativo $openssl $Argumentos; if ($r.Codigo -ne 0) { throw "openssl falló: $($r.Salida)" }; return $r.Salida }
@@ -154,6 +182,8 @@ try {
     Escribir "$C\basura.crt" 'esto no es un certificado'
 
     # ================================================================ parte 1: el guion, sin instalación
+    Write-Host '== hosts con finales de línea solo CR (IT-1296)'
+    Probar-FinesCR (Join-Path $Guiones 'confiar-central.ps1') $T
     Write-Host '== El guion, sin instalación: se niega sin cambiar nada'
     $script:DirGuion = $Guiones; $script:DirCarpeta = Join-Path $T 'inst'; New-Item -ItemType Directory (Join-Path $script:DirCarpeta 'pki') | Out-Null
     Escribir (Join-Path $script:DirCarpeta 'pki\autoridad-local.crt') 'autoridad local de mentira'

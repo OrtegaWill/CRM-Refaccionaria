@@ -198,13 +198,13 @@ function Resolver([string]$N) {
 }
 function Leer-Hosts { if (Test-Path -LiteralPath $hosts) { return $bytesDeTexto.GetString([IO.File]::ReadAllBytes($hosts)) }; return '' }
 function Es-LineaPropia([string]$Linea) { return $Linea.TrimEnd("`r").EndsWith($marca, [StringComparison]::Ordinal) }
-function Linea-Propia { return @((Leer-Hosts).Split("`n") | Where-Object { Es-LineaPropia $_ }) }
+function Linea-Propia { return @(((Leer-Hosts) -split '\r\n|\r|\n') | Where-Object { Es-LineaPropia $_ }) }
 # A qué IP resuelve el nombre sin contar la línea que escribió este guion.
 function Otras-Ips([string]$N) {
     $propia = @(Linea-Propia)
     if (-not $propia.Count) { return @(Resolver $N) }
     $r = @()
-    foreach ($l in (Leer-Hosts).Split("`n")) {
+    foreach ($l in ((Leer-Hosts) -split '\r\n|\r|\n')) {
         if (Es-LineaPropia $l) { continue }
         $c = @(($l -replace '#.*', '').Trim() -split '\s+')
         if ($c.Count -gt 1 -and @($c[1..($c.Count - 1)]) -contains $N) { $r += $c[0] }
@@ -214,7 +214,7 @@ function Otras-Ips([string]$N) {
 }
 function Escribir-Hosts([string]$Linea) {  # quita la propia y, si se da, agrega la nueva; lo demás queda byte por byte
     $t = Leer-Hosts; $sin = New-Object Text.StringBuilder
-    foreach ($m in [regex]::Matches($t, '[^\n]*\n|[^\n]+\z')) { if (-not (Es-LineaPropia $m.Value.TrimEnd("`n"))) { [void]$sin.Append($m.Value) } }
+    foreach ($m in [regex]::Matches($t, '[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+\z')) { if (-not (Es-LineaPropia $m.Value.TrimEnd("`r", "`n"))) { [void]$sin.Append($m.Value) } }
     $t = $sin.ToString()
     if ($Linea) { if ($t -and -not $t.EndsWith("`n")) { $t += "`r`n" }; $t += "$Linea`r`n" }
     [IO.File]::WriteAllBytes($hosts, $bytesDeTexto.GetBytes($t))
