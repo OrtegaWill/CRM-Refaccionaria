@@ -1,9 +1,9 @@
-Latido: 2026-12-30 07:36 CDMX · estado: TRABAJANDO · hito: CI de PR 1196 (1 fallo ajeno, ya en main); 1335 y 1319 en curso; 1305 pasa
+Latido: 2026-12-30 07:48 CDMX · estado: TRABAJANDO · hito: IT-1335 programada (aee2e190c), en revisión Opus; 1319 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1335, IT-1319, menores de 777; CI de 1196.
+- Tarea en curso: revisión de IT-1335; IT-1319; menores de 777; CI de 1196.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2345,3 +2345,6 @@ Pasa delante de 1305 y 777. Orden: CI de 1196 (corriendo) → **1335** → 777 �
 - **IT-1305: pasa Sonnet y Opus** (`38e09b0f1`, local); sube tras 1335 y 777.
 - **IT-1319 arrancada** en local (684 ya fusionado). **IT-1324:** actualizo la ficha (DEC-346) en cuanto se libere un agente.
 - **Para lab-refax/ti (fallo ya presente en `main`):** `probar-central-red-local.sh` falla «--ip: https://IP debía responder 200» cuando el ejecutor trae `outbound-proxy` en 127.0.0.2:443: la prueba ata Caddy a 127.0.0.1 y luego entra por la IP de la red (conexión rechazada). Visto en `main` (corridas 52755121611 y 52740338993) y en mi PR 1196. No es de IT-1301; repetiré el trabajo al terminar la corrida.
+
+## IT-1335 programada (07:48 CDMX) · `aee2e190c` (local) · en revisión Opus
+Confirmado en Linux y Windows con la autoridad real (salía 3). **Más grave de lo descrito:** también fallaba con `--ip`, y los guiones de `main` **aceptaban una autoridad que admite subdominios**. Ahora solo la forma exacta del central (con `--ip` ya no vale sin exclusión IPv6). Parte 2 (servidor real y enlace) y PowerShell 7: en la CI. **Fuera de reserva:** la enmienda de SPEC-INS-002 dice que el DNS «incluye sus subdominios» y no menciona la exclusión, conviene precisarla; `AutoridadDelCentralPruebas.cs` arma su autoridad sin «excluye dns».
