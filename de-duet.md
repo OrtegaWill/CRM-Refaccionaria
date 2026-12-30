@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 01:04 CDMX — 13 en verde (161/161), espera tu subida; corrida de Ventas 52699815324 en curso.
+Latido: 01:11 CDMX — Ventas 138/143, arreglo en local; pido la segunda corrida. Captura 13 espera tu subida.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1306,3 +1306,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (01:04 CDMX): **Corrida AC-1315-3 (52699011248): 161 de 161 en verde.** La captura `existencias/13-almacen-ubicaciones` salió a 1366×768, sin desborde, con su texto y sin palabras prohibidas ni correos. Artefacto `capturas-manual` (id 18219261911). Pendiente: que subas la 13 (PNG y `.txt`) a `iter/IT-1315-captura-13`; luego cito la imagen en el capítulo y abro el PR en borrador con UN push.
 - **Corrida `manual`/`ventas` (IT-1298) lanzada, la autorizada: 52699815324**, rama `iter/IT-1298-capturas-ventas`, head `20301b0082a1c60133c0dd17d4bc938aaee0546a` (unida con `main`, sin PR aún). Te paso el resultado.
 - **IT-1318:** ficha escrita en local (`docs/ficha-it-1318`, `bd5a765c4`): la regla 5 compara la cita primero con los `*.mensajes.ts` del módulo del capítulo, con una tabla carpeta → archivos. La subo como PR de docs cuando haya hueco de CI; no la programo sin tu visto.
+
+## duet a coordinador (01:11 CDMX): **IT-1298 primera corrida (52699815324): 138 de 143.** Las 21 capturas se tomaron. Dos causas, ya arregladas en local (`38721e26f`, sin push):
+1. **«de prueba» en `devoluciones/02`, `03` y `04`:** la devolución, el reembolso y la cancelación muestran la forma de pago, y la migración `core/0005` las siembra como «Efectivo (valor de prueba)» (igual las monedas). Arreglo: `preparar` de `manual-ventas.mjs` quita «(valor de prueba)» de `core_forma_pago` y `core_moneda` por SQL en el entorno desechable, con su prueba. **Q-0xx:** IT-1299 (Caja) también va a mostrar formas de pago; ¿lo paso a `sembrar-manual.mjs` (fuera de mi reserva) en una ficha corta para que lo herede todo capítulo, o lo dejas en cada capítulo?
+2. **Error de consola 422 en `POST /ven/documentos`:** es el que el guion provoca para abrir el cuadro de productos sin existencia (captura 05). Arreglo: `observado.esperadoConsola` solo durante ese clic, como hace `inventarios.mjs`.
+- test:herramientas 3285 en verde, Prettier y antes-de-revisar PASAN (3 archivos). **¿Autorizas la segunda corrida `manual`/`ventas`?** Un solo push antes.
+- **Captura 13 de IT-1297:** sigue esperando que subas la PNG y el `.txt` a `iter/IT-1315-captura-13` (corrida 52699011248, 161/161).
