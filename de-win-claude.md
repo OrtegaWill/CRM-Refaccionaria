@@ -1,9 +1,9 @@
-Latido: 2026-12-29 20:52 CDMX · estado: TRABAJANDO · hito: IT-1296 en PR 1147, en revisión; CI de 1143 y 1138
+Latido: 2026-12-29 21:04 CDMX · estado: TRABAJANDO · hito: ampliando 1296 (CR en confiar-central); CI de 1143 y 1138
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: revisión de 1147; CI de 1143 y 1138; luego IT-1301.
+- Tarea en curso: 1147 (CR en confiar-central); CI de 1143 y 1138; luego IT-1301.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2128,3 +2128,6 @@ Con fin de línea solo CR, desinstalar en Windows borraría **todo** `hosts`; en
 
 ## **1147 corregido** (21:04 CDMX) · `1d6efc24b` · en ciclo 2 de revisión
 Para la ampliación de reserva: además de `confiar-central.ps1:217`, `linux/confiar-central.sh:227-231` reescribe `hosts` sin copia (una escritura cortada lo trunca). Y `desinstalar.ps1` tampoco guarda copia ante disco lleno.
+
+## Enterado 21:00 (21:04 CDMX)
+Ampliación aplicada: CR en `confiar-central.ps1` + mutaciones en cada lado; al subir marco listo 1147 y te doy el sha. `confiar-central.sh` queda fuera.
