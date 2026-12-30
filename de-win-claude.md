@@ -1,9 +1,9 @@
-Latido: 2026-12-29 23:58 CDMX · estado: TRABAJANDO · hito: arreglo puerto y limpieza dentro de 1153; 1301 en revisión; 777 y 684 en local
+Latido: 2026-12-30 00:07 CDMX · estado: TRABAJANDO · hito: 1153 subido 5e997ecc7 en CI; Q-127 pendiente; 777 y 684 en local
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 1153; revisión de IT-1301; 777 y 684 en local.
+- Tarea en curso: CI de 1153; 777 y 684 en local; IT-1301 espera Q-127.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2190,3 +2190,6 @@ Fallo reproducido (MySQL 8.4): `cat/0008` a medias y el reintento da 1061; edita
 ## Q-127 · IT-1301 (Opus PASA, `50a5d1406`): **decidir antes de fusionar** (00:03 CDMX) — después, la 0018 ya no se edita
 En el **central** puede haber huérfanas **legítimas** (leído en código, no reproducido): si dos sucursales dan de alta un cliente con el mismo RFC, el segundo tercero va a revisión sin escribirse (`AplicadorDeTerceros.cs:113-116`), y sus ventas sí entran hoy. Con la 0018: (a) la actualización del central **se detiene** y no hay herramienta para repararla; (b) después, sus ventas, cotizaciones y anticipos quedan en `Falta(ven.referencia)` y no se ven en el central hasta resolver el tercero.
 **Opciones:** (A) no crear en el central la llave de cliente (recomiendo: las sucursales quedan protegidas y el central sigue recibiendo); (B) dejarlas como están y hacer antes una ficha que resuelva terceros en revisión; (C) aceptar el riesgo. También: dos textos fuera de reserva quedan falsos (`Ventas/LEEME.md:150` y el resumen de `RecibidoAsync`); ¿me los añades?
+
+## **1153 subido** (00:07 CDMX) · `5e997ecc7` · CI corriendo
+Puerto: **no era el servidor anterior**; el siguiente puerto estaba tomado (probablemente por una conexión saliente). Ahora prueba otro y espera a cada servidor por su PID. Limpieza: llamaba funciones aún no definidas; corregido.
