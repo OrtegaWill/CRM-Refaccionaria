@@ -267,6 +267,7 @@ CLAVE_PORTAL="$(guardado "$ARCHIVO_ENTORNO" Plataforma__Portal__ClaveAdicional |
 # ---------------------------------------------------------------- MySQL
 if [ "$MYSQL_MODO" = instalar ]; then
   puerto_escucha "$MYSQL_PUERTO" && ! systemctl is-active --quiet "$UNIDAD_MYSQL" 2> /dev/null && die "El puerto $MYSQL_PUERTO (MySQL) está ocupado. Use --mysql-puerto."
+  enlazar_libaio
   instalar_mysql_local
 else
   [ -n "$CLIENTE_MYSQL" ] || die "Falta el cliente mysql."
@@ -303,7 +304,8 @@ escribir_entorno
 escribir_comando
 if [ "$MODO" = nueva ]; then
 info "Aplicando las migraciones (comando migrar)"
-"$CARPETA/comando.sh" migrar < /dev/null || die "El comando migrar falló."
+migrar_primera_instalacion "$CONF/instalacion-incompleta" "${MYSQL_ANF:-local}:${MYSQL_PUERTO:-}:$BASE" "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" "$CARPETA/comando.sh" migrar < /dev/null \
+  || die "El comando migrar falló. Si la base era nueva se recreó vacía: corrija la causa (si fue lentitud del disco, ver el mensaje de arriba) y repita el instalador."
 fi
 
 # ---------------------------------------------------------------- servicio

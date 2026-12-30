@@ -7,7 +7,7 @@
   </header>
 
   @if (sinPermiso()) {
-    <ui-estado-vacio variante="error" titulo="No tienes permiso para administrar las PCs">
+    <ui-estado-vacio variante="error" titulo="No tiene permiso para administrar las PCs">
       <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
     </ui-estado-vacio>
   } @else {
@@ -37,6 +37,16 @@
       <ui-aviso tono="peligro" data-error-accion>{{ texto }}</ui-aviso>
     }
 
+    <!-- IT-1064: la tabla no tiene ayuda por encabezado; se explica aquí, junto a la tabla. -->
+    <div role="note" aria-label="Qué significan Método y Protección">
+      <p class="texto" id="ayuda-metodo" data-ayuda-metodo>
+        <strong>Método.</strong> {{ ayudaMetodo }}
+      </p>
+      <p class="texto" id="ayuda-proteccion" data-ayuda-proteccion>
+        <strong>Protección.</strong> {{ ayudaProteccion }}
+      </p>
+    </div>
+
     <div class="contenedor-tabla ajustada" uiAjusteFilas>
       <ui-tabla
         [ajustar]="filas.ajustar()"
@@ -48,7 +58,7 @@
         [cargando]="cargando()"
         [tituloVacio]="hayFiltro() ? 'Ninguna PC coincide' : 'Todavía no hay PCs registradas'"
         [descripcionVacio]="
-          hayFiltro() ? 'Cambia los filtros.' : 'Registra la primera para poder activarla.'
+          hayFiltro() ? 'Cambie los filtros.' : 'Registre la primera para poder activarla.'
         "
         [varianteVacio]="hayFiltro() ? 'sin-resultados' : 'sin-datos'"
         [accionVacio]="hayFiltro() ? 'Quitar filtros' : 'Registrar PC'"
@@ -79,6 +89,12 @@
     </footer>
   }
 
+  <ng-template #celdaMetodo let-pc>
+    <ui-insignia [texto]="metodoDe(pc)" />
+  </ng-template>
+  <ng-template #celdaProteccion let-pc>
+    <ui-insignia [texto]="proteccionDe(pc)" />
+  </ng-template>
   <ng-template #celdaAcciones let-pc>
     <span class="acciones-fila">
       @if (pc.estado === 'pendiente') {
@@ -128,6 +144,57 @@
         >
           Revocar
         </button>
+      }
+      @if (pc.estado !== 'revocada') {
+        <button
+          uiBoton
+          tamano="compacto"
+          type="button"
+          variante="fantasma"
+          [attr.aria-label]="'Editar ' + pc.nombre"
+          (click)="editar(pc)"
+        >
+          Editar
+        </button>
+      }
+      @if (pc.estado === 'activa' || pc.estado === 'revocada') {
+        <button
+          uiBoton
+          tamano="compacto"
+          type="button"
+          variante="fantasma"
+          [attr.aria-label]="'Autorizar de nuevo ' + pc.nombre"
+          (click)="autorizarDeNuevo(pc)"
+        >
+          Autorizar de nuevo
+        </button>
+      }
+      @if (codigoVigente(pc)) {
+        <button
+          uiBoton
+          tamano="compacto"
+          type="button"
+          variante="fantasma"
+          [attr.aria-label]="'Anular código de ' + pc.nombre"
+          (click)="anularCodigo(pc)"
+        >
+          Anular código
+        </button>
+      }
+      @if (puedeVerHistorial()) {
+        <button
+          uiBoton
+          tamano="compacto"
+          type="button"
+          variante="fantasma"
+          [attr.aria-label]="'Historial de ' + pc.nombre"
+          (click)="historial(pc)"
+        >
+          Historial
+        </button>
+      }
+      @if (pc.estado === 'suspendida') {
+        <span class="texto" data-ayuda-suspendida>{{ ayudaSuspendida }}</span>
       }
     </span>
   </ng-template>

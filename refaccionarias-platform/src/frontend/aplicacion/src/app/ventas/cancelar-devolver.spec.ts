@@ -26,7 +26,6 @@ const PAGOS = `${POS}/reembolsos/pagos-reembolsables`;
 const REEMBOLSOS = `${POS}/reembolsos`;
 const CANCELAR = `${VEN}/documentos/doc-1/cancelar`;
 const CALCULAR = `${VEN}/devoluciones/calcular`;
-const esperarMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const MOTIVO = {
   id: 'mo-1',
   clave: 'M1',
@@ -464,8 +463,7 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
     m.c.destinos.set({ 'l-1': 'vendible' });
     escribir(m.el.querySelector('[data-devolver]'), '1');
     await asentar(m.f);
-    await esperarMs(300);
-    const q = m.ctl.expectOne(CALCULAR);
+    const q = await vi.waitFor(() => m.ctl.expectOne(CALCULAR));
     expect(q.request.body).toEqual({
       documentoId: 'doc-1',
       lineas: [{ lineaId: 'l-1', cantidad: 1, destino: 'vendible' }],
@@ -509,8 +507,7 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
     m.c.destinos.set({ 'l-1': 'vendible' });
     escribir(m.el.querySelector('[data-devolver]'), '1');
     await asentar(m.f);
-    await esperarMs(300);
-    m.ctl.expectOne(CALCULAR).flush(CALCULO);
+    (await vi.waitFor(() => m.ctl.expectOne(CALCULAR))).flush(CALCULO);
     await asentar(m.f);
     m.ctl
       .expectOne((r) => r.url === PAGOS)
@@ -541,7 +538,7 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
     (m.el.querySelector('[data-registrar]') as HTMLButtonElement).click();
     await asentar(m.f);
     m.ctl.expectNone(REEMBOLSOS); // sin referencia no se envía
-    expect(m.el.textContent).toContain('Escribe la referencia del reembolso');
+    expect(m.el.textContent).toContain('Escriba la referencia del reembolso');
     escribir(campoPorEtiqueta(m.el, 'Referencia del reembolso con Tarjeta'), 'REF-77');
     await asentar(m.f);
     (m.el.querySelector('[data-registrar]') as HTMLButtonElement).click();
@@ -558,11 +555,19 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
 
   it('criterio 3 (BR-VEN-013): no deja devolver más de lo que queda y no pide cálculo', async () => {
     const m = await devolucion();
-    escribir(m.el.querySelector('[data-devolver]'), '2');
+    // Reloj controlado desde antes de escribir: un cálculo programado (pausa de 250 ms) quedaría en este reloj.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      escribir(m.el.querySelector('[data-devolver]'), '2');
+      m.f.detectChanges();
+      // Ausencia: primero la señal positiva (el mensaje), luego se deja pasar la pausa y se afirma que no hubo cálculo.
+      expect(m.el.querySelector('[data-error-cantidad]')?.textContent).toContain('Solo queda 1');
+      await vi.advanceTimersByTimeAsync(400);
+      m.ctl.expectNone(CALCULAR);
+    } finally {
+      vi.useRealTimers();
+    }
     await asentar(m.f);
-    await esperarMs(300);
-    expect(m.el.querySelector('[data-error-cantidad]')?.textContent).toContain('Solo queda 1');
-    m.ctl.expectNone(CALCULAR);
     escribir(m.el.querySelector('[data-devolver]'), '1,5');
     await asentar(m.f);
     expect(m.el.querySelector('[data-error-cantidad]')?.textContent).toContain('punto decimal');
@@ -574,8 +579,7 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
     m.f.componentInstance.recargar.subscribe(() => recargo++);
     escribir(m.el.querySelector('[data-devolver]'), '1');
     await asentar(m.f);
-    await esperarMs(300);
-    m.ctl.expectOne(CALCULAR).flush(
+    (await vi.waitFor(() => m.ctl.expectOne(CALCULAR))).flush(
       {
         codigo: 'BR-VEN-013',
         lineas: [{ lineaId: 'l-1', vendida: 3, devuelta: 3, devolvible: 0 }],

@@ -53,9 +53,10 @@ permissions:
 # que solo corre Windows (los trabajos de Linux se omiten: ya corrieron sobre ese commit mientras era borrador). Así
 # no cancela la corrida de Linux en curso. Solo un push nuevo (synchronize), apertura o reapertura cancela la anterior
 # del mismo pull request; la programada y la manual no se cancelan.
+# IT-1249: un push a main tampoco cancela la corrida en curso; queda una sola pendiente, que el push siguiente reemplaza.
 concurrency:
   group: backend-${{ github.event_name }}-${{ github.ref }}-${{ github.event.action == 'ready_for_review' && 'listo' || 'cambios' }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   DOTNET_NOLOGO: true
@@ -193,6 +194,9 @@ jobs:
         run: tar --zstd -xf "$RUNNER_TEMP/$COMPILADO.tar.zst"
       - name: Pruebas de arquitectura
         run: dotnet test ${{ env.RAIZ }}/Pruebas/Arquitectura --configuration Release --no-build
+      # IT-1082: si la descarga de Testcontainers falla, no avisa y caen todas las pruebas con «No such image».
+      - name: Descargar la imagen de MySQL (con reintentos)
+        run: bash docs/herramientas/descargar-imagen.sh mysql:8.4
       - name: Pruebas que cuentan (MySQL 8.4 en contenedor)
         run: |
           FILTRO=$(python3 docs/herramientas/grupos-ci.py --contadores)
@@ -208,7 +212,7 @@ jobs:
     needs: [seleccion, compilar]
     if: needs.seleccion.outputs.grupos != '' && needs.seleccion.outputs.grupos != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
@@ -226,6 +230,9 @@ jobs:
           path: ${{ runner.temp }}
       - name: Extraer lo compilado
         run: tar --zstd -xf "$RUNNER_TEMP/$COMPILADO.tar.zst"
+      # IT-1082: si la descarga de Testcontainers falla, no avisa y caen todas las pruebas con «No such image».
+      - name: Descargar la imagen de MySQL (con reintentos)
+        run: bash docs/herramientas/descargar-imagen.sh mysql:8.4
       - name: Pruebas de integración y de migración (MySQL 8.4 en contenedor)
         env:
           FILTRO: ${{ matrix.filtro }}

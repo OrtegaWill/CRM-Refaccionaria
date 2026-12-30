@@ -57,7 +57,7 @@ type FiltroDeEstado = EstadoAutorizacion | 'todos';
       </header>
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para resolver autorizaciones">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para resolver autorizaciones">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -88,7 +88,7 @@ type FiltroDeEstado = EstadoAutorizacion | 'todos';
             [claveFila]="claveFila"
             [cargando]="cargando()"
             tituloVacio="No hay autorizaciones en este estado"
-            descripcionVacio="Cuando alguien pida una excepción que puedas resolver, aparecerá aquí."
+            descripcionVacio="Cuando alguien pida una excepción que pueda resolver, aparecerá aquí."
             varianteVacio="sin-datos"
             accionVacio="Actualizar"
             (accionVacioElegida)="cargar()"

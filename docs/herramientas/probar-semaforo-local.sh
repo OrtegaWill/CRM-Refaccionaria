@@ -20,7 +20,8 @@ case "$1" in
   info) exit 0 ;;
   ps) case "$*" in *semaforo-*) echo "${STUB_SEMAFOROS:-}" ;; *mysql-pruebas*) echo "${STUB_MYSQL:-}" ;; esac ;;
   exec) echo "exec $*" >>"$STUB_LOG"  # IT-896 punto 7: MySQL de mentira
-        case "$*" in *"df -P"*) f=$STUB_DF; [ -f "$f.2" ] && [ -f "$STUB_LOG.dropped" ] && f=$f.2; cat "$f" ;;
+        case "$*" in *"-mmin"*) a="$*"; b=${a##*mysql/}; b=${b%% *};printf '%s\n' "${STUB_VIEJAS:-}" | grep -qx -- "$b" && echo "/var/lib/mysql/$b" ;;  # IT-911: antigüedad
+          *"df -P"*)f=$STUB_DF; [ -f "$f.2" ] && [ -f "$STUB_LOG.dropped" ] && f=$f.2; cat "$f" ;;
           *"count(*)"*) echo "${STUB_CONEX:-0}" ;; *"information_schema.schemata"*) printf '%s' "${STUB_BASES:-}" ;;
           *B=*) a="$*"; echo "drop ${a#*B=}" | cut -d' ' -f1-2 >>"$STUB_LOG"; : >"$STUB_LOG.dropped" ;; esac ;;
   run) [ "${STUB_RUN_FALLA:-}" = 1 ] && exit 1
@@ -31,10 +32,13 @@ case "$1" in
        if [ "${STUB_CADENA_VACIA:-}" = 1 ]; then  # IT-891: ejecuta de verdad la guarda de adentro, con /run/cadena apuntando a un archivo vacío
          for a in "$@"; do case $a in *'[ -s /run/cadena ]'*) bash -c "${a//\/run\/cadena//dev/null}" >"$STUB_OUT" 2>&1; echo $? >"$STUB_OUT.rc" ;; esac; done
        fi
+       if [ -n "${STUB_DOTNET:-}" ]; then  # IT-1175: ejecuta de verdad los pasos de adentro con un «dotnet» de mentira
+         for a in "$@"; do case $a in *'Pruebas/Integracion'*) c=${a#*$'\n'}; rm -rf "$STUB_OUT.trx"; PATH="$STUB_DOTNET:$PATH" STUB_TRXDIR="$STUB_OUT.trx" bash -c "set -u; ${c//\/tmp\/trx/$STUB_OUT.trx}" >"$STUB_OUT" 2>&1; echo $? >"$STUB_OUT.rc" ;; esac; done
+       fi
        echo stubcid ;;
-  logs) [ -z "${STUB_CADENA_VACIA:-}" ] || { cat "$STUB_OUT"; exit 0; }
+  logs) [ -z "${STUB_CADENA_VACIA:-}${STUB_DOTNET:-}" ] || { cat "$STUB_OUT"; exit 0; }
         if [ "$STUB_RC" = 0 ]; then echo "OK build -warnaserror"; else echo "FALLA build -warnaserror"; [ -z "${STUB_LLENO:-}" ] || echo "The table 'indexes' is full"; fi; [ -z "${STUB_ESPERA:-}" ] || sleep 30 ;;
-  wait) [ -z "${STUB_CADENA_VACIA:-}" ] || { cat "$STUB_OUT.rc"; exit 0; }
+  wait) [ -z "${STUB_CADENA_VACIA:-}${STUB_DOTNET:-}" ] || { cat "$STUB_OUT.rc"; exit 0; }
         [ -z "${STUB_ESPERA:-}" ] || sleep 30; echo "${STUB_RC:-0}" ;;
   rm) echo "$*" >>"$STUB_LOG" ;;
 esac
@@ -131,6 +135,24 @@ STUB_RUN_FALLA=1 caso I3-run-falla 5 "no arrancó el contenedor" Caja
 afirma I3-archivo-borrado-si-run-falla bash -c '! ls "$1"/cadena.* >/dev/null 2>&1' _ "$T/tmp"
 # ---- IT-891 punto 1: la cadena no llega al contenedor (archivo vacío adentro) => código 5 con el motivo, no «NO PASA» ni error de conexión ----
 STUB_OUT=$T/dentro STUB_CADENA_VACIA=1 caso V1-cadena-no-llego-al-contenedor 5 "la cadena no llegó al contenedor" Caja
+# ---- IT-1175: si no corre ninguna prueba de integración no hay PASA. Los .trx simulados traen Counters; el texto de consola no cuenta. ----
+mkdir -p "$T/dn"; cat >"$T/dn/dotnet" <<'D'
+#!/usr/bin/env bash
+case "$*" in "test Pruebas/Integracion"*) ;; *) exit 0 ;; esac
+n=0; case "$*" in *"${STUB_CON:-ninguno-empareja}"*) n=3 ;; esac
+while [ $# -gt 0 ]; do case $1 in --logger) l=${2#*LogFileName=} ;; --results-directory) d=$2 ;; esac; shift; done
+echo "No test matches the given testcase filter / Ninguna prueba coincide"
+[ -n "${STUB_SIN_TRX:-}" ] || { mkdir -p "$d"; printf '<ResultSummary>\n  <Counters total="%s" executed="%s" passed="%s" failed="0" />\n</ResultSummary>\n' "$n" "$n" "$n" >"$d/$l"; }
+exit "${STUB_DOTNET_RC:-0}"
+D
+chmod +x "$T/dn/dotnet"; export STUB_OUT=$T/dentro-z
+STUB_DOTNET=$T/dn caso Z1-filtro-sin-coincidencias 1 "usa 'FullyQualifiedName~Clase'" '~Clase'
+STUB_DOTNET=$T/dn STUB_SIN_TRX=1 caso Z2-sin-trx-cuenta-cero 1 "no corrió ninguna prueba" 'FullyQualifiedName~Nada'
+STUB_DOTNET=$T/dn STUB_CON=Clase caso Z3-filtro-con-coincidencias 0 "PASA:" 'FullyQualifiedName~Clase'
+STUB_DOTNET=$T/dn STUB_CON=Integracion.Caja. SEMAFORO_ARCHIVOS=$T/todo caso Z4-basta-un-grupo-con-pruebas 0 "PASA:" ""
+STUB_DOTNET=$T/dn SEMAFORO_ARCHIVOS=$T/todo caso Z5-todos-los-grupos-en-cero 1 "no corrió ninguna prueba" ""
+STUB_DOTNET=$T/dn STUB_DOTNET_RC=1 caso Z6-falla-de-prueba-sigue-siendo-falla 1 "NO PASA: falló" Caja
+unset STUB_OUT
 # ---- IT-891 punto 2: el arranque barre cadena.* de más de 1 hora, deja las recientes y avisa de contenedores semaforo-* ----
 mkdir -p "$T/tmp"; : >"$T/tmp/cadena.vieja"; : >"$T/tmp/cadena.nueva"; python3 -c 'import os,sys,time; t=time.time()-7200; os.utime(sys.argv[1],(t,t)); t=time.time()-1800; os.utime(sys.argv[2],(t,t))' "$T/tmp/cadena.vieja" "$T/tmp/cadena.nueva"
 caso K1-barrido-al-arrancar 0 - Caja
@@ -145,7 +167,7 @@ rm -f "$T/tmp/cadena.vieja"
 # ---- IT-896 punto 7: MySQL de pruebas lleno. Solo se borran bases pl_<hash> sin conexiones y sin otro trabajo pesado ----
 echo 80 >"$T/df80"; echo 10 >"$T/df10"; echo 99 >"$T/df99"
 MB=$(printf 'pl_0123abcd_x\npl_deadbeef\n')
-mysql() { STUB_MYSQL=1 STUB_DF="$T/$1" STUB_BASES=${STUB_BASES-$MB} caso "$2" "$3" "$4" Caja; }
+mysql() { STUB_MYSQL=1 STUB_DF="$T/$1" STUB_BASES=${STUB_BASES-$MB} STUB_VIEJAS=${STUB_VIEJAS-$MB} caso "$2" "$3" "$4" Caja; }
 mysql df10 Q0-bajo-70-no-avisa-ni-borra 0 - ; afirma Q0-no-borra-con-poco-uso bash -c '! grep -q "^drop" "$1"' _ "$T/log"
 afirma Q0-no-avisa-con-poco-uso bash -c '! printf "%s" "$1" | grep -q "AVISO: el disco"' _ "$SAL"
 rm -f "$T/log.dropped"; mysql df80 Q1-avisa-sobre-70-y-lista 0 "AVISO: el disco de datos del MySQL de pruebas"
@@ -168,6 +190,13 @@ rm -f "$T/log.dropped"; STUB_LLENO=1 STUB_RC=1 caso Q6-table-is-full-es-5-no-NO-
 afirma Q6-no-dice-NO-PASA bash -c '! printf "%s" "$1" | grep -q "^NO PASA"' _ "$SAL"
 # sin contenedor MySQL conocido no se hace nada
 caso Q7-sin-contenedor-mysql 0 - Caja; afirma Q7-sin-contenedor-no-ejecuta-exec bash -c '! grep -q "^exec" "$1"' _ "$T/log"
+# IT-911 punto 2: sin conexiones pero de menos de 10 minutos => no se borra (una corrida recién creada aún no conectó)
+rm -f "$T/log.dropped"; STUB_VIEJAS=pl_deadbeef mysql df80 Q8-base-reciente-no-se-borra 0 "menos de 10 minutos"
+afirma Q8-solo-borra-la-antigua bash -c '[ "$(grep -c "^drop" "$1")" = 1 ] && grep -q "^drop pl_deadbeef" "$1"' _ "$T/log"
+rm -f "$T/log.dropped"; STUB_VIEJAS= mysql df80 Q9-sin-antiguedad-medible-no-borra 0 "no la borro"
+afirma Q9-no-borra-sin-antiguedad bash -c '! grep -q "^drop" "$1"' _ "$T/log"
+# IT-911 punto 1: con «bash -x» la cadena de conexión no sale por la salida (la prueba exige que el rastreo sí esté activo)
+afirma S2-bash-x-no-imprime-la-cadena bash -c 'PLATAFORMA_MYSQL_PRUEBAS="Server=127.0.0.1;Port=3306;User=root;Password=$2;Database=x" PLATAFORMA_TMP="$3" SEMAFORO_DOCKER="$4" STUB_LOG="$5" STUB_RC=0 bash -x "$1" --interno 1 0 "" "$7" >"$6" 2>&1 </dev/null; r=$?; [ $r = 0 ] && grep -q "^+ " "$6" && ! grep -qF "$2" "$6"' _ "$G" "$CLAVE" "$T/tmp" "$T/docker" "$T/log" "$T/x.out" "$T/sal-x"
 # ---- IT-891 punto 3: .env de otro dueño (un archivo de root) se dice, no «Falta PLATAFORMA_MYSQL_PRUEBAS» ----
 CM=$(dirname "$G")/con-mysql-pruebas.sh
 w3() { if [ "$(id -u)" = 0 ]; then echo "salta $1: eres root (IT-896 punto 2: un archivo de root es tuyo; la prueba no tiene sentido)"; else afirma "$@"; fi; }

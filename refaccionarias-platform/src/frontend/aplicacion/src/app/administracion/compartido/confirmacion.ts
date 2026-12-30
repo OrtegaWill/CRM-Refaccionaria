@@ -48,7 +48,7 @@ export class Confirmacion {
   protected readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
   protected readonly escrito = signal('');
   protected readonly etiquetaClave = computed(
-    () => `Escribe «${this.datos.palabraClave}» para confirmar`,
+    () => `Escriba «${this.datos.palabraClave}» para confirmar`,
   );
   protected readonly habilitada = computed(
     () => !this.datos.palabraClave || this.escrito().trim() === this.datos.palabraClave,

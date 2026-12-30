@@ -658,24 +658,9 @@ else {
 }
 if ($renovar) {
     Info "Emitiendo el certificado del servidor para: $sanTexto"
+    # La emisión es la común (lib\comun.ps1), la misma de la tarea diaria de renovación (DEC-314, ADR-018 decisión 9).
     $ca = Cargar-Autoridad
-    $rsa = [Security.Cryptography.RSA]::Create(2048)
-    $req = New-Object "$X.CertificateRequest" -ArgumentList "CN=$($nombres[0])", $rsa, ([Security.Cryptography.HashAlgorithmName]::SHA256), ([Security.Cryptography.RSASignaturePadding]::Pkcs1)
-    $req.CertificateExtensions.Add((New-Object "$X.X509BasicConstraintsExtension" -ArgumentList $false, $false, 0, $true))
-    $req.CertificateExtensions.Add((New-Object "$X.X509KeyUsageExtension" -ArgumentList ([Security.Cryptography.X509Certificates.X509KeyUsageFlags]'DigitalSignature, KeyEncipherment'), $true))
-    $oids = New-Object Security.Cryptography.OidCollection; [void]$oids.Add((New-Object Security.Cryptography.Oid '1.3.6.1.5.5.7.3.1'))
-    $req.CertificateExtensions.Add((New-Object "$X.X509EnhancedKeyUsageExtension" -ArgumentList $oids, $false))
-    $req.CertificateExtensions.Add((New-Object "$X.X509SubjectKeyIdentifierExtension" -ArgumentList $req.PublicKey, $false))
-    $sab = New-Object "$X.SubjectAlternativeNameBuilder"
-    foreach ($n in ($nombres | Sort-Object -Unique)) { $sab.AddDnsName($n) }
-    foreach ($i in ($ips | Sort-Object -Unique)) { $sab.AddIpAddress([Net.IPAddress]::Parse($i)) }
-    $req.CertificateExtensions.Add($sab.Build())
-    $serie = New-Object byte[] 8; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($serie); $serie[0] = $serie[0] -band 0x7F
-    $hoja = $req.Create($ca, [DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays(730), $serie)
-    $conLlave = [Security.Cryptography.X509Certificates.RSACertificateExtensions]::CopyWithPrivateKey($hoja, $rsa)
-    [IO.File]::WriteAllBytes($pfxServidor, $conLlave.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $pfxClave))
-    [IO.File]::WriteAllText((Join-Path $pki 'servidor.crt'), (Certificado-APem $hoja))
-    [IO.File]::WriteAllText($sanArchivo, $sanTexto + "`n")
+    [void](Emitir-CertificadoServidor $ca $pki $sanTexto $nombres[0] $pfxClave 730)
     $certCambio = $true
 }
 Proteger-Ruta $pki @($SID_LOCALSERVICE) 'RX'
@@ -689,6 +674,19 @@ $reglaFw = "$NombreServicio HTTPS $Puerto"
 if (-not (Get-NetFirewallRule -DisplayName $reglaFw -ErrorAction SilentlyContinue)) {
     New-NetFirewallRule -DisplayName $reglaFw -Direction Inbound -Protocol TCP -LocalPort $Puerto -Action Allow -Profile Any | Out-Null
     Info "Cortafuegos de Windows: puerto $Puerto abierto."
+}
+# IT-1179 (SPEC-INS-001 §6, «abren solo el puerto elegido»): al cambiar de puerto se quitan las reglas propias de los puertos anteriores. Solo las que
+# el instalador crea («<servicio> HTTPS <número>»): ni las puestas a mano ni las de otro servicio. No poder quitarlas no deshace una instalación sana.
+function Quitar-ReglasAnteriores([string]$Servicio, [string]$Vigente) {
+    $propia = '^' + [regex]::Escape($Servicio) + ' HTTPS \d+$'
+    foreach ($regla in @(Get-NetFirewallRule -DisplayName "$Servicio HTTPS *" -ErrorAction SilentlyContinue)) {
+        $nombre = $regla.DisplayName
+        if ($nombre -notmatch $propia -or $nombre -eq $Vigente) { continue }
+        try {
+            $regla | Remove-NetFirewallRule -ErrorAction Stop
+            Info "Cortafuegos de Windows: puerto $(($nombre -split ' ')[-1]) cerrado."
+        } catch { Write-Warning "No se pudo quitar la regla del cortafuegos '$nombre'; quítela a mano: $_" }
+    }
 }
 
 # ---------------------------------------------------------------- clave pública de versiones del central (IT-516)
@@ -715,6 +713,7 @@ function Escribir-Servicio {  # devuelve $true si cambió la configuración
         'Plataforma__Web__Ruta' = (Join-Path $Carpeta 'wwwroot')
         'Plataforma__Archivos__Ruta' = (Join-Path $Carpeta 'archivos')
         'Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace' = (Join-Path (Join-Path $Carpeta 'enlace') 'enlace-central.key')
+        'Plataforma__Sincronizacion__AutoridadDelCentral' = (Join-Path (Join-Path $Carpeta 'pki') 'autoridad-central.crt')
         'Plataforma__Secretos__ArchivoDeLlave' = $llaveMaestra
     }
     if ($claveVersiones) { $vars['Plataforma__Sincronizacion__Versiones__ClavePublicaDeFirma'] = $claveVersiones }
@@ -1084,6 +1083,32 @@ function Configurar-Respaldo {
     Info "Respaldo diario a las $RespaldoHora en $RespaldoDestino, conservado $RespaldoDias días."
 }
 
+# ---------------------------------------------------------------- renovación diaria del certificado del servidor (DEC-314, ADR-018 decisión 9)
+# Independiente del respaldo: se programa aunque no haya -RespaldoDestino. Corre como SYSTEM; la llave de la autoridad solo la lee esta tarea.
+function Configurar-RenovacionCertificado {
+    $libDestino = Join-Path $Carpeta 'lib'
+    if (-not (Test-Path $libDestino)) { New-Item -ItemType Directory $libDestino | Out-Null }
+    Proteger-Ruta $libDestino @() 'F'   # lo que corre como SYSTEM solo lo pueden cambiar SYSTEM y los administradores
+    $cambio = $false
+    foreach ($par in @(@('renovar-certificado.ps1', 'renovar-certificado.ps1'), @('lib\comun.ps1', 'lib\comun.ps1'))) {
+        $origen = Join-Path $Paquete $par[0]; $destino = Join-Path $Carpeta $par[1]
+        if (-not (Test-Path $destino) -or (Get-FileHash $origen -Algorithm SHA256).Hash -ne (Get-FileHash $destino -Algorithm SHA256).Hash) {
+            # Archivo nuevo y reemplazo: una renovación que esté leyendo el guion anterior no lo ve cambiar a medias.
+            Copy-Item -LiteralPath $origen -Destination "$destino.nuevo" -Force; Move-Item -LiteralPath "$destino.nuevo" -Destination $destino -Force; $cambio = $true
+        }
+    }
+    Proteger-Ruta (Join-Path $Carpeta 'renovar-certificado.ps1') @() 'F'
+    $nombreTarea = "$NombreServicio-renovar-certificado"
+    if ($cambio -or -not (Get-ScheduledTask -TaskName $nombreTarea -ErrorAction SilentlyContinue)) {
+        $accion = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $Carpeta 'renovar-certificado.ps1') + '"')
+        $disparador = New-ScheduledTaskTrigger -Daily -At '04:30'
+        $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+        $ajustes = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 1)
+        [void](Register-ScheduledTask -TaskName $nombreTarea -Action $accion -Trigger $disparador -Principal $principal -Settings $ajustes -Description 'Renovación diaria del certificado del servidor de la plataforma' -Force)
+    }
+    Info 'Renovación diaria del certificado del servidor a las 04:30 (la tarea renueva cuando quedan menos de 60 días).'
+}
+
 # ---------------------------------------------------------------- flujo
 # El servicio siempre queda en "solo verificar" (ADR-014 D5); las migraciones las aplica el comando "migrar" con el servicio detenido.
 $codigoPendiente = $false
@@ -1188,12 +1213,16 @@ if (Fiscal-Demo $claveServicio (Marca-Leer 'tipo')) {
     if (-not (Verificar-Instalacion)) { Fallar 'El servicio no volvió sano tras ajustar la facturación de la demo (IT-591). Vea el visor de eventos.' }
 }
 
+# IT-1179: solo con el servicio ya verificado; una corrida que falla no cierra el puerto por el que las PC todavía podrían entrar.
+Quitar-ReglasAnteriores $NombreServicio $reglaFw
+
 # ---------------------------------------------------------------- catálogos del SAT: con el servicio ya sano, y antes del primer respaldo
 Cargar-Catalogos
 
 # ---------------------------------------------------------------- respaldo programado: con el servicio ya sano (el primer respaldo informa a su base)
 Guardar-Parametros
 Configurar-Respaldo
+Configurar-RenovacionCertificado
 $candadoRespaldo.ReleaseMutex(); $candadoTomado = $false
 $primerRespaldoFallo = $false
 if ($RespaldoDestino -and $script:respaldoCambio) {
@@ -1219,8 +1248,8 @@ Write-Host "Huella SHA-256 de la autoridad (compárela en la PC antes de confiar
 Write-Host 'Siguiente paso en cada PC: confiar-pc.ps1 (ver LEEME.md).'
 if ($claveVersiones) { Info "Clave pública de versiones del central configurada (SHA-256 $(Huella-ClavePublica $claveVersiones))." }
 else { Info 'Sin clave pública de versiones: esta sucursal rechazará toda versión que publique el central. Para ponerla, vuelva a correr este instalador con -ClavePublicaVersiones ARCHIVO.' }
-# DEC-212 (N-04): el certificado del servidor solo se renueva si alguien vuelve a correr el instalador.
-Write-Host "Certificado del servidor vigente hasta el $venceCert (autoridad local: hasta el $venceCa). Para renovarlo, vuelva a correr este instalador con los datos de siempre en los 30 días previos (LEEME, «Vigencia y renovación del certificado del servidor»)."
+# DEC-314 (ADR-018 decisión 9): una tarea diaria renueva el certificado del servidor; el instalador solo lo hace si falta, cambió la dirección o vence en menos de 30 días.
+Write-Host "Certificado del servidor vigente hasta el $venceCert (autoridad local: hasta el $venceCa). Se renueva solo cada día desde 60 días antes; si la renovación falla, revise el registro de la tarea (LEEME, «Vigencia y renovación del certificado del servidor»)."
 if ($autoridadRenovada) { Write-Warning 'N-03: la autoridad local es NUEVA. Corra confiar-pc.ps1 en CADA PC con el archivo y la huella de arriba; hasta entonces no abren la aplicación con confianza.' }
 if ($autoridadSinLimite) { Write-Warning 'DEC-212, N-03: la autoridad local de esta instalación se creó sin límite de nombres; las PC confían en ella para cualquier sitio. No se cambia sola: repita con -RenovarAutoridad cuando pueda volver a correr confiar-pc.ps1 en cada PC (LEEME, «Autoridad local y sus nombres»).' }
 if ($primerRespaldoFallo) { Write-Warning "El primer respaldo falló (ver arriba). Corrija el destino y pruebe con: powershell -File $Carpeta\respaldo.ps1" }

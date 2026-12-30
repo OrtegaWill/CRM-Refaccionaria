@@ -1,4 +1,5 @@
 using Plataforma.Compartido.Datos;
+using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
 using Plataforma.Fiscal.Contratos;
 using Plataforma.Terceros.Contratos;
@@ -35,7 +36,7 @@ public sealed class HistorialDeComprobantes(ComandosSql sql, IContextoOperacion 
             l => new ElementoDeHistorial(
                 l.GetString(1) == "egreso" ? "nota_credito" : "factura", l.GetGuid(0), l.GetString(2), ComandosSql.Fecha(l, 3),
                 l.IsDBNull(6) ? "Sin folio fiscal" : $"Folio fiscal {l.GetString(6)}", l.GetDecimal(4), l.GetString(5)),
-            cancelacion, [.. parametros, ("@n", tamano), ("@o", Math.Max(0, pagina - 1) * tamano)]);
+            cancelacion, [.. parametros, ("@n", tamano), ("@o", new ParametrosDePagina(Math.Max(pagina, 1), tamano).Saltar)]);
         return new PaginaDeSeccion(total, filas);
     }
 }

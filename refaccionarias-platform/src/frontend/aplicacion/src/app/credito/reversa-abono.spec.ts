@@ -18,7 +18,7 @@ import {
 } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { POS } from '../../pruebas/ven';
-import { ABONO } from './datos-de-prueba';
+import { ABONO, ABONO_CON_DESCUENTO } from './datos-de-prueba';
 import {
   AVISO_REVERSA_EN_OTRA_PESTANA,
   AVISO_REVERSA_NO_QUEDO,
@@ -318,7 +318,7 @@ describe('Reversa de abono descartada (IT-185; SPEC-FIN-001 §5.1)', () => {
     const texto = (s: string) => (el.querySelector(s)?.textContent ?? '').replace(/\s+/g, ' ');
     const sinSaber = texto('app-envio-sin-respuesta');
     expect(sinSaber).toContain('No sabemos si la reversa quedó registrada');
-    expect(sinSaber).toContain('No vuelvas a revertir');
+    expect(sinSaber).toContain('No vuelva a revertir');
     expect(sinSaber).not.toMatch(/cobr/i);
     (el.querySelector('[data-consultar]') as HTMLButtonElement).click();
     await asentar(m.f);
@@ -444,6 +444,64 @@ describe('Reversa de abono sin versión (IT-285; SPEC-FIN-001 §5.1)', () => {
     ctl.expectNone(`${POS}/reembolsos`);
     expect(c.error()?.mensaje).toContain('versión del abono');
   });
+});
+
+describe('Reversa de un abono liquidado con descuento (IT-1246 punto 8; SPEC-FIN-001 §15.7)', () => {
+  let anterior: Pestana;
+  beforeEach(() => {
+    localStorage.clear();
+    anterior = usarPestana(MIA);
+  });
+  afterEach(() => {
+    usarPestana(anterior);
+    limpiar();
+    localStorage.clear();
+  });
+
+  async function abrir(abono: object) {
+    const ctl = configurar([], { banderas: { venPos: true, fin: true } }, [
+      { provide: DATOS_SUPERPOSICION, useValue: { abono } },
+      { provide: RefSuperposicion, useValue: { cerrar: () => undefined } },
+    ]);
+    await conSesion(ctl, permisos('pos.cobro.registrar'));
+    const f = TestBed.createComponent(ReversaAbono);
+    f.detectChanges();
+    await asentar(f);
+    ctl
+      .expectOne((r) => r.url === `${POS}/reembolsos/pagos-reembolsables`)
+      .flush({
+        pagos: [{ pagoId: 'pg-1', formaPagoId: 'EFE', reembolsable: 700, referencia: null }],
+        turnoActual: { abierto: true, deDiaAnterior: false },
+      });
+    ctl.expectOne((r) => r.url === `${API}/core/catalogos/motivos`).flush(pagina([], 200));
+    await asentar(f);
+    return f.nativeElement as HTMLElement;
+  }
+
+  it('con descuento avisa que también se revierte y que solo se devuelve lo cobrado en dinero', async () => {
+    const el = await abrir(ABONO_CON_DESCUENTO);
+    const aviso = el.querySelector('[data-aviso-descuento]');
+    expect(aviso?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Este abono se liquidó con un descuento de $100.00. Al revertirlo también se revierte el descuento: cada documento vuelve al saldo que tenía antes del abono y solo se devuelve lo cobrado en dinero.',
+    );
+    // Lo que se devuelve es solo el dinero (lo reembolsable que dice el servidor), no el dinero más el descuento.
+    expect(el.querySelector('[data-pago] .cifra')?.textContent?.trim()).toBe('$700.00');
+  });
+
+  for (const [caso, abono] of [
+    ['sin descuento', ABONO],
+    ['con `descuento` nulo', { ...ABONO, descuento: null }],
+    [
+      'con descuento en 0.00',
+      { ...ABONO, descuento: { ...ABONO_CON_DESCUENTO.descuento, importe: 0 } },
+    ],
+  ] as const)
+    it(`${caso} no hay aviso de descuento`, async () => {
+      const el = await abrir(abono);
+      expect(el.querySelector('[data-pagos]')).not.toBeNull();
+      expect(el.querySelector('[data-aviso-descuento]')).toBeNull();
+      expect(el.textContent).not.toContain('descuento');
+    });
 });
 
 describe('Entrada del diario de una reversa (IT-285)', () => {

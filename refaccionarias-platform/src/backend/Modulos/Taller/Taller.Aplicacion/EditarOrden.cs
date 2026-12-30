@@ -51,7 +51,7 @@ public sealed class EditarOrden(
 
     private async Task<Orden> DominioAsync(FilaDeOrden o)
     {
-        var ultimo = (int)await sql.ContarAsync("SELECT COALESCE(MAX(numero), 0) FROM tal_orden_evento WHERE orden_id = @o", CancellationToken.None, ("@o", o.Id));
+        var ultimo = await registro.UltimoNumeroDeEventoAsync(Actor.De(contexto.SesionRequerida), o.Id, CancellationToken.None);
         return Orden.Rehidratar(o.Estado, o.EstadoDesde.UtcDateTime, ultimo);
     }
 

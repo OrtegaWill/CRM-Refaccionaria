@@ -295,7 +295,11 @@ public sealed class AbrirOrden(
         var yaGuardados = existentes.Select(x => x.PuntoId).ToHashSet();
         foreach (var x in porPunto.Values.Where(x => !yaGuardados.Contains(x.PuntoId!.Value)))
         {
-            var punto = lista!.Puntos.First(p => p.Id == x.PuntoId);
+            // IT-1241: sin lista, o con un punto que no es de ella, no hay de dónde copiar el texto. Se lanza (422 y la transacción se revierte) porque «Editar recepción» sin listaId no lo valida antes.
+            var punto = lista?.Puntos.FirstOrDefault(p => p.Id == x.PuntoId)
+                ?? throw new ReglaDeDominioException(lista is null
+                    ? ErroresTaller.DatoInvalido("recepcion.listaId", "Es obligatoria cuando se mandan respuestas.")
+                    : ErroresTaller.DatoInvalido($"recepcion.respuestas[{x.PuntoId}]", "El punto no es de la lista."));
             _ = await sql.EjecutarAsync(
                 "INSERT INTO tal_verificacion_respuesta (id, empresa_id, sucursal_id, orden_id, momento, punto_id, numero, punto_texto, tipo_respuesta, obligatorio, respuesta, nota, ronda, "
                 + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @o, 'ingreso', @p, @num, @texto, @tipo, @obl, @r, @n, 1, {Utiles.ValoresDeCreacion})",

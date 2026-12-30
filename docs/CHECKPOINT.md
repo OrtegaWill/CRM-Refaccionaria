@@ -1386,7 +1386,7 @@ Reglas y criterios que deben conservarse al retomar:
 - Equipo nuevo: Mac M2 16 GB (ya no el servidor Linux). Compila; unitarias 1284 y arquitectura 409 en verde. Tope nuevo en `docs/cola-de-trabajo.md`.
 - Sin `gh` ni sesión de GitHub: commits solo locales. CI `frontend` roja en `main` (formato de `angular.json`; espera permiso de Ortega).
 - Sandbox de CFDI Express desde esta Mac: 401 con la llave guardada; espera que Ortega la vuelva a guardar.
-- Control horario recreado. En curso: IT-531 (TAL OC-16), rama `iter/IT-531-tal-oc16`, worktree `/Users/won/wt/IT-531`.
+- Control horario recreado. En curso: IT-531 (TAL OC-16), rama `iter/IT-531-tal-oc16`, worktree `~/wt/IT-531`.
 
 ## 2026-12-12 15:30 (coordinador `refac3`)
 - Respaldo del VPS completo en `~/respaldo-refaccionaria-vps` (fuera del repo), sumas verificadas. Instalador vigente 2026.12.11.1 (Linux y Windows) copiado a `~/entrega-instalador`; sustituye a `/root/entrega-instalador`.
@@ -1395,7 +1395,7 @@ Reglas y criterios que deben conservarse al retomar:
 - Fusionados: PR 372 (OC-16), 374 a 377, 379 a 381 (OC-23 pantallas, CFDI `has_more`, documentos). Delegación DEC-265 hasta el 26-dic;
   DEC-263 a DEC-268; SPEC-CAT-003 aprobada.
 - Abiertos: PR 378 (OC-17, en Windows), 382 (IT-541, PASA, en CI), 383 (IT-547, PASA; fusionar tras IT-545 y sus menores).
-  IT-545 en programación (/Users/won/wt/IT-545).
+  IT-545 en programación (~/wt/IT-545).
 - Sigue: fusionar 378 → IT-540 → IT-538. Orden y fichas en `docs/cola-de-trabajo.md`. Control cada hora (tarea de sesión).
 
 ## 2026-12-12 18:22 · coordinador refac3
@@ -1625,13 +1625,13 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 - **Reserva de fichas (no lanzar hasta nueva orden):** IT-730 (demo en Mac; pesada, 10 min con Docker), IT-732 (impuestos en la importación; bloqueada hasta que Ortega apruebe `docs/propuestas/enmienda-spec-cat-importacion-impuestos.md`), documentar en `instalador/LEEME.md` los tres puntos de IT-728.
 - **Esperan decisión de Ortega:** enmienda de impuestos (IT-732), IT-727c (D-1…D-5), enmienda DEC-292 (IT-722/723), DEC-277 (Windows «por cuenta» y laboratorio de fase 0), instalación del central en producción (VPS, DNS, custodia de la clave de firma, destino remoto del respaldo), seed de «motivos», hora de reanudación automática tras la pausa.
 - **Medición 02:58:** carga 1.6, swap 7.6/8.2 GB (alto), memoria libre ≈58 %.
-- **Siguiente paso exacto al reanudar:** vigilar/fusionar PR 566 (+ `git worktree remove /Users/won/wt/IT-733`), confirmar la corrida programada `backend` (debía volver a verde con IT-729), registrar la fusión, y esperar la orden de Ortega antes de lanzar IT-730 o cualquier ficha nueva.
+- **Siguiente paso exacto al reanudar:** vigilar/fusionar PR 566 (+ `git worktree remove ~/wt/IT-733`), confirmar la corrida programada `backend` (debía volver a verde con IT-729), registrar la fusión, y esperar la orden de Ortega antes de lanzar IT-730 o cualquier ficha nueva.
 
 ## 2026-12-19 04:00 · Pausa nocturna (orden de Ortega)
 - **Agentes pausados:** ninguno ejecutándose (no hubo a quién pedir cierre: el programador de IT-733 ya había entregado; sin revisores ni planificadores activos). Sin procesos ni contenedores míos vivos; `mysql-pruebas` es el contenedor compartido de pruebas, no se toca. Worktree IT-733 limpio en `iter/IT-733-retencion-epoca`, commit 8dc093185, empujado.
 - **PR abiertos:** 566 (IT-733). CI Linux en verde (backend con 2 grupos de integración, instalador, central, secretos); Windows pendiente: al cierre se marcó listo y GitHub lo corre solo. Es CI de GitHub, no carga local.
 - **Medición 03:58:** carga 2.0, swap 7.5/8.2 GB, sin trabajo local pesado.
-- **Siguiente paso exacto para reanudar (cuando Ortega lo indique):** (1) `bash docs/herramientas/ver-pr.sh 566`; si sale `LISTO PR 566` (Linux y Windows verdes), `gh pr merge 566 --merge`, verificar MERGED y `git worktree remove /Users/won/wt/IT-733`; si cae `instalador-central` por «puerto 443 ocupado» o `digest-mismatch`, es infraestructura: `gh run rerun <run> --failed`. (2) Confirmar la última corrida programada `backend` en verde. (3) Escribir en `instalador/LEEME.md` los tres puntos de IT-728 (carpeta temporal `respaldo-tmp-*`, enlaces omitidos en el registro, IN-4). (4) No lanzar IT-730 ni otra ficha sin orden de Ortega; reserva: IT-730 (demo en Mac, pesada), IT-732 (bloqueada por su aprobación de la enmienda de impuestos).
+- **Siguiente paso exacto para reanudar (cuando Ortega lo indique):** (1) `bash docs/herramientas/ver-pr.sh 566`; si sale `LISTO PR 566` (Linux y Windows verdes), `gh pr merge 566 --merge`, verificar MERGED y `git worktree remove ~/wt/IT-733`; si cae `instalador-central` por «puerto 443 ocupado» o `digest-mismatch`, es infraestructura: `gh run rerun <run> --failed`. (2) Confirmar la última corrida programada `backend` en verde. (3) Escribir en `instalador/LEEME.md` los tres puntos de IT-728 (carpeta temporal `respaldo-tmp-*`, enlaces omitidos en el registro, IN-4). (4) No lanzar IT-730 ni otra ficha sin orden de Ortega; reserva: IT-730 (demo en Mac, pesada), IT-732 (bloqueada por su aprobación de la enmienda de impuestos).
 - **No se reanuda solo:** los crons de la sesión eran de un solo disparo; falta que Ortega diga la hora o la orden de reanudar.
 
 ## 2026-12-20 00:15 · IT-733 fusionada (PR 566) — la pausa sigue
@@ -1654,7 +1654,7 @@ Trabajo a máxima capacidad en el módulo central web hasta las 08:00 (tope por 
 ## 2026-12-20 16:30 — PAUSA TOTAL (orden de Ortega); nada se lanza hasta que Ortega indique cuándo reanudar
 - Agentes pausados: ninguno activo. Los que trabajaron hoy (programador-1 de IT-735, el de IT-734/IT-730/doc, revisores y planificadores) ya entregaron y cerraron; no hubo nada que pedir por SendMessage. Sin migraciones ni instalaciones en curso; sin procesos propios ni contenedores míos (solo `mysql-pruebas`, compartido, que no es mío).
 - PR abiertos: ninguno. `main` en 91458a5e1 con IT-735 (PR 570), IT-730 parcial (568) e IT-734 (569) fusionados; flujos programados `backend`, `recorridos` y `volumen` en verde (12-20).
-- Worktrees: sin trabajo a medias; sobran de rondas anteriores los de `/Users/won/wt/IT-6xx/7xx` y tres de `.claude/worktrees/agent-*` (IT-734, IT-730, doc); retirarlos al reanudar, tras confirmar que sus ramas están fusionadas.
+- Worktrees: sin trabajo a medias; sobran de rondas anteriores los de `~/wt/IT-6xx/7xx` y tres de `.claude/worktrees/agent-*` (IT-734, IT-730, doc); retirarlos al reanudar, tras confirmar que sus ramas están fusionadas.
 - Carga a las 16:27: load 2.4, swap 6.9/8.2 GB (1.3 GB libres).
 - Siguiente paso exacto al reanudar: (1) leer la cola y medir; (2) A-3/A-4 de IT-730 (regenerar la demo en Mac con Docker, ~10 min) solo con load ≤6 y swap holgado; (3) retirar worktrees viejos; (4) plantear a Ortega lo pendiente: enmienda IT-732 (impuestos en importación), IT-727c D-1..D-5, DEC-277, DEC-292 y el destino de la VPS del central después del 2026-12-28.
 - No repetir: no regenerar el instalador (paquetes 2026.12.17.2 son los que Ortega usará); no relajar pruebas del central; las dudas hasta el 2026-12-26 se resuelven con la recomendación (DEC-265), salvo lo excluido.

@@ -48,6 +48,7 @@ public static class RutasDelPortal
     public const string Cookie = "__Host-portal";
     public const string EncabezadoMarca = "X-Marca-Portal";
     private const int LimiteDeCuerpo = 4 * 1024;
+    private const int LimiteDeBorrado = 1024;
     private const string ClaveDeSesion = "portal.sesion";
 
     /// <summary>Servicios del portal: solo el central los registra. Sin las dos llaves el central no arranca (<c>ValidateOnStart</c>, IT-606).</summary>
@@ -71,6 +72,8 @@ public static class RutasDelPortal
         servicios.AddScoped<IPermisosDelPortal>(s => s.GetRequiredService<AlcanceDelPortal>());
         servicios.AddScoped<ISesionDePortalActual>(s => s.GetRequiredService<AlcanceDelPortal>());
         servicios.AddScoped<InvitarAdministrador>();
+        servicios.AddScoped<ListarInvitaciones>();
+        servicios.AddScoped<CancelarInvitacion>();
         servicios.AddScoped<AuditoriaDelPortal>();
     }
 
@@ -83,15 +86,18 @@ public static class RutasDelPortal
             return await siguiente(contexto);
         });
         var limite = new RequestSizeLimitAttribute(LimiteDeCuerpo);
+        var limiteDeBorrado = new RequestSizeLimitAttribute(LimiteDeBorrado);
         grupo.MapPost("/sesiones", EntrarAsync).WithMetadata(limite);
         grupo.MapPost("/sesiones/segundo-factor", SegundoFactorAsync).WithMetadata(limite).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Contrasena));
         grupo.MapGet("/sesiones/actual", Actual).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Contrasena));
-        grupo.MapDelete("/sesiones/actual", SalirAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Contrasena));
+        grupo.MapDelete("/sesiones/actual", SalirAsync).WithMetadata(limiteDeBorrado).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Contrasena));
         grupo.MapGet("/yo/sesiones", MisSesionesAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
-        grupo.MapDelete("/yo/sesiones/{id:guid}", CerrarSesionAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
+        grupo.MapDelete("/yo/sesiones/{id:guid}", CerrarSesionAsync).WithMetadata(limiteDeBorrado).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
         grupo.MapPost("/yo/codigos-recuperacion", CodigosAsync).WithMetadata(limite).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
         grupo.MapPost("/invitaciones/aceptar", AceptarAsync).WithMetadata(limite);
         grupo.MapPost("/invitaciones", InvitarAsync).WithMetadata(limite).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
+        grupo.MapGet("/invitaciones", ListarInvitacionesAsync).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Completa));
+        grupo.MapDelete("/invitaciones/{id:guid}", CancelarInvitacionAsync).WithMetadata(limiteDeBorrado).AddEndpointFilter(Filtro(NivelDeSesionDePortal.Reciente));
         var conSesion = grupo.MapGroup(string.Empty).ConSesionDePortal();
         RutasDeEmpresasDelPortal.Mapear(conSesion);
         RutasDeAuditoriaDelPortal.Mapear(conSesion);
@@ -259,6 +265,30 @@ public static class RutasDelPortal
         return resultado.EsCorrecto
             ? RutasComunes.Json(new { id = resultado.Valor.Id, codigo = resultado.Valor.Codigo, venceEn = resultado.Valor.VenceEn }, StatusCodes.Status201Created)
             : RutasComunes.ErrorDeRegla(http, resultado.Error!);
+    }
+
+    private static async Task<IResult> ListarInvitacionesAsync(HttpContext http, ListarInvitaciones caso, CancellationToken cancelacion)
+    {
+        if (!RutasComunes.TryLeerPagina(http, out var pagina))
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
+        var estado = http.Request.Query.TryGetValue("estado", out var e) ? e.ToString() : null;
+        return RutasComunes.Respuesta(http, await caso.EjecutarAsync(http.SesionDePortal()!, estado, pagina, cancelacion));
+    }
+
+    private static async Task<IResult> CancelarInvitacionAsync(HttpContext http, Guid id, CancelarInvitacion caso, CancellationToken cancelacion)
+    {
+        var resultado = await caso.EjecutarAsync(http.SesionDePortal()!, id, cancelacion);
+        if (resultado.EsCorrecto)
+        {
+            return Results.NoContent();
+        }
+
+        return resultado.Error!.Codigo == ErroresDelPortal.InvitacionUsada
+            ? RutasComunes.Error(http, StatusCodes.Status409Conflict, RutasComunes.TipoConflicto, resultado.Error)
+            : RutasComunes.ErrorDeRegla(http, resultado.Error);
     }
 
     private static IResult Entrada(HttpContext http, Resultado<EntradaAlPortal> resultado, ErrorRegla rechazo)
