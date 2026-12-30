@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 07:56 CDMX · estado: TRABAJANDO · hito: IT-1340 urgente (rojo en main de probar-central-red-local --ip): leyendo la prueba; IT-1267 A pasa de punta a punta, espera IT-1335
+Latido: 2026-12-30 08:34 CDMX · estado: TRABAJANDO · hito: IT-1340 (rojo en main): corregida la prueba --ip, verificando con y sin BIND y mutaciones; IT-1267 A lista en local, espera IT-1335
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
