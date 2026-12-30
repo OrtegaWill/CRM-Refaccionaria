@@ -21,7 +21,13 @@ Se necesitan los dos: **Registrar movimientos manuales y existencias de apertura
 3. Llénela. Guárdela como **.csv**: en Excel, Archivo, Guardar como, «CSV UTF-8 (delimitado por comas)». No la guarde como libro de Excel. Admite hasta 5,000 filas.
 4. Elija el **Almacén de la existencia inicial** y el **Archivo de la plantilla (.csv)**.
 5. Seleccione **Simular**. No cambia nada; muestra cuántas filas son correctas y cuáles tienen error.
+
+   ![Simulación de la existencia inicial](imagenes/05-existencia-inicial-simulada.png)
+
 6. Si hay errores, corrija el archivo y vuelva a simular.
+
+   ![Simulación con filas por corregir](imagenes/06-existencia-inicial-errores.png)
+
 7. Sin errores, seleccione **Aplicar**. Aparece «Existencia inicial aplicada».
 
 ### Capturar a mano

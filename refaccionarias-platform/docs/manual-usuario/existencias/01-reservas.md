@@ -17,6 +17,9 @@ Las reservas las consulta quien puede consultar existencias. <!-- permiso: inv.e
 1. Entre a **Existencias**, pestaña **Reservas** (`/existencias/reservas`).
 2. Elija **Activas**, **Consumidas**, **Liberadas** o **Todas**. Puede elegir el **Almacén** y marcar **Solo vencidas**.
 3. Revise **Reservado**, **Consumido**, **Pendiente**, **Vigente hasta**, **Origen** y **Creada por**.
+
+   ![Lista de reservas](imagenes/03-reservas-lista.png)
+
 4. Para soltar lo que falta, seleccione **Liberar** en una reserva activa.
 5. Escriba el **Motivo** y seleccione **Liberar reserva**. Se libera lo pendiente y se avisa al documento que la pidió. Lo ya consumido no se revierte.
 

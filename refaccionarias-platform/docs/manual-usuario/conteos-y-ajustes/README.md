@@ -22,7 +22,13 @@ Cuenta quien tiene **Abrir, capturar, cerrar y cancelar conteos físicos**. <!--
 ## Pasos
 
 1. Entre a **Existencias**, pestaña **Conteos** (`/existencias/conteos`), y seleccione **Abrir conteo**.
+
+   ![Lista de conteos](imagenes/01-conteos-lista.png)
+
 2. Elija el **Almacén** y el **Tipo de conteo**: **Completo (todo lo que tiene saldo)** o **Cíclico (productos o ubicación elegidos)**. Puede limitarlo a una **Ubicación**. En un conteo cíclico, elija cada producto en **Agregar producto al conteo** y seleccione **Agregar producto**.
+
+   ![Cuadro para abrir un conteo](imagenes/02-conteo-abrir.png)
+
 3. Seleccione **Abrir conteo**. Se abre la ficha del conteo.
 4. Cuente a ciegas: mientras el conteo está abierto no se muestra la existencia esperada. En **Código de barras o código del producto** escanee o escriba el código y presione **Enter**. Cada lectura suma una pieza. Si escribe una **Cantidad contada (opcional)**, reemplaza el total de ese producto.
 5. Revise **Por guardar**. Puede corregir el **Total a guardar** o quitar una línea con **Quitar**.
