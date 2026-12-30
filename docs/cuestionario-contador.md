@@ -82,6 +82,7 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 - **Proponemos:** que usted llene la tabla (Documento D3) y que la caja separe tarjeta de débito y de crédito. Saldo a favor y anticipos también necesitan su clave.
 - **Qué cambia:** con separación, se modifica la caja (poco trabajo). Sin ella, en cada factura con tarjeta habrá que preguntar cuál fue. Sin tabla no se factura.
 - **Respuesta:** ☐ Separar tarjeta ☐ Una sola tarjeta con clave: ______ · Tabla: Documento D3
+- **Resuelta por DEC-354, pendiente de validar por el contador** (2026-12-30, decisión de Ortega): se separan tarjeta de débito (`28`) y de crédito (`04`); efectivo `01`, transferencia `03`; las demás formas con la clave del catálogo SAT vigente. Con varias formas, el CFDI lleva la de mayor importe y, en empate, una de las efectivamente usadas; el sistema guarda el detalle de todas. Los cobros anteriores con «tarjeta» conservan su forma y llevan `04` con aviso. **Sigue abierto para usted:** qué clave corresponde al saldo a favor y al anticipo aplicado (no se crean claves propias) y si la mayor parte se mide por clave SAT.
 
 **10. Venta de contado que se factura antes de cobrarse** [ENCENDIDO] · C
 - **Por qué importa:** facturar sin cobro implicaría método de pago "PPD", y con él la obligación de emitir el complemento de pago por cada cobro (ver pregunta 18).
@@ -253,6 +254,7 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 - **Proponemos:** que la persona que emite capture la forma entre las empatadas.
 - **Qué cambia:** si usted fija una regla (por ejemplo, la venta más antigua), se programa esa en lugar de la captura.
 - **Respuesta:** ☐ Captura entre las empatadas ☐ Regla: __________ · Sin pagos conocidos: __________
+- **Resuelta por DEC-354, pendiente de validar por el contador** (2026-12-30, decisión de Ortega): la forma de la global es la del comprobante de público en general de mayor importe entre los incluidos (no la suma del periodo); si empatan comprobantes con formas distintas, el responsable elige una de las empatadas y queda registrado quién y cuándo; en emisión automática con empate, la global espera esa elección y no se timbra. Sin operaciones cobradas no se emite global (ni en cero ni con `99`); las ventas a crédito sin abonos quedan fuera hasta cobrarse. **Sigue abierto para usted:** si con la global partida en varias la regla va por cada parte, y si en la global por cobros se mide el cobro del periodo y no el total de la venta.
 
 **31. Ventas sin impuestos en la global** [ENCENDIDO] · C
 - **Por qué importa:** cada venta es un concepto de la global y lleva un solo objeto de impuesto. Hoy, una venta sin impuestos queda fuera si a alguna línea le falta ese dato o si sus líneas tienen objetos distintos.
