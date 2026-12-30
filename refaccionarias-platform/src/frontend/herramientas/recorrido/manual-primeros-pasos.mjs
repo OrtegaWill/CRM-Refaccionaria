@@ -336,7 +336,7 @@ export function textosEsperados(extra) {
       'Cambie su contraseña',
       'Contraseña actual',
       'Contraseña nueva',
-      'Repite la contraseña nueva',
+      'Repita la contraseña nueva',
       'Cambiar contraseña',
     ],
     '03-inicio-tablero': [

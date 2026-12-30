@@ -50,11 +50,11 @@ Lista: **Almacén** y **Estado**. Al abrir: **Almacén**, **Tipo de conteo**, **
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Solicitar ajuste** | Abre el formulario y envía | Para corregir existencia | Solicitar ajustes <!-- permiso: inv.ajuste.solicitar --> | «Agrega al menos una línea.» <!-- error: inv.ajuste.sin_lineas --> |
+| **Solicitar ajuste** | Abre el formulario y envía | Para corregir existencia | Solicitar ajustes <!-- permiso: inv.ajuste.solicitar --> | «Agregue al menos una línea.» <!-- error: inv.ajuste.sin_lineas --> |
 | **Agregar línea**, **Quitar el producto elegido**, **Quitar** | Arman las líneas | Al capturar | Solicitar ajustes | «La cantidad debe ser mayor que cero.» |
 | Folio o **Enter** en la fila | Abre el detalle | Para revisar | Solicitar o autorizar | Aviso en el panel |
 | **Autorizar** | Aplica el ajuste | Ajuste solicitado | Autorizar ajustes <!-- permiso: inv.ajuste.autorizar --> | «Quien solicitó el ajuste no puede autorizarlo.» <!-- error: inv.ajuste.autoautorizacion_no_permitida --> |
-| **Rechazar** | Lo deja sin efecto, con motivo | Ajuste solicitado | Autorizar ajustes | «Para rechazar un ajuste escribe el motivo.» <!-- error: inv.ajuste.motivo_requerido --> |
+| **Rechazar** | Lo deja sin efecto, con motivo | Ajuste solicitado | Autorizar ajustes | «Para rechazar un ajuste escriba el motivo.» <!-- error: inv.ajuste.motivo_requerido --> |
 | **Reintentar con los mismos datos**, **Consultar si ya se registró** | Resuelven un envío sin respuesta | Si no hubo respuesta | Solicitar ajustes | No se duplica |
 | **Repetirla**, **Corregir la captura**, **Entendido, capturar**, **Comprobar de nuevo** | Siguen tras comprobar el envío | Según el aviso | Solicitar ajustes | — |
 | **Cancelar**, **Cerrar** | Cierran el panel | Al terminar | Ninguno | Si hay captura, se le pregunta |
@@ -87,7 +87,7 @@ Lista: **Estado**, **Clase** y **Almacén**. Formulario: **Clase**, **Almacén**
 | **Enviar**, **Confirmar envío** | Sacan la mercancía | Autorizado | Solicitar traspasos | «La cantidad a enviar es mayor que el disponible en el almacén de origen.» <!-- error: inv.traspaso.cantidad_mayor_disponible --> |
 | **Recibir**, **Confirmar recepción** | Registran lo que llega | Enviado o recibido parcial | Recibir traspasos <!-- permiso: inv.traspaso.recibir --> | «Captura al menos una pieza recibida o dañada.» |
 | **Reintentar**, **Descartar** (código leído) | Vuelven a buscar o quitan | Si no se sumó | Recibir traspasos | — |
-| **Cerrar traspaso** | Termina; con diferencia crea un ajuste | Recibido o recibido parcial | Recibir traspasos | «Con diferencia, escribe el motivo del cierre.» <!-- error: inv.traspaso.motivo_requerido --> |
+| **Cerrar traspaso** | Termina; con diferencia crea un ajuste | Recibido o recibido parcial | Recibir traspasos | «Con diferencia, escriba el motivo del cierre.» <!-- error: inv.traspaso.motivo_requerido --> |
 | **Cancelar**, **Cerrar** | Salen del paso o del panel | Al terminar | Ninguno | Si hay captura, se le pregunta |
 
 ### Campos y filtros

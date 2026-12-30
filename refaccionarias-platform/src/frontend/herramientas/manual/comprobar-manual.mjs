@@ -9,7 +9,7 @@
 //      `rutas.ts` de cada módulo, con su raíz);
 //   4. enlace interno que no resuelve (archivo o ancla);
 //   5. `<!-- permiso: x -->` que no está en `docs/02-requirements/permisos.md`, o `<!-- error: x -->` que no está en
-//      `bibliotecas/nucleo/**/*.mensajes.ts` o cuyo texto, citado «así» en la misma línea, no es idéntico (en las
+//      `bibliotecas/nucleo/**/*.mensajes.ts` ni en `aplicacion/src/app/taller/*.mensajes.ts` (IT-1333) o cuyo texto, citado «así» en la misma línea, no es idéntico (en las
 //      carpetas de `MENSAJES_POR_CARPETA`, al del módulo del capítulo si ahí está la clave; IT-1318);
 //   6. capítulo sin las secciones de `PLANTILLA-CAPITULO.md`, o referencia sin la tabla de botones de
 //      `PLANTILLA-PANTALLA.md`;
@@ -33,6 +33,10 @@ const FRONTEND = rutaDe('../../', import.meta.url);
 const APP = join(FRONTEND, 'aplicacion', 'src', 'app');
 const PERMISOS_MD = join(FRONTEND, '..', '..', 'docs', '02-requirements', 'permisos.md');
 const NUCLEO = join(FRONTEND, 'bibliotecas', 'nucleo');
+/** Regla 5 (IT-1333): las rutas de `MENSAJES_POR_CARPETA` que empiezan con `app/` son relativas a esta carpeta. */
+const FUENTES_APLICACION = join(FRONTEND, 'aplicacion', 'src');
+/** Regla 5 (IT-1333): carpetas de la aplicación cuyos `*.mensajes.ts` se leen además de los del núcleo. */
+const MENSAJES_DE_LA_APLICACION = Object.freeze([join(APP, 'taller')]);
 
 /** Regla 1: la lista vive solo aquí (la prueba la fija y la compara con la de la guía de estilo). */
 export const PALABRAS_PROHIBIDAS = Object.freeze([
@@ -329,6 +333,9 @@ function archivosBajo(dir, filtro) {
  * archivos; si la clave no está en ellos, vale la de cualquier archivo. Solo van las carpetas sin duda sobre su módulo;
  * las que no están aceptan el texto de cualquier archivo: administración, configuración y primeros pasos (varios
  * módulos). Anticipos, caja, clientes, devoluciones y mostrador entraron con IT-1321, al corregir sus 13 citas.
+ * Los mensajes de las pantallas de la aplicación (IT-1333; hoy solo `aplicacion/src/app/taller/`) se nombran con su
+ * ruta relativa a `aplicacion/src`, que empieza con `app/` (p. ej. `app/taller/calidad.mensajes.ts`); ninguna carpeta
+ * del núcleo se llama `app`, así que el prefijo no se confunde con una ruta de `bibliotecas/nucleo`.
  */
 export const MENSAJES_POR_CARPETA = Object.freeze({
   anticipos: Object.freeze(['ventas/anticipos.mensajes.ts']),
@@ -346,6 +353,16 @@ export const MENSAJES_POR_CARPETA = Object.freeze({
   mostrador: Object.freeze(['ventas/ventas.mensajes.ts']),
   reportes: Object.freeze(['reportes/reportes.mensajes.ts']),
   seguimiento: Object.freeze(['crm/crm.mensajes.ts']),
+  taller: Object.freeze([
+    'taller/taller.mensajes.ts',
+    'app/taller/actividades.mensajes.ts',
+    'app/taller/calidad.mensajes.ts',
+    'app/taller/cierre.mensajes.ts',
+    'app/taller/entrega.mensajes.ts',
+    'app/taller/presupuesto.mensajes.ts',
+    'app/taller/surtido.mensajes.ts',
+  ]),
+  'traspasos-entre-sucursales': Object.freeze(['inventarios/inventarios.mensajes.ts']),
 });
 
 /** Regla 5: los textos de la clave que valen en la carpeta (los de su módulo si los hay; si no, los de todos). */
@@ -359,9 +376,14 @@ export function textosQueValen(porArchivo, carpeta) {
 
 /**
  * Regla 5: código → (archivo `*.mensajes.ts`, relativo a `dir` y con `/`) → textos
- * (`'clave': 'texto'` y `const NOMBRE = 'texto'`).
+ * (`'clave': 'texto'` y `const NOMBRE = 'texto'`). Con `dir` por omisión (el núcleo) se leen también los de las
+ * carpetas de `aplicacion` (IT-1333), nombrados relativos a `aplicacion/src` (`app/taller/…`); con otro `dir`, solo
+ * los de `dir` y los de las carpetas de `adicionales`.
  */
-export function cargarMensajes(dir = NUCLEO) {
+export function cargarMensajes(
+  dir = NUCLEO,
+  adicionales = dir === NUCLEO ? MENSAJES_DE_LA_APLICACION : [],
+) {
   const mensajes = new Map();
   let deArchivo = '';
   const agregar = (clave, texto) => {
@@ -380,8 +402,17 @@ export function cargarMensajes(dir = NUCLEO) {
     }
     return null;
   };
-  for (const archivo of archivosBajo(dir, (n) => n.endsWith('.mensajes.ts'))) {
-    deArchivo = conBarras(relative(dir, archivo));
+  const archivos = [
+    ...archivosBajo(dir, (n) => n.endsWith('.mensajes.ts')).map((a) => [a, relative(dir, a)]),
+    ...adicionales.flatMap((d) =>
+      archivosBajo(d, (n) => n.endsWith('.mensajes.ts')).map((a) => [
+        a,
+        relative(FUENTES_APLICACION, a),
+      ]),
+    ),
+  ];
+  for (const [archivo, ruta] of archivos) {
+    deArchivo = conBarras(ruta);
     const fuente = ts.createSourceFile(
       archivo,
       readFileSync(archivo, 'utf8'),

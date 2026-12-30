@@ -25,13 +25,13 @@ describe('Equipo no autorizado (IT-850)', () => {
       'En este iPhone el sistema se abre con Safari.',
     );
     expect(mensajes.MENSAJE_EQUIPO_SUSPENDIDO).toBe(
-      'Este equipo está suspendido. Pide al administrador que lo reactive. No necesitas un código.',
+      'Este equipo está suspendido. Pida al administrador que lo reactive. No necesita un código.',
     );
     expect(mensajes.MENSAJE_EQUIPO_REVOCADO).toBe(
       'Se retiró la autorización de este equipo. Para usarlo otra vez, pide un código nuevo.',
     );
     expect(mensajes.MENSAJE_EQUIPO_NO_RECONOCIDO).toBe(
-      'El certificado de este equipo no está registrado en esta sucursal. Pide ayuda al administrador.',
+      'El certificado de este equipo no está registrado en esta sucursal. Pida ayuda al administrador.',
     );
     expect(mensajes.MENSAJE_EQUIPO_CODIGO_NO_VALIDO).toBe(
       'El código no es válido o ya venció. Pide uno nuevo.',

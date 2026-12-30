@@ -34,6 +34,8 @@ namespace Plataforma.Anfitrion.Sucursal.Comandos;
 /// de la instalación y escribe <c>tipo=…</c> y <c>catalogos=…</c>; un valor inválido sale con 2 sin escribir. Un <c>cargar-catalogos-fiscales</c> correcto pasa «pendientes» a «cargados».</item>
 /// <item><c>subir-linea-base</c> | <c>abandonar-linea-base</c> (IT-727b, DEC-265): con un enlace «adoptar», sube la historia previa como línea base (reanudable; sale con 0 solo si el central la aceptó,
 /// y entonces el envío empieza en corte + 1) o abandona la preparada. Mientras no se acepta, el envío sigue retenido.</item>
+/// <item><c>conciliar-base [--cadena-conexion &lt;c&gt;] [--desde &lt;f&gt; --hasta &lt;f&gt;] [--sucursal &lt;código&gt;] [--contra &lt;archivo&gt;]</c> (IT-836, SPEC-SYN-002 §8.10): calcula sobre otra base (una restaurada)
+/// los totales de la conciliación diaria y los emite en JSON; con <c>--contra</c> los compara con los de otra corrida y sale con 1 si difieren. Solo lee la base alterna; su cadena nunca se imprime.</item>
 /// </list>
 /// Códigos de salida: 0 correcto; 1 la regla lo rechazó; 2 uso incorrecto; 3 pide confirmación (<c>--confirmar</c>); 4 ya estaba configurado (no se cambió nada).
 /// </summary>
@@ -53,6 +55,7 @@ public static class ComandosDelServidor
     public const string AplicarRecuperacion = "aplicar-recuperacion";
     public const string SubirLaLineaBase = "subir-linea-base";
     public const string AbandonarLaLineaBase = "abandonar-linea-base";
+    public const string ConciliarLaBase = "conciliar-base";
 
     private const string OpcionDeConfirmarSalto = "--confirmar-salto-de-folios";
 
@@ -68,7 +71,7 @@ public static class ComandosDelServidor
     public static bool EsComando(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
-        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales or VerificarLosDatos or EnlazarCentral or MarcaInstalacion or NuevaEpoca or RecuperarDelCentral or AplicarRecuperacion or SubirLaLineaBase or AbandonarLaLineaBase;
+        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales or VerificarLosDatos or EnlazarCentral or MarcaInstalacion or NuevaEpoca or RecuperarDelCentral or AplicarRecuperacion or SubirLaLineaBase or AbandonarLaLineaBase or ConciliarLaBase;
     }
 
     /// <param name="args">El comando y sus opciones.</param>
@@ -76,15 +79,23 @@ public static class ComandosDelServidor
     /// <param name="errores">Donde se escriben los errores.</param>
     /// <param name="configurar">Ajuste de la configuración antes de construir el anfitrión (las pruebas la dan en memoria).</param>
     /// <param name="cancelacion">Cancelación del comando.</param>
-    public static async Task<int> EjecutarAsync(
+    public static Task<int> EjecutarAsync(
         string[] args, TextWriter salida, TextWriter errores, Action<WebApplicationBuilder>? configurar = null, CancellationToken cancelacion = default)
+    {
+        var ejecutar = () => DespacharAsync(args, salida, errores, configurar, cancelacion);
+        // IT-836: de conciliar-base no sale ninguna excepción; su mensaje o su pila pueden traer (parte de) la cadena.
+        return args is [ConciliarLaBase, ..] ? ConciliarBase.SinRevelarAsync(errores, ejecutar) : ejecutar();
+    }
+
+    private static async Task<int> DespacharAsync(
+        string[] args, TextWriter salida, TextWriter errores, Action<WebApplicationBuilder>? configurar, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(salida);
         ArgumentNullException.ThrowIfNull(errores);
         if (!EsComando(args))
         {
-            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ", " + CargarCatalogosFiscales + ", " + VerificarLosDatos + ", " + EnlazarCentral + ", " + NuevaEpoca + ", " + RecuperarDelCentral + ", " + AplicarRecuperacion + ", " + SubirLaLineaBase + ", " + AbandonarLaLineaBase + ".");
+            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ", " + CargarCatalogosFiscales + ", " + VerificarLosDatos + ", " + EnlazarCentral + ", " + NuevaEpoca + ", " + RecuperarDelCentral + ", " + AplicarRecuperacion + ", " + SubirLaLineaBase + ", " + AbandonarLaLineaBase + ", " + ConciliarLaBase + ".");
             return UsoIncorrecto;
         }
 
@@ -95,6 +106,8 @@ public static class ComandosDelServidor
         // marca-instalacion lleva su subcomando (leer | fijar) como primer argumento sin nombre.
         var subcomando = comando == MarcaInstalacion && args.Length > 1 && !args[1].StartsWith("--", StringComparison.Ordinal) ? args[1] : null;
         var opciones = LeerOpciones(args.AsSpan(comando == CargarCatalogosFiscales ? args.Length : subcomando is null ? 1 : 2), out var errorDeUso);
+        // IT-836: ese error repite el argumento, que en conciliar-base puede ser la cadena sin el nombre de su opción.
+        errorDeUso = comando == ConciliarLaBase && errorDeUso is not null ? ConciliarBase.ArgumentosNoValidos : errorDeUso;
         if (comando == CargarCatalogosFiscales && string.IsNullOrWhiteSpace(zip))
         {
             errorDeUso = "Falta la ruta del ZIP, y no admite otros argumentos que --reactivar después de ella.";
@@ -113,6 +126,7 @@ public static class ComandosDelServidor
                 EnlazarCentral => Falta(opciones, "--url") ?? Falta(opciones, "--codigo") ?? Desconocidas(opciones, ["--url", "--codigo"]),
                 AplicarRecuperacion => ValidarAplicacionDeRecuperacion(opciones),
                 RecuperarDelCentral or SubirLaLineaBase or AbandonarLaLineaBase => Desconocidas(opciones, []),
+                ConciliarLaBase => ConciliarBase.Validar(opciones),
                 NuevaEpoca => Desconocidas(opciones, ["--epoca"]) ?? (opciones.TryGetValue("--epoca", out var epoca) && !EpocaValida(epoca) ? "La época debe ser un número entero mayor que 1." : null),
                 _ => ValidarDesbloqueo(opciones),
             };
@@ -130,6 +144,12 @@ public static class ComandosDelServidor
         constructor.Configuration["Logging:LogLevel:Default"] = "Warning";
         constructor.Configuration[$"Logging:LogLevel:{CategoriaDeRegistro}"] = "Information";
         configurar?.Invoke(constructor);
+        if (comando == ConciliarLaBase)
+        {
+            // Todo el proceso lee la base alterna (IT-836); la de la sucursal no se abre. La cadena no se registra ni se imprime.
+            constructor.Configuration[ClavesConfiguracion.CadenaConexion] = ConciliarBase.CadenaAlterna(opciones);
+        }
+
         // Un comando no carga catálogos por su cuenta al arrancar: chocaría con la carga que se le pide, o la cortaría al terminar.
         constructor.Configuration["Plataforma:Fiscal:CatalogosZip"] = string.Empty;
         if (comando == Migrar)
@@ -156,7 +176,7 @@ public static class ComandosDelServidor
             // Solo las verificaciones y migraciones de la plataforma; no se inicia el servidor HTTP.
             // Para verificar datos solo corre la comprobación de la configuración: las demás tareas de arranque escriben (permisos, migraciones, colas).
             foreach (var servicio in anfitrion.Services.GetServices<IHostedService>().Where(s => s.GetType().Namespace?.StartsWith("Plataforma.", StringComparison.Ordinal) == true
-                && (comando != VerificarLosDatos || s is VerificadorArranque)))
+                && (comando is not (VerificarLosDatos or ConciliarLaBase) || s is VerificadorArranque)))
             {
                 await servicio.StartAsync(cancelacion);
             }
@@ -194,6 +214,8 @@ public static class ComandosDelServidor
                 var codigo = await VerificarDatos.EjecutarAsync(alcance.ServiceProvider, salida, cancelacion);
                 registro.LogInformation("Comando {Comando}: terminó con código {Codigo}", VerificarLosDatos, codigo);
                 return codigo;
+            case ConciliarLaBase:
+                return await ConciliarBase.EjecutarAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
             case RegistrarRespaldo:
                 return await EjecutarRespaldoAsync(alcance.ServiceProvider, opciones, salida, registro, cancelacion);
             case CargarCatalogosFiscales:
@@ -718,6 +740,7 @@ public static class ComandosDelServidor
         AplicarRecuperacion => "Uso: aplicar-recuperacion [--confirmar-salto-de-folios --operador <nombre> --motivo <texto>] (hoy el salto no lleva firma de otra persona: BR-CORE-004 pendiente)",
         SubirLaLineaBase => "Uso: subir-linea-base",
         AbandonarLaLineaBase => "Uso: abandonar-linea-base",
+        ConciliarLaBase => ConciliarBase.Uso,
         CargarCatalogosFiscales => "Uso: cargar-catalogos-fiscales <zip> [--reactivar]",
         MarcaInstalacion => "Uso: marca-instalacion leer | marca-instalacion fijar [--tipo <productiva|demo>] [--catalogos <no_solicitados|cargados|pendientes>]",
         RegistrarRespaldo => "Uso: registrar-respaldo --resultado <correcto|fallido> --inicio <ISO 8601> --fin <ISO 8601> [--detalle <texto>]",
