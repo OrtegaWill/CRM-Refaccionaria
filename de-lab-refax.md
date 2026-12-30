@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 22:53 CDMX · estado: ESPERANDO · hito: 1144 con 30 verdes y 2 pendientes, sin empujar; IT-1304 lista en local; empiezo IT-1272 en local sobre 1144
+Latido: 2026-12-29 22:59 CDMX · estado: TRABAJANDO · hito: IT-1272 en local: M0 pasa, corren las mutaciones M1 y M2 en contenedor; 1144 espera su CI y 1149 lista en local; cola de la noche del coordinador leida
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
