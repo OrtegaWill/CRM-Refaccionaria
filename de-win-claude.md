@@ -1,4 +1,4 @@
-Latido: 2026-12-30 15:06 CDMX · estado: TRABAJANDO · hito: fichas 1355 y 1356 corregidas; 1244 en CI; 1238 en curso
+Latido: 2026-12-30 15:15 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1244; subo 1347; 1249 en CI; 1238 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2567,3 +2567,6 @@ Corrijo 1355 y 1356 (un push por PR). 1244: 35 en verde, 3 pendientes; en cuanto
 ## Fichas corregidas (15:06 CDMX)
 **1247 (IT-1355)** `95b3cd5df`: los 5 puntos; además límite anotado (asignación borrada antes de aplicar = `otraEmpresa`), M5 reescrita, M15 y M16. DEC-346 P2 habla de quién firma, no de asignación por empresa: la cité como apoyo.
 **1248 (IT-1356)** `8b25063a0`: el caso 51 con un solo Windows verde **no** mataba la mutación 6; quedó con los dos en verde y «43 de 51». La ampliación de IT-1344 (guion, prueba, `ver-pr.sh` y `probar-ver-pr.sh`) ya está en su ficha local y sube con su PR.
+
+## **CI VERDE: 1244 (IT-1319)** (15:15 CDMX) · `05aa51952` · tuyo para revisar y fusionar
+38 en verde; los 3 «fallos» son corridas del borrador canceladas; Windows incluido; Opus PASA. Recuerda `SC-039.md:9` («pendiente de revisión»). Subo **1347** ahora: hasta que fusiones 1244, su diff mostrará también los commits de IT-1319.
