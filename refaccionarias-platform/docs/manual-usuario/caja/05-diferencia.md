@@ -27,7 +27,7 @@ El cajero hace el corte. Si la diferencia pasa de lo tolerado, autoriza otra per
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
 | «Otra persona debe autorizar este corte. Cuando lo autorice, vuelve a cerrar con los mismos datos.» | Falta la autorización. | Espere y repita. |
-| «La autorización ya no sirve: venció, ya se usó o es de otro valor. Vuelve a pedirla.» <!-- error: core.autorizacion.no_valida --> | No sirve. | Pídala otra vez. |
+| «La autorización ya no sirve: venció, ya se usó o es de otra línea o de otro valor. Vuelve a pedirla.» <!-- error: core.autorizacion.no_valida --> | No sirve. | Pídala otra vez. |
 
 ## Relacionado
 
