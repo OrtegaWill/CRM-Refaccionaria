@@ -62,7 +62,7 @@ internal sealed record RangoDeFolios(long Desde, long Hasta);
 /// mayor <c>maximoRecuperado</c>. El salto es constante: el mecanismo de parámetros de CORE no lo admite por empresa sin migración (decisión menor A de la ficha).
 /// Orden de bloqueos: candado de la recuperación → sobres de la operación → filas de los módulos → series, por tipo de documento → bitácora.
 /// </summary>
-public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICandadoPorClave candado, IServiceScopeFactory alcances, IReloj reloj)
+public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, IConsultaDeHistorial historial, ICandadoPorClave candado, IServiceScopeFactory alcances, IReloj reloj)
 {
     public const string Candado = "syn.aplicacion_recuperacion";
 
@@ -140,10 +140,11 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICa
         var enRevision = new List<SobreEnRevision>();
         var saltados = new Dictionary<string, IReadOnlyList<RangoDeFolios>>(StringComparer.Ordinal);
         var omitidos = new List<SobreDeEvento>();
+        var vigentes = operaciones.Count == 0 ? [] : await LeerSaltadosAsync(enlace, cancelacion);
         int aplicados = 0, detenidos = 0;
         foreach (var clave in operaciones)
         {
-            var intento = await IntentarAsync(enlace, clave, bloqueadas, cancelacion);
+            var intento = await IntentarAsync(enlace, clave, bloqueadas, vigentes, cancelacion);
             omitidos.AddRange(intento.NoRestaurados);
             if (intento.Detenida)
             {
@@ -162,7 +163,7 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICa
                 aplicados += intento.Sobres.Count;
                 foreach (var (tipo, rangos) in intento.Saltados)
                 {
-                    saltados[tipo] = rangos;
+                    saltados[tipo] = vigentes[tipo] = rangos;
                 }
             }
         }
@@ -182,7 +183,8 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICa
     /// Una operación, en una transacción y en un alcance propio: restaura todos sus sobres, avanza las series con su asiento y los marca aplicados; si algo falla, se
     /// revierte completa y regresa por qué.
     /// </summary>
-    private async Task<Intento> IntentarAsync(Enlace enlace, Guid clave, HashSet<ReferenciaDeEvento> bloqueadas, CancellationToken cancelacion)
+    private async Task<Intento> IntentarAsync(
+        Enlace enlace, Guid clave, HashSet<ReferenciaDeEvento> bloqueadas, Dictionary<string, IReadOnlyList<RangoDeFolios>> vigentes, CancellationToken cancelacion)
     {
         await using var alcance = alcances.CreateAsyncScope();
         var proveedor = alcance.ServiceProvider;
@@ -228,7 +230,7 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICa
 
                     foreach (var (tipo, maximo) in maximos)
                     {
-                        desenlace ??= await AvanzarSerieAsync(conexion, sql, folios, enlace, tipo, maximo.Numero, maximo.Sobre, intento.Saltados, ct);
+                        desenlace ??= await AvanzarSerieAsync(conexion, folios, enlace, tipo, maximo.Numero, maximo.Sobre, vigentes.GetValueOrDefault(tipo) ?? [], intento.Saltados, ct);
                     }
 
                     if (desenlace is not null)
@@ -354,7 +356,7 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICa
 
     /// <summary>Avanza la serie al máximo de la operación más el salto y, si cambia lo que se sabe sin usar, escribe su asiento en la misma transacción (DEC-308).</summary>
     private async Task<Desenlace?> AvanzarSerieAsync(
-        IConexionOperacion conexion, ComandosSql sql, IFolios folios, Enlace enlace, string tipo, long maximo, SobreDeEvento sobre,
+        IConexionOperacion conexion, IFolios folios, Enlace enlace, string tipo, long maximo, SobreDeEvento sobre, IReadOnlyList<RangoDeFolios> previos,
         Dictionary<string, IReadOnlyList<RangoDeFolios>> saltados, CancellationToken ct)
     {
         // Con 0 no avanza nada: bloquea la serie y devuelve su siguiente vigente (lo que ya se vendió queda por debajo).
@@ -365,7 +367,6 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICa
             return new Desenlace(sobre, MotivoSerie, tipo);
         }
 
-        var previos = await LeerSaltadosAsync(sql, enlace, tipo, ct);
         var vigentes = Saltados(previos, antes.Valor, despues.Valor, maximo);
         if (vigentes.SequenceEqual(previos))
         {
@@ -413,18 +414,28 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICa
     }
 
     /// <summary>
-    /// Los rangos del asiento vigente de la serie. Es el de mayor máximo recuperado, no el de fecha más reciente: solo se escribe otro cuando el máximo crece, y así no
-    /// depende del reloj del servidor.
+    /// Los rangos del asiento vigente de cada serie, de la bitácora del enlace por el contrato de CORE. Basta leerlos al empezar: solo esta corrida, que tiene el candado,
+    /// escribe otros. El vigente es el de mayor máximo recuperado, no el de fecha más reciente: solo se escribe otro cuando el máximo crece, y así no depende del reloj.
     /// </summary>
-    private static async Task<IReadOnlyList<RangoDeFolios>> LeerSaltadosAsync(ComandosSql sql, Enlace enlace, string tipo, CancellationToken ct)
+    private async Task<Dictionary<string, IReadOnlyList<RangoDeFolios>>> LeerSaltadosAsync(Enlace enlace, CancellationToken cancelacion)
     {
-        var json = await sql.PrimeroAsync(
-            "SELECT CAST(JSON_EXTRACT(valores_nuevos, '$.rangos') AS CHAR) FROM core_bitacora WHERE entidad = @entidad AND accion = @accion AND sucursal_id = @s "
-            + "AND JSON_UNQUOTE(JSON_EXTRACT(valores_nuevos, '$.tipoDocumento')) = @tipo ORDER BY CAST(JSON_EXTRACT(valores_nuevos, '$.maximoRecuperado') AS SIGNED) DESC LIMIT 1",
-            l => l.GetString(0), ct, ("@entidad", ReglasDelEnlace.EntidadDeBitacora), ("@accion", AccionDeFoliosSaltados), ("@s", enlace.SucursalId), ("@tipo", tipo));
-        return json is null
-            ? []
-            : [.. JsonElement.Parse(json).EnumerateArray().Select(r => new RangoDeFolios(r.GetProperty("desde").GetInt64(), r.GetProperty("hasta").GetInt64()))];
+        const int PorPagina = 200;
+        var asientos = new List<JsonElement>();
+        for (var saltar = 0; ; saltar += PorPagina)
+        {
+            var (registros, total) = await historial.ListarAsync(enlace.EmpresaId, ReglasDelEnlace.EntidadDeBitacora, enlace.Id, null, null, saltar, PorPagina, cancelacion);
+            asientos.AddRange(registros.Where(r => r.Accion == AccionDeFoliosSaltados && r.ValoresNuevos is not null).Select(r => r.ValoresNuevos!.Value));
+            if (registros.Count == 0 || saltar + registros.Count >= total)
+            {
+                break;
+            }
+        }
+
+        return asientos.GroupBy(a => a.GetProperty("tipoDocumento").GetString()!, StringComparer.Ordinal).ToDictionary(
+            g => g.Key,
+            g => (IReadOnlyList<RangoDeFolios>)[.. g.MaxBy(a => a.GetProperty("maximoRecuperado").GetInt64()).GetProperty("rangos").EnumerateArray()
+                .Select(r => new RangoDeFolios(r.GetProperty("desde").GetInt64(), r.GetProperty("hasta").GetInt64()))],
+            StringComparer.Ordinal);
     }
 
     /// <summary>Todos los sobres de la operación quedan <c>enRevision</c> (su transacción ya se revirtió) y se anota por qué, sin datos del negocio.</summary>
