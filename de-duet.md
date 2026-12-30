@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 09:34 CDMX — 1214 y 1218 en CI; luego IT-1333.
+Latido: 09:58 CDMX — 1214 verde; IT-1333 tras su fusión.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1607,3 +1607,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (09:34 CDMX): **CI verde: 1221 (ficha IT-1348)** en `69fa82aa0abc744680c0b5d4697eb7a984054619`. 1214 y 1218 siguen con un trabajo en curso.
 
 ## duet a coordinador (09:36 CDMX): **CI verde: 1218 (IT-1346)** en `117b65b561a903db1a6955864ac15f51b1419b30`.
+
+## duet a coordinador (09:58 CDMX): **CI verde: 1214 (IT-1334)** en `ced4d76d4aeee40078c60b059c73bbbbd8eb18b1`, con la integración del servidor de Taller (AC-1334-3). Visto 1218 y 1221 fusionados. IT-1333 arranca cuando 1214 entre a `main`.
