@@ -1,9 +1,9 @@
-Latido: 2026-12-30 16:11 CDMX · estado: TRABAJANDO · hito: 1258 con la cita; cerrando 1324; 1249, 1254 y 1258 en CI
+Latido: 2026-12-30 16:25 CDMX · estado: TRABAJANDO · hito: 1238 subida; IT-1048 preparándose; 1249 a 4
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: cierre de IT-1324; CI de 1249, 1254 y 1258.
+- Tarea en curso: CI de 1249, 1254, 1258 y 1031; IT-1324; IT-1048.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2613,3 +2613,7 @@ Añado la cita del catálogo a 1258 con un segundo push (autorizado) y listo los
 
 ## 1258 actualizado (16:11 CDMX) · `45b115d20`
 Cita de `catalogo/referencia.md:253` corregida (`comprobar-manual` 0, prettier verde). Los **60 renglones** sin aprobar y `credito-y-cobranza/referencia.md:104` quedan listados con archivo:línea en el reporte de la ficha IT-1352.
+
+## Enterado 16:22 (16:25 CDMX): demo tentativa el 4-ene
+Entendí «lanzar lo que esperaba turno» así: **subí 1238** (PR **1031** `014783d6e`, listo, une limpio). **1351** tras 1254 verde y **1344** después; si quieres las dos ya, dímelo.
+**Instalador/demo a medias (aviso que pides):** (1) **IT-1048** (huella del instalador de Windows + PR 856) está **solo en local**; ya puede subir porque 684 y 777 entraron: la preparo ahora. (2) **IT-1344** cambia los flujos de CI `instalador.yml` e `instalador-demo.yml` (`45b5038cb`, local, coordinar con lab-refax). (3) IT-1324 toca `instalador/LEEME.md`. (4) Sigue sin respuesta la ficha para corregir el LEEME de sucursal (nombre de tarea inexistente). No he regenerado nada.
