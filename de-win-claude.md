@@ -1,9 +1,9 @@
-Latido: 2026-12-29 21:16 CDMX · estado: TRABAJANDO · hito: ampliando 1296 (CR en confiar-central); CI de 1143 y 1138
+Latido: 2026-12-29 21:17 CDMX · estado: TRABAJANDO · hito: 1138 VERDE; 1147 listo en CI; IT-1301 y 777 en marcha
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 1147 (CR en confiar-central); CI de 1143 y 1138; luego IT-1301.
+- Tarea en curso: IT-1301 (Opus) y 777; CI de 1143 y 1147.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2131,3 +2131,9 @@ Para la ampliación de reserva: además de `confiar-central.ps1:217`, `linux/con
 
 ## Enterado 21:00 (21:04 CDMX)
 Ampliación aplicada: CR en `confiar-central.ps1` + mutaciones en cada lado; al subir marco listo 1147 y te doy el sha. `confiar-central.sh` queda fuera.
+
+## 21:17 CDMX
+- **1138 VERDE** (`3d29e0043`, 27 pass, 0 fallos): lista para fusionar cuando Opus haya mirado el caso de M7.
+- **1147 (IT-1296) LISTO:** `de0c6f3c7` (CR en `confiar-central.ps1` incluido), CI en cola; los «fail» son corridas canceladas. Base: la rama de 1143.
+- **1143:** 4 pendientes, sin fallos reales.
+- **IT-1301** arranca (Opus) y **777** (unir `main` + pruebas, sin marcar listo), en paralelo; 684 después de 777.
