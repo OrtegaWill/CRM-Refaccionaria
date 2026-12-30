@@ -29,9 +29,9 @@ Si cambia el proveedor o una fecha, la consulta desaparece y hay que seleccionar
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Escribe las fechas como AAAA-MM-DD.» | Una fecha está mal escrita. | Corríjala o elíjala en el calendario. |
-| ««Hasta» no puede ser antes de «Desde». Corrige una de las dos.» | El periodo está al revés. | Corrija las fechas. |
-| «No se pudo imprimir. El estado de cuenta sigue aquí: vuelve a intentarlo.» | La impresión falló. | Seleccione **Imprimir** otra vez. |
+| «Escriba las fechas como AAAA-MM-DD.» | Una fecha está mal escrita. | Corríjala o elíjala en el calendario. |
+| ««Hasta» no puede ser antes de «Desde». Corrija una de las dos.» | El periodo está al revés. | Corrija las fechas. |
+| «No se pudo imprimir. El estado de cuenta sigue aquí: vuelva a intentarlo.» | La impresión falló. | Seleccione **Imprimir** otra vez. |
 
 ## Relacionado
 

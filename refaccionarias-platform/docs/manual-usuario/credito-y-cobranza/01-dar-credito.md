@@ -33,13 +33,13 @@ Para cambiarlo después, elija al cliente y oprima **Cambiar el crédito**. Corr
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Escribe el límite en pesos, de cero en adelante, con punto decimal.» | El límite está vacío o mal escrito | Escriba solo la cantidad, con punto decimal |
-| «Escribe el plazo en días naturales, un número entero.» | El plazo está vacío o no es un número entero | Escriba los días |
-| «Escribe el motivo.» | Va a cancelar el crédito sin motivo | Escriba por qué lo cancela |
+| «Escriba el límite en pesos, de cero en adelante, con punto decimal.» | El límite está vacío o mal escrito | Escriba solo la cantidad, con punto decimal |
+| «Escriba el plazo en días naturales, un número entero.» | El plazo está vacío o no es un número entero | Escriba los días |
+| «Escriba el motivo.» | Va a cancelar el crédito sin motivo | Escriba por qué lo cancela |
 | «Solo un cliente activo puede tener crédito, y no el público en general.» <!-- error: fin.credito.cliente_no_valido --> | El cliente no admite crédito | Revise la ficha del cliente |
 | «Para cancelar el crédito escriba el motivo.» <!-- error: fin.credito.motivo_requerido --> | Falta el motivo | Escríbalo y guarde otra vez |
-| «Otra persona cambió el crédito de este cliente mientras trabajabas. Cierra este panel y ábrelo de nuevo para ver lo vigente.» | Alguien lo modificó antes | Cierre el panel y ábralo otra vez |
-| «No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo.» | No llegó la respuesta del servidor | Oprima **Reintentar**; no lo capture de nuevo |
+| «Otra persona cambió el crédito de este cliente mientras usted trabajaba. Cierre este panel y ábralo de nuevo para ver lo vigente.» | Alguien lo modificó antes | Cierre el panel y ábralo otra vez |
+| «No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo.» | No llegó la respuesta del servidor | Oprima **Reintentar**; no lo capture de nuevo |
 
 Si cierra el panel mientras el cambio sigue sin respuesta, el sistema pregunta antes (**Cerrar sin confirmar**). Revise la ficha del cliente antes de darlo por hecho.
 

@@ -31,8 +31,8 @@ En la [referencia por pantalla](referencia.md) está cada botón, campo y tecla.
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «No tienes permiso para ver lo que se debe a proveedores» | Su usuario no tiene ninguno de los dos permisos. | Pida el permiso al administrador. |
-| «No tienes permiso para ver los pagos a proveedores» | La pantalla de pagos pide el permiso de administrar. | Pida el permiso al administrador. |
+| «No tiene permiso para ver lo que se debe a proveedores» | Su usuario no tiene ninguno de los dos permisos. | Pida el permiso al administrador. |
+| «No tiene permiso para ver los pagos a proveedores» | La pantalla de pagos pide el permiso de administrar. | Pida el permiso al administrador. |
 
 ## Relacionado
 
