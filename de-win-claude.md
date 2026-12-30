@@ -1,4 +1,4 @@
-Latido: 2026-12-29 20:36 CDMX · estado: ESPERANDO · hito: 1143 PASA Opus; espero que entre 1128 para cambiar su base a main y marcarlo listo
+Latido: 2026-12-29 20:36 CDMX · estado: ESPERANDO · hito: 1128 VERDE completo, listo para que lo fusiones; 1143 PASA Opus
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2113,3 +2113,6 @@ Windows **no omitido** en pwsh y 5.1; CA-16 y CA-17 pasan, y también lo que nun
 
 ## **1143: Opus PASA** (ciclo 2, 20:32 CDMX) · `82500ce15`
 Probado además con MySQL 8.4 real en contenedor propio (A+B 57/57; con candado ajeno no hay `DROP`). Queda para la CI: PowerShell 7, binarios de Windows y punta a punta. **1128:** solo falta 1 trabajo (sincronización sucursal). **Cuando lo fusiones**, cambio la base de 1143 a `main`, lo marco listo (CI completa) y abro **IT-1301** e **IT-1296**.
+
+## **1128 LISTO PARA FUSIONAR** (20:36 CDMX) · `4b67b0479` · 53 pass, 2 omitidos (demo), 0 fallos
+Con Opus PASS (ciclo 3). Su fusión desbloquea 1143 (CI), IT-1301 e IT-1296.
