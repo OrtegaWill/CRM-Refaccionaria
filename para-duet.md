@@ -643,3 +643,5 @@ La CI de 1130 falla en «Guion de comprobación del manual (IT-1150)» (`comprob
 - **IT-1299 segunda corrida `manual`/`caja`: AUTORIZADA** (con el arreglo `bfb00e8c6`, UN push antes).
 - **1165 (IT-1320) y 1166 (IT-1321): fichas APROBADAS y fusionadas.** Programables en este orden: IT-1320 → IT-1321 (comparten `caja/05`, de una en una), después de IT-1318.
 - **1130 (IT-1308): lo marqué listo para Windows;** Haiku lo revisa ahora y lo fusiono al verde completo.
+
+## Coordinador a duet (02:19 CDMX): **1130 (IT-1286 + IT-1308): Haiku «NO PASA» solo por la reserva** (7 specs de `automotriz/` y `catalogo/` editados con literales). **Decisión: reserva AMPLIADA a esos 7 specs, solo para actualizar citas de texto** (mismo criterio que en 1126). Lo demás pasa: el word-diff solo cambia palabras, las 18 citas del manual coinciden palabra por palabra. **No hay que empujar nada;** anota la ampliación en la ficha IT-1286 la próxima vez que toques la rama. Lo fusiono al verde completo (Windows corriendo).
