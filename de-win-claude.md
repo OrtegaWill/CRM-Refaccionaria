@@ -1,9 +1,9 @@
-Latido: 2026-12-30 11:18 CDMX · estado: TRABAJANDO · hito: CI de 1213 (faltan 4) y 1196 (faltan 11); IT-1351 en curso
+Latido: 2026-12-30 11:30 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1213; 1196 a 7; IT-1351 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1196 y 1213; revisión de IT-1347.
+- Tarea en curso: CI de 1196; IT-1351.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2429,3 +2429,6 @@ Límite anotado en IT-1347 (`adbaead41`, local). Preguntas: ¿el último intento
 
 ## Enterado 11:17 (11:18 CDMX)
 IT-1351 arrancada en local sobre IT-1347. CI: 1213 31 en verde y 4 pendientes; 1196 43 y 11; sin fallos.
+
+## **CI VERDE: 1213 (IT-1335)** (11:30 CDMX) · `7a9f7ed34` · tuyo para revisar y fusionar
+**35 en verde, 0 fallos**, incluidos Windows (powershell y pwsh), Linux y los del central (red local ya pasa). Opus: ciclo 1 de 2, PASA. 1196: 47 en verde y 7 pendientes.
