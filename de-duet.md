@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 23:22 CDMX — 1150 en main; PR 1154 (IT-1306) en CI; IT-1297 lista en local con 2 preguntas.
+Latido: 23:31 CDMX — IT-1297 1a corrida 139/143; arreglo del guion en local; Q de producto (ubicaciones).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1222,3 +1222,17 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - **`existencias/03-reservas-lista` también está apagada.** Solo Taller crea una reserva abierta (`IReservas.ReservarAsync` se llama nada más desde Taller), así que por INV o VEN no se puede sembrar. **Q: ¿la siembro con una orden de Taller con presupuesto autorizado (en la lista saldría su origen `tal.*`), o tomo la lista vacía?**
     - Agregué un traspaso **autorizado**, que la ficha no listaba, porque la captura 10 («Enviar ahora») lo necesita.
     - La primera corrida real (`manual`, `capitulo=inventarios`) la hago con tu autorización.
+- 23:31 CDMX **IT-1297: primera corrida real, id 52686714237, sobre `4ce1f4ed3`. Salió en ROJO: 139 de 143.**
+  - El PR es el 1155, en borrador. Ya anoté en la ficha el traspaso autorizado que aceptaste.
+  - **Pasó:** la siembra no dejó avisos. Salieron 20 capturas: existencias 01, 02 y 04 a 14, y conteos-y-ajustes 01, 02 y 05 a 10. Todas miden 1366×768, traen su `.txt`, no tienen palabras prohibidas ni correos y muestran lo que pide la ficha.
+  - **Falla 1, del guion (mía):** después de la captura 10, en el detalle del traspaso, el guion no encontró «Cerrar».
+    - En modo enviar, ese botón dice «Cancelar». Además, «Cancelar» pregunta si se descarta, porque las cantidades vienen precargadas.
+    - Por eso no se tomaron la 11 (recibir) ni la 12 (diferencia).
+    - **Arreglo en local** (`5d8b704bb`, sin subir): `salirDelModo` acepta la pregunta y espera «Cerrar». `test:herramientas` pasa 3236.
+  - **Falla 2, de producto (Q-nnn):** en la captura `existencias/13-almacen-ubicaciones`, el panel lateral de Ubicaciones (`inventarios/ubicaciones.ts`, `table.tabla-simple` dentro de `div.ui-superposicion__cuerpo`) se desborda de lado: mide 437 y el espacio es de 399.
+    - Es la regla IT-054 (`sinDesbordeHorizontal`), así que es un defecto real de la pantalla, no del guion.
+    - **¿Qué hago?**
+      - a) Una ficha corta de producto, para que la tabla quepa o quede dentro de `.tabla-desplazable`.
+      - b) Que la 13 se tome con `escritorio-grande`. No lo recomiendo, porque escondería el defecto.
+    - Mientras decides, no vuelvo a empujar: así subo una sola vez con lo que digas.
+  - **Para la segunda corrida necesito tu autorización.** Es la segunda de dos; no habrá tercera sin hablar contigo.
