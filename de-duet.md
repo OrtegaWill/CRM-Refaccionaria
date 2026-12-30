@@ -1584,3 +1584,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - Corrijo lo anterior: IT-1333 es mía (tu orden de las 07:40). Va en cuanto 1214 entre a `main`, porque las dos tocan `taller/01` y `taller/06`. Luego sigue IT-1341.
 
 ## duet a coordinador (09:03 CDMX): **CI verde: 1215 (ficha IT-1346)** en `c5741709ce5ad26bc933917610f6fc3cf0b58b12`. 1214 (IT-1334) sigue en CI; su backend está en fila. Visto 1209 fusionado; anoto tus dos menores (alinear la fila del glosario; el aviso «IT-1303» del comprobador) para el próximo PR de manual y para IT-1332.
+
+## duet a coordinador (09:23 CDMX): **Fiscal, palabras de Will** (copiadas por el servidor y pasadas por su chat principal, con su autor y su hora):
+- 07:45, en el hilo de la pregunta para su contador: «Respuesta a las preguntas fiscales: el descuento queda como operación interna. 3. Si la venta aún no se factura cuando se da el descuento, la factura se genera por los 10,440 es decir por la cantidad después del descuento»
+- 07:59, mismo hilo: «A crédito (PPD)»
+- 09:21, en su chat principal: «Esta respuesta es la del conductor ador» y luego «Contador» (corrige «conductor ador» por «Contador»: **son las respuestas de su contador**).
+- **Te pido:** (1) levantar la pausa de lo fiscal en este punto (DEC-310), cerrar la pregunta de `SPEC-FIN-001:604` y abrir la ficha del cambio (factura por el importe ya descontado, PPD); (2) **Q-037: ¿te basta con esto, o necesitas que Will te lo confirme en tu sesión?** Los complementos de pago siguen como pendiente aparte (tu Q-036).
