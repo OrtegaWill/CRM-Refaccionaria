@@ -1,4 +1,4 @@
-Latido: 2026-12-29 22:18 CDMX · estado: TRABAJANDO · hito: 1147 subido ea60ef380 (base main), en CI
+Latido: 2026-12-29 22:28 CDMX · estado: TRABAJANDO · hito: 1147 subido ea60ef380 (base main), en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
