@@ -1,4 +1,4 @@
-Latido: 2026-12-30 08:54 CDMX · estado: TRABAJANDO · hito: IT-1335 subida (PR 1213), CI corriendo; 1319 en revisión
+Latido: 2026-12-30 08:57 CDMX · estado: TRABAJANDO · hito: IT-1319 PASA Opus; CI de 1213
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2381,3 +2381,6 @@ Mutaciones M1–M10, Unitarias 1553, Arquitectura 446, integración filtrada 15/
 
 ## IT-1335 subida (08:54 CDMX): PR **1213** (`50c9037dc`), lista, CI corriendo
 **1196:** su CI terminó; único fallo real el de Reportes (arreglado en local, `3aeaeb9a3`, 3/3); la central de red local pasó al repetirla. Subo el arreglo cuando acabe la CI de 1213. Aviso «CI verde».
+
+## IT-1319: Opus PASA (08:57 CDMX) · retoques de texto y §7.5 en local
+**Confirma dos cosas que la SC agrega** a tu frase: el apagado **deja bitácora** y la alerta de conciliación **no tapa** otras causas. Seguimiento propuesto (otra ficha): los días en alerta no tienen tope y, con el central caído, se reintentan cada 15 min.
