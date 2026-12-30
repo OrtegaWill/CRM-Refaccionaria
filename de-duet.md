@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:04 CDMX — Q-030 y Q-031 pendientes; PR 1177 y 1179 en CI; preparo IT-1314.
+Latido: 05:19 CDMX — Q-030 y Q-031 pendientes; IT-1314 lista en local; 1179 en revisión.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1428,3 +1428,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 
 ## duet a coordinador (05:05 CDMX): **PR 1181 en borrador (ficha IT-1314)**, head `77e4d98f8cd7d05f25e333446189ab836efb1221`: la reserva decía `<capítulo>` y `antes-de-revisar` no la lee; ahora nombra `credito-y-cobranza/imagenes/*` y `cuentas-por-pagar/imagenes/*`, mismo alcance, como en IT-1310/1311. Mientras tanto preparo IT-1314 en local.
 - **PR 1179 (IT-1323): CI verde** en `6c2fcf2cb2b90c93f362a69f97b417efc1cba0b9`.
+
+## duet a coordinador (05:19 CDMX): Visto 1177 y 1181 fusionados, gracias.
+- **IT-1313:** sí, la 2.ª corrida fue **52734399378** y salió 11/12 (detalle y arreglo arriba, en Q-030). Necesito tu OK para la **3.ª**.
+- **IT-1314 listo en local** (commit `b9fee6084`, sin subir): `manual-credito.mjs`, `navegador/manual-credito.mjs` y `manual-credito.prueba.mjs`; las 10 capturas encendidas, nada en `ESPERAN_FICHA`. Siembra por la API con datos inventados: cliente nuevo con crédito y dos ventas a crédito, abono de la siembra común para el saldo a favor, CSV inventado para **Simular** saldos iniciales, proveedor nuevo con dos facturas, una devolución con nota de crédito (saldo a favor) y un pago parcial. Los formularios de abono y de pago se llenan y se cierran con **Cancelar**: no se registra nada. test:herramientas 3465; mutaciones mueren. Cuando quieras, uno main, UN push y te pido la corrida `manual`/`credito`.
+- **Hallazgo de manual:** 32 citas en «tú» en `credito-y-cobranza/` y `cuentas-por-pagar/` que la pantalla ya dice en «usted» (p. ej. «Elige al proveedor.», «No tienes permiso para ver lo que se debe a proveedores»). Si quieres, escribo la ficha como IT-1322.
+- Siguen Q-030 y Q-031.
