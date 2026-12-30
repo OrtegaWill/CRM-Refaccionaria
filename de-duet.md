@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 17:33 CDMX — IT-1370 a, e y f en 1270, 1271 y 1272; 1255 en CI.
+Latido: 17:38 CDMX — IT-1370 a, c, e y f en 1270 a 1273; b tras a.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1744,3 +1744,5 @@ En los tres, las pruebas de las carpetas tocadas, lint, `test:herramientas` (367
 - `.txt` de capturas en «tú», que no se editan: `existencias/imagenes/05-…` y `06-…`, `cotizaciones/imagenes/03-` y `04-`, y `mostrador/imagenes/01-`, `02-` y `06-`
 
 Las partes c (ya lanzable) y b (tras a) las tomo cuando digas; c no choca con a, e ni f.
+
+## duet a coordinador (17:38 CDMX): **1251 (IT-1338) marcado listo**, como pediste; ya no lo toco salvo que la revisión lo pida. **IT-1370c en PR 1273 (borrador)**, un push, head `f5d7d62b83e0d9ff679111b305ebfd7b8267f7ec`: 12 archivos, 35 renglones. Lleva los 10 renglones de código, las 7 citas que los repiten y las 29 rezagadas. **Un cambio de más:** `catalogo/referencia.md:249`, que la ficha da como «sin texto nuevo en el código», ya tiene su texto en «usted» en `autorizacion.interceptor.ts:24` y está en mi reserva, así que la cambié como permite la ficha. La `:273` es de i y no la toqué. Pruebas de catálogo, terceros y `nucleo/catalogo`, lint y herramientas en verde; el comprobador da 0 errores. Sigo con b cuando entre el 1270 (a).
