@@ -23,12 +23,31 @@ public sealed record SaltoDeFoliosDto(
 /// <summary>La lista de saltos de folios de la sucursal.</summary>
 public sealed record SaltosDeFoliosDto(IReadOnlyList<SaltoDeFoliosDto> Elementos);
 
+/// <summary>El cuerpo de los eventos <c>syn.salto_folios.*</c> v1: la fila como quedó al publicarlo.</summary>
+public sealed record SaltoDeFoliosReplicado(
+    Guid Id,
+    Guid EmpresaId,
+    Guid SucursalId,
+    Guid EnlaceId,
+    int Epoca,
+    IReadOnlyList<SaltoPendiente> Series,
+    long TotalFolios,
+    string Estado,
+    Guid? SolicitanteId,
+    Guid? AutorizacionId,
+    DateTimeOffset? FirmadoEn,
+    DateTimeOffset? UsadoEn,
+    string? Operador,
+    string? MotivoDelOperador,
+    DateTimeOffset CreadoEn,
+    int Version);
+
 /// <summary>
 /// En la sucursal: ver los saltos de folios que propuso <c>aplicar-recuperacion</c> y firmarlos antes de que se hagan (SPEC-SYN-002 §8.9 punto 4, BR-CORE-004,
 /// DEC-346 y DEC-348; IT-1324). La empresa y la sucursal salen de la sesión. Pide la firma quien tiene <c>syn.salto_folios.solicitar</c> y la da otra persona con
 /// <c>syn.salto_folios.firmar</c>: quien solicita queda excluido aunque la empresa permita la autoautorización. Firmar no mueve ninguna serie: solo el comando salta.
 /// </summary>
-public sealed class SaltosDeFolios(IConexionOperacion operacion, IAutorizaciones autorizaciones, IUsuarios usuarios, IReloj reloj)
+public sealed class SaltosDeFolios(IConexionOperacion operacion, IAutorizaciones autorizaciones, IUsuarios usuarios, IEventos eventos, IReloj reloj)
 {
     /// <summary>Tipo de documento de la solicitud de autorización.</summary>
     public const string TipoDeDocumento = "syn.salto_folios";
@@ -122,6 +141,7 @@ public sealed class SaltosDeFolios(IConexionOperacion operacion, IAutorizaciones
                         ["motivo"] = texto,
                     }),
                     null, null, exigida.Valor, ct, sesion.EmpresaId, sesion.SucursalId, ahora);
+                await PropuestasDeSalto.PublicarAsync(sql, eventos, sesion.EmpresaId, sesion.SucursalId, fila.Id, EventosDeSaltoDeFolios.Firmado, ahora, ct);
 
                 var actual = fila with { Estado = EstadosDeSaltoDeFolios.Firmado, SolicitanteId = sesion.UsuarioId, AutorizacionId = exigida.Valor, FirmadoEn = ahora };
                 return Resultado.Correcto((await ADtosAsync([actual], ct))[0]);
@@ -193,17 +213,20 @@ internal static class PropuestasDeSalto
             ("@e", empresaId), ("@s", sucursalId), ("@en", enlaceId), ("@epoca", epoca), ("@firmado", EstadosDeSaltoDeFolios.Firmado));
 
     /// <summary>La firma vale una vez: se gasta en la misma transacción que salta.</summary>
-    public static async Task UsarAsync(ComandosSql sql, Guid id, ConfirmacionDeSalto confirmacion, DateTimeOffset ahora, CancellationToken ct)
+    public static async Task UsarAsync(
+        ComandosSql sql, IEventos eventos, Guid empresaId, Guid sucursalId, Guid id, ConfirmacionDeSalto confirmacion, DateTimeOffset ahora, CancellationToken ct)
     {
         var usadas = await sql.EjecutarAsync(
             "UPDATE syn_salto_folios SET estado = @usado, usado_en = @ahora, operador = @operador, motivo_operador = @motivo, actualizado_en = @ahora, version = version + 1 "
-            + "WHERE id = @id AND estado = @firmado",
+            + "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado = @firmado",
             ct, ("@usado", EstadosDeSaltoDeFolios.Usado), ("@ahora", ahora), ("@operador", confirmacion.Operador), ("@motivo", confirmacion.Motivo), ("@id", id),
-            ("@firmado", EstadosDeSaltoDeFolios.Firmado));
+            ("@e", empresaId), ("@s", sucursalId), ("@firmado", EstadosDeSaltoDeFolios.Firmado));
         if (usadas != 1)
         {
             throw new InvalidOperationException("La firma del salto de folios ya no está disponible: la corrida se revierte.");
         }
+
+        await PublicarAsync(sql, eventos, empresaId, sucursalId, id, EventosDeSaltoDeFolios.Usado, ahora, ct);
     }
 
     /// <summary>
@@ -211,7 +234,8 @@ internal static class PropuestasDeSalto
     /// crea una pendiente. Devuelve si la propuesta que queda ya está firmada.
     /// </summary>
     public static async Task<bool> ProponerAsync(
-        ComandosSql sql, Guid empresaId, Guid sucursalId, Guid enlaceId, int epoca, IReadOnlyList<SaltoPendiente> series, DateTimeOffset ahora, CancellationToken ct)
+        ComandosSql sql, IEventos eventos, Guid empresaId, Guid sucursalId, Guid enlaceId, int epoca, IReadOnlyList<SaltoPendiente> series, DateTimeOffset ahora,
+        CancellationToken ct)
     {
         var abierta = await sql.PrimeroAsync(
             "SELECT id, estado, enlace_id, epoca, CAST(series AS CHAR) FROM syn_salto_folios WHERE empresa_id = @e AND sucursal_id = @s AND estado IN (@pendiente, @firmado) FOR UPDATE",
@@ -222,22 +246,94 @@ internal static class PropuestasDeSalto
             return abierta.Estado == EstadosDeSaltoDeFolios.Firmado;
         }
 
-        await CerrarAbiertasAsync(sql, empresaId, sucursalId, ahora, ct);
+        await CerrarAbiertasAsync(sql, eventos, empresaId, sucursalId, ahora, ct);
+        var id = Guid.CreateVersion7();
         _ = await sql.EjecutarAsync(
             "INSERT INTO syn_salto_folios (id, empresa_id, sucursal_id, enlace_id, epoca, series, total_folios, estado, creado_en, version) "
             + "VALUES (@id, @e, @s, @en, @epoca, @series, @total, @pendiente, @ahora, 1)",
-            ct, ("@id", Guid.CreateVersion7()), ("@e", empresaId), ("@s", sucursalId), ("@en", enlaceId), ("@epoca", epoca),
+            ct, ("@id", id), ("@e", empresaId), ("@s", sucursalId), ("@en", enlaceId), ("@epoca", epoca),
             ("@series", JsonSerializer.Serialize(series, OpcionesJson)), ("@total", series.Sum(s => s.Hasta - s.Desde + 1)), ("@pendiente", EstadosDeSaltoDeFolios.Pendiente),
             ("@ahora", ahora));
+        await PublicarAsync(sql, eventos, empresaId, sucursalId, id, EventosDeSaltoDeFolios.Propuesto, ahora, ct);
         return false;
     }
 
     /// <summary>Lo abierto deja de esperar: lo reemplaza otro salto, o ya no hay ninguno que hacer.</summary>
-    public static async Task CerrarAbiertasAsync(ComandosSql sql, Guid empresaId, Guid sucursalId, DateTimeOffset ahora, CancellationToken ct) =>
-        _ = await sql.EjecutarAsync(
-            "UPDATE syn_salto_folios SET estado = @sustituido, actualizado_en = @ahora, version = version + 1 WHERE empresa_id = @e AND sucursal_id = @s AND estado IN (@pendiente, @firmado)",
-            ct, ("@sustituido", EstadosDeSaltoDeFolios.Sustituido), ("@ahora", ahora), ("@e", empresaId), ("@s", sucursalId),
-            ("@pendiente", EstadosDeSaltoDeFolios.Pendiente), ("@firmado", EstadosDeSaltoDeFolios.Firmado));
+    public static async Task CerrarAbiertasAsync(
+        ComandosSql sql, IEventos eventos, Guid empresaId, Guid sucursalId, DateTimeOffset ahora, CancellationToken ct)
+    {
+        var abiertas = await sql.ListarAsync(
+            "SELECT id FROM syn_salto_folios WHERE empresa_id = @e AND sucursal_id = @s AND estado IN (@pendiente, @firmado) FOR UPDATE",
+            l => l.GetGuid(0), ct, ("@e", empresaId), ("@s", sucursalId), ("@pendiente", EstadosDeSaltoDeFolios.Pendiente), ("@firmado", EstadosDeSaltoDeFolios.Firmado));
+        foreach (var id in abiertas)
+        {
+            _ = await sql.EjecutarAsync(
+                "UPDATE syn_salto_folios SET estado = @sustituido, actualizado_en = @ahora, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+                ct, ("@sustituido", EstadosDeSaltoDeFolios.Sustituido), ("@ahora", ahora), ("@id", id), ("@e", empresaId), ("@s", sucursalId));
+            await PublicarAsync(sql, eventos, empresaId, sucursalId, id, EventosDeSaltoDeFolios.Sustituido, ahora, ct);
+        }
+    }
+
+    /// <summary>El evento del cambio (regla dura 11): la foto de la fila ya cambiada, en la transacción que la cambió.</summary>
+    public static async Task PublicarAsync(
+        ComandosSql sql, IEventos eventos, Guid empresaId, Guid sucursalId, Guid id, string tipo, DateTimeOffset ahora, CancellationToken ct)
+    {
+        var foto = await sql.PrimeroAsync(
+            "SELECT id, empresa_id, sucursal_id, enlace_id, epoca, CAST(series AS CHAR), total_folios, estado, solicitante_id, autorizacion_id, firmado_en, usado_en, "
+            + "operador, motivo_operador, creado_en, version FROM syn_salto_folios WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+            l => new SaltoDeFoliosReplicado(
+                l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetGuid(3), l.GetInt32(4), LeerSeries(l.GetString(5)), l.GetInt64(6), l.GetString(7),
+                l.IsDBNull(8) ? null : l.GetGuid(8), l.IsDBNull(9) ? null : l.GetGuid(9), ComandosSql.FechaONula(l, 10), ComandosSql.FechaONula(l, 11),
+                ComandosSql.TextoONulo(l, 12), ComandosSql.TextoONulo(l, 13), ComandosSql.Fecha(l, 14), l.GetInt32(15)),
+            ct, ("@id", id), ("@e", empresaId), ("@s", sucursalId));
+        _ = await eventos.PublicarAsync(
+            new EventoNuevo(empresaId, sucursalId, tipo, EventosDeSaltoDeFolios.Version, JsonSerializer.Serialize(foto, OpcionesJson), ahora), ct);
+    }
+
+    public static SaltoDeFoliosReplicado? LeerEvento(string datos)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<SaltoDeFoliosReplicado>(datos, OpcionesJson);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 
     private sealed record Abierta(Guid Id, string Estado, Guid EnlaceId, int Epoca, IReadOnlyList<SaltoPendiente> Series);
+}
+
+/// <summary>
+/// En el central, los eventos <c>syn.salto_folios.*</c> (IT-1324): se dan por aplicados sin copiar nada, para que no queden en la cola de revisión. El hecho queda en
+/// su bandeja de entrada; la firma y la propuesta son de la sucursal.
+/// </summary>
+public sealed class AplicadorDeSaltosDeFolios : IAplicadorDeEvento
+{
+    public IReadOnlyList<string> Tipos { get; } =
+        [EventosDeSaltoDeFolios.Propuesto, EventosDeSaltoDeFolios.Firmado, EventosDeSaltoDeFolios.Usado, EventosDeSaltoDeFolios.Sustituido];
+
+    public IReadOnlyList<int> Versiones { get; } = [EventosDeSaltoDeFolios.Version];
+
+    public IReadOnlyList<ReferenciaDeEvento> Claves(SobreDeEvento sobre)
+    {
+        ArgumentNullException.ThrowIfNull(sobre);
+        return PropuestasDeSalto.LeerEvento(sobre.Datos) is { } salto ? [new ReferenciaDeEvento(SaltosDeFolios.TipoDeDocumento, salto.Id)] : [];
+    }
+
+    public Task<ResultadoDeAplicacion> AplicarAsync(SobreDeEvento sobre, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sobre);
+        var salto = PropuestasDeSalto.LeerEvento(sobre.Datos);
+        if (salto is null || salto.Id == Guid.Empty || string.IsNullOrWhiteSpace(salto.Estado))
+        {
+            return Task.FromResult(ResultadoDeAplicacion.Error("syn.salto_folios.cuerpo_no_valido"));
+        }
+
+        // El salto es de la sucursal que lo envía (BR-CORE-001).
+        return Task.FromResult(salto.EmpresaId != sobre.EmpresaId || salto.SucursalId != sobre.SucursalId
+            ? ResultadoDeAplicacion.OtraEmpresa(new ReferenciaDeEvento(SaltosDeFolios.TipoDeDocumento, salto.Id))
+            : ResultadoDeAplicacion.Aplicado);
+    }
 }

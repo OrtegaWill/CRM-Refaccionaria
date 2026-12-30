@@ -32,6 +32,23 @@ public static class PermisosDeSincronizacion
     public const string SaltoDeFoliosFirmar = "syn.salto_folios.firmar";
 }
 
+/// <summary>
+/// Eventos del salto de folios de una restauración (IT-1324, regla dura 11): uno por cada cambio de <c>syn_salto_folios</c>, con la foto de la fila, en la misma
+/// transacción que la cambió. El central los recibe sin guardar copia y la recuperación no los restaura.
+/// </summary>
+public static class EventosDeSaltoDeFolios
+{
+    public const string Propuesto = "syn.salto_folios.propuesto";
+
+    public const string Firmado = "syn.salto_folios.firmado";
+
+    public const string Usado = "syn.salto_folios.usado";
+
+    public const string Sustituido = "syn.salto_folios.sustituido";
+
+    public const int Version = 1;
+}
+
 /// <summary>Declaración del módulo SYN: depende de CORE y declara el permiso de administrar PCs y los cuatro del central (SPEC-SYN-002 §10), con alcance de toda la empresa (DEC-099, punto 8).</summary>
 public static class DeclaracionSincronizacion
 {

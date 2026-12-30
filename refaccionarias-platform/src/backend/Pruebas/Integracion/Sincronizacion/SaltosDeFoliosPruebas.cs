@@ -1,8 +1,11 @@
 using System.Net;
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Anfitrion.Sucursal.Comandos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Sincronizacion.Central;
+using Plataforma.Sincronizacion.Aplicacion;
 using Xunit;
 using Recuperacion = Plataforma.Pruebas.Integracion.Sincronizacion.Central.AplicacionDeLaRecuperacionPruebas;
 
@@ -34,6 +37,13 @@ public sealed class SaltosDeFoliosPruebas(MySqlDesechable mysql) : PruebaDeInteg
         public Task<long> PropuestasAsync(string condicion = "1 = 1") => S.ContarAsync("syn_salto_folios", condicion);
 
         public Task<long> FirmasAsync() => S.ContarAsync("core_bitacora", "entidad = 'enlace' AND accion = 'salto_folios_firmado'");
+
+        /// <summary>Los eventos del salto en la bandeja de salida, sin el prefijo <c>syn.salto_folios.</c> y en el orden en que salieron.</summary>
+        public Task<string> EventosAsync() => S.ConsultarEscalarAsync<string>(
+            "SELECT CAST(COALESCE(GROUP_CONCAT(SUBSTRING(tipo, 18) ORDER BY secuencia SEPARATOR ','), '') AS CHAR) FROM syn_bandeja_salida WHERE tipo LIKE 'syn.salto_folios.%'");
+
+        public async Task<JsonElement> CuerpoDeAsync(string hecho) => JsonElement.Parse(
+            await S.ConsultarEscalarAsync<string>($"SELECT CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo = 'syn.salto_folios.{hecho}' AND version_tipo = 1"));
 
         public Task<RespuestaHttp> FirmarAsync(string token, string id, string? autorizacionId = null, string? motivo = Motivo) =>
             S.PublicarAsync($"{Ruta}/{id}/firma", token, new { motivo, autorizacionId });
@@ -428,5 +438,141 @@ public sealed class SaltosDeFoliosPruebas(MySqlDesechable mysql) : PruebaDeInteg
 
         Assert.Equal("Administrador de empresa,Gerente de sucursal,Supervisor", await m.S.ConsultarEscalarAsync<string>(Roles + "'syn.salto_folios.solicitar'"));
         Assert.Equal("Administrador de empresa,Gerente de sucursal", await m.S.ConsultarEscalarAsync<string>(Roles + "'syn.salto_folios.firmar'"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT1324_regla11_proponer_firmar_y_usar_publican_su_evento_y_el_central_los_acepta()
+    {
+        await using var m = await PrepararAsync();
+        var propuesta = await m.PropuestaAsync();
+
+        // Repetir sin cambios no publica otra vez.
+        _ = await m.SinOpcionAsync();
+        Assert.Equal("propuesto", await m.EventosAsync());
+
+        var solicitud = await m.PedirYFirmarAsync(propuesta);
+        Assert.Equal("propuesto,firmado", await m.EventosAsync());
+
+        Assert.Equal(0, (await m.ConOpcionAsync()).Salida);
+        Assert.Equal("propuesto,firmado,usado", await m.EventosAsync());
+
+        var propuesto = await m.CuerpoDeAsync("propuesto");
+        Assert.Equal((propuesta, "pendiente", 1), (propuesto.GetProperty("id").GetString(), propuesto.GetProperty("estado").GetString(), propuesto.GetProperty("version").GetInt32()));
+        Assert.Equal(JsonValueKind.Null, propuesto.GetProperty("autorizacionId").ValueKind);
+        var usado = await m.CuerpoDeAsync("usado");
+        Assert.Equal((propuesta, "usado", 3), (usado.GetProperty("id").GetString(), usado.GetProperty("estado").GetString(), usado.GetProperty("version").GetInt32()));
+        Assert.Equal(solicitud, usado.GetProperty("autorizacionId").GetString());
+        Assert.Equal(m.SupervisorId.ToString(), usado.GetProperty("solicitanteId").GetString());
+        Assert.Equal(EscenarioDeSesion.SucursalId.ToString(), usado.GetProperty("sucursalId").GetString());
+        Assert.Equal(("Operador Ficticio 912", 100), (usado.GetProperty("operador").GetString(), usado.GetProperty("totalFolios").GetInt64()));
+        var serie = Assert.Single(usado.GetProperty("series").EnumerateArray());
+        Assert.Equal((Recuperacion.Serie, 41L, 140L), (serie.GetProperty("tipoDocumento").GetString(), serie.GetProperty("desde").GetInt64(), serie.GetProperty("hasta").GetInt64()));
+
+        // El central conoce los tipos: se aplican, no van a la cola de revisión.
+        // La sucursal de prueba está en la época 2 sin que el central lo sepa; sus eventos nacieron en la 1, que es la que el central espera.
+        await m.S.EjecutarAsync("UPDATE syn_enlace SET epoca = 1");
+        await using (var alcance = m.S.Servicios.CreateAsyncScope())
+        {
+            _ = await alcance.ServiceProvider.GetRequiredService<EnviarAlCentral>().EjecutarAsync(CancellationToken.None);
+        }
+
+        _ = await m.E.Central.AplicarAsync(EscenarioDeSesion.SucursalId);
+        await using var conexion = new MySqlConnector.MySqlConnection(m.E.Central.Cadena);
+        await conexion.OpenAsync();
+        await using var comando = conexion.CreateCommand();
+        comando.CommandText = "SELECT CAST(GROUP_CONCAT(CONCAT(SUBSTRING(tipo, 18), '=', estado) ORDER BY secuencia SEPARATOR ',') AS CHAR) FROM syn_bandeja_entrada WHERE tipo LIKE 'syn.salto_folios.%'";
+        Assert.Equal("propuesto=aplicado,firmado=aplicado,usado=aplicado", await comando.ExecuteScalarAsync() as string);
+    }
+
+    [Theory(Timeout = 240_000)]
+    [InlineData("otro_salto", "propuesto,sustituido,propuesto")]
+    [InlineData("sin_salto", "propuesto,sustituido")]
+    public async Task IT1324_regla11_lo_que_se_sustituye_publica_su_evento(string caso, string esperados)
+    {
+        await using var m = await PrepararAsync();
+        var primera = await m.PropuestaAsync();
+        if (caso == "otro_salto")
+        {
+            await Recuperacion.CambiarCuerpoAsync(m.E, 1, Recuperacion.Cuerpo(Recuperacion.AgregadoA, 1, 10, Recuperacion.Con("folios", Recuperacion.Folios(45))));
+        }
+        else
+        {
+            // Ya se vendió más allá de lo que se saltaría: la corrida entra sin saltar nada.
+            await m.S.EjecutarAsync($"UPDATE core_serie_folio SET siguiente = 200 WHERE tipo_documento = '{Recuperacion.Serie}'");
+        }
+
+        _ = await m.SinOpcionAsync();
+
+        Assert.Equal(esperados, await m.EventosAsync());
+        var sustituido = await m.CuerpoDeAsync("sustituido");
+        Assert.Equal((primera, "sustituido", 2), (sustituido.GetProperty("id").GetString(), sustituido.GetProperty("estado").GetString(), sustituido.GetProperty("version").GetInt32()));
+    }
+
+    [Theory(Timeout = 240_000)]
+    [InlineData("propuesto")]
+    [InlineData("firmado")]
+    [InlineData("usado")]
+    [InlineData("sustituido")]
+    public async Task IT1324_regla11_si_el_evento_no_se_puede_escribir_el_cambio_no_queda(string hecho)
+    {
+        await using var m = await PrepararAsync(proponer: hecho != "propuesto");
+        string? propuesta = hecho == "propuesto" ? null : await m.PropuestaAsync();
+        string? solicitud = null;
+        if (hecho == "firmado")
+        {
+            solicitud = (await m.FirmarAsync(m.Supervisor, propuesta!)).Propiedad("solicitudId")!;
+            Assert.Equal(HttpStatusCode.OK, (await m.AprobarConCredencialesAsync(m.Supervisor, solicitud, "gerente-1324")).Estado);
+        }
+        else if (hecho == "usado")
+        {
+            _ = await m.PedirYFirmarAsync(propuesta!);
+        }
+        else if (hecho == "sustituido")
+        {
+            await Recuperacion.CambiarCuerpoAsync(m.E, 1, Recuperacion.Cuerpo(Recuperacion.AgregadoA, 1, 10, Recuperacion.Con("folios", Recuperacion.Folios(45))));
+        }
+
+        await m.S.EjecutarAsync($"ALTER TABLE syn_bandeja_salida ADD CONSTRAINT ck_prueba_1324 CHECK (tipo <> 'syn.salto_folios.{hecho}')");
+
+        if (hecho == "firmado")
+        {
+            var r = await m.FirmarAsync(m.Supervisor, propuesta!, solicitud);
+            Assert.True(r.Estado == HttpStatusCode.InternalServerError, r.Texto);
+            Assert.Equal(1, await m.PropuestasAsync("estado = 'pendiente' AND autorizacion_id IS NULL"));
+            Assert.Equal(1, await m.S.ContarAsync("core_autorizacion", "estado = 'aprobada'"));
+            Assert.Equal(0, await m.FirmasAsync());
+            return;
+        }
+
+        var corrida = hecho == "usado" ? await m.ConOpcionAsync() : await m.SinOpcionAsync();
+
+        Assert.True(corrida.Salida == ComandosDelServidor.Rechazado, corrida.Salida + " " + corrida.Errores + corrida.Texto);
+        await m.NadaAplicadoAsync();
+        Assert.Equal(hecho == "propuesto" ? 0 : 1, await m.PropuestasAsync());
+        if (hecho != "propuesto")
+        {
+            Assert.Equal(propuesta, await m.PropuestaAsync(hecho == "usado" ? "firmado" : "pendiente"));
+        }
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT1324_los_eventos_del_salto_no_se_restauran_ni_van_a_revision()
+    {
+        await using var m = await PrepararAsync(proponer: false);
+        var secuencia = 2;
+        foreach (var hecho in new[] { "propuesto", "firmado", "usado", "sustituido" })
+        {
+            await Recuperacion.SembrarAsync(m.E, 1, secuencia, secuencia, new { x = 1 }, "syn.salto_folios." + hecho);
+            secuencia++;
+        }
+
+        // Sin folios no hay salto: la corrida entra entera.
+        await Recuperacion.CambiarCuerpoAsync(m.E, 1, Recuperacion.Cuerpo(Recuperacion.AgregadoA, 1, 10));
+
+        var r = await m.SinOpcionAsync();
+
+        Assert.True(r.Salida == 0, r.Salida + " " + r.Errores + r.Texto);
+        Assert.Contains("1 sobres syn.salto_folios.usado (firma del salto de folios)", r.Texto, StringComparison.Ordinal);
+        Assert.Equal(4, await m.E.NumeroAsync("SELECT COUNT(*) FROM syn_bandeja_entrada WHERE tipo LIKE 'syn.salto_folios.%' AND estado = 'recibido'"));
     }
 }

@@ -643,6 +643,7 @@ public static class ComandosDelServidor
                 AplicacionDeLaRecuperacion.RazonFiscal => "lo fiscal está fuera de la restauración, DEC-310",
                 AplicacionDeLaRecuperacion.RazonInformativo => "evento informativo, DEC-299",
                 AplicacionDeLaRecuperacion.RazonPc => "registro de PCs de la sucursal",
+                AplicacionDeLaRecuperacion.RazonSaltoDeFolios => "firma del salto de folios",
                 _ => "evento del núcleo",
             };
             await salida.WriteLineAsync($"AVISO: no restaurados a propósito: {n.Cuantos} sobres {n.Tipo} ({razon}).");

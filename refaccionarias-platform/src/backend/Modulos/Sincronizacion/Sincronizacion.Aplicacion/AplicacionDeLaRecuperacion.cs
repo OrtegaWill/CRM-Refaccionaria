@@ -122,7 +122,8 @@ internal sealed record RangoDeFolios(long Desde, long Hasta);
 /// mayor <c>maximoRecuperado</c>. El salto es constante: el mecanismo de parámetros de CORE no lo admite por empresa sin migración (decisión menor A de la ficha).
 /// Orden de bloqueos: candado de la recuperación → propuesta del salto → sobres de la operación → filas de los módulos → series, por tipo de documento → bitácora.
 /// </summary>
-public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, IConsultaDeHistorial historial, ICandadoPorClave candado, IServiceScopeFactory alcances, IReloj reloj)
+public sealed class AplicacionDeLaRecuperacion(
+    IConexionOperacion operacion, IConsultaDeHistorial historial, ICandadoPorClave candado, IServiceScopeFactory alcances, IEventos eventos, IReloj reloj)
 {
     public const string Candado = "syn.aplicacion_recuperacion";
 
@@ -149,6 +150,7 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
     public const string RazonNucleo = "nucleo";
     public const string RazonInformativo = "informativo";
     public const string RazonPc = "pc";
+    public const string RazonSaltoDeFolios = "saltoDeFolios";
 
     private const string NombreDeLaOperacion = "syn.aplicacion_recuperacion";
 
@@ -159,6 +161,10 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
 
     /// <summary>Registro de PCs de la sucursal (decisión del coordinador, 2026-12-30): literales, para que otro tipo <c>syn.pc.*</c> siga siendo una revisión.</summary>
     private static readonly HashSet<string> DePcs = new(["syn.pc.actualizada", "syn.pc.rechazada"], StringComparer.Ordinal);
+
+    /// <summary>Lo que se hizo con la firma de un salto anterior no se restaura (IT-1324): literales, como los de PCs.</summary>
+    private static readonly HashSet<string> DeSaltoDeFolios = new(
+        ["syn.salto_folios.propuesto", "syn.salto_folios.firmado", "syn.salto_folios.usado", "syn.salto_folios.sustituido"], StringComparer.Ordinal);
 
     private static readonly string[] Pendientes = [ReglasDeAplicacion.Recibido, ReglasDeAplicacion.EnRevision];
 
@@ -218,7 +224,7 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
         var firmado = false;
         await EscribirAsync(
             async ct => firmado = await PropuestasDeSalto.ProponerAsync(
-                sql, enlace.EmpresaId, enlace.SucursalId, enlace.Id, enlace.Epoca, resultado.SaltosPendientes, reloj.Ahora, ct),
+                sql, eventos, enlace.EmpresaId, enlace.SucursalId, enlace.Id, enlace.Epoca, resultado.SaltosPendientes, reloj.Ahora, ct),
             cancelacion);
         return resultado with { SaltoYaFirmado = firmado };
     }
@@ -281,12 +287,12 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
                 return new ResultadoDeAplicacionDeRecuperacion(FinDeAplicacionDeRecuperacion.FaltaConfirmarElSalto, 0, 0, 0, [], []) { SaltosPendientes = porSaltar };
             }
 
-            await PropuestasDeSalto.UsarAsync(sql, firmada.Id, confirmacion, reloj.Ahora, cancelacion);
+            await PropuestasDeSalto.UsarAsync(sql, eventos, enlace.EmpresaId, enlace.SucursalId, firmada.Id, confirmacion, reloj.Ahora, cancelacion);
         }
         else if (enRevision.Count + detenidos == 0)
         {
             // Todo entró sin saltar nada: ya no hay salto que firmar.
-            await PropuestasDeSalto.CerrarAbiertasAsync(sql, enlace.EmpresaId, enlace.SucursalId, reloj.Ahora, cancelacion);
+            await PropuestasDeSalto.CerrarAbiertasAsync(sql, eventos, enlace.EmpresaId, enlace.SucursalId, reloj.Ahora, cancelacion);
         }
 
         var folios = saltados.Values.SelectMany(r => r).Sum(r => r.Hasta - r.Desde + 1);
@@ -446,6 +452,7 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
         : tipo.StartsWith("core.", StringComparison.Ordinal) ? RazonNucleo
         : Informativos.Contains(tipo) ? RazonInformativo
         : DePcs.Contains(tipo) ? RazonPc
+        : DeSaltoDeFolios.Contains(tipo) ? RazonSaltoDeFolios
         : null;
 
     /// <summary>
