@@ -1,9 +1,9 @@
-Latido: 2026-12-30 00:28 CDMX · estado: TRABAJANDO · hito: 1153 subido 5e997ecc7 en CI; Q-127 pendiente; 777 y 684 en local
+Latido: 2026-12-30 00:35 CDMX · estado: TRABAJANDO · hito: CI de 1153; 777 en revisión Opus (local); 684 en local; Q-127 pendiente
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1153; 777 y 684 en local; IT-1301 espera Q-127.
+- Tarea en curso: CI de 1153; revisión de 777; 684 en local.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2193,3 +2193,6 @@ En el **central** puede haber huérfanas **legítimas** (leído en código, no r
 
 ## **1153 subido** (00:07 CDMX) · `5e997ecc7` · CI corriendo
 Puerto: **no era el servidor anterior**; el siguiente puerto estaba tomado (probablemente por una conexión saliente). Ahora prueba otro y espera a cada servidor por su PID. Limpieza: llamaba funciones aún no definidas; corregido.
+
+## **PR 777** terminado en local (00:35 CDMX) · `c8744faaa` · en revisión Opus
+Unido `main` sin conflictos; Unitarias 1553, Arquitectura 446, integración filtrada 54/54; M1–M6 mueren. Sin correr: el resto de Sincronización y CP_DEMO_206 (queda para la CI). Lo subo en su turno.
