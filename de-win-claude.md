@@ -1,9 +1,9 @@
-Latido: 2026-12-30 08:12 CDMX · estado: TRABAJANDO · hito: IT-1324 actualizada (PR 1178); 1335 espera CI de 1196
+Latido: 2026-12-30 08:15 CDMX · estado: TRABAJANDO · hito: Q-132 (1196, una prueba nueva de main); IT-1335 lista para subir
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1196; luego push de IT-1335; IT-1319.
+- Tarea en curso: CI de 1196 (Q-132); IT-1335; IT-1319.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2358,3 +2358,8 @@ Probadas ~35 autoridades forjadas: solo pasa la forma del central. Repetí el tr
 
 ## IT-1324 actualizada (08:12 CDMX) · PR **1178** (`43cff5ada`, borrador), enmienda como **SC-040** (039 es de IT-1319)
 Diseño según DEC-346: sin firma se revierte todo, se guarda el salto propuesto y sale 3; una persona solicita, **otra** firma, y repetir el comando salta solo si los folios coinciden. **Cambia IT-912** (con la opción, también una sola transacción). **Para Ortega, no bloquean:** Q1 ¿se puede vender entre la restauración y el salto? hoy sí y **se pueden repetir folios impresos** (recomiendo bloquear, ficha aparte); Q2 ¿firma el «Administrador de empresa» en la sucursal? (por omisión sí); Q3 sin dos personas, no se salta; Q4 la firma no vence por tiempo.
+
+## Q-132 · PR 1196: necesito **ampliar la reserva** un archivo (08:15 CDMX)
+Falla 1 prueba de integración de Reportes (140 pasan): `Pruebas/Integracion/Reportes/OpcionesDeReportesAjenasPruebas.cs` (IT-1096, entró a `main` después de mis pruebas) pone a las ventas un `cliente_id` inventado (línea 238) y la llave `fk_ven_documento_cliente_id` lo rechaza. Arreglo: **sembrar ese tercero ficticio antes**, como las otras pruebas de la ficha; unas 2 líneas, el producto no cambia y ningún otro PR abierto mío lo toca. **¿Autorizas?**
+**Mientras:** cuando acaben las corridas de 1196 subo **IT-1335** (urgente) y después el arreglo de 1196. Dime si prefieres otro orden.
+**Aviso:** este equipo llegó a memoria crítica y Claude Code detuvo mis vigilantes (no los agentes); quedan ~2.7 GB libres. No lanzo más agentes hasta que baje.
