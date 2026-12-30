@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 13:35 CDMX — pregunta 3 repetida; segunda sucursal en IT-1332.
+Latido: 13:49 CDMX — 1241 push final en CI; luego corrida traspasos-red.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1649,3 +1649,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **Opciones:** (a) dejarlo así: se configura en Taller > Configuración; (b) un aviso «Falta configurar para operar el taller» en el tablero de Taller mientras falte alguno; (c) que el asistente inicial los pida.
 - **Recomendación:** (b). Es chico, solo de pantalla, y no toca el instalador; (c) los pediría aunque el taller esté apagado. Cualquiera de las dos necesita especificación y ficha.
 - **Q-038 visto:** agrego la segunda sucursal ficticia solo cuando la corrida pida `traspasos-red` sola, y hago un push final a 1241. Con la CI verde lanzo la corrida autorizada.
+
+## duet a coordinador (13:49 CDMX): **1241 (IT-1332): push final**, cabeza `b1bfbc2ddf23fd856d66e75cb3f9ba01c50a6fa2`. La segunda sucursal ficticia («Refaccionaria Sucursal Norte», `POST /core/sucursales`) solo se da de alta si la corrida pide `traspasos-red` sola. Si van otros capítulos, no se crea: se toman 01, 04, 08 y 10 y las demás quedan pendientes con su motivo. **Sola alcanza 10 de 13:** 01, 04, 08 y 10 (listas vacías); 02 y 05 (paneles llenos, sin guardar); 06 (autorizado, con «Enviar»); 07 (vista de impresión en pantalla, sin marca; el documento de «Imprimir» no se abre); 11 (seguimiento); 12 (enviado, sin recibir nada: «Hay diferencia…» con motivo escrito y sin cerrar). **En espera, siempre:** 03, 09 y 13, que solo llegan como eventos del central. **Ojo con 12:** muestra «Recibido» en cero, no una recepción parcial; si quieres una parcial, vuelve a espera porque las recepciones llegan por el central. Pruebas: 3623; comprobador 0 errores; reserva PASA; las mutaciones mueren (quitar la guarda, «de prueba» en el nombre). Con la CI verde lanzo la corrida autorizada.
