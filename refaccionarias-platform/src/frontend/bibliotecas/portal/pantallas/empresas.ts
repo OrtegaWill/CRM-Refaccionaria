@@ -92,7 +92,7 @@ export function enfocarFormulario(anfitrion: ElementRef<HTMLElement>): void {
           <button uiBoton accion type="button" (click)="cargar()">Reintentar</button>
         </ui-estado-vacio>
       } @else if (empresas().length === 0) {
-        <ui-estado-vacio titulo="No hay empresas a tu alcance">
+        <ui-estado-vacio titulo="No hay empresas a su alcance">
           <button uiBoton accion type="button" (click)="cargar()">Actualizar</button>
         </ui-estado-vacio>
       } @else {
@@ -195,11 +195,11 @@ export class EmpresasDelPortal {
       preciosConImpuesto: this.preciosConImpuesto(),
     };
     const faltan: Record<string, string> = {};
-    if (!datos.razonSocial) faltan['razonSocial'] = 'Escribe la razón social.';
+    if (!datos.razonSocial) faltan['razonSocial'] = 'Escriba la razón social.';
     if (!datos.identificadorFiscal)
-      faltan['identificadorFiscal'] = 'Escribe el identificador fiscal.';
-    if (!datos.moneda) faltan['moneda'] = 'Escribe la moneda (código de tres letras).';
-    if (!datos.zonaHoraria) faltan['zonaHoraria'] = 'Escribe la zona horaria (Región/Ciudad).';
+      faltan['identificadorFiscal'] = 'Escriba el identificador fiscal.';
+    if (!datos.moneda) faltan['moneda'] = 'Escriba la moneda (código de tres letras).';
+    if (!datos.zonaHoraria) faltan['zonaHoraria'] = 'Escriba la zona horaria (Región/Ciudad).';
     this.errores.set(faltan);
     this.errorForm.set(null);
     if (Object.keys(faltan).length) {

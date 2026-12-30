@@ -24,7 +24,7 @@ Guía para quien instala y administra el servidor. El detalle técnico está en 
 
 ## 1. Antes de empezar
 
-**Validación:** validada en CI (Ubuntu 26.04) — `probar-linux.sh` (instalar las bibliotecas, el enlace y bajar MySQL).
+**Validación:** validada en CI (Ubuntu 26.04) — `probar-linux.sh` (instalar las bibliotecas y bajar MySQL; el enlace lo crea el instalador).
 
 **Validación:** pendiente de validar en una instalación real (Ubuntu Server 24.04).
 
@@ -41,14 +41,14 @@ Instale las bibliotecas que MySQL pide y los programas que usa el instalador:
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y libaio1t64 libnuma1 xz-utils openssl curl iproute2
-[ -e /usr/lib/x86_64-linux-gnu/libaio.so.1 ] || sudo ln -s libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1
-ls -l /usr/lib/x86_64-linux-gnu/libaio.so.1
+sudo apt-get install -y libaio1t64 libnuma1 libncurses6 xz-utils openssl curl iproute2
 ```
 
-El enlace de la tercera línea hace falta porque MySQL busca `libaio.so.1` y Ubuntu entrega la biblioteca como `libaio.so.1t64`.
+MySQL busca `libaio.so.1` y Ubuntu 24.04 entrega esa biblioteca como `libaio.so.1t64`: el instalador crea el enlace `libaio.so.1` si falta. Vale para paquetes armados con ese cambio (IT-1269, en `main` desde el commit `a39b7e747`); con un paquete anterior, baje uno más reciente (sección 2).
 
-- **Esperado:** `apt-get` termina sin errores y la última orden muestra el enlace hacia `libaio.so.1t64`.
+`libncurses6` la pide el programa cliente de MySQL. En Ubuntu Server normalmente ya viene; en una imagen mínima puede faltar, y el instalador no la comprueba.
+
+- **Esperado:** `apt-get` termina sin errores.
 - **Si no coincide:** copie el mensaje y avise; no siga a la sección 5.
 
 ## 2. Obtener y comprobar el paquete
@@ -66,6 +66,8 @@ gh run list -R <propietario>/<repositorio> -w instalador.yml -b main -s success 
 gh run download <id-de-corrida> -R <propietario>/<repositorio> -n paquetes -D <carpeta-de-descarga>
 ```
 
+El artefacto `paquetes` pesa unos 125 MB (trae los paquetes de Linux y de Windows): la descarga puede tardar varios minutos; espere a que `gh` termine.
+
 Anote el `<id-de-corrida>` que use: lo necesitará en la sección 10. Si la descarga dice que el artefacto ya no existe, elija una corrida más reciente.
 
 Si descargó en otro equipo, copie al servidor los dos archivos de Linux (el `.zip` es el de Windows; lo necesitará para las PCs en la sección 8):
@@ -82,9 +84,10 @@ sha256sum -c plataforma-<versión>-linux-x64.tar.gz.sha256
 tar -xzf plataforma-<versión>-linux-x64.tar.gz
 cd plataforma-<versión>-linux-x64
 ls
+./instalar.sh --ayuda
 ```
 
-- **Esperado:** `sha256sum` dice `OK`, y `ls` muestra `instalar.sh`, `restaurar.sh`, `desinstalar.sh`, `confiar-pc.sh`, `LEEME.md` y la carpeta `servidor`.
+- **Esperado:** `sha256sum` dice `OK`; `ls` muestra, entre otros, `instalar.sh`, `restaurar.sh`, `desinstalar.sh`, `confiar-pc.sh`, `LEEME.md` y la carpeta `servidor`; `--ayuda` imprime el uso y las opciones, sin cambiar nada.
 - **Si no coincide:** no use el paquete. Vuelva a bajarlo (no más de dos veces) y avise.
 
 **Conserve la carpeta del paquete y el `.tar.gz`**: se usan para reinstalar, restaurar y desinstalar.
@@ -166,7 +169,7 @@ sudo ./instalar.sh --modo 2 \
 
 | Parámetro | Qué es |
 |---|---|
-| `--modo 2` | Base limpia con los catálogos del SAT. `1` es sin ellos. **No use `3`**: es una demostración con datos ficticios |
+| `--modo 2` | Admite `1`, `2` o `3`: `1` es una base limpia sin los catálogos del SAT; `2`, una base limpia con ellos (la de esta guía); `3`, una demostración con datos ficticios (**no use `3`**). Solo cuenta en una instalación nueva; si no lo da, el instalador pregunta |
 | `--sucursal-codigo` | 1 a 7 letras o números, sin espacios; va al inicio de los folios |
 | `--direccion` | Nombres y direcciones con que las PCs abrirán la aplicación, separados por coma. El certificado solo sirve para ellos |
 | `--zona-horaria` | Por ejemplo `America/Mexico_City` |
@@ -188,6 +191,8 @@ Opcionales: `--puerto <puerto>`, `--moneda` (código de tres letras), y las opci
 | `El puerto ... está ocupado por otro programa` | Libere el puerto o use `--puerto` |
 | `El puerto ... (MySQL) está ocupado` | Hay otro MySQL: vea la sección 4 |
 | `A MySQL le faltan bibliotecas del sistema` | Sección 1; repita |
+| `No se pudo proteger la cuenta administradora de MySQL` | Si arriba dice `error while loading shared libraries`, falta la biblioteca que nombra (por ejemplo `libncurses6`): sección 1; repita |
+| `Las migraciones fallaron` | Si arriba dice `The Command Timeout expired`, **no repita**: lea «Disco lento», abajo. Avise |
 | `No se pudo descargar MySQL` | Revise internet o use `--paquete-mysql` |
 | `Se necesita MySQL 8.4` | El MySQL existente es de otra serie: no sirve |
 | `IT-093: la cuenta` | Las cuentas ya existen en ese MySQL: avise |
@@ -195,7 +200,9 @@ Opcionales: `--puerto <puerto>`, `--moneda` (código de tres letras), y las opci
 | `--respaldo-destino:` | El destino no existe, no admite escritura o está en el mismo disco (sección 12) |
 | `N-03 (DEC-212)` | La dirección no cabe en la autoridad ya creada: vea «Autoridad local y sus nombres» en `LEEME.md` |
 
-Códigos de salida (`echo $?` justo después): `0` correcto; `1` falló o se negó (lea el mensaje); `2` parámetros; `3` menú de modo cancelado o demostración negada, sin cambiar nada; `4` instalado, pero con los catálogos del SAT pendientes. Si falló a medias, corrija la causa y **repita la misma orden**: es repetible.
+Códigos de salida (`echo $?` justo después): `0` correcto; `1` falló o se negó (lea el mensaje); `2` parámetros; `3` menú de modo cancelado o demostración negada, sin cambiar nada; `4` instalado, pero con los catálogos del SAT pendientes. Si falló a medias, corrija la causa y **repita la misma orden**: es repetible, salvo en el caso siguiente.
+
+**Disco lento (hasta que se integre IT-1279):** la migración inicial puede agotar el tiempo de espera (`The Command Timeout expired before the operation completed`). En ese caso **no repita la orden**, aunque el mensaje diga que es repetible: la repetición falla con `Table '…' already exists`. Copie el mensaje y avise.
 
 ## 6. Lo que muestra al terminar y debe anotar
 
@@ -446,7 +453,7 @@ En la carpeta del paquete:
 sudo ./desinstalar.sh
 ```
 
-Quita los servicios y las tareas programadas, y cierra el puerto solo si lo abrió el instalador. **Conserva** la base, los respaldos, los secretos y la autoridad en `/opt/plataforma`; reinstalar con la misma carpeta los reutiliza.
+Quita los servicios y las tareas programadas, y cierra el puerto solo si lo abrió el instalador. **Conserva** la base, los respaldos, los secretos y la autoridad en `/opt/plataforma`; reinstalar con la misma carpeta los reutiliza. La desinstalación (tampoco con `--borrar-todo`) no quita el enlace `libaio.so.1` ni los paquetes de Ubuntu.
 
 Para borrar **todo**, incluida la base, y sin vuelta atrás (saque antes un respaldo a otro disco):
 
@@ -469,7 +476,7 @@ Antes de instalar:
 
 - [ ] Servidor con Ubuntu Server 24.04 de 64 bits y cuenta con `sudo`.
 - [ ] Dirección fija o reservada, y nombre del servidor decidido.
-- [ ] `libaio1t64` y `libnuma1` instalados, y el enlace `libaio.so.1` presente.
+- [ ] `libaio1t64`, `libnuma1` y `libncurses6` instalados (el instalador crea el enlace `libaio.so.1`).
 - [ ] El paquete se comprobó con `sha256sum -c` y dijo `OK`.
 - [ ] Datos del negocio confirmados, sin inventar ninguno.
 - [ ] Si uso `ufw`: permití SSH antes de activarlo.

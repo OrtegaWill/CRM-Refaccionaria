@@ -101,7 +101,7 @@ describe('Guardias de rutas por permiso (IT-017, alcance 7)', () => {
       expect(r.url()).toBe('/administracion');
       await asentar(r.h.fixture);
       expect((r.h.routeNativeElement as HTMLElement).textContent).toContain(
-        'No tienes subsecciones de administración disponibles',
+        'No tiene subsecciones de administración disponibles',
       );
     });
 

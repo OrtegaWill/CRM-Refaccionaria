@@ -10,7 +10,7 @@ export const MENSAJES_CORE: Readonly<Record<string, string>> = {
   'core.ruta.no_existe':
     'El servidor no reconoce esa dirección. Actualice la página e inténtelo de nuevo.',
   'core.sesion.credenciales_o_acceso_no_validos': 'Credenciales o acceso no válidos.',
-  'core.sesion.no_valida': 'La sesión no es válida o venció. Inicia sesión de nuevo.',
+  'core.sesion.no_valida': 'La sesión no es válida o venció. Inicie sesión de nuevo.',
   'core.sesion.sin_contexto':
     'La sesión ya no tiene una empresa o sucursal válida. Inicie sesión de nuevo.',
   'core.usuario.bloqueo_puesto_por_administrador':

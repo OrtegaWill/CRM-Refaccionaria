@@ -10,7 +10,7 @@ import { FormularioSegundoFactor } from './formulario-segundo-factor';
   template: `
     <h1 class="oculto-visual">Segundo factor</h1>
     <app-portal-formulario-segundo-factor
-      titulo="Escribe el código de tu aplicación"
+      titulo="Escriba el código de su aplicación"
       (listo)="continuar()"
     />
   `,

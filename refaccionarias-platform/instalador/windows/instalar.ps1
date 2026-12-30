@@ -542,6 +542,10 @@ function Instalar-MysqlLocal {
     Escribir-Cnf $cnfAdmin '127.0.0.1' $MysqlPuerto 'root' $claveRoot
 }
 
+# IT-1300: marca de instalación inicial incompleta. Va en la raíz de la instalación, donde la cuenta del servicio solo lee.
+$marcaIncompleta = Join-Path $Carpeta 'instalacion-incompleta'
+$identidadBase = Identidad-Base $MysqlAnfitrion $MysqlPuerto $BaseDatos
+
 function Preparar-Base {
     $r = Invoke-Sql $cnfMig 'SELECT 1' $BaseDatos
     if ($r.Codigo -eq 0) { Info "La base '$BaseDatos' y sus dos cuentas ya existen."; return }
@@ -575,6 +579,9 @@ function Preparar-Base {
             if ($e.Codigo -ne 0) { Fallar "IT-093: la cuenta '$($par[0])' ya existe en este MySQL y su contraseña no es la de esta instalación. No se cambió ni la cuenta ni la base. Ver LEEME, Recuperación." }
         }
     }
+    # IT-1300: en una instalación nueva la base se crea aparte, sin IF NOT EXISTS, y solo así lleva la marca. Si ya existía, sigue sin marca y no se
+    # recrea nunca. Va después de comprobar las cuentas: una negativa no deja una base creada.
+    if ($modo -eq 'nueva' -and -not $RestaurarBase) { [void](Crear-BaseConMarca $cnfAdmin $clienteMysql $BaseDatos $marcaIncompleta $identidadBase) }
     # Lo de la cuenta de operar va antes que la de migrar: si algo falla, la de migrar aún no sirve y al repetir se vuelve a pasar por aquí.
     foreach ($h in $origenes) {
         $sql += "CREATE USER IF NOT EXISTS '$appUsuario'@'$h' IDENTIFIED BY '$appClave';`n"
@@ -713,6 +720,7 @@ function Escribir-Servicio {  # devuelve $true si cambió la configuración
         'Plataforma__Web__Ruta' = (Join-Path $Carpeta 'wwwroot')
         'Plataforma__Archivos__Ruta' = (Join-Path $Carpeta 'archivos')
         'Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace' = (Join-Path (Join-Path $Carpeta 'enlace') 'enlace-central.key')
+        'Plataforma__Sincronizacion__AutoridadDelCentral' = (Join-Path (Join-Path $Carpeta 'pki') 'autoridad-central.crt')
         'Plataforma__Secretos__ArchivoDeLlave' = $llaveMaestra
     }
     if ($claveVersiones) { $vars['Plataforma__Sincronizacion__Versiones__ClavePublicaDeFirma'] = $claveVersiones }
@@ -1011,8 +1019,14 @@ function Respaldar-AntesDeMigrar {
     Info "N-01: la base '$BaseDatos' ya tiene datos; respaldo antes de migrar: $destino"
 }
 function Migrar-InstalacionNueva {
-    if (Migrar-Base) { return }
     $r = $script:respaldoInstalacion
+    # IT-1300: sin respaldo (la base no tenía datos) y sin -RestaurarBase, se migra con la marca de instalación incompleta.
+    if (-not $r -and -not $RestaurarBase) {
+        Migrar-ConMarca -Marca $marcaIncompleta -Identidad $identidadBase -Cnf $cnfMig -Mysql $clienteMysql -Mysqldump $dumpMysql -Base $BaseDatos `
+            -Codigo $SucursalCodigo -Fiscal $IdentificadorFiscal -Temporal $tmpMysql -Respaldos $resp -Migrar { Migrar-Base }
+        return
+    }
+    if (Migrar-Base) { Quitar-MarcaIncompleta $marcaIncompleta; return }
     if (-not $r) { Fallar 'Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible).' }
     if (-not (Restaurar-Base $r)) { Fallar "Las migraciones fallaron y no se pudo devolver la base a como estaba. Su respaldo está en $r; ver LEEME, sección Recuperación." }
     Escribir-Registro "N-01: base devuelta desde $r"
@@ -1132,6 +1146,8 @@ switch ($modo) {
         Detener-Servicio
         Copiar-Version
         if ($RestaurarBase) {
+            # IT-1300: una marca vieja no vale para una base cargada de un respaldo; se quita antes de cargarlo.
+            Quitar-MarcaIncompleta $marcaIncompleta
             # Equipo nuevo desde un respaldo (restaurar.ps1): la base debe estar vacía; el volcado ya trae la configuración inicial.
             Info 'Cargando la base de datos del respaldo'
             $rcCarga = Cargar-EnBaseVacia $cnfMig $clienteMysql $BaseDatos $RestaurarBase $tmpMysql
@@ -1142,6 +1158,8 @@ switch ($modo) {
         }
         # D-P5: desde aquí la base tiene datos de esta instalación; con la configuración guardada, repetirla tras una falla no pide confirmación.
         if (-not $RestaurarBase) { Guardar-Parametros }
+        # IT-1300: con la marca de esta base y la base con contenido se aborta aquí, antes de respaldar o migrar.
+        if (-not $RestaurarBase) { [void](Comprobar-MarcaIncompleta $marcaIncompleta $identidadBase $cnfMig $clienteMysql $BaseDatos $SucursalCodigo $IdentificadorFiscal $tmpMysql) }
         if (-not $RestaurarBase) { Respaldar-AntesDeMigrar }
         Migrar-InstalacionNueva
         if ($RestaurarBase) {

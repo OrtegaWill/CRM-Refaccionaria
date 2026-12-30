@@ -1,6 +1,6 @@
 // RECORRIDOS COMPLETOS CONTRA EL SERVIDOR REAL (IT-049, IT-052). Un solo comando, desde src/frontend:
 //
-//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] [teclado] [sin-respuesta] [rediseno] [detalles-rediseno] | tienda (sola) | facturacion (sola) | anticipos (solo) | taller (solo) | taller-ejemplos (solo) | pcs (solo) | equipo (solo) | movil (solo) [--capturas <carpeta>] [--reusar-web <carpeta>]
+//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] [teclado] [sin-respuesta] [rediseno] [detalles-rediseno] | tienda (sola) | facturacion (sola) | anticipos (solo) | taller (solo) | taller-ejemplos (solo) | inventarios (solo) | pcs (solo) | equipo (solo) | movil (solo) | por-pagar (solo) [--capturas <carpeta>] [--reusar-web <carpeta>]
 //
 // Para iterar sobre un guion sin pagar cada vez MySQL, servidor, siembra y compilación (IT-057): con `--reusar-web <carpeta>` y
 //   --mantener          deja MySQL y el servidor vivos al terminar y guarda lo sembrado en `<carpeta>/entorno.json`
@@ -23,6 +23,8 @@
 // `taller` (IT-771) se pide solo: PI-TAL-01 de punta a punta y CP-TAL-54 en tableta.
 //
 // `taller-ejemplos` (IT-1203) se pide solo, como `taller`: el recorrido de ejemplo de SPEC-TAL-004 §14.1 por las pantallas.
+// `inventarios` (IT-1229) se pide solo: conteo ciego, ajuste con autorización, traspaso entre almacenes A y B, resurtido y kardex,
+// con sus propios almacenes, productos y personas; cada paso se compara con la API.
 //
 // `pcs` (IT-1072) se pide solo: Administración > PCs de punta a punta; enciende `pcConParDeClaves` en su copia y su navegador se
 // activa como PC antes de entrar (con la bandera, los demás guiones no llegarían al inicio de sesión).
@@ -32,6 +34,8 @@
 // certificado inventado, para que el navegador presente certificados de cliente (necesita `openssl`).
 // `movil` (IT-1128) se pide solo: capturas de `/autorizar-equipo` en iPhone, Android y tableta para la guía de móviles; enciende
 // `pcConParDeClaves` en su copia y compila otra con la bandera apagada. Las capturas quedan en `<capturas>/guias/imagenes`.
+// `por-pagar` (IT-1230) se pide solo: cuentas por pagar de punta a punta (documento por COM, programación, pago, rechazos, reversa
+// autorizada y estado de cuenta) con su propio proveedor; aparte para que sus documentos no cuenten en las listas de los demás.
 //
 // Sin nombres recorre todos, en ese orden. Levanta desde cero MySQL (contenedor propio), el servidor ya compilado y una COPIA de la
 // aplicación con las banderas encendidas (`entorno.ts` del repositorio no se toca); siembra datos inventados una sola vez; opera
@@ -91,10 +95,12 @@ const FIS = 'facturacion';
 const ANT = 'anticipos';
 const TAL = 'taller';
 const TEJ = 'taller-ejemplos';
+const INV = 'inventarios';
 const PCS = 'pcs';
 const EQU = 'equipo';
 const MOV = 'movil';
-const APARTE = [SOLO, FIS, ANT, TAL, TEJ, PCS, EQU, MOV];
+const PPG = 'por-pagar';
+const APARTE = [SOLO, FIS, ANT, TAL, TEJ, INV, PCS, EQU, MOV, PPG];
 const desconocidos = pedidos.filter((n) => !TODOS.includes(n) && !APARTE.includes(n));
 if (desconocidos.length) {
   console.error(
@@ -107,7 +113,7 @@ if (desconocidos.length) {
 }
 if (pedidos.some((n) => APARTE.includes(n)) && pedidos.length > 1) {
   console.error(
-    'Los recorridos «tienda», «facturacion», «anticipos», «taller», «taller-ejemplos», «pcs», «equipo» y «movil» se piden solos.',
+    'Los recorridos «tienda», «facturacion», «anticipos», «taller», «taller-ejemplos», «inventarios», «pcs», «equipo», «movil» y «por-pagar» se piden solos.',
   );
   process.exit(2);
 }
@@ -350,11 +356,15 @@ async function main() {
               ? 25
               : nombre === TAL || nombre === TEJ
                 ? 40
-                : nombre === 'rediseno'
-                  ? 45
-                  : nombre === 'menus'
-                    ? 20
-                    : 8,
+                : nombre === INV
+                  ? 15
+                  : nombre === 'rediseno'
+                    ? 45
+                    : nombre === 'menus'
+                      ? 20
+                      : nombre === PPG
+                        ? 15
+                        : 8,
         });
       } catch (e) {
         falloDelNavegador = e;

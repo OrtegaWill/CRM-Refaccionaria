@@ -302,7 +302,7 @@ describe('Parámetros que apuntan a un registro (IT-062, punto 1; SPEC-CORE-002 
     const opciones = Array.from(ficha().querySelectorAll('select[data-referencia] option')).map(
       (o) => o.textContent?.trim(),
     );
-    expect(opciones).toEqual(['Elige…', 'Almacén principal (PRINCIPAL)', 'Almacén de piso (PISO)']);
+    expect(opciones).toEqual(['Elija…', 'Almacén principal (PRINCIPAL)', 'Almacén de piso (PISO)']);
   });
 
   it('al guardar manda el identificador de lo elegido con la versión de su nivel', async () => {
