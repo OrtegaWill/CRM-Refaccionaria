@@ -211,16 +211,23 @@ public sealed class AplicadorDeEventosDeInventarios(
         var saldoId = await AsegurarSaldoAsync(sobre, concepto, almacen, ct);
 
         // BR-INV-001 y BR-INV-009: con el saldo bloqueado, un movimiento que ya está no se vuelve a sumar ni se toca.
+        // IT-961: la lectura lleva empresa y sucursal en el SQL (BR-CORE-001/002). El id es clave única global: si no aparece en el alcance
+        // pero existe en otro, es ajeno (una segunda lectura solo por id que devuelve únicamente la existencia, sin datos); no se intenta insertar.
         var escrito = await sql.ListarAsync(
-            "SELECT empresa_id, sucursal_id, concepto_id, almacen_id, tipo, sentido, cantidad FROM inv_movimiento WHERE id = @id",
-            l => (Empresa: l.GetGuid(0), Sucursal: l.GetGuid(1), Concepto: l.GetGuid(2), Almacen: l.GetGuid(3), Tipo: l.GetString(4), Sentido: Convert.ToInt32(l.GetValue(5), CultureInfo.InvariantCulture), Cantidad: l.GetDecimal(6)),
-            ct, ("@id", id));
+            "SELECT concepto_id, almacen_id, tipo, sentido, cantidad FROM inv_movimiento WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+            l => (Concepto: l.GetGuid(0), Almacen: l.GetGuid(1), Tipo: l.GetString(2), Sentido: Convert.ToInt32(l.GetValue(3), CultureInfo.InvariantCulture), Cantidad: l.GetDecimal(4)),
+            ct, ("@id", id), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
         if (escrito.Count > 0)
         {
             var m = escrito[0];
-            return !Propia((m.Empresa, m.Sucursal), sobre) ? Ajena("inv.movimiento", id)
-                : m.Concepto == concepto && m.Almacen == almacen && m.Tipo == tipo && m.Sentido == sentido && m.Cantidad == cantidad ? ResultadoDeAplicacion.Aplicado
+            return m.Concepto == concepto && m.Almacen == almacen && m.Tipo == tipo && m.Sentido == sentido && m.Cantidad == cantidad ? ResultadoDeAplicacion.Aplicado
                 : ResultadoDeAplicacion.Error($"El movimiento {id} ya existe con otros datos: el libro no se edita.");
+        }
+
+        var enOtroAlcance = await sql.ListarAsync("SELECT 1 FROM inv_movimiento WHERE id = @id", l => l.GetInt32(0), ct, ("@id", id));
+        if (enOtroAlcance.Count > 0)
+        {
+            return Ajena("inv.movimiento", id);
         }
 
         var compensa = Opcional(c, "compensaAId");
