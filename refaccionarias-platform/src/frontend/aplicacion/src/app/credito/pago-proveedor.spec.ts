@@ -248,6 +248,35 @@ describe('Pagos a proveedores y reversa (IT-405; SPEC-FIN-002 §5.2, BR-FIN-003)
     m.ctl.expectNone(`${FIN}/pagos-proveedor`);
   });
 
+  it('AC-1306-2: la fecha del pago tiene calendario; una fecha imposible no se envía y la elegida sí', async () => {
+    const m = await conLista();
+    await abrirForma(m);
+    const cal = panel().querySelector('input[data-calendario]') as HTMLInputElement | null;
+    expect(cal).not.toBeNull();
+    expect(cal?.type).toBe('date');
+    await elegirProveedor(m, [doc('d-1', 'FP-1', 800)]);
+    await elegirOpcion(m.esperar, panel(), 'Forma de pago', 'Forma de prueba');
+    escribir(campoPorEtiqueta(panel(), 'Importe del pago'), '100');
+    escribir(campoPorEtiqueta(panel(), 'Fecha del pago'), '2026-02-30');
+    guardar();
+    await m.esperar();
+    m.ctl.expectNone(`${FIN}/pagos-proveedor`);
+    expect(panel().textContent).toContain(
+      'Escriba una fecha real con el formato AAAA-MM-DD, por ejemplo 2026-12-31.',
+    );
+    cal!.value = '2026-12-02';
+    cal!.dispatchEvent(new Event('change'));
+    await m.esperar();
+    expect(campoPorEtiqueta(panel(), 'Fecha del pago')?.value).toBe('2026-12-02');
+    guardar();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${FIN}/pagos-proveedor`);
+    expect((q.request.body as Record<string, unknown>)['fechaPago']).toBe('2026-12-02');
+    q.flush(PAGO);
+    await m.esperar();
+    m.ctl.match(() => true);
+  });
+
   it('un importe con coma no se acepta ni se corrige', async () => {
     const m = await conLista();
     await abrirForma(m);

@@ -5,7 +5,6 @@ import type { ErrorDeApi, ResultadoApi } from '@nucleo/comun/llamar-api';
 import {
   Aviso,
   Boton,
-  Campo,
   DATOS_SUPERPOSICION,
   Insignia,
   NotificacionServicio,
@@ -13,6 +12,7 @@ import {
   SuperposicionServicio,
 } from '@ui';
 import { operacionEnDialogo } from '@ui/superposicion/operacion-en-dialogo';
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import { conMensajeDeConflicto } from '../inventarios/comun-inv';
 import { aFechaIso, mostrarFecha } from '../ter-cat/comun';
@@ -40,7 +40,7 @@ type Escritura = ResultadoApi<DocumentoPorPagar>;
  */
 @Component({
   selector: 'app-por-pagar-detalle',
-  imports: [Aviso, Boton, Campo, Insignia],
+  imports: [Aviso, Boton, CampoFecha, Insignia],
   template: `
     @if (errorLectura(); as e) {
       <ui-aviso tono="peligro" data-error-lectura>
@@ -120,7 +120,7 @@ type Escritura = ResultadoApi<DocumentoPorPagar>;
         }
 
         @if (puedeProgramar() && d.estado === 'abierto') {
-          <ui-campo
+          <app-campo-fecha
             etiqueta="Fecha de pago programada (AAAA-MM-DD; vacía la quita)"
             [(valor)]="fechaProgramada"
             [error]="errorFecha()"
