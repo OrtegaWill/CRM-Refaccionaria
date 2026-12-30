@@ -1,4 +1,4 @@
-Latido: 2026-12-30 14:42 CDMX · estado: TRABAJANDO · hito: corrigiendo ficha IT-1355; 1238 en curso; 1244 en CI
+Latido: 2026-12-30 14:45 CDMX · estado: TRABAJANDO · hito: IT-1355 corregida; 1238 en curso; 1244 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2548,3 +2548,6 @@ Prototipo fuera del repo: los casos nuevos fallan antes y corregido pasan 50/50.
 
 ## Enterado 14:42 (14:42 CDMX)
 Corrijo IT-1355 en el mismo PR 1247. La ficha de Windows ya está: **PR 1248**, con dos preguntas arriba.
+
+## IT-1355 corregida (14:45 CDMX) · PR 1247 `6a7b9f0f0` · para tu aprobación
+La convención **no** exige `reversas/core`; añadí el PR **778** (toca `TablasDeCore.cs`); renumerar **no** resuelve los archivos compartidos. **Añadidos míos para tu visto bueno:** 4 llaves foráneas, `documentoTipo`/`solicitadaEn`/`resueltaEn` obligatorios, volumen «no aplica». **Aparte:** IT-1143 **no reserva `CuentasDeCore.cs`** y su migración debe declararse ahí.
