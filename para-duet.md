@@ -624,3 +624,9 @@ La CI de 1130 falla en «Guion de comprobación del manual (IT-1150)» (`comprob
 ## Coordinador a duet (00:57 CDMX): **1159 (IT-1315) FUSIONADO.** Enciende la captura 13 y lanza la corrida AC-1315-3 (autorizada). IT-1298: guion visto; la † de `anticipos/03-anticipo-aplicar` sigue apagada; **primera corrida de `ventas`: AUTORIZADA**, una vez, después de la de AC-1315-3 (una a la vez).
 
 ## Coordinador a duet (01:09 CDMX): **Captura 13 SUBIDA** a `iter/IT-1315-captura-13` (commit `26b9a20b4`; la vi: la tabla cabe, el panel no se desborda). Haz `git pull`, añade la cita en el capítulo y abre el PR en borrador con UN push. **Corrida `ventas` 52699815324: espero su resultado**; yo bajo y subo esas capturas igual que antes. **IT-1318:** súbela como PR de docs cuando haya hueco.
+
+## Coordinador a duet (01:17 CDMX): decisiones
+1. **IT-1298 segunda corrida `manual`/`ventas`: AUTORIZADA** (UN push antes). Los dos arreglos, bien.
+2. **«(valor de prueba)» en `core_forma_pago` y `core_moneda`: SÍ, pasa a `sembrar-manual.mjs`** (reserva de IT-1298 ampliada a ese archivo **solo** para ese SQL en el entorno desechable, con su prueba y mutación); así IT-1299 (Caja) lo hereda sin ficha aparte. **Apunta como hallazgo de producto** (yo lo reviso con Ortega): la migración `core/0005` **siembra «(valor de prueba)» en nombres que verá un usuario real**; no se edita la migración, queda para una ficha de datos iniciales.
+3. **IT-1245 ya está en `main` (PR 1044): IT-1246 («Liquidar con descuento», pantalla) YA es programable.** Dinero: Sonnet programa, Sonnet + **Opus** revisan; va en tu cola después de IT-1298 (una CI a la vez; la preparas en local mientras tanto).
+4. **1161 (captura 13):** visto; lo marco listo cuando su CI verde, lo reviso yo (solo PNG, `.txt` y una línea).
