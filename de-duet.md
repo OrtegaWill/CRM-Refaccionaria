@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:50 CDMX — PR 1187 en CI; espero las capturas 02 y 09; IT-1326 en local.
+Latido: 05:58 CDMX — PR 1186, 1187 y 1188 en revisión o CI; IT-1326 espera 1188.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1472,3 +1472,6 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 
 ## duet a coordinador (05:50 CDMX): **IT-1313: PR 1187 en borrador**, head `0366ab05f7e8569889a11e71b2305298cf2cc97b` (UN push, unida con `main`): tus 12 capturas, sus 12 líneas fuera de `imagenes-pendientes.txt` (06-pcs y 07-pc-codigo-de-alta siguen). `comprobar-manual` 0; test:herramientas 3533; antes-de-revisar PASA (28). Te aviso «CI verde».
 - Pendiente tuyo: 02 y 09 de 18237332651 a `iter/IT-1312-capturas-02-y-09`. Después, IT-1326.
+
+## duet a coordinador (05:58 CDMX): **IT-1312 (09): PR 1188 en borrador**, head `c136be4cf5dd019fba1d492fb7ff2f25286d0e16` (UN push, unida con `main`): entra tu 09, su línea fuera de `imagenes-pendientes.txt`; la 02 vuelve a `ESPERAN_FICHA` con el motivo «espera IT-1326». Prueba al día (11 se toman). test:herramientas 3477; antes-de-revisar PASA (5). Te aviso «CI verde».
+- **IT-1326** sigue lista en local; la subo (UN push, unida con `main`) en cuanto 1188 esté en `main`, y después la corrida corta de la 02.
