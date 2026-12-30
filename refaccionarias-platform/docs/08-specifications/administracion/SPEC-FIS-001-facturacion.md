@@ -1380,10 +1380,10 @@ Borrador. Autorizadas por Ortega; revisables por el contador antes del timbrado 
 | F15 | Solo al cliente salvo público en general; extranjeros fuera de E1 (pregunta 5) | A |
 | F16 | Uno por empresa, cargado por el dueño (preguntas 27 y 35) | A |
 | F17 | Descarga e impresión en E1 (pregunta 14) | A |
-| F18 | **Sustituida por DEC-245:** precio neto por concepto (pregunta 11) | A |
+| F18 | **Decidida por Ortega (DEC-245):** precio neto por concepto (pregunta 11). B4 del contador («el descuento debe reflejarse en el CFDI») sigue abierta: validación diferida | B |
 | F19 | Se conserva el bloqueo; `fis.linea_cero_omitir` apagado (pregunta 12) | B |
 | F20 | Sin importación (DEC-168, pregunta 8) | A |
-| F8 | Tope 0.01 (DEC-245) en lugar de 0.02 (pregunta 25) | A |
+| F8 | Tope 0.01, decidido por Ortega (DEC-245), en lugar de 0.02 (pregunta 25). B5 del contador sigue abierta: validación diferida | B |
 
 F6, F7, F9, F10 y F12 no cambian aquí (DEC-353 a DEC-358; F10 (a) y (b) y F12 siguen con el contador).
 
@@ -1392,10 +1392,10 @@ F6, F7, F9, F10 y F12 no cambian aquí (DEC-353 a DEC-358; F10 (a) y (b) y F12 s
 
 ### 3. Cambios de comportamiento (para IT-1365)
 1. **Parámetro nuevo** `fis.linea_cero_omitir` (empresa, `false`). Con `false`, igual que hoy (`ArmadorDeIngreso.cs:10`). Con `true`, la factura individual omite la línea de importe cero. No se enciende sin el contador.
-2. **Estado «sin egreso por importe cero».** Si el egreso de una devolución daría total 0.00, no se arma; se registra la devolución, se guarda el estado con motivo `fis.nota_credito.importe_cero` y aparece en la lista de pendientes fiscales. Desde la lista se puede emitir después con el mismo identificador (idempotente).
+2. **Estado «sin egreso por importe cero»** (excepción diferida a BR-FIS-003, regla dura 9, pendiente del contador; no se aplica en productivo sin su respuesta). Si el egreso de una devolución daría total 0.00, no se arma; se registra la devolución, se guarda el estado con motivo `fis.nota_credito.importe_cero` y aparece en la lista de pendientes fiscales. Desde la lista se puede emitir después con el mismo identificador (idempotente).
 3. **PDF:** clave y descripción del catálogo vigente (`fis_catalogo_valor`) para régimen del emisor y del receptor, uso, forma y método de pago, unidad y objeto de impuesto (`Impresion/GeneradorDePdfDeComprobante.cs:128` y `:132`). Sin descripción en el catálogo, solo la clave.
 4. **Egreso de una factura `PPD` con saldo:** `fis.nota_credito.en_espera` con motivo nuevo `credito_por_validar` (`EmisionDeNotasDeCredito.cs:27`), mientras `fis.facturar_credito` siga apagado en productivo.
-5. **Alcance E1:** una operación que pida moneda distinta de `MXN`, retenciones, impuestos locales, comercio exterior o carta porte no se arma y aparece en «ventas sin comprobante». Antes de facturar servicios del taller (E2) se revisan retenciones con el contador.
+5. **Alcance E1** (sin código nuevo salvo el rechazo a extranjeros y el motivo visible, en IT-1365): una operación que pida moneda distinta de `MXN`, retenciones, impuestos locales, comercio exterior o carta porte no se arma y aparece en «ventas sin comprobante». Antes de facturar servicios del taller (E2) se revisan retenciones con el contador. La factura a un receptor `XEXX010101000` responde 422 con motivo «extranjero fuera de E1» (hoy se acepta: `Fiscal.Aplicacion/Emisor.cs:13`).
 
 ### 4. Casos de aceptación
 - **CP-FIS-522:** global cuyo comprobante mayor es una venta con dos abonos del periodo en `01` y `03` → «pendiente de elegir forma» con opciones `01` y `03`; elegir `04` → 422 `fis.forma_pago.seleccion_no_valida` (SPEC-FIS-004 §6.4).
