@@ -62,7 +62,7 @@ La **Última verificación** (fecha, saldos revisados y diferencias) o **Nunca v
 |---|---|---|---|---|
 | **Verificar ahora** | Compara todos los saldos | Ante una duda de existencia | Verificar y recalcular <!-- permiso: inv.saldo.recalcular --> | **Reintentar la verificación**; no se duplica |
 | Casillas y **Recalcular marcadas** | Abre la confirmación | Para corregir las líneas con diferencia | Verificar y recalcular | «Marca al menos una línea.» |
-| **Recalcular** (confirmación) | Cambia el saldo por el calculado | Con el motivo escrito | Verificar y recalcular | «Un producto está en un conteo sin terminar de ese almacén. Cancela el conteo y después recalcula. No se cambió ningún saldo.» <!-- error: inv.verificacion.producto_en_conteo --> |
+| **Recalcular** (confirmación) | Cambia el saldo por el calculado | Con el motivo escrito | Verificar y recalcular | «Un producto está en un conteo sin terminar de ese almacén. Cancele el conteo y después recalcule. No se cambió ningún saldo.» <!-- error: inv.verificacion.producto_en_conteo --> |
 | **Abrir el conteo** | Abre el conteo que impide recalcular | Cuando aparece ese aviso | Conteos o autorizar ajustes <!-- permiso: inv.conteo.ejecutar --> | — |
 | **Cancelar** | Cierra la confirmación | Si no va a recalcular | Ninguno | — |
 
@@ -194,7 +194,7 @@ La plantilla, la carga por archivo, la captura a mano y el resultado.
 | **Descargar plantilla** | Baja el archivo por llenar | Antes de cargar | Movimientos y costos <!-- permiso: inv.movimiento.registrar --> <!-- permiso: cat.costo.consultar --> | Aviso en pantalla |
 | **Agregar línea**, **Quitar** | Arman la lista a mano | Pocos productos | Movimientos y costos | — |
 | **Simular líneas** | Simula la captura | Antes de aplicar | Movimientos y costos | «La cantidad debe ser mayor que cero.» |
-| **Simular** | Revisa sin cambiar nada | Antes de aplicar | Movimientos y costos | «El archivo no es válido. Usa la plantilla.» <!-- error: inv.apertura.archivo_no_valido --> |
+| **Simular** | Revisa sin cambiar nada | Antes de aplicar | Movimientos y costos | «El archivo no es válido. Use la plantilla.» <!-- error: inv.apertura.archivo_no_valido --> |
 | **Aplicar** | Carga la existencia | Tras simular sin errores | Movimientos y costos | «El archivo o los datos cambiaron desde la simulación. Simula de nuevo antes de aplicar.» <!-- error: inv.apertura.simulacion_obsoleta --> |
 | **Reintentar** | Vuelve a enviar lo mismo | Si no hubo respuesta | Movimientos y costos | No se duplica |
 

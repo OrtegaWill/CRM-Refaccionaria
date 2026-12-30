@@ -4,7 +4,7 @@
 // base las hace `pcs.mjs` del orquestador. Nunca `page.goto` después de entrar.
 import { base, deDonde, foto, irA, limpio, observado, paso, registrar, ver50 } from './lib.mjs';
 
-const FALTA_CODIGO = 'Escribe el código de 8 dígitos que te dio el administrador.';
+const FALTA_CODIGO = 'Escriba el código de 8 dígitos que le dio el administrador.';
 const NOMBRE_REPETIDO = 'Ya existe una PC con ese nombre en esta sucursal.';
 const AUTORIZAR_REPETIDO =
   'Ya existe otra PC con ese nombre en esta sucursal. Renombre una de las dos y vuelva a autorizar.';

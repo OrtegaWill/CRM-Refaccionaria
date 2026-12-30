@@ -129,7 +129,7 @@ extension() {
   [ "$veces" -ne 0 ] || return 1
   [ "$veces" -eq 1 ] || return 2
 }
-# restricciones VALOR: una línea por subárbol: «admite dns HEX», «admite ip HEX», «excluye ip HEX». Falla con cualquier otra cosa.
+# restricciones VALOR: una línea por subárbol: «admite|excluye dns|ip HEX». Falla con cualquier otra cosa.
 restricciones() {
   local lados sub lado tipo
   leer_tlv "$1" && [ "$ETIQUETA" = 30 ] && [ -z "$RESTO" ] || return 1
@@ -152,7 +152,7 @@ fecha_de() { openssl x509 -in "$1" -noout "$2" | cut -d= -f2; }
 
 # comprobar_autoridad ARCHIVO: deja en $T/autoridad.crt solo el certificado leído y comprobado; se niega si algo no es exacto.
 comprobar_autoridad() {
-  local dado="$T/dado.pem" crt="$T/autoridad.crt" real ahora desde hasta critica obtenidas esperadas nombre_hex ip_hex="" o rc
+  local dado="$T/dado.pem" crt="$T/autoridad.crt" real ahora desde hasta critica obtenidas esperadas nombre_hex sub_hex ip_hex="" o rc
   head -c 65537 -- "$1" > "$dado"
   [ "$(wc -c < "$dado")" -le 65536 ] || niega "El archivo es demasiado grande para ser un certificado."
   ! grep -aq 'PRIVATE KEY' "$dado" || niega "El archivo trae una llave privada. Pida solo el certificado público de la autoridad, y avise al central: esa llave ya no es segura."
@@ -173,15 +173,17 @@ comprobar_autoridad() {
   [ "$rc" = 0 ] && obtenidas="$(restricciones "$EXT_VALOR" | LC_ALL=C sort)" && [ -n "$obtenidas" ] || niega "No se entiende la restricción de nombres de la autoridad."
   [ "$critica" = 1 ] || niega "La restricción de nombres de la autoridad no es crítica: un programa podría ignorarla."
   nombre_hex="$(printf '%s' "$NOMBRE" | od -An -v -tx1 | tr -d ' \n')"
+  # IT-1335: lo que emite el central (aut_restricciones, en central/lib/autoridad-central.sh) y nada más, ya ordenado. Admitir un nombre admite también
+  # sus subdominios: «excluye dns .nombre» los quita.
+  sub_hex="2e$nombre_hex"
   if [ -n "$IP_CERT" ]; then
     for o in ${IP_CERT//./ }; do ip_hex="$ip_hex$(printf '%02x' "$o")"; done
-    esperadas="admite dns $nombre_hex"$'\n'"admite ip ${ip_hex}ffffffff"
-    # Admitir una sola IPv4 ya deja fuera las IPv6 (medido en IT-1271); decirlo además de forma explícita también vale.
-    [ "$obtenidas" != "$esperadas"$'\n'"excluye ip $(printf '0%.0s' $(seq 64))" ] || return 0
+    esperadas="admite dns $nombre_hex"$'\n'"admite ip ${ip_hex}ffffffff"$'\n'"excluye dns $sub_hex"
   else
-    esperadas="admite dns $nombre_hex"$'\n'"excluye ip $(printf '0%.0s' $(seq 16))"$'\n'"excluye ip $(printf '0%.0s' $(seq 64))"
+    esperadas="admite dns $nombre_hex"$'\n'"excluye dns $sub_hex"$'\n'"excluye ip $(printf '0%.0s' $(seq 16))"
   fi
-  [ "$obtenidas" = "$esperadas" ] || niega "La autoridad no está limitada exactamente a lo dado (nombre $NOMBRE; IP: ${IP_CERT:-ninguna, con todas las IPv4 e IPv6 excluidas}). Trae: $(describir "$obtenidas"). Revise --nombre e --ip-certificado con el central."
+  esperadas="$esperadas"$'\n'"excluye ip $(printf '0%.0s' $(seq 64))"
+  [ "$obtenidas" = "$esperadas" ] || niega "La autoridad no está limitada exactamente a lo dado (nombre $NOMBRE, sin sus subdominios; IP: ${IP_CERT:-ninguna}, con las demás IPv4 e IPv6 excluidas). Trae: $(describir "$obtenidas"). Revise --nombre e --ip-certificado con el central."
 }
 describir() {  # las restricciones obtenidas, legibles y sin caracteres de control
   local lado tipo valor crudo i texto=""

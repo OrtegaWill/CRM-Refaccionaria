@@ -1,0 +1,56 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Clientes
+Terceros
+Unidades
+Consumos por unidad
+Clasificaciones
+Más opciones
+Clasificaciones y tipos de unidad
+Nueva clasificación
+Clasificaciones de clientes
+Tipos de unidad
+Ver 50 filas
+CLAVE
+NOMBRE
+ESTADO
+ACCIONES
+FLOTILLA
+Transportista y flotilla
+Activo
+Editar
+FRECUENTE
+Cliente frecuente
+Activo
+Editar
+MOSTRADOR
+Público de mostrador
+Activo
+Editar
+TALLER
+Taller mecánico
+Activo
+Editar
+Página 1 de 1 · 4 clasificaciones de clientes
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos

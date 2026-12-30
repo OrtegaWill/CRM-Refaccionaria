@@ -79,6 +79,39 @@ const ESTILO_SIN_CURSOR = 'captura-manual-sin-cursor';
  *
  * Devuelve `{ archivo, texto, ancho, alto, bytes }` y lo anota en `registro`.
  */
+/**
+ * Condición del paso 2 de `capturaManual` (IT-1323): `true` cuando no queda nada cargando a la vista. Lo que está dentro de un
+ * elemento `inert` o con `aria-hidden="true"` (el fondo de un cuadro o de la pantalla de bloqueo) no cuenta; todo lo demás se
+ * espera igual que antes. `waitForFunction` la manda tal cual a la página, así que no usa nada de fuera; en Node se prueba
+ * pasándole un documento de mentira.
+ */
+export function nadaCargando(doc = document) {
+  const OCULTO = '[inert],[aria-hidden="true"]';
+  const CARGANDO = /(^|\s)Cargando\b/;
+  // Lo de siempre primero: si no hay nada cargando en toda la página, no hace falta ver qué está en el fondo.
+  if (!doc.querySelector('[aria-busy="true"]') && !CARGANDO.test(doc.body?.innerText ?? ''))
+    return true;
+  const ocupado = [...doc.querySelectorAll('[aria-busy="true"]')].some((e) => !e.closest(OCULTO));
+  if (ocupado) return false;
+  // «Cargando» a la vista: se baja solo por las ramas cuyo texto lo dice y se descartan las que están en el fondo.
+  const aLaVista = (el) => {
+    if (el.matches(OCULTO)) return false;
+    if (!CARGANDO.test(el.innerText ?? '')) return false;
+    let soloEnElFondo = false;
+    for (const hijo of el.children) {
+      if (aLaVista(hijo)) return true;
+      if (CARGANDO.test(hijo.innerText ?? '')) soloEnElFondo = true;
+    }
+    if (!soloEnElFondo) return true; // el texto es del propio elemento (o va repartido entre hijos): cuenta, como antes
+    const propio = [...el.childNodes]
+      .filter((n) => n.nodeType === 3)
+      .map((n) => n.textContent)
+      .join(' ');
+    return CARGANDO.test(propio);
+  };
+  return !(doc.body && aLaVista(doc.body));
+}
+
 export async function capturaManual(p, { perfil = 'escritorio', ruta, nombre, carpeta } = {}) {
   const medida = PERFILES[perfil];
   if (!medida) throw new Error(`capturaManual: perfil «${perfil}» desconocido`);
@@ -105,16 +138,11 @@ export async function capturaManual(p, { perfil = 'escritorio', ruta, nombre, ca
   });
   if (cambioDeTema) await p.waitForTimeout(700); // las transiciones de color terminan
 
-  // 2. Nada cargando: red quieta, ningún `aria-busy` y ningún «Cargando…» a la vista; las letras ya cargadas.
+  // 2. Nada cargando: red quieta, ningún `aria-busy` y ningún «Cargando…» a la vista (sin contar el fondo `inert` o
+  // `aria-hidden`, IT-1323); las letras ya cargadas.
   await p.waitForLoadState('networkidle', { timeout: ESPERA_MAXIMA_MS }).catch(() => {});
   try {
-    await p.waitForFunction(
-      () =>
-        !document.querySelector('[aria-busy="true"]') &&
-        !/(^|\s)Cargando\b/.test(document.body?.innerText ?? ''),
-      undefined,
-      { timeout: ESPERA_MAXIMA_MS },
-    );
+    await p.waitForFunction(nadaCargando, undefined, { timeout: ESPERA_MAXIMA_MS });
   } catch {
     throw new Error(`capturaManual ${base}: la pantalla siguió cargando`);
   }

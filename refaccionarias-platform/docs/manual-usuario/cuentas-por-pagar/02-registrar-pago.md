@@ -42,20 +42,20 @@ Un pago no se edita ni se borra. Si está mal, se revierte completo y se captura
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Elige al proveedor.» | Falta el proveedor. | Elíjalo. |
-| «Elige la forma de pago.» | Falta la forma de pago. | Elíjala. |
-| «Escribe el importe en pesos, mayor que cero, con punto decimal.» | El importe no es válido. | Escriba solo el número, con punto. |
+| «Elija al proveedor.» | Falta el proveedor. | Elíjalo. |
+| «Elija la forma de pago.» | Falta la forma de pago. | Elíjala. |
+| «Escriba el importe en pesos, mayor que cero, con punto decimal.» | El importe no es válido. | Escriba solo el número, con punto. |
 | «El proveedor no tiene documentos abiertos en esta sucursal.» | No hay nada que pagar. | Revise en **Por pagar**. |
 | «El pago es mayor que lo que se debe al proveedor. No hay excedente ni anticipo: baja el importe.» | El importe supera la deuda; el aviso añade cuánto se debe. | Baje el importe. |
-| «Un documento ya no debe tanto como se quiere aplicar. Vuelve a leer los saldos y captura de nuevo.» | El saldo cambió mientras capturaba. | Revise los saldos y reparta otra vez. |
+| «Un documento ya no debe tanto como se quiere aplicar. Vuelva a leer los saldos y capture de nuevo.» | El saldo cambió mientras capturaba. | Revise los saldos y reparta otra vez. |
 | «Uno de los documentos no es de este proveedor o no es de esta sucursal.» | El reparto incluye un documento que no corresponde. | Cierre y capture de nuevo. |
 | «La forma de pago no existe o no está activa.» | Dieron de baja la forma de pago. | Elija otra. |
-| «Todavía no hay formas de pago a proveedor configuradas. Pide al administrador que las dé de alta en Administración, Catálogos, Motivos (tipo «Forma de pago a proveedor»).» | Falta configurar el catálogo. | Avise al administrador. |
-| «Todavía no hay motivos de reversa de pago a proveedor configurados. Pide al administrador que los dé de alta en Administración, Catálogos, Motivos (tipo «Reversa de pago a proveedor»).» | No se puede revertir sin motivo. | Avise al administrador. |
-| «No sabemos si el pago quedó registrado. Reintenta: se vuelve a enviar exactamente lo mismo.» | No llegó la respuesta. | Seleccione **Reintentar**; no se duplica. |
+| «Todavía no hay formas de pago a proveedor configuradas. Pida al administrador que las dé de alta en Administración, Catálogos, Motivos (tipo «Forma de pago a proveedor»).» | Falta configurar el catálogo. | Avise al administrador. |
+| «Todavía no hay motivos de reversa de pago a proveedor configurados. Pida al administrador que los dé de alta en Administración, Catálogos, Motivos (tipo «Reversa de pago a proveedor»).» | No se puede revertir sin motivo. | Avise al administrador. |
+| «No sabemos si el pago quedó registrado. Reintente: se vuelve a enviar exactamente lo mismo.» | No llegó la respuesta. | Seleccione **Reintentar**; no se duplica. |
 | «Ese pago ya estaba registrado» | El pago ya había entrado. | No haga nada más. |
 | «Ese pago ya estaba revertido» | Ya estaba revertido. | No haga nada más. |
-| «Otra persona cambió este pago mientras trabajabas. Cierra este panel y ábrelo de nuevo para ver lo vigente.» | Alguien lo modificó. | Cierre y vuelva a abrir. |
+| «Otra persona cambió este pago mientras usted trabajaba. Cierre este panel y ábralo de nuevo para ver lo vigente.» | Alguien lo modificó. | Cierre y vuelva a abrir. |
 | «La autorización ya no sirve: venció, ya se usó o es de otro valor. Vuelva a pedirla.» <!-- error: core.autorizacion.no_valida --> | La autorización no se pudo usar. | Pídala otra vez. |
 | «Revise los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> | Un dato se rechazó, como una fecha futura o un texto demasiado largo. | Corrija y guarde. |
 

@@ -57,7 +57,7 @@ export class DescarteDeVersion {
     if (this.ocupado()) return;
     this.error.set(null);
     const motivo = this.motivo().trim();
-    this.errorMotivo.set(motivo ? null : 'Escribe el motivo del descarte.');
+    this.errorMotivo.set(motivo ? null : 'Escriba el motivo del descarte.');
     if (!motivo) return;
     this.ocupado.set(true);
     const cuerpo = { motivo, version: this.v.version };

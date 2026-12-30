@@ -52,7 +52,7 @@ interface LineaEnCaptura {
         </ui-aviso>
       } @else if (!puedeBuscarConceptos()) {
         <ui-aviso tono="advertencia" data-sin-catalogo>
-          Para elegir productos necesitas el permiso de consultar el catálogo.
+          Para elegir productos necesita el permiso de consultar el catálogo.
         </ui-aviso>
       }
       <app-avisos-de-solicitud [solicitud]="envio" />
@@ -233,7 +233,7 @@ export class TraspasoRedFormulario {
     this.errorLineas.set(null);
     const id = this.concepto();
     const n = aCantidad(this.cantidadTexto());
-    if (!id) this.errorLineas.set('Elige el producto.');
+    if (!id) this.errorLineas.set('Elija el producto.');
     if (n === null || !esMayor(n, 0)) {
       this.errorLinea.set(
         errorDeCantidad(this.cantidadTexto(), 'La cantidad debe ser mayor que cero.'),
@@ -250,7 +250,7 @@ export class TraspasoRedFormulario {
     try {
       texto = await this.conceptos.etiqueta(id);
     } catch {
-      this.errorLinea.set('No se pudo agregar el producto. Inténtalo de nuevo.');
+      this.errorLinea.set('No se pudo agregar el producto. Inténtelo de nuevo.');
       return;
     } finally {
       this.agregando.set(false);
@@ -291,13 +291,13 @@ export class TraspasoRedFormulario {
     const sol = this.solicitud();
     const origen = this.origen();
     const destino = this.destino();
-    this.errorOrigen.set(origen ? null : 'Elige el almacén de origen.');
-    this.errorDestino.set(sol || destino ? null : 'Elige la sucursal de destino.');
+    this.errorOrigen.set(origen ? null : 'Elija el almacén de origen.');
+    this.errorDestino.set(sol || destino ? null : 'Elija la sucursal de destino.');
     const sinAgregar = !sol && this.concepto() !== null;
-    this.errorLineas.set(sol || this.lineas().length ? null : 'Agrega al menos un producto.');
+    this.errorLineas.set(sol || this.lineas().length ? null : 'Agregue al menos un producto.');
     if (sinAgregar)
       this.errorLineas.set(
-        'Hay un producto elegido sin agregar: agrégalo o quítalo antes de solicitar.',
+        'Hay un producto elegido sin agregar: agréguelo o quítelo antes de solicitar.',
       );
     if (!origen || (!sol && !destino) || (!sol && this.lineas().length === 0) || sinAgregar) return;
     const motivo = this.motivo().trim();

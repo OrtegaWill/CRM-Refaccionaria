@@ -98,13 +98,14 @@ grep -q "IP privada" "$T/terminal.txt" || falla "el 3 de un dominio privado deb�
 pasa "§8.5 los casos de falla salen con 2 o 3 y no crean nada"
 
 # ---------------------------------------------------------------- CA-13: instalación local
-inst --red local --dominio "$DOM" --mysql instalar
+inst --red local --dominio "${DOM^^}" --mysql instalar   # IT-1345: con mayúsculas; el central lo normaliza a minúsculas
 [ "$RC" -eq 4 ] || { tail -25 "$T/terminal.txt" >&2; falla "CA-13: la instalación local debía salir con 4 (solo los avisos sin clave de firma y sin respaldo) y salió $RC"; }
 extra="$(grep '^AVISO:' "$T/terminal.txt" | grep -v 'Sin clave de firma\|Sin destino de respaldo\|sshd\|SSH\|unattended' || true)"
 [ -z "$extra" ] || falla "CA-13: avisos inesperados: $extra"
 ! grep -q 'Certificado de PRUEBA' "$T/terminal.txt" || falla "CA-13: el certificado de la autoridad no es de prueba y no debía avisarlo"
 AUT="$C/pki/autoridad-central.crt"; CRT="$C/pki/central.crt"
 [ -s "$AUT" ] && [ -s "$CRT" ] || falla "CA-13: faltan la autoridad o el certificado"
+grep -qx "DOMINIO=$DOM" "$C/configuracion/parametros-instalacion.env" || falla "IT-1345: el dominio dado con mayúsculas debía guardarse en minúsculas"
 CAC=(--cacert "$AUT" --resolve "$DOM:443:127.0.0.1")
 cuerpo="$(curl -sS --max-time 20 "${CAC[@]}" "https://$DOM/api/v1/salud")" || falla "CA-13: la salud no responde validada con la autoridad (sin -k)"
 grep -q '"modo":"central"' <<< "$cuerpo" || falla "CA-13: la salud no dice modo=central"
@@ -172,7 +173,18 @@ for a in $(ip -o -4 addr show | awk '{print $4}' | cut -d/ -f1); do if ip_es_pri
 if [ -n "$IPLOCAL" ]; then
   inst --red local --dominio "$DOM" --ip "$IPLOCAL" --mysql instalar
   [ "$RC" -eq 4 ] || { tail -25 "$T/terminal.txt" >&2; falla "--ip: la instalación debía salir con 4 y salió $RC"; }
-  [ "$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 --cacert "$AUT" "https://$IPLOCAL/api/v1/salud")" = 200 ] || falla "--ip: https://IP debía responder 200 validado con la autoridad"
+  # IT-1340: la CI puede atar Caddy a una sola IPv4 (PLATAFORMA_CENTRAL_BIND: el ejecutor trae un proxy en 127.0.0.2:443 que choca con 0.0.0.0:443). Entonces la IP de
+  # la red no escucha y curl, que a una IP no le manda SNI, haría que Caddy buscara el sitio por la dirección local (127.0.0.1) y fallara. Se conecta a la dirección en que
+  # Caddy sí escucha y se manda SNI = la IP con openssl: se sigue exigiendo HTTP 200 y un certificado válido PARA ESA IP con la autoridad (y ninguna otra: sin almacén del sistema).
+  salud_por_ip() {  # IP [IP_A_VALIDAR] -> código HTTP de GET https://IP/api/v1/salud, validado con la autoridad; vacío si la conexión o el certificado fallan
+    if [ -z "${PLATAFORMA_CENTRAL_BIND:-}" ]; then curl -sS -o /dev/null -w '%{http_code}' --max-time 20 --cacert "$AUT" "https://$1/api/v1/salud" 2> /dev/null || true; return; fi
+    printf 'GET /api/v1/salud HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n' "$1" \
+      | timeout 20 openssl s_client -connect "$PLATAFORMA_CENTRAL_BIND:443" -servername "$1" -CAfile "$AUT" -no-CApath -no-CAstore -verify_ip "${2:-$1}" -verify_return_error -quiet 2> /dev/null \
+      | head -1 | awk '{print $2}' || true
+  }
+  [ "$(salud_por_ip "$IPLOCAL")" = 200 ] || falla "--ip: https://IP debía responder 200 validado con la autoridad"
+  # El certificado que sirve Caddy NO es válido para otra IP: validar contra otra debe fallar (si no, la comprobación de arriba no probaría el certificado de la IP).
+  [ -z "${PLATAFORMA_CENTRAL_BIND:-}" ] || [ -z "$(salud_por_ip "$IPLOCAL" 192.0.2.77)" ] || falla "--ip: la conexión validada contra otra IP debía fallar"
   emitir_de_prueba "IP:$IPLOCAL" su_ip; openssl verify -CAfile "$AUT" -purpose sslserver "$T/su_ip.crt" > /dev/null 2>&1 || falla "--ip: un certificado para la IP dada debía validar"
   emitir_de_prueba "IP:192.0.2.77" otra_ip; ! openssl verify -CAfile "$AUT" -purpose sslserver "$T/otra_ip.crt" > /dev/null 2>&1 || falla "--ip: otra IPv4 NO debía validar"
   emitir_de_prueba "IP:2001:db8::77" ip6; ! openssl verify -CAfile "$AUT" -purpose sslserver "$T/ip6.crt" > /dev/null 2>&1 || falla "--ip: una IPv6 NO debía validar"

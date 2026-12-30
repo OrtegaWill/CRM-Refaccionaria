@@ -100,7 +100,7 @@ function Leer-Tlv([byte[]]$B, [int]$Pos, [int]$Fin) {
     if ($p + $n -gt $Fin) { throw 'DER no válido' }
     return New-Object psobject -Property @{ Etiqueta = $etiqueta; Desde = $p; Hasta = $p + $n }
 }
-# Una línea por subárbol: «admite dns nombre-en-hex», «admite ip HEX», «excluye ip HEX». Lanza con cualquier otra cosa.
+# Una línea por subárbol: «admite|excluye dns|ip HEX». Lanza con cualquier otra cosa.
 function Restricciones([byte[]]$B) {
     $r = New-Object System.Collections.Generic.List[string]
     $todo = Leer-Tlv $B 0 $B.Length
@@ -165,15 +165,16 @@ function Comprobar-Autoridad([string]$Ruta) {
     if (-not $obtenidas) { Niega 'No se entiende la restricción de nombres de la autoridad.' }
     if (-not $nc[0].Critical) { Niega 'La restricción de nombres de la autoridad no es crítica: un programa podría ignorarla.' }
     $nombreHex = (([Text.Encoding]::ASCII.GetBytes($Nombre) | ForEach-Object { $_.ToString('x2') }) -join '')
-    $sinIpv6 = 'excluye ip ' + ('0' * 64); $descripcionIp = 'ninguna, con todas las IPv4 e IPv6 excluidas'
+    # IT-1335: lo que emite el central (aut_restricciones, en central/lib/autoridad-central.sh) y nada más, ya ordenado. Admitir un nombre admite también
+    # sus subdominios: «excluye dns .nombre» los quita.
+    $sinSubdominios = "excluye dns 2e$nombreHex"; $descripcionIp = 'ninguna'
     if ($IpCertificado) {
         $ipHex = (($IpCertificado.Split('.') | ForEach-Object { ([int]$_).ToString('x2') }) -join '')
-        $una = "admite dns $nombreHex`nadmite ip ${ipHex}ffffffff"; $descripcionIp = $IpCertificado
-        # Admitir una sola IPv4 ya deja fuera las IPv6 (medido en IT-1271); decirlo además de forma explícita también vale.
-        $esperadas = @($una, "$una`n$sinIpv6")
-    } else { $esperadas = @("admite dns $nombreHex`nexcluye ip " + ('0' * 16) + "`n$sinIpv6") }
-    if ($esperadas -cnotcontains $obtenidas) {
-        Niega "La autoridad no está limitada exactamente a lo dado (nombre $Nombre; IP: $descripcionIp). Trae: $(Describir $obtenidas). Revise -Nombre e -IpCertificado con el central."
+        $esperadas = "admite dns $nombreHex`nadmite ip ${ipHex}ffffffff`n$sinSubdominios"; $descripcionIp = $IpCertificado
+    } else { $esperadas = "admite dns $nombreHex`n$sinSubdominios`nexcluye ip " + ('0' * 16) }
+    $esperadas += "`nexcluye ip " + ('0' * 64)
+    if ($obtenidas -cne $esperadas) {
+        Niega "La autoridad no está limitada exactamente a lo dado (nombre $Nombre, sin sus subdominios; IP: $descripcionIp, con las demás IPv4 e IPv6 excluidas). Trae: $(Describir $obtenidas). Revise -Nombre e -IpCertificado con el central."
     }
     return $c
 }

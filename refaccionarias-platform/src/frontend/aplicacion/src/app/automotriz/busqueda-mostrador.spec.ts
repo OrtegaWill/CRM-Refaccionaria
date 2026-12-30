@@ -72,7 +72,7 @@ describe('Búsqueda de mostrador (IT-032; SPEC-AUT-001 §5.1, FR-AUT-008)', () =
 
   it('sin permiso de consulta, la pantalla lo dice y no pide nada', async () => {
     const m = await montar(['inv.existencia.consultar']);
-    expect(m.el.textContent).toContain('No tienes permiso para consultar partes');
+    expect(m.el.textContent).toContain('No tiene permiso para consultar partes');
     expect(m.el.querySelector('ui-busqueda')).toBeNull();
   });
 
@@ -288,7 +288,7 @@ describe('Búsqueda de mostrador (IT-032; SPEC-AUT-001 §5.1, FR-AUT-008)', () =
     expect(vacio.textContent).toContain('Quitar el vehículo');
     expect(vacio.textContent).toContain('Buscar más amplio');
     expect(vacio.textContent).toContain('Navegar por vehículo');
-    expect(vacio.textContent).toContain('cotízala');
+    expect(vacio.textContent).toContain('cotícela');
     (vacio.querySelector('[data-ampliar]') as HTMLElement).click();
     await asentar(m.f);
     peticion(m.ctl, 'busqueda', { q: 'zz9999', amplia: 'true' }).flush(

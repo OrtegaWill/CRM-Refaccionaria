@@ -180,6 +180,8 @@ jobs:
             n=$((n + 1))
           done
           [ "$n" = 2 ] || { echo "Se esperaban 2 paquetes con catálogos, hay $n" >&2; exit 1; }
+      - name: Secretos en los paquetes de sucursal desempacados, con canario (IT-1195; gitleaks fijado por digest)
+        run: bash "$INSTALADOR/pruebas/probar-secretos-paquete.sh" "$RUNNER_TEMP/paquetes"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: paquetes

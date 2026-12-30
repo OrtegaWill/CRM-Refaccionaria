@@ -55,7 +55,7 @@ Los estados son **Solicitado**, **Autorizado**, **Rechazado**, **Enviado**, **Re
 | «Ese código no está en este traspaso. No se sumó nada.» | El producto no va en el envío. | Revise la mercancía. |
 | «Captura al menos una pieza recibida o dañada.» | No capturó nada. | Capture. |
 | «Lo recibido más lo dañado no puede exceder lo enviado.» <!-- error: inv.traspaso.recibido_mayor_enviado --> | Se pasó de lo enviado. | Corrija. |
-| «Con diferencia, escribe el motivo del cierre.» <!-- error: inv.traspaso.motivo_requerido --> | Falta el motivo. | Escríbalo. |
+| «Con diferencia, escriba el motivo del cierre.» <!-- error: inv.traspaso.motivo_requerido --> | Falta el motivo. | Escríbalo. |
 | «Esta acción no es válida en el estado actual del traspaso.» <!-- error: inv.traspaso.transicion_invalida --> | El estado ya cambió. | Actualice. |
 
 ## Relacionado
