@@ -2244,3 +2244,6 @@ IT-1319 en escritura (Opus); la subo en borrador y no la programo. 777 sigue sie
 
 ## 684 listo para su turno (03:36 CDMX) · `1ec1a56fc` (local)
 Frase de «actualice ambos» en la ficha y en `instalador/LEEME.md`. **Para lab-refax:** falta la misma nota en `instalador/central/LEEME.md` («Actualizar y volver atrás», línea 41); no lo edito.
+
+## Ficha **IT-1319** en PR **1172** (borrador), para tu visto (03:38 CDMX)
+La alerta no se apaga sola **y además un día en alerta no se vuelve a conciliar** (`ConciliacionDiaria.cs:133`), así que borrar la marca no basta. **Cambia la reserva que pediste:** `EstadoDeSucursales.cs` solo lee; van `ConciliacionDiaria.cs`, `RecepcionDelCentral.cs`, dos pruebas y dos LEEME. **Deciden:** P1 la especificación no dice cómo se apaga (recomiendo enmendarla); P2 exigir que cuadre también el día que falló (recomiendo sí). Va después de 684.
