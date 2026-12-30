@@ -1,0 +1,87 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+jefetaller1
+Inicio
+Existen­cias
+Catálogo
+Clientes
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Taller
+Tablero
+Órdenes
+Técnicos y bahías
+Más opciones
+Tablero
+
+3 órdenes en el tablero.
+
+Órdenes abiertas
+3
+en el taller
+Retrasadas
+0
+fecha prometida vencida
+Esperando al cliente
+1
+presupuesto por autorizar
+Listas para entregar
+1
+avisar al cliente
+Técnico
+Todos
+Bahía
+Todas
+Solo retrasadas
+Recibida (1)
+S1S-000001
+
+ECO-502 · Camioneta de carga gris con redilas
+
+Distribuidora de Abarrotes La Huerta
+
+Técnico: Sin asignar
+
+Días en este estado: 0
+
+Sin aceptación
+
+En diagnóstico (0)
+Sin órdenes.
+Presupuestada (1)
+S1S-000002
+
+ECO-503 · Camioneta de carga roja con caja cerrada
+
+Distribuidora de Abarrotes La Huerta
+
+Técnico: Sin asignar
+
+Días en este estado: 0
+
+Sin aceptación
+
+Autorizada (0)
+Sin órdenes.
+En proceso (0)
+Sin órdenes.
+En espera de refacción (0)
+Sin órdenes.
+En control de calidad (0)
+Sin órdenes.
+Lista para entrega (1)
+S1S-000003
+
+ECO-501 · Camión de reparto blanco con caja seca
+
+Distribuidora de Abarrotes La Huerta
+
+Técnico: Sin asignar
+
+Días en este estado: 0
+
+Ctrl K Comandos

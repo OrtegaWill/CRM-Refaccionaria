@@ -140,3 +140,25 @@ Las tres unidades de larga vida corren con refuerzos de systemd. Se comprueba co
   Guarde la clave aparte del destino del respaldo.
 - **R-6, sin rotación en caliente:** las llaves del portal no se pueden rotar con el servicio en marcha; perder la adicional invalida las contraseñas del portal.
 - **Sin clave de firma el central no publica versiones.** Perderla obliga a reconfigurar todas las sucursales: por eso la custodia de las dos copias cifradas.
+
+## Prueba de punta a punta (IT-1267)
+`pruebas/probar-red-local-extremo.sh --combinacion A|B1|B2|C1 [--por-ip] --paquete-central P --paquete-sucursal P` monta un central y una sucursal reales en contenedores con systemd (Docker; una combinación de red por corrida: A una red, B1 dos redes y un router, B2 con reenvío de puerto y filtro por origen, C1 central público con raíz de prueba). Comprueba, con «falla antes» incluido: instalar los dos, la huella, `confiar-central`, `--probar`, el enlace, dos latidos, un evento, la renovación del certificado y `humo-central.sh`. Los identificadores del central se siembran por SQL (D-1: el portal aún no los crea). La corre la CI (`instalador-central.yml`, trabajo `extremo`, solo con el PR listo). Matriz y guía: `docs/guias/instalacion-central-linux.md`.
+
+## Cómo se conecta la sucursal con el central (matriz de redes)
+
+| Caso | Qué pone usted | Qué prueba la integración continua |
+|---|---|---|
+| **A.** Central y sucursal en la misma red | Nombre del central en el DNS o en el equipo de la sucursal (`confiar-central --ip-central`); IP fija o reservada | Una red, de punta a punta |
+| **B1.** Redes distintas con una VPN o un router que enruta | La ruta de ida y de vuelta (o la VPN) y que el 443 del central sea alcanzable | Dos redes y un router; sin la ruta, `confiar-central` falla en el paso 2 |
+| **B2.** Un router que traduce direcciones (DNAT) y filtra por origen | Un reenvío de un puerto del router (p. ej. el 8443) al 443 del central, y el filtro que deja pasar solo a las sucursales | Con el reenvío, funciona; hacia otro servidor, falla en el paso 3; desde un equipo ajeno el puerto no abre |
+| **C1.** Central público con un certificado de una autoridad pública | Dominio, certificado y llave | Con una raíz de prueba en el almacén del sistema |
+| **C2, C3** | — | Todavía no disponible (IT-1268) |
+
+**Probar el filtro (B2).** Desde un equipo que **no** sea una sucursal, abra una conexión al puerto del router (`bash -c '</dev/tcp/<router>/<puerto>'` con `timeout`): no debe abrir.
+
+## Si cambia la IP del central (§4.1)
+- **La sucursal entra por el nombre:** basta que el DNS (o la línea que dejó `confiar-central --ip-central`) apunte a la IP nueva; repita `confiar-central.sh --archivo … --huella … --nombre <nombre> --ip-central <ip-nueva>` y `--probar`. La autoridad no cambia.
+- **La sucursal entra por IP (`--ip`):** la autoridad y el certificado solo admiten la IP con que se instaló y el instalador se niega a repetir con otra. Hay que reinstalar el central con la IP nueva (autoridad nueva), entregar la **huella nueva por otro medio** y repetir `confiar-central` en cada sucursal. **Asigne al central una IP fija o reservada** para no llegar aquí.
+
+## El portal en las PC
+Quien administre desde una PC debe confiar en la autoridad de ese equipo: copie **solo** el certificado público y corra `sudo ./confiar-pc.sh autoridad-central.crt --huella <huella>` (del paquete de la sucursal; siempre con `--huella`, solo en las PC que lo administran). Firefox usa su propio almacén de certificados: impórtela allí aparte.

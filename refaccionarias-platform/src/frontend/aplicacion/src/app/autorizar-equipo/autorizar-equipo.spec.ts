@@ -154,7 +154,7 @@ describe('Autorizar equipo (IT-855)', () => {
     );
     await asentar(f);
     expect(el.querySelector('[data-error]')?.textContent).toContain(
-      'El código no es válido o ya venció. Pide uno nuevo.',
+      'El código no es válido o ya venció. Pida uno nuevo.',
     );
     expect(campoPorEtiqueta(el, 'Código de activación')!.value).toBe('');
     expect(await violacionesAxe(el)).toEqual([]);
@@ -222,7 +222,7 @@ describe('Autorizar equipo (IT-855)', () => {
       vi.stubGlobal('navigator', { userAgent: ua, clipboard: { writeText: copiar } });
       const { el, f, ctl } = await montar(ua);
       expect(el.querySelector('[data-otro-navegador]')?.textContent).toContain(
-        'Abre esta página en Chrome para autorizar este equipo',
+        'Abra esta página en Chrome para autorizar este equipo',
       );
       expect(el.querySelector('input')).toBeNull();
       expect(el.querySelector('form')).toBeNull();

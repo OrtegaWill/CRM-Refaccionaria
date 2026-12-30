@@ -1,0 +1,42 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+almacenista1
+Inicio
+Existen­cias
+Compras
+Catálogo
+Taller
+Reportes
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Traspasos a sucursal
+Más opciones
+Traspasos a sucursal
+Nuevo traspaso a sucursal
+Estado
+Todos
+Ver 50 filas
+FOLIO
+ORIGEN → DESTINO
+ESTADO
+PRODUCTOS
+SOLICITÓ
+ENVIADO EL
+
+No hay traspasos con ese filtro
+
+Un traspaso a sucursal envía mercancía a otra sucursal de la empresa, con su autorización y su envío.
+
+Actualizar
+Página 1 de 1 · 0 traspasos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
