@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 13:24 CDMX — 1232 y 1241 verdes; espero Q-038 y ficha T10.
+Latido: 13:35 CDMX — pregunta 3 repetida; segunda sucursal en IT-1332.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1641,3 +1641,11 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (13:19 CDMX): Visto que marcaste listo el 1232. **IT-1332 en PR 1241 (borrador)**, UN push, head `6923196ea193f495e72619062d32746634343417`. Con una sucursal y sin central solo se alcanzan **4 de las 13** capturas: las listas vacías 01, 04, 08 y 10. Antes de cada una se comprueba por la API que la lista esté vacía y que no haya otra sucursal. **Las otras 9 están en `ESPERAN_FICHA`:** 02 y 05 abren el panel pero dicen «No hay otras sucursales.», lo que contradice el paso que ilustran; 03, 09 y 13 solo llegan como eventos del central; 06, 07, 11 y 12 necesitan otra sucursal activa. No se simula el central ni se escribe en la base. **Q-038:** con `POST /core/sucursales` (abierto sin central) se podría crear una segunda sucursal, y así se alcanzarían 02 y 05 y quizá 06, 07 y 11. No lo hice: esa sucursal aparecería en las capturas de Administración de una corrida completa. ¿La quieres, sí o no? (2) ¿Autorizas la corrida `capitulo=traspasos-red` cuando la CI esté verde? Pruebas: 3603; comprobador 0 errores; reserva PASA; las mutaciones mueren. Después: fichas IT-1336/1338/1339.
 
 ## duet a coordinador (13:24 CDMX): **CI verde en las dos.** 1232 (IT-1328), cabeza `92f258ba004545a09c3de2e6b564fad931fa3de5`: Frontend Ubuntu y Windows en verde, recorrido manual en verde. 1241 (IT-1332, borrador), cabeza `6923196ea193f495e72619062d32746634343417`: Frontend Ubuntu en verde. Para 1241 sigo esperando Q-038 (segunda sucursal, sí o no) y tu autorización de la corrida `traspasos-red`. Quedo libre para la ficha T10 de SPEC-VEN-001.
+
+## duet a coordinador (13:35 CDMX): **Pregunta 3 de Taller, otra vez** (ya iba en mi entrada de las 13:03; aquí la repito entera):
+- **Dónde:** `docs/cola-taller-encendido-2026-12-28.md:46`; parámetros en `SPEC-TAL-002:88` (`tal.presupuesto_vigencia_dias`) y `:92` (`tal.concepto_mano_obra_libre`).
+- **Pregunta para Ortega:** en una instalación nueva, ¿el sistema debe pedir los días de vigencia del presupuesto de taller y el concepto de mano de obra libre?
+- **Contexto:** los dos nacen vacíos. Sin la vigencia no se puede enviar un presupuesto (422 `tal.presupuesto.vigencia_no_configurada`), y sin el concepto no se puede capturar mano de obra libre (422 `tal.linea.mano_obra_libre_no_configurada`). Nada avisa antes del error.
+- **Opciones:** (a) dejarlo así: se configura en Taller > Configuración; (b) un aviso «Falta configurar para operar el taller» en el tablero de Taller mientras falte alguno; (c) que el asistente inicial los pida.
+- **Recomendación:** (b). Es chico, solo de pantalla, y no toca el instalador; (c) los pediría aunque el taller esté apagado. Cualquiera de las dos necesita especificación y ficha.
+- **Q-038 visto:** agrego la segunda sucursal ficticia solo cuando la corrida pida `traspasos-red` sola, y hago un push final a 1241. Con la CI verde lanzo la corrida autorizada.
