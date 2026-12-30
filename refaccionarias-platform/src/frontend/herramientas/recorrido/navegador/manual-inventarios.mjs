@@ -7,7 +7,8 @@
 // recepción y cierre) se cancela: el guion no cambia nada.
 //
 // Las capturas marcadas † en la ficha (conteo a ciegas y diferencias de un conteo) solo se toman con el visto bueno escrito del
-// coordinador: su código está aquí, pero quedan apagadas mientras su nombre no esté en `DAGA_CON_VISTO_BUENO`.
+// coordinador: su código está aquí, pero quedan apagadas mientras su nombre no esté en `DAGA_CON_VISTO_BUENO`. Las que esperan
+// otra ficha (`ESPERAN_FICHA`, hoy la 13 de Ubicaciones hasta IT-1315) también quedan apagadas, con su motivo.
 // No importa `playwright-core` ni `lib.mjs` al cargarse, para probarlo en Node (`manual-inventarios.prueba.mjs`).
 import { capturaManual, rutaCoincide } from './captura-manual.mjs';
 
@@ -112,19 +113,31 @@ export const CAPTURAS = Object.freeze(
 export const DAGA_CON_VISTO_BUENO = Object.freeze([]);
 
 /**
- * Estados que la siembra no puede dejar por la API. Una reserva abierta solo la crea Taller (`IReservas` de INV solo lo llama
- * Taller): ni la venta ni la cotización reservan existencia. Mientras el coordinador no decida cómo sembrarla, la captura que la
- * necesita queda apagada.
+ * Estados que la siembra todavía no puede dejar por la API (vacía: todos se siembran). La reserva abierta de `03-reservas-lista`
+ * ya se siembra con una orden de Taller con presupuesto autorizado (decisión del coordinador, 405de5d5e): Taller viene
+ * encendido en todo paquete y su autorización reserva la refacción en INV (`IReservas.ReservarAsync`).
  */
-export const PENDIENTES_DE_SIEMBRA = Object.freeze(['reserva']);
+export const PENDIENTES_DE_SIEMBRA = Object.freeze([]);
+
+/**
+ * Capturas que esperan otra ficha antes de tomarse (nombre → por qué). Apagadas hasta que esa ficha esté en `main`; al
+ * fusionarse se quita su renglón en un commit que lo cite.
+ */
+export const ESPERAN_FICHA = Object.freeze({
+  '13-almacen-ubicaciones': 'espera IT-1315, desborde del panel de Ubicaciones',
+});
 
 /** Las capturas que se toman en esta corrida, en orden. */
 export function capturasHabilitadas({
   daga = DAGA_CON_VISTO_BUENO,
   pendientes = PENDIENTES_DE_SIEMBRA,
+  esperan = ESPERAN_FICHA,
 } = {}) {
   return CAPTURAS.filter(
-    (x) => (!x.daga || daga.includes(x.nombre)) && !(x.requiere && pendientes.includes(x.requiere)),
+    (x) =>
+      (!x.daga || daga.includes(x.nombre)) &&
+      !(x.requiere && pendientes.includes(x.requiere)) &&
+      !Object.hasOwn(esperan, x.nombre),
   );
 }
 

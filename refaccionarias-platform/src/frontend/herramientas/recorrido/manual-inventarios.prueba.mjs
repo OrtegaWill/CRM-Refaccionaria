@@ -9,12 +9,14 @@ import { nuevoTokenDeTerminal } from './entorno-real.mjs';
 import {
   CANTIDADES,
   DIAS_ATRAS,
+  ORIGEN_DE_RESERVA,
   PREFIJO_TERMINAL_DEL_RECORRIDO,
   TEXTOS,
   USO,
   archivosDeApertura,
   comprobar,
   conConteoCerrado,
+  conReserva,
   entornoDesechable,
   exigirEntornoDesechable,
   preparar,
@@ -25,11 +27,13 @@ import {
 import {
   CAPTURAS,
   DAGA_CON_VISTO_BUENO,
+  ESPERAN_FICHA,
   PENDIENTES_DE_SIEMBRA,
   capturasHabilitadas,
   hoy,
   recorrerInventarios,
 } from './navegador/manual-inventarios.mjs';
+import { exigirEntornoDesechable as exigirEnManual } from './manual.mjs';
 import { planDeSiembra } from './sembrar-manual.mjs';
 
 const tomadas = vi.hoisted(() => []);
@@ -84,6 +88,18 @@ describe('la lista de capturas (AC-1297-1)', () => {
     expect(new Set(nombres(CAPTURAS)).size).toBe(26);
   });
 
+  it('la 13 (Ubicaciones) queda apagada hasta IT-1315, con su motivo', () => {
+    expect(ESPERAN_FICHA).toEqual({
+      '13-almacen-ubicaciones': 'espera IT-1315, desborde del panel de Ubicaciones',
+    });
+    expect(nombres(capturasHabilitadas())).not.toContain('13-almacen-ubicaciones');
+    expect(nombres(capturasHabilitadas({ esperan: {} }))).toContain('13-almacen-ubicaciones');
+    // Las habilitadas hoy: las 26 de la ficha sin las dos † ni la 13.
+    expect(nombres(capturasHabilitadas())).toEqual(
+      FICHA.filter((x) => !x[3] && x[1] !== '13-almacen-ubicaciones').map((x) => x[1]),
+    );
+  });
+
   it('las † quedan apagadas mientras el coordinador no da su visto bueno', () => {
     expect(DAGA_CON_VISTO_BUENO).toEqual([]);
     const hoyEn = nombres(capturasHabilitadas());
@@ -91,15 +107,20 @@ describe('la lista de capturas (AC-1297-1)', () => {
     expect(conConteoCerrado()).toBe(false);
   });
 
-  it('con visto bueno, la † entra; la reserva sigue fuera hasta que se pueda sembrar', () => {
-    expect(PENDIENTES_DE_SIEMBRA).toEqual(['reserva']);
-    expect(nombres(capturasHabilitadas())).not.toContain('03-reservas-lista');
+  it('con visto bueno, la † entra; la reserva ya se siembra y entra; la 13 espera IT-1315', () => {
+    expect(PENDIENTES_DE_SIEMBRA).toEqual([]);
+    expect(nombres(capturasHabilitadas())).toContain('03-reservas-lista');
+    expect(conReserva()).toBe(true);
+    expect(conReserva(['reserva'])).toBe(false);
+    expect(nombres(capturasHabilitadas({ pendientes: ['reserva'] }))).not.toContain(
+      '03-reservas-lista',
+    );
     expect(capturasHabilitadas()).toHaveLength(23);
     expect(capturasHabilitadas({ daga: DAGAS })).toHaveLength(25);
     expect(nombres(capturasHabilitadas({ daga: ['04-conteo-diferencias'] }))).toContain(
       '04-conteo-diferencias',
     );
-    expect(nombres(capturasHabilitadas({ daga: DAGAS, pendientes: [] }))).toEqual(
+    expect(nombres(capturasHabilitadas({ daga: DAGAS, esperan: {} }))).toEqual(
       FICHA.map((x) => x[1]),
     );
     expect(conConteoCerrado(['04-conteo-diferencias'])).toBe(true);
@@ -153,7 +174,21 @@ describe('la guarda del entorno desechable', () => {
     expect(entornoDesechable({ ...bueno, tokenTerminal: 'terminal-sucursal-1' })).toHaveLength(1);
     expect(entornoDesechable({ ...bueno, carpeta: undefined })).toHaveLength(1);
     expect(entornoDesechable(undefined)).toHaveLength(3);
-    expect(() => exigirEntornoDesechable({})).toThrow(/entorno desechable/);
+    expect(() => exigirEntornoDesechable({})).toThrow(/^Manual inventarios: .*entorno desechable/);
+  });
+  it('es la misma guarda de manual.mjs (sin copia): mismos motivos con otro nombre', () => {
+    const malo = { api: 'https://central.refaccionaria.mx/api/v1' };
+    const mensaje = (f) => {
+      try {
+        f();
+      } catch (e) {
+        return e.message;
+      }
+      return null;
+    };
+    expect(mensaje(() => exigirEntornoDesechable(malo)).replace(/^Manual inventarios/, '')).toBe(
+      mensaje(() => exigirEnManual(malo)).replace(/^Manual/, ''),
+    );
   });
 });
 
@@ -169,6 +204,7 @@ function apiDeMentira() {
   let verificada = false;
   let pidioAutorizacion = 0;
   const estado = { fechado: false };
+  const taller = { orden: null, presupuesto: null, lineas: [], reservas: [], autorizacion: null };
   const responder = (metodo, ruta, cuerpo) => {
     const [camino] = ruta.split('?');
     const m = (re) => re.exec(camino);
@@ -273,6 +309,56 @@ function apiDeMentira() {
       return [200, { datos: [{}, {}, {}] }];
     if (metodo === 'GET' && camino === '/inv/verificaciones/ultima')
       return [200, verificada ? { id: 'v' } : null];
+    // Taller: tipo de unidad, unidad, orden, aceptación, presupuesto, línea, envío y autorización (que reserva en INV).
+    if (metodo === 'POST' && camino === '/ter/tipos-unidad') return [201, { id: id() }];
+    if (metodo === 'POST' && camino === '/ter/unidades') return [201, { id: id() }];
+    if (metodo === 'POST' && camino === '/tal/ordenes') {
+      taller.orden = { id: cuerpo.ordenId, folio: 'SUCS-00001', version: 1, ...cuerpo };
+      return [201, taller.orden];
+    }
+    const o = taller.orden;
+    const deOrden = (r) => o && r.startsWith(`/tal/ordenes/${o.id}`);
+    const conVersion = () => {
+      if (cuerpo.version !== o.version) return false;
+      o.version++;
+      return true;
+    };
+    const vieja = [409, { codigo: 'tal.version_obsoleta' }];
+    if (metodo === 'GET' && camino === `/tal/ordenes/${o?.id}`) return [200, o];
+    if (metodo === 'POST' && deOrden(camino) && camino.endsWith('/recepcion/aceptacion'))
+      return conVersion() ? [200, o] : vieja;
+    if (metodo === 'POST' && deOrden(camino) && camino.endsWith('/presupuestos')) {
+      if (!conVersion()) return vieja;
+      taller.presupuesto = { id: cuerpo.presupuestoId, version: 1, estado: 'borrador' };
+      return [201, { ...taller.presupuesto, lineas: [], ordenVersion: o.version }];
+    }
+    if (metodo === 'POST' && deOrden(camino) && camino.endsWith('/lineas')) {
+      if (!conVersion()) return vieja;
+      taller.lineas.push(cuerpo);
+      return [201, { ...taller.presupuesto, total: 2552, ordenVersion: o.version }];
+    }
+    if (metodo === 'POST' && deOrden(camino) && camino.endsWith('/presupuestos/1/enviar')) {
+      if (cuerpo.totalEsperado !== 2552) return [409, { codigo: 'tal.presupuesto.desactualizado' }];
+      if (!conVersion()) return vieja;
+      Object.assign(taller.presupuesto, { estado: 'enviado', huella: 'h-1' });
+      return [200, taller.presupuesto];
+    }
+    if (metodo === 'GET' && deOrden(camino) && camino.endsWith('/presupuestos/1'))
+      return [
+        200,
+        { ...taller.presupuesto, lineas: taller.lineas.map((l) => ({ id: l.lineaId })) },
+      ];
+    if (metodo === 'POST' && deOrden(camino) && camino.endsWith('/autorizaciones')) {
+      if (cuerpo.presupuestoHuella !== taller.presupuesto.huella) return [409, {}];
+      if (!conVersion()) return vieja;
+      taller.autorizacion = cuerpo;
+      taller.presupuesto.estado = 'autorizado';
+      for (const l of taller.lineas)
+        if (cuerpo.lineasAutorizadas.includes(l.lineaId))
+          taller.reservas.push({ estado: 'activa', pendiente: l.cantidad, almacenId: l.almacenId });
+      return [201, {}];
+    }
+    if (metodo === 'GET' && camino === '/inv/reservas') return [200, { datos: taller.reservas }];
     return [500, { ruta }];
   };
   const c = {
@@ -291,7 +377,16 @@ function apiDeMentira() {
       return { token: `token-${acceso}` };
     },
   };
-  return { c, llamadas, ubicaciones, parametros, estado, docs, pidio: () => pidioAutorizacion };
+  return {
+    c,
+    llamadas,
+    ubicaciones,
+    parametros,
+    estado,
+    docs,
+    taller,
+    pidio: () => pidioAutorizacion,
+  };
 }
 
 /** Lo que deja la siembra común (`sembrarManual`) y que este capítulo usa. */
@@ -305,6 +400,7 @@ function siembraComun() {
     productos: Object.fromEntries(
       plan.productos.map((p) => [p.codigo, { id: id(), codigo: p.codigo, nombre: p.nombre }]),
     ),
+    clientes: plan.clientes.map((x) => ({ id: id(), nombre: x.nombre })),
     usuarios: {
       almacenista1: { acceso: 'almacenista1', contrasena: 'x1' },
       supervisor1: { acceso: 'supervisor1', contrasena: 'x2' },
@@ -344,8 +440,9 @@ describe('preparar', () => {
     expect(api.ubicaciones.map((u) => u.clave)).toEqual(TEXTOS.ubicaciones.map((u) => u.clave));
     expect(api.ubicaciones.every((u) => u.almacenId === s.almacenes.PRINCIPAL)).toBe(true);
     expect(api.ubicaciones.filter((u) => u.padreId)).toHaveLength(3);
-    // El negativo: el parámetro se enciende y se vuelve a apagar; la merma pide autorización y se repite con ella.
-    expect(api.parametros.map((p) => p.valor)).toEqual([true, false]);
+    // El negativo: el parámetro se enciende y se vuelve a apagar; la merma pide autorización y se repite con ella. (Lo
+    // último es la vigencia del presupuesto de Taller, a nivel empresa.)
+    expect(api.parametros.map((p) => p.valor)).toEqual([true, false, '15']);
     expect(api.pidio()).toBe(1);
     const merma = api.llamadas.filter((l) => l.ruta === '/inv/movimientos');
     expect(merma.map((l) => l.cuerpo.autorizacionId ?? null)).toEqual([null, 'sol-1']);
@@ -359,6 +456,41 @@ describe('preparar', () => {
     expect(sentencia).toContain(s.almacenes.BODEGA);
     for (const i of USO.sinMovimiento)
       expect(sentencia).toContain(s.productos[plan.productos[i].codigo].id);
+    // La reserva: una orden de Taller del cliente de la siembra común, con una refacción del almacén principal, presupuesto
+    // enviado con el total que se vio y autorizado completo por teléfono (con la huella enviada y la versión vigente).
+    const cliente = s.clientes.find((x) => x.nombre === plan.clientes[USO.clienteDeTaller].nombre);
+    expect(api.taller.orden).toMatchObject({
+      clienteId: cliente.id,
+      motivoIngreso: TEXTOS.taller.motivoIngreso,
+    });
+    expect(api.taller.lineas).toEqual([
+      expect.objectContaining({
+        tipo: 'refaccion',
+        conceptoId: s.productos[plan.productos[USO.reserva].codigo].id,
+        almacenId: s.almacenes.PRINCIPAL,
+        cantidad: CANTIDADES.reserva,
+      }),
+    ]);
+    expect(CANTIDADES.reserva).toBeLessThanOrEqual(plan.productos[USO.reserva].principal);
+    expect(api.taller.autorizacion).toMatchObject({
+      resultado: 'total',
+      medio: 'telefono',
+      autorizo: TEXTOS.taller.autorizo,
+      observaciones: TEXTOS.taller.observaciones,
+      lineasRechazadas: [],
+    });
+    expect(x.estados.ordenDeTaller).toEqual({ presupuesto: 'autorizado' });
+    expect(x.estados.reservasAbiertas).toBe(1);
+    expect(x.folios.ordenDeTaller).toBe('SUCS-00001');
+    expect(x.productos.reserva.codigo).toBe(plan.productos[USO.reserva].codigo);
+    const reservas = api.llamadas.find((l) => l.ruta.startsWith('/inv/reservas'));
+    expect(reservas.ruta).toContain(`origenTipo=${ORIGEN_DE_RESERVA}`);
+    expect(reservas.ruta).toContain(`almacenId=${s.almacenes.PRINCIPAL}`);
+    // El producto de la reserva no es de ningún otro estado (no mueve resurtido, negativos ni traspasos).
+    const otros = Object.entries(USO)
+      .filter(([k]) => !['reserva', 'clienteDeTaller'].includes(k))
+      .flatMap(([, v]) => v);
+    expect(otros).not.toContain(USO.reserva);
     // El conteo abierto es lo último que se siembra (después, nada mueve el almacén principal).
     const escrituras = api.llamadas.filter(
       (l) => l.metodo !== 'GET' && l.ruta !== '/core/sesiones',
@@ -383,6 +515,25 @@ describe('preparar', () => {
       estado: 'recibidoParcial',
       faltante: CANTIDADES.traspasoConDiferencia - CANTIDADES.recibidoConDiferencia,
     });
+  });
+
+  it('falla si la autorización de Taller no deja la reserva activa (AC-1297-3)', async () => {
+    const api = apiDeMentira();
+    const llamar = api.c.llamar.bind(api.c);
+    api.c.llamar = async (metodo, ruta, o) => {
+      const r = await llamar(metodo, ruta, o);
+      if (ruta.endsWith('/autorizaciones')) api.taller.reservas.splice(0);
+      return r;
+    };
+    await expect(
+      preparar(api.c, siembraComun(), {
+        estado: ENTORNO,
+        sql: vi.fn(() => {
+          api.estado.fechado = true;
+          return [];
+        }),
+      }),
+    ).rejects.toThrow(/estados no alcanzados: reservas: ninguna activa/);
   });
 
   it('falla si un estado no se alcanza (AC-1297-3): sin fechar, no hay productos sin movimiento', async () => {
@@ -410,8 +561,22 @@ describe('verificarEstados', () => {
     ubicaciones: 4,
     umbrales: 3,
     verificacion: true,
+    ordenDeTaller: { presupuesto: 'autorizado' },
+    reservasAbiertas: 1,
   });
-  it('sin problemas cuando todo está', () => expect(verificarEstados(bueno())).toEqual([]));
+  it('sin problemas cuando todo está', () => {
+    expect(verificarEstados(bueno())).toEqual([]);
+    expect(verificarEstados(bueno(), { reserva: true })).toEqual([]);
+  });
+  it.each([
+    ['orden de Taller', (l) => (l.ordenDeTaller.presupuesto = 'enviado')],
+    ['reservas: ninguna activa', (l) => (l.reservasAbiertas = 0)],
+  ])('con la reserva, señala «%s»', (texto, romper) => {
+    const l = bueno();
+    romper(l);
+    expect(verificarEstados(l)).toEqual([]);
+    expect(verificarEstados(l, { reserva: true }).join(' | ')).toContain(texto);
+  });
   it.each([
     ['conteo del almacén principal', (l) => (l.conteoAbierto.estado = 'cerrado')],
     ['ajuste solicitado', (l) => (l.ajusteSolicitado.estado = 'autorizado')],
@@ -473,7 +638,7 @@ function siembraDelGuion() {
       bodega: { id: 'b', nombre: 'Bodega trasera', etiqueta: 'BODEGA · Bodega trasera' },
     },
     productos: Object.fromEntries(
-      ['kardex', 'negativo', 'umbral', 'ajuste', 'traspasoNuevo'].map((k) => [
+      ['kardex', 'negativo', 'umbral', 'ajuste', 'traspasoNuevo', 'reserva'].map((k) => [
         k,
         { codigo: 'FNV-1085', nombre: 'Cruceta' },
       ]),
@@ -522,10 +687,11 @@ describe('el guion', () => {
         carpeta: x.carpeta,
       });
     }
-    for (const d of [...DAGAS, '03-reservas-lista']) expect(datos.capturadas).not.toContain(d);
+    for (const d of [...DAGAS, '13-almacen-ubicaciones']) expect(datos.capturadas).not.toContain(d);
+    expect(datos.capturadas).toContain('03-reservas-lista');
   });
 
-  it('con todas habilitadas (las † y la reserva) también llega a cada una', async () => {
+  it('con todas habilitadas (las † y la 13) también llega a cada una', async () => {
     const datos = {};
     await recorrerInventarios({
       navegador: {},
@@ -571,6 +737,8 @@ describe('comprobar', () => {
       ubicaciones: 4,
       umbrales: 3,
       verificacion: true,
+      ordenDeTaller: { presupuesto: 'autorizado' },
+      reservasAbiertas: 1,
     },
     folios: { ...siembraDelGuion().folios, traspasoSolicitado: 'TR-1' },
   });

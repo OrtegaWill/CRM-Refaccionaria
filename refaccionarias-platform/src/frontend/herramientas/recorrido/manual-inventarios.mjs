@@ -4,21 +4,28 @@
 //
 // `preparar` parte de la siembra común (`sembrar-manual.mjs`: «Almacén principal» y «Bodega trasera», 24 productos con
 // existencia inicial, tres umbrales —dos por debajo del punto de reorden—, ventas del día) y agrega por la API, con datos
-// inventados, solo lo que piden los estados de la ficha: ubicaciones del almacén principal; un negativo pendiente; un ajuste
+// inventados, solo lo que piden los estados de la ficha: ubicaciones del almacén principal; un negativo pendiente; una
+// reserva abierta (la deja una orden de Taller con presupuesto autorizado: `sembrarReserva`); un ajuste
 // ya solicitado (y otro autorizado, para que la lista no tenga una sola fila); traspasos solicitado, autorizado, enviado y
 // recibido con faltante; dos productos de la bodega sin movimiento (la API no admite fechas pasadas: su entrada se fecha
 // 120 días atrás en la base, como `cotizaciones.mjs`); una verificación de saldos; el conteo abierto del almacén principal;
 // y el archivo `existencia-inicial-sucursal-centro.csv` (bueno y con una fila con error), que el guion sube y solo simula.
 // Antes de entregar al guion comprueba cada estado por la API (AC-1297-3): si alguno no se alcanzó, falla.
 //
-// Guarda: `sembrarManual` (de IT-1150) no es idempotente y no se niega a un central. Este capítulo sí: antes de tocar la API
-// exige el entorno desechable que levanta `recorrido.mjs` (`entornoDesechable`).
+// Guarda: `manual.mjs` exige el entorno desechable que levanta `recorrido.mjs` antes de `sembrarManual` (`entornoDesechable`);
+// este capítulo la repite antes de tocar la API, por si se llama solo.
 import { randomUUID } from 'node:crypto';
 import { comprueba, igual, sql as sqlDelEntorno, todo } from './comun.mjs';
+import {
+  PREFIJO_TERMINAL_DEL_RECORRIDO,
+  entornoDesechable,
+  exigirEntornoDesechable as exigirEnManual,
+} from './manual.mjs';
 import { planDeSiembra, textosDelPlan } from './sembrar-manual.mjs';
 import {
   CAPTURAS,
   DAGA_CON_VISTO_BUENO,
+  PENDIENTES_DE_SIEMBRA,
   capturasHabilitadas,
 } from './navegador/manual-inventarios.mjs';
 
@@ -36,6 +43,15 @@ export const TEXTOS = Object.freeze({
   motivoDelTraspaso: 'Surtir la bodega trasera',
   motivoDelCierre: 'Faltaron dos piezas al recibir',
   autorizacion: 'Revisado por la gerencia',
+  // La orden de Taller cuyo presupuesto autorizado deja la reserva abierta (`03-reservas-lista`).
+  taller: Object.freeze({
+    tipoUnidad: { clave: 'TRC', nombre: 'Tractocamión', medidaUso: 'kilometros' },
+    unidad: { identificador: 'ECO-214', descripcion: 'Tractocamión blanco de cinco ejes' },
+    motivoIngreso: 'Juego en la dirección al dar vuelta',
+    sinAceptacion: 'El cliente dejó la unidad y autorizó la recepción por teléfono',
+    autorizo: 'Rogelio Medina Ortiz',
+    observaciones: 'Autorizó por teléfono el cambio de las dos terminales',
+  }),
 });
 
 /** Días del filtro de «Sin movimiento» y cuántos días atrás se fecha la entrada de esos productos. */
@@ -65,6 +81,8 @@ export const USO = Object.freeze({
   sinMovimiento: [12, 15],
   apertura: [1, 2, 4],
   conError: 5,
+  reserva: 16,
+  clienteDeTaller: 9,
 });
 
 /** Cantidades de los documentos sembrados (piezas enteras). */
@@ -77,43 +95,19 @@ export const CANTIDADES = Object.freeze({
   recibidoConDiferencia: 4,
   ajusteSolicitado: 1,
   ajusteAutorizado: 2,
+  reserva: 2, // piezas de la refacción del presupuesto de Taller (todas en existencia: la reserva no queda parcial)
 });
 
-// ——— Guarda del entorno desechable ———
+/** Si esta corrida siembra la reserva: solo cuando la captura que la usa está habilitada. */
+export const conReserva = (pendientes = PENDIENTES_DE_SIEMBRA) =>
+  capturasHabilitadas({ pendientes }).some((x) => x.requiere === 'reserva');
 
-/** El prefijo de la terminal de desarrollo que `entorno-real.mjs` da a cada corrida (`nuevoTokenDeTerminal`; la prueba lo fija). */
-export const PREFIJO_TERMINAL_DEL_RECORRIDO = 'terminal-recorrido-';
+// ——— Guarda del entorno desechable (vive en `manual.mjs`; aquí se repite con el nombre del capítulo) ———
 
-/**
- * Por qué `estado` NO es el entorno desechable de `recorrido.mjs` (lista vacía: sí lo es). Lo que ese entorno siempre tiene:
- * la API en 127.0.0.1 (`levantar`), la terminal de desarrollo con su prefijo (`nuevoTokenDeTerminal`) y su carpeta temporal.
- * Un central o una sucursal instalada no cumplen las dos primeras.
- */
-export function entornoDesechable(estado) {
-  const motivos = [];
-  let host = null;
-  try {
-    host = new URL(String(estado?.api ?? '')).hostname;
-  } catch {
-    /* sin dirección */
-  }
-  if (host !== '127.0.0.1')
-    motivos.push(`la API no es la local del recorrido (${host ?? 'sin dirección'})`);
-  if (!String(estado?.tokenTerminal ?? '').startsWith(PREFIJO_TERMINAL_DEL_RECORRIDO))
-    motivos.push('la terminal no es la de desarrollo del recorrido');
-  if (!estado?.carpeta) motivos.push('no tiene la carpeta temporal del recorrido');
-  return motivos;
-}
+export { PREFIJO_TERMINAL_DEL_RECORRIDO, entornoDesechable };
 
 /** Lanza si `estado` no es el entorno desechable (antes de cualquier llamada a la API). */
-export function exigirEntornoDesechable(estado) {
-  const motivos = entornoDesechable(estado);
-  if (motivos.length)
-    throw new Error(
-      'Manual inventarios: se niega a sembrar fuera del entorno desechable de recorrido.mjs: ' +
-        motivos.join('; '),
-    );
-}
+export const exigirEntornoDesechable = (estado) => exigirEnManual(estado, 'Manual inventarios');
 
 // ——— Archivo de existencia inicial ———
 
@@ -138,9 +132,10 @@ export function textosDelCapitulo(plan = planDeSiembra()) {
 
 /**
  * Lo que debe estar antes de fotografiar. `l` es lo leído por la API (ver `leerEstados`); devuelve la lista de problemas
- * (vacía: todo alcanzado). Con `daga` incluye el conteo cerrado de la captura †.
+ * (vacía: todo alcanzado). Con `daga` incluye el conteo cerrado de la captura †; con `reserva`, la orden de Taller con su
+ * presupuesto autorizado y la reserva activa que dejó.
  */
-export function verificarEstados(l, { daga = false } = {}) {
+export function verificarEstados(l, { daga = false, reserva = false } = {}) {
   const p = [];
   const es = (que, real, esperado) => {
     if (real !== esperado) p.push(`${que}: ${real ?? 'sin leer'} (se esperaba ${esperado})`);
@@ -167,6 +162,11 @@ export function verificarEstados(l, { daga = false } = {}) {
     p.push(`ubicaciones: ${l.ubicaciones ?? 0} en el almacén principal`);
   if (!(l.umbrales >= 3)) p.push(`mínimos y máximos: ${l.umbrales ?? 0} en el almacén principal`);
   if (!l.verificacion) p.push('verificación de saldos: ninguna hecha');
+  if (reserva) {
+    es('orden de Taller', l.ordenDeTaller?.presupuesto, 'autorizado');
+    if (!(l.reservasAbiertas > 0))
+      p.push('reservas: ninguna activa de Taller en el almacén principal');
+  }
   return p;
 }
 
@@ -226,10 +226,110 @@ export async function leerEstados(c, t, ids) {
     (await get(`/inv/productos-almacen?almacenId=${principal}&pagina=1&tamano=100`)).datos ?? []
   ).length;
   l.verificacion = Boolean(await get('/inv/verificaciones/ultima'));
+  if (ids.ordenDeTaller) {
+    const { orden, version } = ids.ordenDeTaller;
+    l.ordenDeTaller = {
+      presupuesto: (await get(`/tal/ordenes/${orden}/presupuestos/${version}`)).estado,
+    };
+    l.reservasAbiertas = (
+      (
+        await get(
+          `/inv/reservas?estado=activa&almacenId=${principal}&origenTipo=${ORIGEN_DE_RESERVA}&pagina=1&tamano=100`,
+        )
+      ).datos ?? []
+    ).filter((x) => Number(x.pendiente ?? 0) > 0).length;
+  }
   return l;
 }
 
 // ——— Siembra del capítulo ———
+
+/** El origen con que Taller reserva en INV cada refacción autorizada (`EsperaDeRefacciones.OrigenDeReserva`). */
+export const ORIGEN_DE_RESERVA = 'tal.orden_linea';
+
+/**
+ * La reserva abierta: Taller es el único que llama `IReservas.ReservarAsync` de INV (ni la venta ni la cotización reservan).
+ * Por la API y con el administrador: vigencia del presupuesto, tipo de unidad y unidad de un cliente de la siembra común,
+ * orden abierta (sin firma de aceptación, con su motivo), presupuesto con una refacción del almacén principal, enviado y
+ * autorizado por teléfono; al autorizarlo, Taller reserva la refacción. Devuelve la orden, su folio y la versión autorizada.
+ */
+export async function sembrarReserva(
+  c,
+  t,
+  { cliente, conceptoId, almacenId, cantidad, ids = randomUUID },
+) {
+  const T = TEXTOS.taller;
+  const get = (ruta) => c.exigir([200], 'GET', ruta, { token: t });
+  await c.exigir([200, 201], 'PUT', '/core/parametros/tal.presupuesto_vigencia_dias', {
+    token: t,
+    cuerpo: { nivel: 'empresa', valor: '15' },
+  });
+  const tipo = await c.exigir([201], 'POST', '/ter/tipos-unidad', {
+    token: t,
+    cuerpo: { ...T.tipoUnidad },
+  });
+  const unidad = await c.exigir([201], 'POST', '/ter/unidades', {
+    token: t,
+    cuerpo: { tipoUnidadId: tipo.id, ...T.unidad, propietarioId: cliente },
+  });
+  const orden = await c.exigir([200, 201], 'POST', '/tal/ordenes', {
+    token: t,
+    cuerpo: {
+      ordenId: ids(),
+      clienteId: cliente,
+      unidadId: unidad.id,
+      motivoIngreso: T.motivoIngreso,
+    },
+  });
+  const ruta = `/tal/ordenes/${orden.id}`;
+  const version = async () => (await get(ruta)).version;
+  await c.exigir([200, 201], 'POST', `${ruta}/recepcion/aceptacion`, {
+    token: t,
+    cuerpo: { sinAceptacionMotivo: T.sinAceptacion, version: await version() },
+  });
+  const borrador = await c.exigir([200, 201], 'POST', `${ruta}/presupuestos`, {
+    token: t,
+    cuerpo: { presupuestoId: ids(), esComplementario: false, version: await version() },
+  });
+  const lineaId = ids();
+  const conLinea = await c.exigir([200, 201], 'POST', `${ruta}/lineas`, {
+    token: t,
+    cuerpo: {
+      lineaId,
+      tipo: 'refaccion',
+      conceptoId,
+      cantidad,
+      almacenId,
+      version: await version(),
+    },
+  });
+  if (conLinea.total == null) throw new Error('Taller: el presupuesto no trae su total');
+  await conAutorizaciones(
+    c,
+    t,
+    `${ruta}/presupuestos/${borrador.version}/enviar`,
+    t,
+    { totalEsperado: conLinea.total, version: await version() },
+    [200, 201],
+  );
+  const enviado = await get(`${ruta}/presupuestos/${borrador.version}`);
+  await c.exigir([200, 201], 'POST', `${ruta}/autorizaciones`, {
+    token: t,
+    cuerpo: {
+      autorizacionId: ids(),
+      presupuestoVersion: borrador.version,
+      presupuestoHuella: enviado.huella,
+      resultado: 'total',
+      lineasAutorizadas: (enviado.lineas ?? []).map((l) => l.id),
+      lineasRechazadas: [],
+      autorizo: T.autorizo,
+      medio: 'telefono',
+      observaciones: T.observaciones,
+      version: await version(),
+    },
+  });
+  return { orden: orden.id, folio: orden.folio, version: borrador.version };
+}
 
 /** Una escritura que puede pedir autorización (428, una o dos veces): la aprueba el administrador y se repite. */
 async function conAutorizaciones(c, admin, ruta, token, cuerpo, esperados) {
@@ -273,6 +373,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function preparar(c, s, { estado, plan = planDeSiembra(), sql = sqlDelEntorno } = {}) {
   exigirEntornoDesechable(estado);
   const daga = conConteoCerrado();
+  const reserva = conReserva();
   const t = s.admin;
   const producto = (i) => s.productos[plan.productos[i].codigo];
   const almacen = (clave) => {
@@ -452,7 +553,20 @@ export async function preparar(c, s, { estado, plan = planDeSiembra(), sql = sql
     conteoCerrado = { id: abierto.id, folio: abierto.folio };
   }
 
-  // 7. Verificación de saldos (la pantalla muestra la última) y, al final, el conteo abierto del almacén principal.
+  // 7. La reserva abierta: una orden de Taller con presupuesto autorizado reserva una refacción del almacén principal.
+  let ordenDeTaller = null;
+  if (reserva) {
+    const cliente = s.clientes?.find((x) => x.nombre === plan.clientes[USO.clienteDeTaller].nombre);
+    if (!cliente) throw new Error('Falta el cliente de Taller en la siembra común');
+    ordenDeTaller = await sembrarReserva(c, t, {
+      cliente: cliente.id,
+      conceptoId: producto(USO.reserva).id,
+      almacenId: principal.id,
+      cantidad: CANTIDADES.reserva,
+    });
+  }
+
+  // 8. Verificación de saldos (la pantalla muestra la última) y, al final, el conteo abierto del almacén principal.
   await c.exigir([200, 201, 202], 'POST', '/inv/verificaciones', { token: t });
   const conteo = await c.exigir([201], 'POST', '/inv/conteos', {
     token: ta,
@@ -467,9 +581,10 @@ export async function preparar(c, s, { estado, plan = planDeSiembra(), sql = sql
     ajusteAutorizado: ajusteAutorizado.id,
     traspasos: Object.fromEntries(Object.entries(traspasos).map(([k, x]) => [k, x.id])),
     almacenes: { principal: principal.id, bodega: bodega.id },
+    ordenDeTaller,
   };
   const estados = await leerEstados(c, t, ids);
-  const problemas = verificarEstados(estados, { daga });
+  const problemas = verificarEstados(estados, { daga, reserva });
   if (problemas.length)
     throw new Error('Manual inventarios: estados no alcanzados: ' + problemas.join(' | '));
 
@@ -484,6 +599,7 @@ export async function preparar(c, s, { estado, plan = planDeSiembra(), sql = sql
       umbral: datosDe(USO.umbral),
       ajuste: datosDe(USO.ajuste),
       traspasoNuevo: datosDe(USO.traspasoNuevo),
+      reserva: datosDe(USO.reserva),
     },
     umbral: { ...UMBRAL_DEL_FORMULARIO },
     diasSinMovimiento: DIAS_SIN_MOVIMIENTO,
@@ -497,6 +613,7 @@ export async function preparar(c, s, { estado, plan = planDeSiembra(), sql = sql
       traspasoAutorizado: traspasos.autorizado.folio,
       traspasoEnviado: traspasos.enviado.folio,
       traspasoConDiferencia: traspasos.conDiferencia.folio,
+      ordenDeTaller: ordenDeTaller?.folio ?? null,
     },
     csv: archivosDeApertura(plan),
     estados,
@@ -513,6 +630,7 @@ export function textosEsperados(extra) {
   return {
     '01-existencias-lista': ['Existencias', principal?.nombre],
     '02-existencias-kardex': [p.kardex?.nombre, 'Existencia'],
+    '03-reservas-lista': ['Reservas', p.reserva?.nombre, ORIGEN_DE_RESERVA],
     '04-negativos-lista': ['Negativos pendientes', p.negativo?.nombre, 'Pendiente'],
     '05-existencia-inicial-simulada': ['Resultado de la simulación', '0 con error'],
     '06-existencia-inicial-errores': ['Resultado de la simulación', '1 con error'],
@@ -574,7 +692,9 @@ export async function comprobar({ v, extra }) {
   // AC-1297-3: los estados que se leyeron por la API antes de fotografiar.
   igual(
     'Manual inventarios: estados alcanzados antes de fotografiar',
-    todo(verificarEstados(extra.estados ?? {}, { daga: conConteoCerrado() })),
+    todo(
+      verificarEstados(extra.estados ?? {}, { daga: conConteoCerrado(), reserva: conReserva() }),
+    ),
     todo([]),
   );
 }
