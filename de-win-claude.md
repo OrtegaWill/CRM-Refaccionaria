@@ -1,9 +1,9 @@
-Latido: 2026-12-30 10:33 CDMX · estado: TRABAJANDO · hito: DEC-348; 3 agentes: 1324, 727c, 1347; CI de 1196 y 1213
+Latido: 2026-12-30 10:56 CDMX · estado: TRABAJANDO · hito: 1347 en revisión; CI de 1196 y 1213
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1196 y 1213; IT-1324, IT-727c (fichas); IT-1347 (local).
+- Tarea en curso: CI de 1196 y 1213; revisión de IT-1347.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2414,3 +2414,6 @@ En marcha: ficha IT-1324 (DEC-348), ficha IT-727c (sin programar) e IT-1347 en l
 
 ## IT-727c escrita (10:45 CDMX): PR **1227** (borrador), «Propuesta: espera visto bueno»
 En tres partes (central, sucursal, portal), 16 criterios; enmienda como **SC-041**. **Hallazgos:** igualar identificadores **no basta** (el portal crea 12 series de folio que chocan con la línea base) y un código `nueva` dejaría la historia sin subir; pide migración de CORE (en serie con IT-1339). **Deciden:** P1 (Ortega) reinstalar el central es **borrado total irreversible**, ¿hay algo que conservar?; P2 ¿solo lectura en el portal hasta aceptar la línea base?; P3 ¿también catálogo y precios?; P4 ¿caduca la ficha? Suma la ruta `POST /sucursales/adoptar`. `estado.md` y la cola aún dicen BLOQUEADA.
+
+## IT-1347 hecha en local (10:56 CDMX) · `a440a8551` · en revisión Opus
+Sobre IT-1319; sube después de ella. M1–M5 mueren; Unitarias 1553, Arquitectura 446, conciliación 25/25. Límite anotado: un día antiguo que siempre agote el tiempo detiene a los más nuevos, no a ayer.
