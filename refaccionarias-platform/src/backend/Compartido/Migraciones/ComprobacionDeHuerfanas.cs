@@ -98,8 +98,8 @@ public static partial class ComprobacionDeHuerfanas
             texto.Append(CultureInfo.InvariantCulture, $" (se listan {FilasPorRelacion})");
         }
 
-        await using var listar = new MySqlCommand(
-            string.Create(CultureInfo.InvariantCulture, $"SELECT BIN_TO_UUID(h.id), BIN_TO_UUID(h.`{r.Columna}`) {huerfanas} ORDER BY h.id LIMIT {FilasPorRelacion}"), conexion) { CommandTimeout = segundos };
+        var filas = string.Create(CultureInfo.InvariantCulture, $"SELECT BIN_TO_UUID(h.id), BIN_TO_UUID(h.`{r.Columna}`) {huerfanas} ORDER BY h.id LIMIT {FilasPorRelacion}");
+        await using var listar = new MySqlCommand(filas, conexion) { CommandTimeout = segundos };
         await using var lector = await listar.ExecuteReaderAsync(cancelacion);
         var separador = ": ";
         while (await lector.ReadAsync(cancelacion))

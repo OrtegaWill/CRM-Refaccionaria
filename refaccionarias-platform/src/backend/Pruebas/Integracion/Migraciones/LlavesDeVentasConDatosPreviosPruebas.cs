@@ -413,7 +413,7 @@ public sealed partial class LlavesDeVentasConDatosPreviosPruebas(MySqlDesechable
         Assert.Equal(["1"], await LeerAsync(cadena, "SELECT COUNT(*) FROM ven_regla_descuento WHERE concepto_id IS NULL"));
         var datos = await DatosAsync(cadena);
 
-        await VerificarQueTerminaAsync(cadena, raiz);
+        Assert.Null(await Record.ExceptionAsync(() => VerificarQueTerminaAsync(cadena, raiz)));
 
         Assert.Equal(datos, await DatosAsync(cadena));
     }
