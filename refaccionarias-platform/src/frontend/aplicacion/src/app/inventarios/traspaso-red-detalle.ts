@@ -89,7 +89,7 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
         }
         @if (porConfirmar()) {
           <ui-aviso tono="advertencia" data-por-confirmar>
-            No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo. Mientras no
+            No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo. Mientras no
             se confirme no se puede autorizar ni enviar.
             <button
               uiBoton
@@ -244,7 +244,7 @@ export class TraspasoRedDetalle {
       this.error.set(
         conMensajeDeConflicto(
           r.error,
-          'Otra persona cambió este traspaso mientras trabajabas. Ya se volvió a leer: revisa lo que ves y confirma de nuevo.',
+          'Otra persona cambió este traspaso mientras usted trabajaba. Ya se volvió a leer: revise lo que ve y confirme de nuevo.',
         ),
       );
       return;
