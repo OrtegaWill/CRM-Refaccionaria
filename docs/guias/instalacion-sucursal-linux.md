@@ -259,7 +259,27 @@ El registro de la instalación está en `/opt/plataforma/registro/instalacion.lo
 
 **Validación:** pendiente de validar en una instalación real (PCs y navegadores de la sucursal).
 
-**Modo red local o público:** la sucursal se instala hoy en red local; el certificado del central en modo local depende de IT-1262.
+**Enlazar con un central en red local.** Antes de `enlazar-central`, la sucursal debe confiar en la autoridad del central: `sudo ./confiar-central.sh --archivo <autoridad-central.crt> --huella <huella> --nombre <nombre-del-central> --ip-central <ip>` (la huella llega por otro medio que el archivo) y `sudo ./confiar-central.sh --probar --url https://<nombre-del-central>`. Con un central público de certificado reconocido por el sistema no hace falta. Detalle de la matriz de redes en [`instalacion-central-linux.md`](instalacion-central-linux.md). **No ejecute `enlazar-central` contra un central real** mientras la ficha IT-727c siga bloqueada.
+
+#### Cómo se conecta la sucursal con el central (matriz de redes)
+
+| Caso | Qué pone usted | Qué prueba la integración continua |
+|---|---|---|
+| **A.** Central y sucursal en la misma red | Nombre del central en el DNS o en el equipo de la sucursal (`confiar-central --ip-central`); IP fija o reservada | Una red, de punta a punta |
+| **B1.** Redes distintas con una VPN o un router que enruta | La ruta de ida y de vuelta (o la VPN) y que el 443 del central sea alcanzable | Dos redes y un router; sin la ruta, `confiar-central` falla en el paso 2 |
+| **B2.** Un router que traduce direcciones (DNAT) y filtra por origen | Un reenvío de un puerto del router (p. ej. el 8443) al 443 del central, y el filtro que deja pasar solo a las sucursales | Con el reenvío, funciona; hacia otro servidor, falla en el paso 3; desde un equipo ajeno el puerto no abre |
+| **C1.** Central público con un certificado de una autoridad pública | Dominio, certificado y llave | Con una raíz de prueba en el almacén del sistema |
+| **C2, C3** | — | Todavía no disponible (IT-1268) |
+
+**Probar el filtro (B2).** Desde un equipo que **no** sea una sucursal, abra una conexión al puerto del router (`bash -c '</dev/tcp/<router>/<puerto>'` con `timeout`): no debe abrir.
+
+#### Si cambia la IP del central (§4.1)
+- **La sucursal entra por el nombre:** basta que el DNS (o la línea que dejó `confiar-central --ip-central`) apunte a la IP nueva; repita `confiar-central.sh --archivo … --huella … --nombre <nombre> --ip-central <ip-nueva>` y `--probar`. La autoridad no cambia.
+- **La sucursal entra por IP (`--ip`):** la autoridad y el certificado solo admiten la IP con que se instaló y el instalador se niega a repetir con otra. Hay que reinstalar el central con la IP nueva (autoridad nueva), entregar la **huella nueva por otro medio** y repetir `confiar-central` en cada sucursal. **Asigne al central una IP fija o reservada** para no llegar aquí.
+
+#### El portal en las PC
+Las PC de la sucursal que administran el portal del central deben confiar en la autoridad del central: copie **solo** el certificado público y corra `sudo ./confiar-pc.sh autoridad-central.crt --huella <huella>` (del paquete de la sucursal; siempre con `--huella`, solo en las PC que lo administran). Firefox usa su propio almacén de certificados: impórtela allí aparte.
+
 
 El instalador crea una **autoridad local** propia (10 años) y un certificado del servidor (730 días) que se renueva solo cuando le quedan menos de 60. Cada PC debe confiar en la autoridad; la renovación no obliga a repetirlo.
 

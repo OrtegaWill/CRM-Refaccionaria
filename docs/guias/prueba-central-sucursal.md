@@ -30,8 +30,8 @@
 | Latido, eventos, cambios, versiones | sucursal ↔ central | la sucursal siempre llama (saliente 443); cada 60 s | `BE/…/RecepcionDelCentral.cs:19,51` (intervalo, `EnvioAutomatico=true`) |
 
 No hay certificado de cliente: la sucursal se autentica con su par de claves (desafío firmado → token de 1 h).
-La sucursal **confía en el certificado del central por el almacén del sistema operativo**; no hay opción `--ca` ni ajuste
-de certificado (`BE/Modulos/Sincronizacion/LEEME.md:12`: «`ClienteDelCentral` sin ajuste de certificado»).
+La sucursal **confía en el certificado del central por el almacén del sistema operativo** y, con un central en red local, **solo por la autoridad que se guarda con `confiar-central.sh`** (IT-1262; sin opción `--ca` ni ajuste
+de certificado en el cliente (`BE/Modulos/Sincronizacion/LEEME.md:12`: «`ClienteDelCentral` sin ajuste de certificado»)).
 
 ## 2. Requisitos previos
 
