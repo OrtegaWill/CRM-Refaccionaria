@@ -237,11 +237,11 @@ escribir_hosts() {  # [línea]: quita la propia y, si se da, agrega la nueva. Si
   fi
   # La copia va fuera de $T, que la trampa de salida borra.
   previo="$(mktemp)" && cp "$HOSTS" "$previo" || { [ -z "$previo" ] || rm -f "$previo"; return 1; }
-  ignorar_senales  # una señal a media escritura dejaría hosts a medias
+  ignorar_senales; trap '' QUIT PIPE  # una señal a media escritura dejaría hosts a medias (dd hereda que se ignoran)
   if poner_en_hosts "$T/hosts"; then rm -f "$previo"; rc=0
   elif cmp -s "$previo" "$HOSTS" || poner_en_hosts "$previo"; then info "AVISO: $HOSTS sigue como estaba; queda una copia en $previo."
   else info "AVISO: $HOSTS puede haber quedado incompleto; cópiele encima la copia íntegra $previo."; fi
-  atrapar_senales
+  atrapar_senales; trap - QUIT PIPE
   return "$rc"
 }
 

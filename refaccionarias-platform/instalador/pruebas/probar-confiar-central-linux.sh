@@ -316,6 +316,27 @@ copia_integra() {  # descripción archivo-con-lo-que-había: queda una sola copi
   local copias=("$T/tmp"/*)
   [ "${#copias[@]}" = 1 ] && cmp -s "${copias[0]}" "$2" && grep -qF "${copias[0]}" "$T/salida.txt" || falla "$1: debía quedar una copia íntegra de hosts y decir dónde"
 }
+# Ni un byte se puede escribir en hosts (tope 0): debe quedar intacto, no vacío. El dd cubre la escritura del guion; el cat, una vuelta a «cat >», que
+# trunca al redirigir.
+cat > "$T/disco-lleno/dd" <<SIM_DD
+#!/bin/bash
+case "\$*" in *of=/etc/hosts*) trap '' XFSZ; ulimit -f 0;; esac
+exec "$(command -v dd)" "\$@"
+SIM_DD
+cat > "$T/disco-lleno/cat" <<SIM_CAT
+#!/bin/bash
+[ ! /proc/self/fd/1 -ef /etc/hosts ] || { trap '' XFSZ; ulimit -f 0; }
+exec "$(command -v cat)" "\$@"
+SIM_CAT
+chmod 755 "$T/disco-lleno/dd" "$T/disco-lleno/cat"
+simular; sin_copias; cp /etc/hosts "$T/hosts.antes"
+TMPDIR="$T/tmp" PATH="$T/disco-lleno:$PATH" sim "${con_ip[@]}"
+rm -f "$T/disco-lleno/cat"
+cmp -s /etc/hosts "$T/hosts.antes" && [ "$(identidad)" = "$IDENTIDAD" ] || falla "sin poder escribir, hosts quedó recortado o cambió (salió $RC)"
+[ "$RC" = 1 ] && grep -q 'no se pudo escribir /etc/hosts' "$T/salida.txt" && grep -qF '/etc/hosts sigue como estaba' "$T/salida.txt" \
+  || falla "sin poder escribir debía salir con 1 y decir que hosts sigue como estaba (salió $RC)"
+copia_integra "sin poder escribir" "$T/hosts.antes"
+pasa "sin poder escribir ni un byte, hosts queda intacto, no vacío"
 # Disco lleno de verdad: el dd que escribe hosts corre con un tope de 8 KiB por archivo y hosts con la línea nueva ya no cabe: el sistema corta la escritura
 # a la mitad (vale también como root). El resto del guion corre sin tope.
 relleno() { local n=$((8180 - $(stat -c %s /etc/hosts))); [ "$n" -gt 2 ] || falla "el hosts de prueba es demasiado grande"; printf '#%*s\n' $((n - 2)) '' >> /etc/hosts; }
@@ -357,12 +378,16 @@ TMPDIR="$T/tmp" PATH="$T/disco-lleno:$PATH" sim --quitar "$H"
 [ "$RC" = 1 ] && [ ! -e "$G" ] && grep -q 'restart prueba-simulada.service' "$T/systemctl.txt" && grep -q 'no se pudo quitar de /etc/hosts' "$T/salida.txt" \
   && cmp -s /etc/hosts "$T/hosts.antes" || falla "--quitar con la escritura cortada: debía reiniciar, salir con 1 y dejar hosts como estaba (salió $RC)"
 pasa "--quitar que no puede escribir hosts: reinicia, sale con 1 y dice qué línea borrar"
-# Una señal a media escritura no deja hosts a medias.
-printf '#!/bin/sh\ncase "$*" in *of=/etc/hosts*) kill -TERM $PPID;; esac\nexec %s "$@"\n' "$(command -v dd)" > "$T/disco-lleno/dd"
-simular; sin_copias
-TMPDIR="$T/tmp" PATH="$T/disco-lleno:$PATH" sim "${con_ip[@]}"
-[ "$RC" = 0 ] && cmp -s /etc/hosts <(cat "$T/hosts.original"; echo "127.0.0.1 $CENTRAL # plataforma confiar-central $SIM") || falla "una señal a media escritura dejó hosts a medias (salió $RC)"
-pasa "una señal que llega mientras escribe hosts no lo deja a medias"
+# Una señal a media escritura no deja hosts a medias. Llega al guion y al dd, como desde una terminal.
+printf '#!/bin/sh\ncase "$*" in *of=/etc/hosts*) kill -$SENAL $PPID $$;; esac\nexec %s "$@"\n' "$(command -v dd)" > "$T/disco-lleno/dd"
+for SENAL in HUP INT TERM QUIT PIPE; do
+  export SENAL
+  simular; sin_copias
+  TMPDIR="$T/tmp" PATH="$T/disco-lleno:$PATH" sim "${con_ip[@]}"
+  [ "$RC" = 0 ] && cmp -s /etc/hosts <(cat "$T/hosts.original"; echo "127.0.0.1 $CENTRAL # plataforma confiar-central $SIM") \
+    || falla "la señal $SENAL a media escritura dejó hosts a medias (salió $RC)"
+done
+pasa "una señal (HUP, INT, TERM, QUIT o PIPE) que llega mientras escribe hosts no lo deja a medias"
 # --quitar no agrega salto a una última línea ajena que no lo traía, y hosts sigue siendo el mismo archivo.
 simular; sim "${con_ip[@]}"; [ "$RC" = 0 ] || falla "guardar salió con $RC"
 printf '192.0.2.8 ultimo.it1265.test' >> /etc/hosts
