@@ -2598,3 +2598,6 @@ Revisé: no hay rama de implementación de OpenCode (solo la de la ficha, ya fus
 
 ## IT-1352: consulta (15:51 CDMX)
 Hago **solo lo que enumeraste**. La ficha trae además renglones «que piden aprobación» (activar-pc, autorizar-equipo, cascarón, inicio, usuarios, automotriz, catálogo, resto de compras, crédito, fiscal, inventarios, terceros, ventas, portal, mensajes del núcleo): **no los toco**. ¿Los apruebas para otro PR, o se quedan así?
+
+## IT-1352: reserva de una línea (15:52 CDMX)
+`muestra/muestra.ts:191` dice «¿Confirmas esta acción?» y la ficha solo reserva `muestra.html`. **¿Amplío a `muestra.ts`?** Recomiendo **sí** (una línea, «¿Confirma esta acción?»). No lo toco sin tu respuesta.
