@@ -2,14 +2,14 @@
 # IT-1267 (enmienda de SPEC-INS-002, DEC-342; CA-25 a CA-28): un central REAL y una sucursal REAL, cada uno en su contenedor Ubuntu 24.04 con systemd,
 # recorren de punta a punta el enlace en red local: instalar los dos, confiar en la autoridad del central (con la huella por otro medio que el archivo),
 # enlazar, ver latidos y un evento en el central, renovar el certificado y pasar el humo. Cada combinación de red es un montaje distinto.
-# Uso: probar-red-local-extremo.sh --combinacion A|B1 --paquete-central P.tar.gz --paquete-sucursal P.tar.gz [--por-ip] [--paquete-mysql F] [--solo-sintaxis]
+# Uso: probar-red-local-extremo.sh --combinacion A|B1|B2|C1 --paquete-central P.tar.gz --paquete-sucursal P.tar.gz [--por-ip] [--paquete-mysql F] [--solo-sintaxis]
 # --por-ip (solo con B1): el central se instala con --ip y la sucursal también lo enlaza por https://IP.
 # Cambia el equipo (crea contenedores y redes de Docker propios): corre en la VM del ejecutor o en una máquina desechable, y solo limpia lo que creó.
 # Sale 0 si todo pasa, 1 si algo falla y 2 por uso. Cada comprobación imprime «PASA   …» o «FALLA  …». Datos y nombres ficticios.
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 COMBINACION=""; POR_IP=0; PAQ_CENTRAL=""; PAQ_SUCURSAL=""; PAQ_MYSQL=""; SOLO_SINTAXIS=0
-uso() { echo "$*" >&2; echo "Uso: probar-red-local-extremo.sh --combinacion A|B1 --paquete-central P --paquete-sucursal P [--paquete-mysql F] [--solo-sintaxis]" >&2; exit 2; }
+uso() { echo "$*" >&2; echo "Uso: probar-red-local-extremo.sh --combinacion A|B1|B2|C1 --paquete-central P --paquete-sucursal P [--paquete-mysql F] [--solo-sintaxis]" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --combinacion) COMBINACION="${2:-}"; shift 2;;
@@ -262,6 +262,7 @@ se bash -c "systemctl restart plataforma-sucursal" || parar "paso 8: no reinici�
 # ---------------------------------------------------------------- 9. dos latidos distintos y crecientes, posteriores al alta
 ENLAZADO_EN="$(sql_c <<< "SELECT DATE_FORMAT(enlazado_en, '%Y-%m-%d %H:%i:%s.%f') FROM syn_sucursal_enlace")"
 latido() { sql_c <<< "SELECT DATE_FORMAT(ultimo_latido_en, '%Y-%m-%d %H:%i:%s.%f') FROM syn_estado_sucursal"; }
+[ -n "$ENLAZADO_EN" ] || parar "paso 9: no se pudo leer la hora del alta (enlazado_en); sin ella no se puede exigir que los latidos sean posteriores"
 L1=""; L2=""
 for _ in $(seq 1 70); do
   v="$(latido)"
@@ -294,11 +295,14 @@ else falla "10 el central debía tener al menos un syn.pc.actualizada en su band
 
 if [ "$COMBINACION" != C1 ]; then   # C1: el certificado es del emisor de prueba, no de la autoridad del central: no hay renovación propia
 # ---------------------------------------------------------------- 11. renovar el certificado del central: serie nueva, la misma autoridad en la sucursal y otro latido
+dias_servidos() {  # días que le quedan al certificado SERVIDO (no al archivo en disco)
+  se bash -c "f=\$(echo | openssl s_client -connect $NOMBRE_CENTRAL:$PUERTO_CENTRAL -servername $NOMBRE_CENTRAL 2> /dev/null | openssl x509 -noout -enddate 2> /dev/null | cut -d= -f2); [ -n \"\$f\" ] && echo \$(( (\$(date -u -d \"\$f\" +%s) - \$(date -u +%s)) / 86400 ))"
+}
 serie_servida() { se bash -c "echo | openssl s_client -connect $NOMBRE_CENTRAL:$PUERTO_CENTRAL -servername $NOMBRE_CENTRAL 2> /dev/null | openssl x509 -noout -serial 2> /dev/null"; }
 hosts_poner "$IP_ALCANCE $NOMBRE_CENTRAL # temporal xr"
-SERIE_ANTES="$(serie_servida)"
 HASH_ANTES="$(se sha256sum "$CARPETA_S/pki/autoridad-central.crt" | cut -d' ' -f1)"
-ce bash -s << 'RENOVAR' > "$T/renovar.txt" 2>&1
+# Parte 1: dejar al central con un certificado corto (10 días) emitido por la misma autoridad y reiniciar Caddy para que lo SIRVA.
+ce bash -s << 'CORTO' > "$T/corto.txt" 2>&1
 set -e
 C=/opt/plataforma-central; PKI=$C/pki; SEC=$C/secretos; SV=plataforma-central; DOM=central.red-local.test
 d=/root/corto; rm -rf $d; mkdir -p $d
@@ -308,6 +312,16 @@ printf 'subjectAltName = DNS:%s\nbasicConstraints = critical, CA:FALSE\nkeyUsage
 openssl x509 -req -in $d/sol -CA $PKI/autoridad-central.crt -CAkey $SEC/autoridad/autoridad-central.llave -CAcreateserial -CAserial $d/serie -days 10 -sha256 -extfile $d/ext -out $d/crt 2> /dev/null
 install -m 640 -o root -g $SV-caddy $d/llave $SEC/certificado.llave; install -m 644 $d/crt $PKI/central.crt
 systemctl restart $SV-caddy.service; sleep 3
+CORTO
+[ "$?" = 0 ] || { cat "$T/corto.txt" >&2; parar "11 no se pudo dejar el certificado corto en el central"; }
+# La serie «antes» se lee del certificado SERVIDO después de instalar el corto y reiniciar Caddy: así solo cambia si la renovación de verdad reinicia Caddy.
+SERIE_ANTES="$(serie_servida)"
+DIAS_ANTES="$(dias_servidos)"
+{ [ -n "$SERIE_ANTES" ] && [ "${DIAS_ANTES:-99}" -le 11 ]; } || parar "11 el central debía servir el certificado corto antes de renovar (serie «$SERIE_ANTES», días «$DIAS_ANTES»)"
+# Parte 2: la renovación real (la unidad del temporizador).
+ce bash -s << 'RENOVAR' > "$T/renovar.txt" 2>&1
+set -e
+SV=plataforma-central
 systemctl start $SV-renovar-certificado.service
 test "$(systemctl show -p Result --value $SV-renovar-certificado.service)" = success
 RENOVAR
@@ -316,7 +330,7 @@ RC_RENOVAR=$?
 sleep 3
 SERIE_DESPUES="$(serie_servida)"
 HASH_DESPUES="$(se sha256sum "$CARPETA_S/pki/autoridad-central.crt" | cut -d' ' -f1)"
-DIAS="$(ce bash -c "echo \$(( (\$(date -u -d \"\$(openssl x509 -in $CARPETA_C/pki/central.crt -noout -enddate | cut -d= -f2)\" +%s) - \$(date -u +%s)) / 86400 ))")"
+DIAS="$(dias_servidos)"
 L3=""; for _ in $(seq 1 30); do v="$(latido)"; [ -n "$v" ] && [[ "$v" > "$L2" ]] && { L3="$v"; break; }; sleep 3; done
 if [ "$RC_RENOVAR" = 0 ] && [ -n "$SERIE_DESPUES" ] && [ "$SERIE_DESPUES" != "$SERIE_ANTES" ] && [ "${DIAS:-0}" -ge 85 ] && [ "$HASH_DESPUES" = "$HASH_ANTES" ] && [ -n "$L3" ]; then
   pasa "11 el certificado se renovó (serie distinta, $DIAS días), la sucursal conserva la misma autoridad y el central recibió otro latido"

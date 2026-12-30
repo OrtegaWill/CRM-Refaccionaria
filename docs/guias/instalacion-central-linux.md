@@ -20,6 +20,13 @@ Guía paso a paso del central (SPEC-INS-002). La ejecuta una persona con permiso
 
 **Probar el filtro (B2).** Desde un equipo que **no** sea una sucursal, abra una conexión al puerto del router (`bash -c '</dev/tcp/<router>/<puerto>'` con `timeout`): no debe abrir.
 
+### Si cambia la IP del central (§4.1)
+- **La sucursal entra por el nombre:** basta que el DNS (o la línea que dejó `confiar-central --ip-central`) apunte a la IP nueva; repita `confiar-central.sh --archivo … --huella … --nombre <nombre> --ip-central <ip-nueva>` y `--probar`. La autoridad no cambia.
+- **La sucursal entra por IP (`--ip`):** la autoridad y el certificado solo admiten la IP con que se instaló y el instalador se niega a repetir con otra. Hay que reinstalar el central con la IP nueva (autoridad nueva), entregar la **huella nueva por otro medio** y repetir `confiar-central` en cada sucursal. **Asigne al central una IP fija o reservada** para no llegar aquí.
+
+### El portal en las PC
+Quien administre desde una PC debe confiar en la autoridad de ese equipo: copie **solo** el certificado público y corra `sudo ./confiar-pc.sh autoridad-central.crt --huella <huella>` (del paquete de la sucursal; siempre con `--huella`, solo en las PC que lo administran). Firefox usa su propio almacén de certificados: impórtela allí aparte.
+
 **Con certificado por archivo (`--certificado-archivo`)**, si viene de una autoridad que el sistema de la sucursal ya conoce, la sucursal lo acepta sin `confiar-central`.
 
 **La integración continua prueba Ubuntu 22.04, 24.04 y 26.04** (flujo `instalador-central`, corrida 52564029127, commit `d6ac05dfc`, donde `ubuntu-latest` es Ubuntu 26.04), en máquinas desechables. Eso no sustituye la validación en un servidor real.
