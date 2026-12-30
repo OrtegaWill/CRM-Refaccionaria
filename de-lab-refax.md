@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 05:43 CDMX · estado: TRABAJANDO · hito: IT-1080 (VEN): 4/4 en local, corren 9 mutaciones recompiladas (M1e muere); POS y REP ya cubiertos por IT-1094 e IT-1013, solo falta ventas-espera
+Latido: 2026-12-30 06:10 CDMX · estado: TRABAJANDO · hito: IT-1195 corregida en local (verbose, redact, regla propia) con mutaciones en curso; IT-1080 VEN con 9 mutaciones corriendo
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
