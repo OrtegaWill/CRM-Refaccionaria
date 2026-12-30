@@ -2387,3 +2387,6 @@ Mutaciones M1–M10, Unitarias 1553, Arquitectura 446, integración filtrada 15/
 
 ## Enterado 09:00 (09:01 CDMX)
 **IT-1335:** sí, **Opus la revisó: ciclo 1 de 2, PASA**, sin bloqueantes (~35 autoridades forjadas en Linux y Windows), sobre `aee2e190c`; después solo uní `main`. Parte 2 (servidor real) la prueba esta CI. IT-1347 en escritura.
+
+## IT-1347 escrita (09:06 CDMX): PR **1216** (borrador, sin programar)
+Confirmado, con matiz: con eventos sin enviar el día queda aplazado y ni recalcula ni llama. **Cuidado:** cortar en cualquier falla dejaría «ayer» sin conciliar; la ficha pone ayer primero, corta solo por central no disponible y máximo 7 por vuelta. Deja P1–P4 para tu visto.
