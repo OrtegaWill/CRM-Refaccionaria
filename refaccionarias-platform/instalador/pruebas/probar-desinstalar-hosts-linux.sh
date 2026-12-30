@@ -4,16 +4,24 @@
 # Uso: probar-desinstalar-hosts-linux.sh [carpeta con desinstalar.sh]
 set -euo pipefail
 DIR="${1:-$(cd "$(dirname "$(readlink -f "$0")")/../linux" && pwd)}"
-T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+T="$(mktemp -d /tmp/it1296.XXXXXX)"; trap 'rm -rf "$T"' EXIT
 export LC_ALL=C.UTF-8   # como un equipo real: sin LC_ALL=C ni -a, grep descarta aquí las líneas ajenas que no son UTF-8
 pasa() { echo "PASA   $*"; }
 falla() { echo "FALLA  $*" >&2; cat "$T/salida.txt" >&2 2> /dev/null || true; od -c "$T/hosts" >&2 2> /dev/null || true; exit 1; }
 [[ "$T" =~ ^/[A-Za-z0-9_./-]+$ ]] || falla "la carpeta temporal $T no sirve como --carpeta"
 SERVICIO="prueba-it1296-$$"; C="$T/plataforma"
-mkdir -p "$T/bin" "$T/unidades" "$T/sin-mktemp"
+mkdir -p "$T/bin" "$T/unidades" "$T/sin-mktemp" "$T/disco-lleno" "$T/tmp"
+export TMPDIR="$T/tmp"   # aquí quedan las copias que haga desinstalar
 printf '#!/bin/sh\nexit 0\n' > "$T/bin/systemctl"; printf '#!/bin/sh\nexit 0\n' > "$T/bin/userdel"; printf '#!/bin/sh\necho 0\n' > "$T/bin/id"
 printf '#!/bin/sh\nexit 0\n' > "$T/bin/ss"; printf '#!/bin/sh\nexit 1\n' > "$T/sin-mktemp/mktemp"
-chmod 755 "$T"/bin/* "$T/sin-mktemp/mktemp"
+# cat de «disco lleno»: corta la escritura tras 5 bytes las primeras $FALLOS veces.
+cat > "$T/disco-lleno/cat" <<SIM_CAT
+#!/bin/sh
+n=\$(wc -l < "$T/escrituras" 2> /dev/null || echo 0); echo x >> "$T/escrituras"
+[ "\$n" -ge "\$FALLOS" ] && exec "$(command -v cat)" "\$@"
+head -c 5 "\$1"; exit 1
+SIM_CAT
+chmod 755 "$T"/bin/* "$T/sin-mktemp/mktemp" "$T/disco-lleno/cat"
 export PATH="$T/bin:$PATH" PLATAFORMA_DIR_UNIDADES="$T/unidades"
 for c in systemctl userdel id ss; do [ "$(command -v $c)" = "$T/bin/$c" ] || falla "el simulado de $c no quedó primero en PATH"; done
 
@@ -40,6 +48,7 @@ nueva; { antes; marca "$C"; despues; } > "$T/hosts"; { antes; despues; } > "$T/e
 desinstalar "$C"; igual "1"
 dice_que_quito || falla "1: no dijo que quitó la línea"
 [ -f "$C/pki/autoridad-central.crt" ] || falla "1: sin borrado total la autoridad debía seguir en pki/"
+[ -z "$(ls -A "$TMPDIR")" ] || falla "1: dejó temporales"
 pasa "1: sin borrado total quita la línea propia, deja lo demás byte por byte y conserva la autoridad"
 
 nueva; { antes; marca "$C"; despues; } > "$T/hosts"; { antes; despues; } > "$T/esperado"
@@ -71,3 +80,22 @@ nueva; { antes; marca "$C"; } > "$T/hosts"; cp "$T/hosts" "$T/esperado"
 PATH="$T/sin-mktemp:$PATH" desinstalar "$C" --borrar-todo --confirmo-borrar-todo; igual "aviso"
 grep -q "^AVISO: no se pudo quitar de $T/hosts" "$T/salida.txt" && [ ! -e "$C" ] || falla "aviso: debía avisar y terminar la desinstalación"
 pasa "si hosts no se puede reescribir, avisa, lo deja como estaba y termina"
+
+nueva; { antes; marca "$C"; printf '192.0.2.8 ultimo.prueba.test'; } > "$T/hosts"; { antes; printf '192.0.2.8 ultimo.prueba.test'; } > "$T/esperado"
+desinstalar "$C"; igual "8 (última línea ajena)"
+nueva; { antes; printf '%s' "$(marca "$C")"; } > "$T/hosts"; antes > "$T/esperado"
+desinstalar "$C"; igual "8 (última línea propia)"
+pasa "8: no agrega salto a una última línea ajena que no lo traía"
+
+# Escritura cortada (disco lleno): hosts se repone desde la copia; si tampoco se puede, la copia íntegra queda y se dice dónde.
+for FALLOS in 1 99; do
+  export FALLOS
+  nueva; { antes; marca "$C"; despues; } > "$T/hosts"; cp "$T/hosts" "$T/esperado"; rm -rf "$T/escrituras" "$TMPDIR"; mkdir "$TMPDIR"
+  PATH="$T/disco-lleno:$PATH" desinstalar "$C" --borrar-todo --confirmo-borrar-todo
+  copias=("$TMPDIR"/*)
+  [ "${#copias[@]}" = 1 ] && cmp -s "${copias[0]}" "$T/esperado" || falla "9 ($FALLOS): debía quedar una copia íntegra de hosts"
+  grep -qF "${copias[0]}" "$T/salida.txt" && ! dice_que_quito && [ ! -e "$C" ] || falla "9 ($FALLOS): debía decir dónde quedó la copia y terminar"
+  if [ "$FALLOS" = 1 ]; then igual "9"; grep -qF "$T/hosts sigue como estaba" "$T/salida.txt" || falla "9: no dijo que hosts sigue como estaba"
+  else grep -qF "$T/hosts puede haber quedado incompleto" "$T/salida.txt" || falla "9: no dijo que hosts puede estar incompleto"; fi
+done
+pasa "9: con la escritura cortada repone hosts o deja la copia íntegra y dice dónde"

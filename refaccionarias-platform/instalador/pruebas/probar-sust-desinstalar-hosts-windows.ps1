@@ -100,6 +100,17 @@ try {
     Desinstalar $minusculas
     Afirmar (-not $script:fallo -and (Quedo $antes)) '6: -Carpeta en minúsculas quita la propia'
 
+    # Finales de línea solo CR: cada uno corta la línea; lo ajeno no se va con la propia.
+    Nueva; Escribir ("127.0.0.1 localhost`r" + (Marca $inst) + "`r")
+    Desinstalar $inst
+    Afirmar (-not $script:fallo -and (Quedo "127.0.0.1 localhost`r")) '8: solo CR, la propia al final: no se borra todo hosts'
+    Nueva; Escribir ("192.0.2.9 vecino.prueba.test`r" + (Marca $inst))
+    Desinstalar $inst
+    Afirmar (-not $script:fallo -and (Quedo "192.0.2.9 vecino.prueba.test`r")) '8: ajena, CR y la propia sin salto: la ajena queda'
+    Nueva; Escribir ("127.0.0.1 localhost`r" + (Marca $inst) + "`r192.0.2.8 ultimo.prueba.test`r`n")
+    Desinstalar $inst
+    Afirmar (-not $script:fallo -and (Quedo "127.0.0.1 localhost`r192.0.2.8 ultimo.prueba.test`r`n")) '8: solo CR, la propia en medio: se quita y lo demás conserva sus finales'
+
     foreach ($borrar in $false, $true) {
         Nueva; $con = $antes + (Marca $inst) + "`r`n"; Escribir $con
         Set-ItemProperty -LiteralPath $hostsPrueba -Name IsReadOnly -Value $true

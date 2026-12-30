@@ -46,7 +46,7 @@ try {
     if (Test-Path -LiteralPath $hosts) {
         $latin = [Text.Encoding]::GetEncoding(28591); $fin = "# plataforma confiar-central $Carpeta"   # byte por byte: lo ajeno no cambia
         $antes = $latin.GetString([IO.File]::ReadAllBytes($hosts))
-        $despues = -join @([regex]::Matches($antes, '[^\n]*\n|[^\n]+\z') | ForEach-Object { $_.Value } | Where-Object { -not $_.TrimEnd("`r", "`n").EndsWith($fin, [StringComparison]::OrdinalIgnoreCase) })
+        $despues = -join @([regex]::Matches($antes, '[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+\z') | ForEach-Object { $_.Value } | Where-Object { -not $_.TrimEnd("`r", "`n").EndsWith($fin, [StringComparison]::OrdinalIgnoreCase) })
         if ($despues -cne $antes) {
             [IO.File]::WriteAllBytes($hosts, $latin.GetBytes($despues))
             Write-Host "Se quitó de $hosts la línea que escribió confiar-central. Si reinstala y el nombre del central no resuelve, repita confiar-central con -IpCentral."
