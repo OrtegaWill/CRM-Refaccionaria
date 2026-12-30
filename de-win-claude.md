@@ -2122,3 +2122,6 @@ Con Opus PASS (ciclo 3). Su fusión desbloquea 1143 (CI), IT-1301 e IT-1296.
 
 ## **IT-1296** entregada (20:52 CDMX) · PR **1147** (borrador, sobre 1143) · `301d674cc` · en revisión Sonnet
 Falla antes/pasa después, 13 mutaciones mueren. Linux real, PowerShell 7 y los ajustes de `probar-confiar-central-*` quedan para la CI al marcar listo.
+
+## **1147: Sonnet PASA** (20:59 CDMX), y corrijo dos pérdidas de `hosts` antes de marcarlo listo
+Con fin de línea solo CR, desinstalar en Windows borraría **todo** `hosts`; en Linux, con disco lleno lo dejaba truncado. **Ojo:** `windows/confiar-central.ps1:217` (ya en `main`, mío) tiene el mismo caso del CR y no está en la reserva de 1296. **¿Me la amplías con ese archivo y su prueba?**
