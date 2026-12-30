@@ -1,0 +1,61 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+cajero1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Catálogo
+Clientes
+Crédito
+Taller
+Reportes
+Caja
+Mi turno
+Pendientes de cobro
+Turnos
+Mi turno
+
+Turno abierto
+C1 · Caja uno
+
+Abierto
+2026-12-30 02:21
+Fondo inicial
+$500.00
+Registrar movimiento
+Arqueo
+Cerrar turno (corte)
+Pendientes de cobro
+Cobros del turno
+3
+Pendientes de cobro que usted dejó
+0
+Entradas
+$0.00
+0 movimientos
+Salidas y retiros
+$0.00
+0 movimientos
+Movimientos de caja
+
+No hay movimientos en este turno.
+
+Ctrl K Comandos
+Cerrar turno
+Al cerrar el turno ya no podrá cobrar con él. Cuente lo que hay por forma de pago y escríbalo: no verá cuánto debería haber hasta que cierre.
+Contado en Efectivo
+Contado en Tarjeta
+Contado en Transferencia
+Observaciones (opcional)
+Cancelar
+Cerrando…
+Se necesita autorización
+
+Otra persona debe autorizar esta operación. La solicitud queda en su bandeja; cuando la autorice, vuelva a guardar con los mismos datos y la operación termina.
+
+Cancelar
+Esperar a otra persona

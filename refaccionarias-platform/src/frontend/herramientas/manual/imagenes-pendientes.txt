@@ -27,16 +27,6 @@ busqueda-por-vehiculo/imagenes/05-aplicaciones.png
 busqueda-por-vehiculo/imagenes/06-referencias-cruzadas.png
 busqueda-por-vehiculo/imagenes/07-vinculos.png
 busqueda-por-vehiculo/imagenes/08-versiones.png
-caja/imagenes/01-abrir-turno.png
-caja/imagenes/02-mi-turno.png
-caja/imagenes/03-pendientes-de-cobro.png
-caja/imagenes/04-cobrar-formas-de-pago.png
-caja/imagenes/05-pago-mixto.png
-caja/imagenes/06-retiro-autorizacion.png
-caja/imagenes/07-corte.png
-caja/imagenes/08-corte-diferencia.png
-caja/imagenes/09-turnos.png
-caja/imagenes/10-cajas.png
 catalogo/imagenes/01-conceptos.png
 catalogo/imagenes/02-concepto-nuevo.png
 catalogo/imagenes/03-clasificaciones.png
