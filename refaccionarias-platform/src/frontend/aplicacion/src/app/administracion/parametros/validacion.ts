@@ -1,10 +1,10 @@
 import type { Parametro } from '@nucleo/control';
 
 /** Mensajes de la validación del cliente: dicen lo mismo que el 422 del servidor, antes de enviarlo. */
-export const MENSAJE_VALOR_VACIO = 'Escribe un valor.';
-export const MENSAJE_NO_ENTERO = 'Escribe un número entero, sin decimales.';
-export const MENSAJE_NO_NUMERO = 'Escribe un número válido.';
-export const MENSAJE_NO_ES_OPCION = 'Elige una de las opciones de la lista.';
+export const MENSAJE_VALOR_VACIO = 'Escriba un valor.';
+export const MENSAJE_NO_ENTERO = 'Escriba un número entero, sin decimales.';
+export const MENSAJE_NO_NUMERO = 'Escriba un número válido.';
+export const MENSAJE_NO_ES_OPCION = 'Elija una de las opciones de la lista.';
 export const mensajeMinimo = (m: number) => `El valor no puede ser menor que ${m}.`;
 export const mensajeMaximo = (m: number) => `El valor no puede ser mayor que ${m}.`;
 

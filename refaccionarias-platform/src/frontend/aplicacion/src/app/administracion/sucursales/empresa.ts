@@ -87,11 +87,11 @@ export class Empresa implements OnInit {
     const e = this.empresa();
     if (this.ocupado() || !e) return;
     const faltan: Record<string, string> = {};
-    if (!this.razonSocial().trim()) faltan['razonSocial'] = 'Escribe la razón social.';
+    if (!this.razonSocial().trim()) faltan['razonSocial'] = 'Escriba la razón social.';
     if (!this.identificadorFiscal().trim())
-      faltan['identificadorFiscal'] = 'Escribe el identificador fiscal.';
-    if (!this.moneda().trim()) faltan['moneda'] = 'Escribe la moneda.';
-    if (!this.zonaHoraria().trim()) faltan['zonaHoraria'] = 'Escribe la zona horaria.';
+      faltan['identificadorFiscal'] = 'Escriba el identificador fiscal.';
+    if (!this.moneda().trim()) faltan['moneda'] = 'Escriba la moneda.';
+    if (!this.zonaHoraria().trim()) faltan['zonaHoraria'] = 'Escriba la zona horaria.';
     this.errores.set(faltan);
     if (Object.keys(faltan).length) return;
     this.ocupado.set(true);
