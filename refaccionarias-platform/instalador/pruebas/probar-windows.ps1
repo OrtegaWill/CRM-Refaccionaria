@@ -1030,7 +1030,8 @@ static class Programa {
     Set-Location $T
     Afirmar ((Salud) -and (Consulta 'SELECT id FROM core_prueba_buena').Trim() -eq '11') 'N-01: tras devolver la base, repetir con una versión buena funciona sin perder datos'
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
-    Variante (Join-Path $T 'v5') "$ver1-h" (Join-Path $T 'v8') @{ '9006_prueba_falla.sql' = 'ESTO NO ES SQL;' }
+    # IT-1300: el guion crea una tabla y después falla (MySQL no deshace el DDL). El reintento con v5 crea la misma tabla: solo termina bien si la base se recreó.
+    Variante (Join-Path $T 'v5') "$ver1-h" (Join-Path $T 'v8') @{ '9005_prueba_buena.sql' = "CREATE TABLE core_prueba_buena (id INT PRIMARY KEY) ENGINE=InnoDB;`nESTO NO ES SQL;" }
     $mensaje = ''; try { Instalar (Join-Path $T 'v8') @{ BaseDatos = $media } } catch { $mensaje = "$_" }
     Set-Location $T
     Afirmar ($mensaje -match 'Las migraciones fallaron') "la instalación limpia con migración rota falla al migrar ($mensaje)"
