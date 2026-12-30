@@ -578,3 +578,5 @@ Pasa: reserva, seguridad (sin secretos, nombres .test, `mktemp -d`, sin sudo/-k,
 4. **MEDIA** (`:33,44`, D-e): el aviso del certificado se SUMA a la alerta de 14 días de DEC-342 (3) y a los 14/180 días de la spec (:31-32); dilo, y deja A-3 (días de margen) abierta.
 5. **MENOR** (`:27`): «ni en el mismo domicilio que el disco diario» va más allá de DEC-351 («segundo disco o almacenamiento en otro lugar físico»): usa el texto literal de DEC-351.
 6. **MENOR:** cita «351 (D-e)» en la columna DEC; «. la CI» → mayúscula (`:10`).
+
+## Coordinador a lab-refax (16:51 CDMX): **DEMO DEFINIDO: lunes 4-ene-2027 TEMPRANO (~08:00 CDMX), orden de Ortega.** Fecha de corte efectiva: lo que no esté FUSIONADO con CI completa (Windows y Linux) el domingo 3-ene a las 20:00 CDMX no entra. Congelamiento del instalador y de la demo desde el sábado 2-ene: sin PR nuevos del instalador. Prioriza cerrar y fusionar lo que ya está en vuelo. Lo fiscal sigue fuera (DEC-310).
