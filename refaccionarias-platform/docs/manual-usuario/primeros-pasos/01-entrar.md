@@ -19,7 +19,7 @@ Toda persona con usuario. No requiere permiso.
    ![Pantalla para iniciar sesión con los campos de usuario y contraseña](imagenes/01-inicio-sesion.png)
 
 2. Seleccione **Entrar** o presione **Enter**. Mientras espera, el botón dice **Entrando…**.
-3. Si es su primer acceso, o el administrador pidió el cambio, aparece **Cambia tu contraseña**. Escriba la **Contraseña actual**, la **Contraseña nueva** y **Repite la contraseña nueva**.
+3. Si es su primer acceso, o el administrador pidió el cambio, aparece **Cambie su contraseña**. Escriba la **Contraseña actual**, la **Contraseña nueva** y **Repite la contraseña nueva**.
 
    ![Cuadro para cambiar la contraseña](imagenes/02-cambio-de-contrasena.png)
 
@@ -33,13 +33,13 @@ La contraseña nueva debe tener de 4 a 8 caracteres, sin su nombre de acceso, y 
 |---|---|---|
 | «Escribe tu usuario.» o «Escribe tu contraseña.» | Falta un campo. | Escríbalo. |
 | «Credenciales o acceso no válidos.» | El usuario o la contraseña no son correctos, o el acceso no está permitido. | Revise las mayúsculas y vuelva a escribir. Si sigue, avise al administrador. |
-| «Esta terminal no está autorizada para operar en esta sucursal. Pide al administrador que la autorice.» | La computadora no está autorizada. | Vea [PC no autorizada](05-pc-no-autorizada.md). |
-| «Tu sesión terminó. Inicia sesión de nuevo.» | La sesión venció. | Entre otra vez. |
-| «Escribe tu contraseña actual.», «Escribe la contraseña nueva.» | Falta un campo del cambio. | Complételo. |
+| «Esta terminal no está autorizada para operar en esta sucursal. Pida al administrador que la autorice.» | La computadora no está autorizada. | Vea [PC no autorizada](05-pc-no-autorizada.md). |
+| «Su sesión terminó. Inicie sesión de nuevo.» | La sesión venció. | Entre otra vez. |
+| «Escriba su contraseña actual.», «Escriba la contraseña nueva.» | Falta un campo del cambio. | Complételo. |
 | «Las dos contraseñas deben ser iguales.» | La repetición no coincide. | Escríbala igual en ambos campos. |
 | «La contraseña debe tener de 4 a 8 caracteres.» | Largo no permitido. | Elija otra. |
 | «La contraseña actual no es correcta.» | Se equivocó en la actual. | Vuelva a escribirla. |
-| «Tu cuenta está bloqueada de forma temporal. Inténtalo más tarde.» | Hubo demasiados intentos. | Espere y vuelva a intentar. |
+| «Su cuenta está bloqueada de forma temporal. Inténtelo más tarde.» | Hubo demasiados intentos. | Espere y vuelva a intentar. |
 | «La contraseña nueva no es válida.» | No cumple las reglas; el aviso puede añadir el motivo. | Elija otra. |
 
 ## Relacionado

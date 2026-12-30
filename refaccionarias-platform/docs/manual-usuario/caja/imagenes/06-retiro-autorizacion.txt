@@ -1,0 +1,58 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+cajero1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Catálogo
+Clientes
+Crédito
+Taller
+Reportes
+Caja
+Mi turno
+Pendientes de cobro
+Turnos
+Mi turno
+
+Turno abierto
+C1 · Caja uno
+
+Abierto
+2026-12-30 02:21
+Fondo inicial
+$500.00
+Registrar movimiento
+Arqueo
+Cerrar turno (corte)
+Pendientes de cobro
+Cobros del turno
+3
+Pendientes de cobro que usted dejó
+0
+Entradas
+$0.00
+0 movimientos
+Salidas y retiros
+$0.00
+0 movimientos
+Movimientos de caja
+
+No hay movimientos en este turno.
+
+Ctrl K Comandos
+Movimiento de caja
+Un retiro o una salida de caja necesita el permiso de autorizar retiros. Pida a un supervisor o gerente que lo registre, o registre una entrada.
+Entrada
+Salida
+Retiro
+Importe
+Motivo
+Envío de efectivo a la caja fuerte
+Observaciones (opcional)
+Cancelar
+Registrar

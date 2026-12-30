@@ -119,10 +119,13 @@ systemctl is-enabled --quiet "$SV-alerta-certificado.timer" && systemctl is-acti
 grep -qxF 'OnCalendar=daily' "$TA" && grep -qxF 'Persistent=true' "$TA" || falla "A-1: el temporizador de la alerta debe tener OnCalendar=daily y Persistent=true"
 systemctl start "$UA" || { journalctl -u "$UA" -n 20 --no-pager >&2; falla "A-1: con un certificado de 30 días la alerta debía terminar con éxito"; }
 [ "$(systemctl show -p Result --value "$UA")" = success ] && [ ! -s "$AL" ] || falla "A-1: con 30 días no debía haber línea en alertas.log"
-cambiar_certificado() {  # PREFIJO: lo instala (misma versión) y reinicia Caddy, que no recarga solo (el Caddyfile no cambia)
+huella_servida() { echo | openssl s_client -connect 127.0.0.1:443 -servername "$DOM" 2> /dev/null | openssl x509 -noout -fingerprint -sha256 2> /dev/null; }
+pid_caddy() { systemctl show -p MainPID --value "$SV-caddy.service"; }
+cambiar_certificado() {  # PREFIJO: lo instala (misma versión); IT-1272: el instalador reinicia Caddy solo (sin reinicio manual) y sirve el certificado nuevo
   inst "" --certificado-archivo "$T/$1.crt" --llave-certificado-archivo "$T/$1.llave"
   [ "$RC" -eq 4 ] || { cat "$T/terminal.txt" >&2; falla "A-1: repetir con el certificado $1 debía salir con 4 (salió $RC)"; }
-  systemctl restart "$SV-caddy.service"; ssl_esperar || falla "A-1: Caddy no responde con el certificado $1"
+  ssl_esperar || falla "A-1: Caddy no responde con el certificado $1"
+  [ "$(huella_servida)" = "$(openssl x509 -in "$T/$1.crt" -noout -fingerprint -sha256)" ] || falla "IT-1272: tras repetir con el certificado $1 el 443 no sirve el certificado nuevo (¿faltó el reinicio?)"
 }
 cambiar_certificado c14
 if systemctl start "$UA"; then falla "A-1: con un certificado de 14 días la unidad debía quedar fallida"; fi
@@ -131,6 +134,12 @@ VENCE14="$(date -u -d "$(openssl x509 -in "$T/c14.crt" -noout -enddate | cut -d=
 DIARIO="$(journalctl -u "$UA" --no-pager 2> /dev/null || true)"
 grep -qF "$DOM" <<< "$DIARIO" || falla "A-1: la línea de la alerta debía estar también en el journal"
 cambiar_certificado c15
+# IT-1272 criterio 2: repetir con el MISMO certificado y llave no reinicia Caddy (el PID no cambia).
+PID_ANTES="$(pid_caddy)"; [ "${PID_ANTES:-0}" -gt 0 ] || falla "IT-1272: Caddy debía estar activo"
+inst "" --certificado-archivo "$T/c15.crt" --llave-certificado-archivo "$T/c15.llave"
+[ "$RC" -eq 4 ] || { cat "$T/terminal.txt" >&2; falla "IT-1272: repetir con el mismo certificado debía salir con 4 (salió $RC)"; }
+[ "$(pid_caddy)" = "$PID_ANTES" ] || falla "IT-1272: repetir con el mismo certificado y llave no debía reiniciar Caddy (el PID cambió)"
+pasa "IT-1272 un certificado nuevo se sirve sin reinicio manual y repetir el mismo no reinicia Caddy"
 systemctl start "$UA" || { journalctl -u "$UA" -n 20 --no-pager >&2; falla "A-1: con 15 días la alerta debía terminar con éxito"; }
 [ "$(wc -l < "$AL" | tr -d ' ')" = 1 ] || falla "A-1: con 15 días no debía agregarse una línea"
 systemctl stop "$SV-caddy.service"

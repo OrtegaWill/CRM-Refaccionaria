@@ -81,8 +81,8 @@ Si la venta a la que se aplicó el anticipo se cancela o se devuelve, el importe
 | «El anticipo no tiene tanto saldo.» <!-- error: ven.anticipo.saldo_insuficiente --> | El importe pasa del saldo. | Baje el importe. |
 | «El anticipo es de otro origen y no se aplica a este documento.» <!-- error: ven.anticipo.origen_distinto --> | El anticipo está ligado a otro origen. | Aplique otro anticipo. |
 | «El importe es mayor que lo que falta por cobrar.» <!-- error: ven.documento.pago_excede_saldo --> | El importe pasa de lo que se debe. | Baje el importe. |
-| «No hay un turno abierto. Abra su turno en Caja para cobrar.» <!-- error: BR-POS-001 --> | No hay turno. | Abra su turno en `/caja/turno`. |
-| «Su turno es de un día anterior. Haga el corte y abra uno nuevo antes de cobrar.» <!-- error: pos.turno.de_dia_anterior --> | El turno es de otro día. | Haga el corte y abra uno nuevo. |
+| «No tiene un turno abierto. Ábralo en Caja.» <!-- error: BR-POS-001 --> | No hay turno. | Abra su turno en `/caja/turno`. |
+| «Su turno es de un día anterior. Haga el corte en Caja y abra uno nuevo.» <!-- error: pos.turno.de_dia_anterior --> | El turno es de otro día. | Haga el corte y abra uno nuevo. |
 | «Hay un anticipo sin confirmar. No recibas otro hasta saber si ese quedó registrado.» | Un anticipo anterior quedó sin respuesta. | Consulte o reintente ese primero. |
 
 ### Si no llega la respuesta

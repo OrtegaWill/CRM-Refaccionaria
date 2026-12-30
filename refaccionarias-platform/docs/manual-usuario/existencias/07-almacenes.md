@@ -23,6 +23,8 @@ Para consultar: existencias. <!-- permiso: inv.existencia.consultar --> Para cre
 4. Para cambiarlo, seleccione **Editar**. Puede cambiar el nombre, el tipo y la casilla **Activo**. Seleccione **Guardar cambios**.
 5. Seleccione **Ubicaciones** para ver o agregar lugares. En **Nueva ubicación** elija la **Ubicación superior** (vacía si es de primer nivel), el **Nivel** (Zona, Pasillo, Anaquel, Nivel o Posición), la **Clave de la ubicación** y el **Nombre de la ubicación**, y seleccione **Agregar ubicación**.
 
+   ![Ubicaciones de un almacén](imagenes/13-almacen-ubicaciones.png)
+
 Un almacén no vendible no vende, no surte órdenes ni aparta piezas; la mercancía se mueve con ajuste, merma, traspaso o devolución al proveedor.
 
 ## Si algo sale mal

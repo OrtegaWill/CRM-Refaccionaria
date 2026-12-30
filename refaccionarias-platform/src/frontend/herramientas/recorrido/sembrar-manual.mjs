@@ -20,6 +20,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buscarPalabrasProhibidas } from '../manual/comprobar-manual.mjs';
 import { rutaDe } from '../rutas.mjs';
+import { sql as sqlDelEntorno } from './entorno-real.mjs';
 import { copiaDeRol } from './sembrar.mjs';
 
 /** Carpeta de las listas del generador (solo lectura). */
@@ -314,12 +315,28 @@ async function conAutorizacion(c, admin, ruta, token, cuerpo, esperados, motivo)
 }
 
 /**
+ * Los catálogos que siembra la migración `core/0005` llevan «(valor de prueba)» en el nombre (formas de pago y monedas). La
+ * devolución, el reembolso, la cancelación y la caja muestran la forma de pago, así que las capturas lo verían: se renombran
+ * aquí, en el entorno desechable, con el nombre llano (DEC-345; corrida 52699815324 de IT-1298, capturas 02 a 04 de
+ * devoluciones). La migración no se toca: es un hallazgo de producto para una ficha de datos iniciales.
+ */
+export const SQL_CATALOGOS_SIN_MARCA = Object.freeze([
+  "UPDATE core_forma_pago SET descripcion = TRIM(REPLACE(descripcion, '(valor de prueba)', '')) " +
+    "WHERE descripcion LIKE '%(valor de prueba)%'",
+  "UPDATE core_moneda SET descripcion = TRIM(REPLACE(descripcion, '(valor de prueba)', '')) " +
+    "WHERE descripcion LIKE '%(valor de prueba)%'",
+]);
+
+/**
  * Siembra el plan. Devuelve lo que necesitan el orquestador (`admin`, `claveAdmin`, `cajero`, `supervisor`) y los capítulos
  * (usuarios por clave, ids de cajas, almacenes, productos, clientes, proveedores y motivos). Lo básico (negocio, personas,
  * catálogo, existencias, terceros) es obligatorio; el historial del día se intenta paso por paso y lo que falle queda en
  * `avisos` (el recorrido lo cuenta como falla sin perder las capturas).
  */
-export async function sembrarManual(c, { contrasenaTemporal, plan = planDeSiembra() }) {
+export async function sembrarManual(
+  c,
+  { contrasenaTemporal, plan = planDeSiembra(), sql = sqlDelEntorno },
+) {
   // 1. El administrador cambia su contraseña temporal.
   const claveAdmin = clave();
   const primera = await c.iniciarSesion('admin', contrasenaTemporal);
@@ -361,6 +378,9 @@ export async function sembrarManual(c, { contrasenaTemporal, plan = planDeSiembr
     token: t,
     cuerpo: { nombre: plan.admin.nombre, version: yo.version },
   });
+
+  // Formas de pago y monedas de la migración sin «(valor de prueba)».
+  for (const q of SQL_CATALOGOS_SIN_MARCA) sql(q);
 
   // 3. Personas: una copia por rol de origen (DEC-080), con nombre propio, y cada usuario con la suya.
   const roles = {};

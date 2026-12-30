@@ -28,8 +28,8 @@ Toda persona con usuario ve sus avisos. **Mis pendientes** pide **Registrar inte
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «No tienes avisos.» | No hay avisos. | No haga nada. |
-| «Los avisos críticos no se marcan todos a la vez: ábrelos o márcalos uno por uno.» | Quedan críticos. | Ábralos uno por uno. |
+| «No tiene avisos.» | No hay avisos. | No haga nada. |
+| «Los avisos críticos no se marcan todos a la vez: ábralos o márquelos uno por uno.» | Quedan críticos. | Ábralos uno por uno. |
 | «Nada pide atención por ahora.» | No hay asuntos urgentes. | No haga nada. |
 | «No tiene tareas pendientes.» | No hay tareas. | No haga nada. |
 
