@@ -16,7 +16,7 @@ Los documentos por cobrar, con **Folio**, **Origen** (dice «Saldo inicial» si 
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Cliente** | Muestra solo los documentos de ese cliente, o **Todos los clientes** | Buscar lo de alguien | Administrar líneas de crédito <!-- permiso: fin.credito.administrar --> o Registrar abonos <!-- permiso: fin.abono.registrar --> | «Elige primero al cliente: con tu permiso solo se consulta lo de un cliente a la vez.» |
+| **Cliente** | Muestra solo los documentos de ese cliente, o **Todos los clientes** | Buscar lo de alguien | Administrar líneas de crédito <!-- permiso: fin.credito.administrar --> o Registrar abonos <!-- permiso: fin.abono.registrar --> | «Elija primero al cliente: con su permiso solo se consulta lo de un cliente a la vez.» |
 | **Estado** | Filtra por estado | Ver solo abiertos, saldados o cancelados | El mismo | Aviso con **Reintentar** |
 | **Vencimiento** | **Todos** o **Vencidos** | Cobranza de atrasados | El mismo | Aviso con **Reintentar** |
 
@@ -71,7 +71,7 @@ Resumen del cliente, tabla de movimientos (**Fecha**, **Movimiento**, **Document
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
 | **Consultar** | Trae el estado de cuenta | Con cliente elegido | Administrar líneas de crédito <!-- permiso: fin.credito.administrar --> o Registrar abonos <!-- permiso: fin.abono.registrar --> | Aviso con **Reintentar** |
-| **Imprimir** | Imprime lo consultado | Para entregarlo | El mismo | «No se pudo imprimir. El estado de cuenta sigue aquí: vuelve a intentarlo.» |
+| **Imprimir** | Imprime lo consultado | Para entregarlo | El mismo | «No se pudo imprimir. El estado de cuenta sigue aquí: vuelva a intentarlo.» |
 
 ### Campos y filtros
 
@@ -98,7 +98,7 @@ Los abonos con **Folio**, **Cliente**, **Fecha**, **Importe**, **Registró**, **
 | **Registrar abono** | Abre el formulario | Cuando el cliente paga | Registrar abonos <!-- permiso: fin.abono.registrar --> y Cobrar <!-- permiso: pos.cobro.registrar --> | Vea [Abonos](03-registrar-y-revertir-abonos.md#si-algo-sale-mal) |
 | **Cobrar abono** | Abre el cobro en caja | Con el formulario lleno | Los mismos | Igual |
 | **Poner lo que falta** | Completa el importe de una forma de pago | Al cobrar | Los mismos | — |
-| **Imprimir comprobante** / **Imprimir** | Imprime el comprobante | Al terminar | Los mismos | «No se pudo imprimir el comprobante. El abono ya está registrado: reintenta.» |
+| **Imprimir comprobante** / **Imprimir** | Imprime el comprobante | Al terminar | Los mismos | «No se pudo imprimir el comprobante. El abono ya está registrado: vuelva a intentarlo.» |
 | **Reimprimir** | Imprime una copia (si la caja está activada) | Se perdió el comprobante | Los mismos | Aviso en la pantalla |
 | **Revertir** / **Revertir abono** | Revierte el abono completo | Capturado por error | Los mismos, más Autorizar la reversa <!-- permiso: fin.abono.autorizar_reversa --> para autorizar | Vea [Abonos](03-registrar-y-revertir-abonos.md#si-algo-sale-mal) |
 | **Consultar si la reversa quedó registrada** | Pregunta por una reversa sin respuesta | Tras un corte | Los mismos | «Sigue sin saberse si la reversa quedó registrada. No la repitas: consúltala de nuevo en un momento.» |
@@ -127,7 +127,7 @@ Del cliente elegido: **Origen** (devolución de una venta, sobrante de un abono,
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Cliente** | Elige de quién ver | Siempre | Registrar abonos <!-- permiso: fin.abono.registrar --> | «Elige al cliente para ver sus saldos a favor.» |
+| **Cliente** | Elige de quién ver | Siempre | Registrar abonos <!-- permiso: fin.abono.registrar --> | «Elija al cliente para ver sus saldos a favor.» |
 | **Con saldo** / **Todos** | Oculta o muestra los agotados | Revisar historial | El mismo | Aviso con **Reintentar** |
 
 ### Campos y filtros

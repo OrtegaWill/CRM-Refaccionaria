@@ -49,11 +49,11 @@ La reversa siempre es del abono completo.
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Para registrar un abono necesitas el permiso de cobrar en caja: el dinero entra a tu turno.» | No puede cobrar | Pida a un cajero que lo registre |
-| «Elige al cliente.» | Falta el cliente | Elíjalo |
-| «Escribe el importe del abono, mayor que cero y con punto decimal.» | Importe vacío o mal escrito | Corríjalo |
-| «Escribe cuánto aplicas a al menos un documento.» | Eligió documentos sin poner cantidades | Escriba cuánto a cada uno |
-| «Lo que aplicas a los documentos no puede ser mayor que el abono.» | Las cantidades suman más que el abono | Ajústelas |
+| «Para registrar un abono necesita el permiso de cobrar en caja: el dinero entra a su turno.» | No puede cobrar | Pida a un cajero que lo registre |
+| «Elija al cliente.» | Falta el cliente | Elíjalo |
+| «Escriba el importe del abono, mayor que cero y con punto decimal.» | Importe vacío o mal escrito | Corríjalo |
+| «Escriba cuánto aplica a al menos un documento.» | Eligió documentos sin poner cantidades | Escriba cuánto a cada uno |
+| «Lo que aplica a los documentos no puede ser mayor que el abono.» | Las cantidades suman más que el abono | Ajústelas |
 | «El cliente no tiene documentos abiertos. Un abono solo puede quedar como saldo a favor.» | No debe nada | Elija **Saldo a favor** o no lo cobre |
 | «El cliente no tiene documentos abiertos. Para abonar elija que lo que sobre quede como saldo a favor.» <!-- error: fin.abono.sin_adeudo --> | No debe nada | Elija **Saldo a favor** |
 | «El cambio solo sale del efectivo recibido. Deje el sobrante como saldo a favor o ajuste el pago.» <!-- error: fin.abono.cambio_excede_efectivo --> | No hay efectivo para ese cambio | Elija **Saldo a favor** o ajuste |
@@ -65,7 +65,7 @@ La reversa siempre es del abono completo.
 | «El saldo a favor que generó este abono ya se usó. Deshaga primero esa aplicación y vuelva a intentar.» <!-- error: fin.abono.saldo_favor_usado --> | El sobrante ya se gastó | Deshaga primero esa aplicación |
 | «No se puede revertir este abono: una devolución ya pasó a saldo a favor dinero abonado a uno de sus documentos. Mientras sea así, no se revierte ningún abono de ese documento.» <!-- error: fin.abono.devuelto_a_saldo_favor --> | Hubo una devolución sobre lo abonado | No se revierte |
 | «No hay efectivo suficiente en su caja para devolverlo. Pida al supervisor que registre una entrada de caja y vuelva a intentar.» <!-- error: pos.reembolso.excede_efectivo --> | Falta efectivo en la caja | Pida una entrada de caja |
-| «Todavía no hay motivos de reversa configurados. Pide al administrador que los dé de alta en Administración, Catálogos, Motivos.» | No hay motivos | Pida que los den de alta |
+| «Todavía no hay motivos de reversa configurados. Pida al administrador que los dé de alta en Administración, Catálogos, Motivos.» | No hay motivos | Pida que los den de alta |
 | «Ese abono ya no tiene dinero que devolver.» | No queda dinero por devolver | Revise la lista |
 
 Cuando otra caja abonó antes al mismo documento, se avisa que su saldo bajó y debe capturar el abono otra vez.

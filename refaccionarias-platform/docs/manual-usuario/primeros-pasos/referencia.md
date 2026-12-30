@@ -15,7 +15,7 @@ Los campos **Usuario** y **Contraseña**, el botón **Entrar** y, cuando aplica,
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
 | **Entrar** | Inicia la sesión. | Al comenzar. | Ninguno | «Credenciales o acceso no válidos.» |
-| **Activar de nuevo** | Pide confirmar para borrar la identidad de la PC y activarla otra vez. | Solo si la PC ya no está autorizada. | Ninguno | «No se pudo borrar la identidad de esta computadora en el navegador. Inténtalo de nuevo; si sigue, cierra la sesión y avisa al administrador.» |
+| **Activar de nuevo** | Pide confirmar para borrar la identidad de la PC y activarla otra vez. | Solo si la PC ya no está autorizada. | Ninguno | «No se pudo borrar la identidad de esta computadora en el navegador. Inténtelo de nuevo; si sigue, cierre la sesión y avise al administrador.» |
 | **Seguir aquí** | Cancela la activación. | Si no quiere borrar. | Ninguno | — |
 | **Borrar y activar de nuevo** | Borra la identidad de la PC. | Con un código del administrador. | Ninguno | El mismo aviso de arriba. |
 
@@ -27,7 +27,7 @@ Los campos **Usuario** y **Contraseña**, el botón **Entrar** y, cuando aplica,
 
 **Enter** entra.
 
-## Cambia tu contraseña
+## Cambie su contraseña
 
 ### Ruta y cómo se llega
 
@@ -80,7 +80,7 @@ Con **Sin servidor de sucursal** no se puede cobrar; lo capturado se conserva en
 
 ### Campos y filtros
 
-En **Comandos**, el campo **Escribe un comando…** filtra la lista.
+En **Comandos**, el campo **Escriba un comando…** filtra la lista.
 
 ### Atajos de teclado
 
@@ -187,7 +187,7 @@ La pantalla cubierta con un cuadro.
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Desbloquear** o **Continuar** | Vuelve a su trabajo. | Con su contraseña. | Ninguno | «No se pudo reanudar la sesión. Revisa tu contraseña; si es correcta, tu acceso puede no estar disponible por ahora. Avisa al administrador.» |
+| **Desbloquear** o **Continuar** | Vuelve a su trabajo. | Con su contraseña. | Ninguno | «No se pudo reanudar la sesión. Revise su contraseña; si es correcta, su acceso puede no estar disponible por ahora. Avise al administrador.» |
 | **Cerrar sesión** | Sale del sistema. | Si cambiará de persona. | Ninguno | — |
 | **Seguir trabajando** | Cancela el cierre. | Si hay datos sin guardar. | Ninguno | — |
 | **Cerrar sesión y descartar** | Sale y borra lo capturado. | Si no lo necesita. | Ninguno | — |
