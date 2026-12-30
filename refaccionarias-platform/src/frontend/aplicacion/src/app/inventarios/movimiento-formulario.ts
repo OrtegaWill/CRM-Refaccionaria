@@ -49,7 +49,7 @@ const TIPOS_MANUALES: readonly string[] = ['entrada_ajuste', 'salida_ajuste', 's
       <p class="ayuda" data-disponible>Disponible: {{ cant(datos.saldo.disponible) }}</p>
       @if (porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
-          No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo.
+          No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo.
           <button
             uiBoton
             type="button"
@@ -84,7 +84,7 @@ const TIPOS_MANUALES: readonly string[] = ['entrada_ajuste', 'salida_ajuste', 's
       }
       <ui-selector
         etiqueta="Motivo"
-        marcador="Elige un motivo"
+        marcador="Elija un motivo"
         [opciones]="motivos.opciones()"
         [error]="errorMotivo()"
         [(valor)]="motivoId"
@@ -176,14 +176,14 @@ export class MovimientoFormulario {
         ? errorDeCantidad(this.cantidadTexto(), 'La cantidad debe ser mayor que cero.')
         : null,
     );
-    this.errorMotivo.set(this.motivoId() ? null : 'Elige un motivo.');
+    this.errorMotivo.set(this.motivoId() ? null : 'Elija un motivo.');
     const tipo = this.tipo();
     const motivoId = this.motivoId();
     // Una entrada lleva su costo unitario (hasta cuatro decimales); una salida lo toma del promedio vigente y no lo manda.
     const costo = this.esEntrada() ? aCosto(this.costoTexto()) : undefined;
     this.errorCosto.set(
       this.esEntrada() && costo === null
-        ? errorDeCantidad(this.costoTexto(), 'Escribe el costo unitario (hasta cuatro decimales).')
+        ? errorDeCantidad(this.costoTexto(), 'Escriba el costo unitario (hasta cuatro decimales).')
         : null,
     );
     if (

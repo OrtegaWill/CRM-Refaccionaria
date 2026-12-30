@@ -45,7 +45,7 @@ Para que el almacén entregue al técnico las refacciones que el cliente autoriz
 
 1. En **Surtido**, o en la pestaña **Trabajo** de la orden, seleccione **Devolver** en la refacción.
 2. Elija la **Entrega** de la que regresa, escriba la **Cantidad** y elija **Por qué regresa**: **Sobró**, **Pieza equivocada**, **Dañada** o **No corresponde**.
-3. En **Cómo viene la pieza** elija **Vendible** o **No vendible** (una pieza dañada no puede ser vendible). Si el sistema no sabe a qué almacén regresa una pieza no vendible, aparece «Elija a qué almacén de piezas no vendibles regresa.» y el campo **Almacén de piezas no vendibles**: elíjalo.
+3. En **Cómo viene la pieza** elija **Vendible** o **No vendible** (una pieza dañada no puede ser vendible). Si el sistema no sabe a qué almacén regresa una pieza no vendible, aparece «Elija a qué almacén de piezas no vendibles regresa.» <!-- error: tal.almacen.no_definido --> y el campo **Almacén de piezas no vendibles**: elíjalo.
 4. Conteste **¿Hace falta otra igual?** con **Sí** o **No** (con la orden en control de calidad, solo **No**), elija **Quién la devuelve** y escriba la **Nota**, obligatoria si la pieza viene dañada.
 5. Seleccione **Devolver**. Aparece «Devolución registrada.»
 
@@ -62,20 +62,20 @@ Para que el almacén entregue al técnico las refacciones que el cliente autoriz
 | «Elija al técnico que recibe.» | Falta el técnico. | Elíjalo. |
 | «La pieza {código} es de otra línea. No se entrega.» | La pieza leída no es la de la entrega abierta. | Revise la pieza. |
 | «La pieza {código} no está en los pendientes de esta página.» | El código leído no está en la lista. | Busque la refacción o cambie de página. |
-| «No hay existencia suficiente para entregar (BR-INV-006).» | No hay piezas en el almacén. | Espere a que lleguen o avise al jefe de taller. |
-| «La cantidad pasa de lo autorizado pendiente de entregar: una pieza más exige un presupuesto complementario (BR-TAL-008).» | Se pide más de lo autorizado. | Pida un presupuesto complementario. |
-| «Ese técnico no está asignado a la orden.» | El técnico elegido no trabaja en esa orden. | Elija a un técnico asignado. |
-| «La pieza está reservada en otro almacén.» | La pieza se apartó en otro almacén. | Entréguela desde ese almacén. |
-| «No hay nada pendiente por surtir.» | Ya se entregó todo. | No hace falta solicitar. |
-| «Esa entrega ya estaba registrada.» | La entrega ya se había guardado. | No la repita. |
-| «No se devuelve más de lo que queda de esa entrega (BR-TAL-009).» | La cantidad pasa de lo entregado. | Corríjala. |
+| «No hay existencia suficiente para entregar (BR-INV-006).» <!-- error: BR-INV-006 --> | No hay piezas en el almacén. | Espere a que lleguen o avise al jefe de taller. |
+| «La cantidad pasa de lo autorizado pendiente de entregar: una pieza más exige un presupuesto complementario (BR-TAL-008).» <!-- error: BR-TAL-008 --> | Se pide más de lo autorizado. | Pida un presupuesto complementario. |
+| «Ese técnico no está asignado a la orden.» <!-- error: tal.tecnico.no_asignado --> | El técnico elegido no trabaja en esa orden. | Elija a un técnico asignado. |
+| «La pieza está reservada en otro almacén.» <!-- error: tal.refaccion.almacen_distinto --> | La pieza se apartó en otro almacén. | Entréguela desde ese almacén. |
+| «No hay nada pendiente por surtir.» <!-- error: tal.refaccion.nada_pendiente --> | Ya se entregó todo. | No hace falta solicitar. |
+| «Esa entrega ya estaba registrada.» <!-- error: tal.entrega_refaccion.ya_registrada --> | La entrega ya se había guardado. | No la repita. |
+| «No se devuelve más de lo que queda de esa entrega (BR-TAL-009).» <!-- error: BR-TAL-009 --> | La cantidad pasa de lo entregado. | Corríjala. |
 | «Diga por qué regresa.» | Falta el motivo. | Elíjalo. |
 | «Escriba qué pasó con la pieza dañada.» | Falta la nota de la pieza dañada. | Escríbala. |
 | «Elija a qué almacén regresa.» | Falta el almacén de piezas no vendibles. | Elíjalo. |
-| «Esa pieza ya se clasificó como no cobrada: entra después, como reingreso.» | La pieza ya se clasificó al cancelar. | Vea [Reingresar una pieza](06-reingresos-garantias-y-cancelacion.md#reingresar-una-pieza). |
-| «Elija una pieza distinta de la original.» | Se eligió la misma pieza para sustituir. | Elija otra. |
-| «Hay un complementario enviado sin respuesta: cree antes su versión siguiente.» | Hay un complementario esperando al cliente. | Cree la siguiente versión del presupuesto. |
-| «Otra persona cambió la orden. Se volvió a leer: revise y repita si hace falta.» | La orden cambió mientras trabajaba. | Revise y repita. |
+| «Esa pieza ya se clasificó como no cobrada: entra después, como reingreso.» <!-- error: tal.devolucion.consumo_clasificado --> | La pieza ya se clasificó al cancelar. | Vea [Reingresar una pieza](06-reingresos-garantias-y-cancelacion.md#reingresar-una-pieza). |
+| «Elija una pieza distinta de la original.» <!-- error: tal.sustitucion.mismo_concepto --> | Se eligió la misma pieza para sustituir. | Elija otra. |
+| «Hay un complementario enviado sin respuesta: cree antes su versión siguiente.» <!-- error: tal.presupuesto.version_abierta --> | Hay un complementario esperando al cliente. | Cree la siguiente versión del presupuesto. |
+| «Otra persona cambió la orden. Se volvió a leer: revise y repita si hace falta.» <!-- error: core.version_obsoleta --> | La orden cambió mientras trabajaba. | Revise y repita. |
 
 ## Relacionado
 
