@@ -1,11 +1,16 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
 using Plataforma.Anfitrion.Central;
 using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Migraciones;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Sincronizacion.Central;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Migraciones;
@@ -39,12 +44,16 @@ public sealed partial class LlavesDeVentasConDatosPreviosPruebas(MySqlDesechable
         "ven_regla_descuento.concepto_id -> cat_concepto.id",
     ];
 
+    /// <summary>Las tres de cliente: solo existen en la sucursal (Q-127).</summary>
+    private static readonly string[] LlavesDeCliente =
+        ["ven_anticipo.cliente_id -> ter_tercero.id", "ven_cotizacion.cliente_id -> ter_tercero.id", "ven_documento.cliente_id -> ter_tercero.id"];
+
     /// <summary>VEN y todo lo que necesita, directa o indirectamente.</summary>
     private static readonly IReadOnlyList<ModuloDeclaracion> Modulos = VentasYSusDependencias();
 
     private readonly List<string> _carpetas = [];
 
-    [GeneratedRegex(@"^-- huerfanas: (.+)$", RegexOptions.Multiline, 2000)]
+    [GeneratedRegex(@"^-- huerfanas(?<solo> solo sucursal)?: (?<relacion>.+)$", RegexOptions.Multiline, 2000)]
     private static partial Regex LineaDeclarada();
 
     public void Dispose()
@@ -71,7 +80,8 @@ public sealed partial class LlavesDeVentasConDatosPreviosPruebas(MySqlDesechable
 
     private static string RutaDelGuion => Path.Combine(RutaDeMigracionesDelProducto, "ven", Guion);
 
-    private static EjecutorMigraciones Ejecutor(string cadena, string raiz, TimeSpan? tiempo = null) => new(cadena, raiz, new RelojSistema(), tiempoDeComando: tiempo);
+    private static EjecutorMigraciones Ejecutor(string cadena, string raiz, TimeSpan? tiempo = null, bool central = false) =>
+        new(cadena, raiz, new RelojSistema(), tiempoDeComando: tiempo, modoCentral: central);
 
     /// <summary>Base migrada hasta <c>ven/0017</c> con datos sanos, y su carpeta de guiones ya con el 0018 real (sin aplicar).</summary>
     private async Task<(string Cadena, string Raiz)> BaseEn0017Async()
@@ -225,20 +235,23 @@ public sealed partial class LlavesDeVentasConDatosPreviosPruebas(MySqlDesechable
 
     private static async Task<bool> AnotadoAsync(string cadena) => (await LeerAsync(cadena, "SELECT orden FROM ven_migracion WHERE orden = 18")).Count == 1;
 
-    private static async Task<string> MigrarYFallarAsync(string cadena, string raiz, TimeSpan? tiempo = null) =>
-        (await Assert.ThrowsAsync<MigracionInvalidaException>(() => Ejecutor(cadena, raiz, tiempo).EjecutarAsync(Modulos))).Message;
+    private static async Task<string> MigrarYFallarAsync(string cadena, string raiz, TimeSpan? tiempo = null, bool central = false) =>
+        (await Assert.ThrowsAsync<MigracionInvalidaException>(() => Ejecutor(cadena, raiz, tiempo, central).EjecutarAsync(Modulos))).Message;
 
-    /// <summary>El 0018 se aplica, deja las diez llaves y la misma estructura que una base sin interrupciones, y un segundo arranque no hace nada.</summary>
-    private async Task VerificarQueTerminaAsync(string cadena, string raiz)
+    /// <summary>
+    /// El 0018 se aplica, deja las llaves de su modo (diez en la sucursal; en el central, las siete que no son de cliente) y la misma estructura que una base sin
+    /// interrupciones, y un segundo arranque no hace nada.
+    /// </summary>
+    private async Task VerificarQueTerminaAsync(string cadena, string raiz, bool central = false)
     {
-        Assert.Equal(["ven:0018"], await Ejecutor(cadena, raiz).EjecutarAsync(Modulos));
+        Assert.Equal(["ven:0018"], await Ejecutor(cadena, raiz, central: central).EjecutarAsync(Modulos));
 
         Assert.True(await AnotadoAsync(cadena));
-        Assert.Empty(Llaves.Except(await ForaneasAsync(cadena)));
+        Assert.Equal(central ? Llaves.Except(LlavesDeCliente) : Llaves, Llaves.Intersect(await ForaneasAsync(cadena)));
         var nueva = await MySql.CrearBaseVaciaAsync();
-        await Ejecutor(nueva, raiz).EjecutarAsync(Modulos);
+        await Ejecutor(nueva, raiz, central: central).EjecutarAsync(Modulos);
         Assert.Equal(await FirmaAsync(nueva), await FirmaAsync(cadena));
-        Assert.Empty(await Ejecutor(cadena, raiz).EjecutarAsync(Modulos));
+        Assert.Empty(await Ejecutor(cadena, raiz, central: central).EjecutarAsync(Modulos));
     }
 
     // ---- Criterios ------------------------------------------------------------------------------------------------------------------
@@ -352,7 +365,8 @@ public sealed partial class LlavesDeVentasConDatosPreviosPruebas(MySqlDesechable
 
         var agregadas = (await ForaneasAsync(cadena)).Except(antes).Order(StringComparer.Ordinal).ToList();
         Assert.Equal(Llaves.Order(StringComparer.Ordinal), agregadas);
-        Assert.Equal(agregadas, LineaDeclarada().Matches(guion).Select(m => m.Groups[1].Value.TrimEnd()).Order(StringComparer.Ordinal));
+        Assert.Equal(agregadas, LineaDeclarada().Matches(guion).Select(m => m.Groups["relacion"].Value.TrimEnd()).Order(StringComparer.Ordinal));
+        Assert.Equal(LlavesDeCliente, LineaDeclarada().Matches(guion).Where(m => m.Groups["solo"].Success).Select(m => m.Groups["relacion"].Value.TrimEnd()));
         Assert.DoesNotContain("foreign_key_checks", guion, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -362,6 +376,7 @@ public sealed partial class LlavesDeVentasConDatosPreviosPruebas(MySqlDesechable
     [InlineData("-- huerfanas core_hija.padre_id -> core_padre.id")]
     [InlineData("--huérfanas: core_hija.padre_id -> core_padre.id")]
     [InlineData("  -- Huerfanas: core_hija.padre_id -> core_padre.id")]
+    [InlineData("-- huerfanas solo central: core_hija.padre_id -> core_padre.id")]
     [InlineData("-- huerfanas: core_hija.`padre_id` -> core_padre.id")]
     public async Task IT1301_AC_8_una_declaracion_mal_escrita_detiene_la_migracion_y_nombra_el_guion(string linea)
     {
@@ -416,5 +431,100 @@ public sealed partial class LlavesDeVentasConDatosPreviosPruebas(MySqlDesechable
         Assert.Null(await Record.ExceptionAsync(() => VerificarQueTerminaAsync(cadena, raiz)));
 
         Assert.Equal(datos, await DatosAsync(cadena));
+    }
+
+    // ---- Modo central (Q-127): sin llave de cliente ni búsqueda de sus huérfanas ---------------------------------------------------------
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT1301_AC_11_en_modo_central_no_se_crea_la_llave_de_cliente_y_sus_huerfanas_no_detienen_la_migracion()
+    {
+        var (cadena, raiz) = await BaseEn0017Async();
+        await EjecutarAsync(cadena, Tercero(21, RfcDelCliente), Documento(101, 21), $"DELETE FROM ter_tercero WHERE id = {Id(21)}");
+        var datos = await DatosAsync(cadena);
+
+        // La misma base, como sucursal, sí se detiene.
+        Assert.Contains("ven_documento.cliente_id -> ter_tercero, 1 fila", await MigrarYFallarAsync(cadena, raiz), StringComparison.Ordinal);
+        await VerificarQueTerminaAsync(cadena, raiz, central: true);
+
+        Assert.Equal(datos, await DatosAsync(cadena));
+        await EjecutarAsync(cadena, Documento(102, 21));
+
+        // Mismo guion, misma huella: lo que anotó un modo lo reconoce el otro.
+        await Ejecutor(cadena, raiz).VerificarAsync(Modulos);
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task IT1301_AC_12_en_la_sucursal_si_se_crea_la_llave_de_cliente_y_una_venta_sin_cliente_se_rechaza()
+    {
+        var (cadena, raiz) = await BaseEn0017Async();
+
+        await Ejecutor(cadena, raiz).EjecutarAsync(Modulos);
+
+        Assert.Equal(LlavesDeCliente, LlavesDeCliente.Intersect(await ForaneasAsync(cadena)));
+        var ex = await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, Documento(102, 21)));
+        Assert.Equal(MySqlErrorCode.NoReferencedRow2, ex.ErrorCode);
+        Assert.Contains("fk_ven_documento_cliente_id", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task IT1301_AC_13_en_modo_central_las_demas_huerfanas_si_detienen_la_migracion_sin_mencionar_al_cliente()
+    {
+        var (cadena, raiz) = await BaseEn0017Async();
+        await SembrarHuerfanasEnTresTablasAsync(cadena);
+        var esquema = await FirmaAsync(cadena);
+
+        var mensaje = await MigrarYFallarAsync(cadena, raiz, central: true);
+
+        Assert.EndsWith(
+            $"Filas: ven_documento_linea.concepto_id -> cat_concepto, 1 fila: fila {Uuid(201)} (busca {Uuid(31)})"
+            + $" | ven_regla_descuento.concepto_id -> cat_concepto, 1 fila: fila {Uuid(302)} (busca {Uuid(31)}).",
+            mensaje,
+            StringComparison.Ordinal);
+        Assert.Equal(esquema, await FirmaAsync(cadena));
+        Assert.False(await AnotadoAsync(cadena));
+    }
+
+    /// <summary>Una base central con el guion a medias: aplicado como central, o con la llave de cliente ya puesta.</summary>
+    [Theory(Timeout = 240_000)]
+    [InlineData(4, true)]
+    [InlineData(9, true)]
+    [InlineData(4, false)]
+    [InlineData(9, false)]
+    public async Task IT1301_AC_14_un_central_con_la_llave_de_cliente_o_con_un_corte_la_quita_y_se_completa_al_reintentar(int bloquesAplicados, bool comoCentral)
+    {
+        var (cadena, raiz) = await BaseEn0017Async();
+        const string FinDeBloque = "DEALLOCATE PREPARE sentencia;";
+        var bloques = (await File.ReadAllTextAsync(RutaDelGuion)).Split(FinDeBloque);
+        await EjecutarAsync(cadena, $"SET @modo_central = {(comoCentral ? 1 : 0)};" + string.Join(FinDeBloque, bloques.Take(bloquesAplicados)) + FinDeBloque);
+        Assert.Equal(comoCentral ? 0 : bloquesAplicados == 9 ? 3 : 2, LlavesDeCliente.Intersect(await ForaneasAsync(cadena)).Count());
+
+        await VerificarQueTerminaAsync(cadena, raiz, central: true);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT1301_AC_15_el_servidor_central_arranca_sin_la_llave_de_cliente_y_recibe_el_anticipo_de_un_cliente_que_no_tiene()
+    {
+        await using var central = await EscenarioCentral.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        Assert.Equal(Llaves.Except(LlavesDeCliente), Llaves.Intersect(await ForaneasAsync(central.Cadena)));
+
+        var anticipo = Guid.CreateVersion7();
+        var cuerpo = $$"""
+            {"anticipoId":"{{anticipo}}","folioSerie":"ZZA-","folioNumero":1,"folio":"ZZA-1","clienteId":"{{Guid.CreateVersion7()}}","clienteNombre":"Cliente en revisión","importe":417.63,"moneda":"USD","creadoEn":"2026-11-30T12:00:00Z","version":1}
+            """;
+        var sobre = new SobreDeEvento(
+            Guid.CreateVersion7(), "ven.anticipo.recibido", 1, Guid.Empty, EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, null, null, Guid.NewGuid(), 1, 1,
+            new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero), cuerpo);
+        await using var alcance = central.Servicios.CreateAsyncScope();
+        ResultadoDeAplicacion? resultado = null;
+        _ = await alcance.ServiceProvider.GetRequiredService<IConexionOperacion>().EjecutarAsync(
+            async ct =>
+            {
+                resultado = await alcance.ServiceProvider.GetServices<IAplicadorDeEvento>().Single(a => a.Tipos.Contains(sobre.Tipo)).AplicarAsync(sobre, ct);
+                return Resultado.Correcto();
+            },
+            CancellationToken.None);
+
+        Assert.True(resultado!.Tipo == TipoDeAplicacion.Aplicado, $"{resultado.Tipo} {resultado.Detalle} {resultado.Referencia}");
+        Assert.Equal(["417.63"], (await LeerAsync(central.Cadena, "SELECT importe FROM ven_anticipo")).Select(v => decimal.Parse(v, CultureInfo.InvariantCulture).ToString("0.00", CultureInfo.InvariantCulture)));
     }
 }

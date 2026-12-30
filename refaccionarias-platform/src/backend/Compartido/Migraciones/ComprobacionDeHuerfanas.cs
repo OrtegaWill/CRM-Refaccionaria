@@ -5,12 +5,15 @@ using MySqlConnector;
 
 namespace Plataforma.Compartido.Migraciones;
 
-/// <summary>Una relación que un guion declara para comprobar antes de ejecutarse: columna hija y columna del registro al que apunta.</summary>
-public sealed record RelacionDeclarada(string Tabla, string Columna, string Referida, string ColumnaReferida);
+/// <summary>
+/// Una relación que un guion declara para comprobar antes de ejecutarse: columna hija y columna del registro al que apunta. <c>SoloSucursal</c>: el central no lleva
+/// esa llave, así que ahí no se comprueba.
+/// </summary>
+public sealed record RelacionDeclarada(string Tabla, string Columna, string Referida, string ColumnaReferida, bool SoloSucursal);
 
 /// <summary>
 /// Comprobación previa de filas huérfanas (IT-1301, NFR-INT-04). Un guion que agrega llaves foráneas declara cada relación en una línea
-/// <c>-- huerfanas: tabla.columna -> referida.columna</c>. Antes de ejecutarlo se buscan las filas de todas las relaciones que apuntan a un registro que no existe:
+/// <c>-- huerfanas: tabla.columna -> referida.columna</c> (<c>-- huerfanas solo sucursal: …</c> si el central no lleva la llave). Antes de ejecutarlo se buscan las filas de todas las relaciones que apuntan a un registro que no existe:
 /// si hay alguna, el guion no se ejecuta y el error dice tabla, columna, total e identificadores. Nunca corrige ni borra filas, ni muestra otra columna que los identificadores.
 /// </summary>
 public static partial class ComprobacionDeHuerfanas
@@ -21,7 +24,7 @@ public static partial class ComprobacionDeHuerfanas
     [GeneratedRegex(@"^\s*--\s*hu[eé]rfan[ao]s?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 2000)]
     private static partial Regex PareceDeclaracion();
 
-    [GeneratedRegex(@"^-- huerfanas: (?<tabla>[a-z0-9_]+)\.(?<columna>[a-z0-9_]+) -> (?<referida>[a-z0-9_]+)\.(?<columnaReferida>[a-z0-9_]+)$", RegexOptions.CultureInvariant, 2000)]
+    [GeneratedRegex(@"^-- huerfanas(?<solo> solo sucursal)?: (?<tabla>[a-z0-9_]+)\.(?<columna>[a-z0-9_]+) -> (?<referida>[a-z0-9_]+)\.(?<columnaReferida>[a-z0-9_]+)$", RegexOptions.CultureInvariant, 2000)]
     private static partial Regex Declaracion();
 
     /// <summary>Las relaciones que declara el guion. Una declaración mal escrita detiene la migración: ignorarla dejaría la llave sin comprobar.</summary>
@@ -35,23 +38,24 @@ public static partial class ComprobacionDeHuerfanas
             if (!partes.Success)
             {
                 throw new MigracionInvalidaException(
-                    $"Módulo '{modulo}': el guion {guion.Archivo} declara mal una relación por comprobar: «{linea.Trim()}». Se escribe «-- huerfanas: tabla.columna -> referida.columna».");
+                    $"Módulo '{modulo}': el guion {guion.Archivo} declara mal una relación por comprobar: «{linea.Trim()}». Se escribe «-- huerfanas: tabla.columna -> referida.columna» o «-- huerfanas solo sucursal: tabla.columna -> referida.columna».");
             }
 
             relaciones.Add(new RelacionDeclarada(
-                partes.Groups["tabla"].Value, partes.Groups["columna"].Value, partes.Groups["referida"].Value, partes.Groups["columnaReferida"].Value));
+                partes.Groups["tabla"].Value, partes.Groups["columna"].Value, partes.Groups["referida"].Value, partes.Groups["columnaReferida"].Value,
+                partes.Groups["solo"].Success));
         }
 
         return relaciones;
     }
 
-    /// <summary>Lanza <see cref="MigracionInvalidaException"/> si alguna relación declarada tiene filas huérfanas. Solo lee.</summary>
-    public static async Task ComprobarAsync(MySqlConnection conexion, string modulo, GuionMigracion guion, TimeSpan tiempoDeComando, CancellationToken cancelacion)
+    /// <summary>Lanza <see cref="MigracionInvalidaException"/> si alguna relación declarada para este modo tiene filas huérfanas. Solo lee.</summary>
+    public static async Task ComprobarAsync(MySqlConnection conexion, string modulo, GuionMigracion guion, bool modoCentral, TimeSpan tiempoDeComando, CancellationToken cancelacion)
     {
         var hallazgos = new List<string>();
         try
         {
-            foreach (var relacion in Leer(modulo, guion))
+            foreach (var relacion in Leer(modulo, guion).Where(r => !(modoCentral && r.SoloSucursal)))
             {
                 if (await BuscarAsync(conexion, relacion, tiempoDeComando, cancelacion) is { } hallazgo)
                 {
