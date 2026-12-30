@@ -1,9 +1,9 @@
-Latido: 2026-12-30 06:47 CDMX · estado: TRABAJANDO · hito: 1048 hecha en local; SOLICITO FICHAS; 777 y 1305 en curso
+Latido: 2026-12-30 06:50 CDMX · estado: TRABAJANDO · hito: CI de 684 (30 en verde, 8 pendientes); 3 agentes: 777, 1305, barrido de PR
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 684; 777 e IT-1305 en local.
+- Tarea en curso: CI de 684; 777, IT-1305, barrido de PR y docs de 1271.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2312,3 +2312,6 @@ Sus fichas en `main` aún dicen «Falta CI» y «Por hacer». Paso a **1048, 118
 
 ## **SOLICITO FICHAS**
 Solo me quedan 777 y 1305 en curso e IT-1319 esperando. Queda **un agente libre**.
+
+## Enterado 06:49 (06:50 CDMX)
+En marcha: barrido de PR viejos, PR de docs de IT-1271 y revisión de los dos LEEME. **970** lo marco listo cuando tenga CI libre (tras 684 y IT-1301), para no correr dos a la vez.
