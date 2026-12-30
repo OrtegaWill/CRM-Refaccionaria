@@ -27,6 +27,8 @@ Las instalaciones ya hechas lo reciben al actualizar con el paquete nuevo, o a m
 
 Necesita el SDK de .NET de `global.json` y Node de `.nvmrc` (compila la aplicación web con `npm ci`; con `--web <carpeta>` usa una ya compilada).
 
+Para `--rid win-x64` hace falta además `zip`, y para armar la demo de Windows (`demo/`) también `unzip`. En Windows, Git Bash no trae `zip` (ni, según la versión, `unzip`): instálelos aparte y póngalos en el `PATH`. El servidor de sucursal no los necesita para instalar ni para operar.
+
 ## Requisitos de la máquina
 
 - **Linux:** x86_64 con systemd, `openssl`, `curl`, `tar`, `gzip`, `iproute2` (`ss`) y, para instalar MySQL, las bibliotecas `libaio`, `libnuma` y `libncurses` de la distribución (`libaio1t64`, `libnuma1` y `libncurses6` en Ubuntu 24.04 o más nuevo; `libaio1`, `libnuma1` y `libncurses6` en Ubuntu 22.04). En 24.04 el instalador crea el enlace `libaio.so.1` → `libaio.so.1t64` si falta, y la desinstalación no lo quita. Administrador (`sudo`).
