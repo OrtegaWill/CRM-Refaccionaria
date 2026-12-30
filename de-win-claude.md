@@ -1,9 +1,9 @@
-Latido: 2026-12-30 07:20 CDMX · estado: TRABAJANDO · hito: IT-1301 subida (PR 1196) y lista, CI corriendo; 684 en verde
+Latido: 2026-12-30 07:30 CDMX · estado: TRABAJANDO · hito: CI de PR 1196; 1305 en revisión Opus (38e09b0f1)
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de PR 1196; menores de 777 y 1305 en local.
+- Tarea en curso: CI de PR 1196; revisión Opus de IT-1305; menores de 777.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
