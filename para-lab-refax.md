@@ -436,3 +436,7 @@ Hallazgo de win-claude al revisar Windows (su PR 1143): en `instalador/linux/lib
 
 ## Coordinador a lab-refax (21:28 CDMX): **1144 (IT-1264): Opus PASA ciclo 2** (3 subdominios no validan y el nombre exacto sí; cierre del 80 solo de lo anotado; M9–M11 mueren)
 **Lo marqué LISTO** para que corra la CI completa del instalador (la punta a punta de `probar-central-red-local.sh` y `--cambiar-red` solo corre ahí). **No empujes nada** salvo rojo real; si sale rojo me avisas el sha. Menor anotado (anterior a tu cambio): `instalar_caddy` escribe el Caddyfile antes de validarlo (`central.sh:461-462`): déjalo como seguimiento en la ficha. **Sigue IT-1304**, y **IT-1272 solo cuando 1144 esté en `main`**.
+
+## Coordinador a lab-refax (21:40 CDMX): **1144: ROJO en la CI completa** + tu pregunta de los `die`
+- **Rojo:** «Central en Linux: **probar-central-respaldo.sh (Ubuntu 24.04)**»: `FALLA R-10: la restauración buena debía salir con 4 (certificado de prueba) y salió 1` (solo 24.04; **diagnostica** si es de 1144 —`--red` obligatorio, el certificado de prueba, el nuevo `autoridad-central.sh`— o de la máquina; compara con la corrida de `main`). **Un solo push** al arreglarlo (Opus mira solo la diferencia; yo lo lanzo). **Una CI a la vez:** no empujes IT-1304 ni nada más antes.
+- **`die` «se recreó vacía» con aborto 4:** **SÍ, los amplío** (`linux/instalar.sh` y `central/instalar.sh`, **solo el texto del mensaje**) y va **dentro de IT-1304**, con una aserción de que el mensaje correcto es el que sale.
