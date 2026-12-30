@@ -289,6 +289,14 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 - **Qué cambia:** si no se acepta, hay que elegir otra modalidad u otro proveedor.
 - **Respuesta:** ☐ Aceptable ☐ Aceptable con: __________ ☐ No
 
+**36. Venta de público en general con abonos ya en globales que después pide factura nominativa** [ENCENDIDO] · C
+- **Por qué importa:** una venta a crédito se trató como de público en general y parte de sus abonos ya está en una o varias facturas globales timbradas. Después, el comprador pide un CFDI nominativo de esa operación y no deben duplicarse importes (DEC-353).
+- **Ejemplo:** venta de 11,600.00 con abonos de 3,000.00 y 2,000.00 ya incluidos en las globales de dos meses; el comprador pide factura a su nombre.
+- **Camino (a):** cancelar la global o las globales con el motivo 04 y reemitirlas sin esos importes, y emitir la factura nominativa. **Camino (b):** emitir un egreso a la global por los importes ya incluidos y la factura nominativa. ¿Cambia la respuesta si el periodo de la global ya cerró, o si la venta todavía tiene saldo por cobrar?
+- **Proponemos:** en la primera entrega, impedirlo y explicarlo (como en la pregunta 17); para después, el egreso más la factura nominativa, que no reabre el periodo.
+- **Qué cambia:** decide si se programa la regularización (especificación aparte, pendiente de esta respuesta) y por qué camino.
+- **Respuesta:** ☐ Impedir en la primera entrega ☐ (a) Cancelar y reemitir con motivo 04 ☐ (b) Egreso y factura nominativa ☐ Otro: __________
+
 ---
 
 ## 3. Qué bloquea qué
@@ -302,7 +310,7 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 | 18 | Complemento de pago | Lectura de abonos desde Finanzas y una iteración nueva de complementos |
 | 30 | Forma de pago de la global con empate | Captura o regla al emitir la global |
 
-**Solo bloquean el encendido** (la facturación no se activa en el negocio sin ellas): 1 a 7, 10 a 17, 19 a 29 y 31 a 35. Entre ellas, sin las 4 (datos del receptor), 6, 7 y 9 (tablas) no se puede facturar nada, y sin la 24 (validación del redondeo) no se factura nada. La 24 y la 25 conviene contestarlas pronto: la construcción avanza con lo propuesto y, si no se acepta, hay que rehacer el cálculo.
+**Solo bloquean el encendido** (la facturación no se activa en el negocio sin ellas): 1 a 7, 10 a 17, 19 a 29 y 31 a 36. Entre ellas, sin las 4 (datos del receptor), 6, 7 y 9 (tablas) no se puede facturar nada, y sin la 24 (validación del redondeo) no se factura nada. La 24 y la 25 conviene contestarlas pronto: la construcción avanza con lo propuesto y, si no se acepta, hay que rehacer el cálculo.
 
 La construcción avanza contra un proveedor simulado y no necesita elegir PAC ni contar con las respuestas de encendido.
 
@@ -385,6 +393,7 @@ Marque con una cruz o escriba la respuesta. Los espacios de detalle están en ca
 | 33 | Contingencia | Ventas a mano capturadas después | E | A | Facturar tras capturar | |
 | 34 | Receptor | Identificadores genéricos | E | C | Nacional y extranjeros | |
 | 35 | Certificado | El proveedor sella con el certificado del emisor | E | A | Confirmar antes de entregarlo | |
+| 36 | Global | Venta de público en general con abonos en globales que pide factura nominativa | E | C | Impedir ahora; después egreso y nominativa | |
 
 ---
 
