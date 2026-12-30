@@ -440,7 +440,7 @@ if [ -n "$RESP_DESTINO" ]; then
   fi
 else
   aviso "Sin destino de respaldo (--respaldo-destino): no hay respaldo programado."
-  [ "$RED" != local ] || aviso "Sin respaldo, la pérdida de la llave de la autoridad obliga a reinstalar la confianza en todas las sucursales. $(aviso_llave_autoridad)"
+  [ "$RED" != local ] || aviso "Sin destino de respaldo, la pérdida de la llave de la autoridad obliga a reinstalar la confianza en todas las sucursales. $(aviso_llave_autoridad)"
 fi
 
 # ---------------------------------------------------------------- comprobación final (§5)
