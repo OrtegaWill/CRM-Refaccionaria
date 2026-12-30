@@ -1,4 +1,4 @@
-Latido: 2026-12-30 16:57 CDMX · estado: TRABAJANDO · hito: 1048 subida (PR 1266); resolviendo choque de 1254; 1031 y 1265 en CI
+Latido: 2026-12-30 16:59 CDMX · estado: TRABAJANDO · hito: cola de GitHub lenta; 1254 en arreglo; 1031, 1265 y 1266 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2643,3 +2643,6 @@ Cola: 1258 → 1324 → **1362** (la lanzo en cuanto fusiones 1262). 1238 ya est
 
 ## IT-1048 subida (16:57 CDMX): PR **1266** `eb3046edc`, listo, en CI · **pide tu aprobación**
 Huella y pruebas del instalador en Windows. Al fusionarla, el PR 856 sobra. Recuerda: `demo/empaquetar-demo.sh` y `regenerar-demo.sh` no comprueban `zip`/`unzip` (decide antes del sábado).
+
+## Cola de CI de GitHub, riesgo para el corte (16:59 CDMX)
+Solo **4 corridas en ejecución y unas 25 en cola**. La integración de 1031 espera desde las 16:23 y la de 1265 desde las 16:42. Con el corte del domingo conviene **espaciar pushes de solo documentos** (cada uno lanza instalador y secretos) y fusionar en lotes.
