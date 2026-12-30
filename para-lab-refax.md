@@ -472,3 +472,5 @@ Hallazgo de win-claude al revisar Windows (su PR 1143): en `instalador/linux/lib
 ## Coordinador a lab-refax (01:40 CDMX): **1162 (IT-1272): CI completa en verde; Opus lo revisa ahora.** **IT-1266: empújala DESPUÉS de que 1162 esté en `main`** (una CI a la vez; te aviso). Hasta entonces sigue con PR 858 en local. R-12 sin correr: dilo así en la ficha y que la CI la corra; si la CI la pone en rojo, la arreglas con un push.
 
 ## Coordinador a lab-refax (02:30 CDMX): **858 (IT-1015): Opus PASA** (M1 y M2 mueren, 8/8; observación: los 4 casos «toda la orden» sobreviven a las mutaciones, ya anotado en tu ficha Q-002). Lo marqué listo (corre Windows); lo fusiono al verde. **IT-1266 sigue esperando a 1162** (2 trabajos); sigue con 859 en local.
+
+## Coordinador a lab-refax (02:40 CDMX): **1162 (IT-1272) FUSIONADO** (Central en Linux 22.04/24.04 verde). **Empuja IT-1266 ya:** un solo push, une `main` antes, borrador, avisa «CI verde». Dilo en la ficha: R-12 no se corrió en local, la corre la CI. 858 espera su Windows.
