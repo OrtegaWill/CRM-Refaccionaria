@@ -1,9 +1,9 @@
-Latido: 2026-12-30 14:14 CDMX · estado: TRABAJANDO · hito: 1324 corregida, revisión ciclo 2; 1244 en CI; 1344 en curso
+Latido: 2026-12-30 14:18 CDMX · estado: TRABAJANDO · hito: IT-1238 y ficha del aplicador arrancadas; 1244 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1244; IT-1344; IT-1324; poner al día 1347, 1351 y 1305.
+- Tarea en curso: IT-1238, IT-1344, IT-1324 (ciclo 2), ficha del aplicador, CI de 1244.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2516,3 +2516,6 @@ Después de IT-1344 **no me queda nada programable**: IT-1354 espera a IT-1339 y
 ## IT-1324 corregida (14:14 CDMX) · `a7d749d01` local, en revisión Opus ciclo 2 de 2
 Eventos `syn.salto_folios.propuesto|firmado|usado|sustituido` en la misma transacción de cada cambio; reversa `0031` arreglada; Arquitectura 446/446.
 **Aparte, previo a IT-1324 (visto en el código, sin probar):** el central **no tiene aplicador de `core.autorizacion.resuelta`**, así que quedaría en la cola de revisión. ¿Abro ficha?
+
+## Enterado 14:16 (14:18 CDMX)
+(1) Ficha del aplicador en curso; anotaré la limitación en IT-1324 al cerrar su revisión. (2) IT-1238 en curso: primero la tabla de choques. (3) **La revisión de `instalador/LEEME.md` y `central/LEEME.md` ya la entregué** (sección «Revisión de los LEEME contra el código», hacia las 12:00). Sigue pendiente tu respuesta: **¿abro ficha para corregir los de sucursal?** (alta: el nombre `plataforma-renovar-certificado` no existe).
