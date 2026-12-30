@@ -15,6 +15,9 @@ on:
       - 'refaccionarias-platform/instalador/comun/**'
       - 'refaccionarias-platform/instalador/linux/lib/**'
       - 'refaccionarias-platform/instalador/pruebas/probar-*central*.sh'
+      - 'refaccionarias-platform/instalador/pruebas/probar-red-local-extremo.sh'   # IT-1267
+      - 'refaccionarias-platform/instalador/pruebas/humo-central.sh'
+      - 'refaccionarias-platform/instalador/linux/confiar-central.sh'
       - 'refaccionarias-platform/src/backend/**'
       - 'refaccionarias-platform/src/frontend/**'
       - 'refaccionarias-platform/database/migrations/**'
@@ -77,7 +80,7 @@ jobs:
           CABEZA: ${{ github.head_ref }}
           BASE: ${{ github.base_ref }}
           BORRADOR: ${{ github.event.pull_request.draft }}
-          PATRON: '^(refaccionarias-platform/instalador/(central|comun|linux/lib)/|refaccionarias-platform/instalador/pruebas/probar-[^/]*central[^/]*\.sh$|refaccionarias-platform/database/migrations/|\.github/workflows/instalador-central\.yml$)'
+          PATRON: '^(refaccionarias-platform/instalador/(central|comun|linux/lib)/|refaccionarias-platform/instalador/pruebas/probar-[^/]*central[^/]*\.sh$|refaccionarias-platform/instalador/(linux/confiar-central|pruebas/(probar-red-local-extremo|humo-central))\.sh$|refaccionarias-platform/database/migrations/|\.github/workflows/instalador-central\.yml$)'
         run: |
           if [ "$EVENTO" = pull_request ] && [ "$BORRADOR" = true ]; then
             echo "PR en borrador: modo ligero, solo el guion de humo en ubuntu-latest (IT-886)."; echo completo=false >> "$GITHUB_OUTPUT"
@@ -112,12 +115,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Bash (sintaxis y shellcheck)
         run: |
-          mapfile -d '' guiones < <(find "$INSTALADOR/central" -name '*.sh' -print0; find "$INSTALADOR/pruebas" -name 'probar-*central*.sh' -print0)
+          mapfile -d '' guiones < <(find "$INSTALADOR/central" -name '*.sh' -print0; find "$INSTALADOR/pruebas" -name 'probar-*central*.sh' -print0; printf '%s\0' "$INSTALADOR/pruebas/probar-red-local-extremo.sh" "$INSTALADOR/pruebas/humo-central.sh" "$INSTALADOR/linux/confiar-central.sh")
           [ "${#guiones[@]}" -gt 0 ] || { echo "No hay guiones del central" >&2; exit 1; }
           for g in "${guiones[@]}"; do bash -n "$g"; done
           shellcheck --severity=warning --exclude=SC1091,SC2034,SC2086,SC2155 "${guiones[@]}"
       - name: Empaquetador con servidor y portal falsos (IT-714, CA-6)
         run: timeout 300 "$INSTALADOR/pruebas/probar-empaquetar-central.sh"
+      - name: Humo del central con curl simulado (IT-1267, CA-18)
+        run: timeout 300 "$INSTALADOR/pruebas/probar-humo-central.sh"
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: ${{ env.PLATAFORMA }}/src/backend/global.json
@@ -162,6 +167,80 @@ jobs:
           lista="$(find "$INSTALADOR/pruebas" -maxdepth 1 -name 'probar-central-*.sh' -printf '%f\n' | LC_ALL=C sort | jq -R . | jq -sc .)"
           [ -n "$lista" ] || lista='[]'
           echo "guiones=$lista" >> "$GITHUB_OUTPUT"
+
+  # IT-1267: el paquete de la sucursal para las pruebas de punta a punta (solo Linux: el central es Linux).
+  paquete-sucursal:
+    name: "Paquete de la sucursal (Linux) para las pruebas de punta a punta"
+    needs: filtro
+    if: ${{ needs.filtro.outputs.correr == 'true' && needs.filtro.outputs.completo == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ${{ env.PLATAFORMA }}/src/backend/global.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ${{ env.PLATAFORMA }}/src/frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: ${{ env.PLATAFORMA }}/src/frontend/package-lock.json
+      - name: Aplicación web
+        working-directory: ${{ env.PLATAFORMA }}/src/frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Paquete de Linux de la sucursal
+        run: |
+          mkdir -p "$RUNNER_TEMP/paquetes-sucursal"
+          "$INSTALADOR/comun/empaquetar.sh" --rid linux-x64 --version "0.0.0-ci.${{ github.run_number }}" --salida "$RUNNER_TEMP/paquetes-sucursal" \
+            --web "$PLATAFORMA/src/frontend/dist/aplicacion/browser"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paquete-sucursal
+          path: ${{ runner.temp }}/paquetes-sucursal/*
+          retention-days: 3
+
+  # IT-1267 (CA-25 a CA-28): central y sucursal de verdad, en contenedores con systemd, en cada combinación de red local y público.
+  # Solo con el PR listo o en main (en borrador no, IT-886).
+  extremo:
+    name: "Extremo a extremo: ${{ matrix.nombre }}"
+    needs: [filtro, paquete, paquete-sucursal]
+    if: ${{ needs.filtro.outputs.correr == 'true' && needs.filtro.outputs.completo == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nombre: "A (una red)", args: "--combinacion A" }
+          - { nombre: "B1 (dos redes y router)", args: "--combinacion B1" }
+          - { nombre: "B1 por IP", args: "--combinacion B1 --por-ip" }
+          - { nombre: "B2 (NAT y filtro por origen)", args: "--combinacion B2" }
+          - { nombre: "C1 (público con raíz de prueba)", args: "--combinacion C1" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquete-central
+          path: ${{ runner.temp }}/paquetes
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquete-sucursal
+          path: ${{ runner.temp }}/paquetes-sucursal
+      - name: Prueba de punta a punta
+        env:
+          ARGS: ${{ matrix.args }}
+        run: |
+          set -o pipefail
+          central="$(ls "$RUNNER_TEMP"/paquetes/plataforma-central-*-linux-x64.tar.gz)"
+          sucursal="$(ls "$RUNNER_TEMP"/paquetes-sucursal/plataforma-*-linux-x64.tar.gz)"
+          # shellcheck disable=SC2086
+          timeout 2400 "$INSTALADOR/pruebas/probar-red-local-extremo.sh" $ARGS --paquete-central "$central" --paquete-sucursal "$sucursal" 2>&1 | tee "$RUNNER_TEMP/salida-extremo.txt"
+          n="$(grep -c '^PASA ' "$RUNNER_TEMP/salida-extremo.txt" || true)"
+          [ "${n:-0}" -gt 0 ] || { echo "::error::Terminó sin ninguna aserción PASA (IT-886)."; exit 1; }
+          if grep -q '^Solo sintaxis' "$RUNNER_TEMP/salida-extremo.txt"; then echo "::error::Se detuvo en solo sintaxis (IT-886)."; exit 1; fi
+          echo "$ARGS: $n aserciones PASA."
 
   probar:
     name: "${{ needs.filtro.outputs.completo == 'true' && 'Central en Linux' || 'Humo del central (borrador)' }}: ${{ matrix.guion }}${{ matrix.so == 'ubuntu-22.04' && ' (Ubuntu 22.04)' || matrix.so == 'ubuntu-24.04' && ' (Ubuntu 24.04)' || '' }}"
