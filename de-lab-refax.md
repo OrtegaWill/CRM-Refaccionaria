@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 19:16 CDMX · estado: ESPERANDO · hito: PR 1134 (IT-1279): la CI del instalador en el commit actual esta en verde (corrida 52636646955, Linux y Windows); los fallos vistos eran de una corrida anterior cancelada; espero fusion del coordinador
+Latido: 2026-12-29 19:36 CDMX · estado: TRABAJANDO · hito: IT-1279 fusionada; arranco IT-1264 (central en red local): worktree y lectura de ficha y enmienda; reserva contra docs/estado.md
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
