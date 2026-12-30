@@ -44,9 +44,9 @@ El vendedor, con **Calcular y confirmar ventas, aplicar saldo a favor y recupera
 | «Tu turno es de un día anterior. Haz el corte en Caja y abre uno nuevo antes de cobrar.» | El turno quedó abierto de otro día. | Haga el corte y abra uno nuevo. |
 | «El ticket está vacío: agrega un producto antes de cobrar.» | No hay líneas. | Agregue un producto. |
 | «El total todavía se está calculando. Vuelve a cobrar en un momento.» | Aún calcula. | Espere y repita. |
-| «El total cambió desde que lo viste. Revisa el nuevo total y vuelve a cobrar.» <!-- error: ven.calculo.desactualizado --> | Cambió un precio o descuento. | Revise el total con el cliente. |
-| «Falta elegir el almacén del que sale la venta. Pide a quien administra que lo elija en Administración, Parámetros.» <!-- error: ven.almacen.no_definido --> | Falta configurar. | Avise al administrador. |
-| «Un producto no tiene precio vigente, o falta elegir la lista de precios. Pide a quien administra que lo revise en Catálogo, Precios, o en Administración, Parámetros.» <!-- error: ven.precio.sin_precio --> | Falta precio. | Avise al administrador. |
+| «El total cambió desde que usted lo vio. Revise el nuevo total y vuelva a cobrar.» <!-- error: ven.calculo.desactualizado --> | Cambió un precio o descuento. | Revise el total con el cliente. |
+| «No hay un almacén definido para regresar esta pieza (o el de donde salió ya no está activo). Indique otro almacén en la línea o avise al administrador.» <!-- error: ven.almacen.no_definido --> | Falta configurar. | Avise al administrador. |
+| «Un producto no tiene precio vigente, o falta elegir la lista de precios. Pida a quien administra que lo revise en Catálogo, Precios, o en Administración, Parámetros.» <!-- error: ven.precio.sin_precio --> | Falta precio. | Avise al administrador. |
 | «Uno de los productos está inactivo y no se puede vender.» <!-- error: ven.concepto.inactivo --> | Producto dado de baja. | Quítelo. |
 | «No se puede dar crédito al público en general.» <!-- error: ven.credito.cliente_no_identificado --> | Falta el cliente. | Elija un cliente. |
 | «Este cliente no tiene crédito asignado.» <!-- error: fin.credito.sin_linea --> | Sin línea de crédito. | Cobre de contado. |

@@ -1,10 +1,10 @@
 // Comprobación del manual de usuario de la sucursal (IT-1150, parte A). Uso, desde `src/frontend`:
-//   node herramientas/manual/comprobar-manual.mjs <carpeta> [--textos <dir>] [--borrador]
+//   node herramientas/manual/comprobar-manual.mjs <carpeta> [--textos <dir>] [--borrador] [--pendientes <archivo>]
 // Falla (código 1, con «archivo:línea») si se rompe alguna de las siete reglas de la ficha:
 //   1. palabra prohibida (sin distinguir mayúsculas ni acentos) en el texto, en un nombre de archivo, en un texto
 //      alternativo o en el texto visible de una captura (`<dir>/**/*.txt` y los `.txt` junto a las imágenes);
 //   2. imagen citada que no existe en `imagenes/`, o imagen de `imagenes/` que nadie cita (con `--borrador`, la que
-//      falta es aviso y no falla);
+//      falta es aviso y no falla; con `--pendientes <archivo>`, solo la que está en esa lista es aviso, ver abajo);
 //   3. ruta citada entre comillas invertidas que no existe en la aplicación (`app.routes.ts`, `secciones.ts` y los
 //      `rutas.ts` de cada módulo, con su raíz);
 //   4. enlace interno que no resuelve (archivo o ancla);
@@ -17,6 +17,12 @@
 // Excepciones, documentadas en `docs/manual-usuario/GUIA-DE-ESTILO.md`: el bloque de la guía entre
 // `<!-- palabras-prohibidas:inicio -->` y `<!-- palabras-prohibidas:fin -->` (la lista misma) no cuenta para la regla 1,
 // y las plantillas (`PLANTILLA-*.md` de la raíz del manual) solo pasan la regla 1: sus marcadores no son reales.
+// Imágenes pendientes de la regla 2 (IT-1303): mientras dure la fase de capturas, la lista explícita
+// `herramientas/manual/imagenes-pendientes.txt` (una ruta por línea, relativa a la carpeta del manual, con `/`; las
+// líneas con `#` son comentarios) nombra las imágenes citadas que todavía no se capturan: esas son aviso. Una imagen
+// que falta y no está en la lista sigue siendo error, y una de la lista que ya existe también lo es (hay que quitarla
+// de la lista), así que la lista solo se achica: cada PR de capturas borra las líneas de las imágenes que trae.
+// Condición de retiro: se quita al cerrar la pasada final de capturas de win-claude.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import ts from 'typescript';
@@ -56,6 +62,10 @@ const EXENCION_INICIO = /<!--\s*palabras-prohibidas:inicio\s*-->/;
 const EXENCION_FIN = /<!--\s*palabras-prohibidas:fin\s*-->/;
 const IMAGEN = /\.(png|jpe?g|gif|webp|svg)$/i;
 const CARPETA_IMAGENES = 'imagenes';
+/** Lista de imágenes pendientes de la regla 2 (IT-1303); se quita al cerrar la pasada final de capturas de win-claude. */
+export const IMAGENES_PENDIENTES = rutaDe('./imagenes-pendientes.txt', import.meta.url);
+/** Cómo se nombra la lista en los errores cuando llega como opción y no de un archivo. */
+const LISTA_SIN_ARCHIVO = 'opción pendientes';
 
 /** Minúsculas y sin acentos ni diéresis: «Demostración» y «DEMOSTRACION» se comparan igual. */
 export const normalizar = (texto) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -380,6 +390,31 @@ export function anclaDe(titulo) {
     .replace(/ /g, '-');
 }
 
+/** Una ruta de la lista de pendientes, en forma POSIX y sin `./` al inicio. */
+const rutaPendiente = (ruta) =>
+  ruta
+    .trim()
+    .replace(/\\/g, '/')
+    .replace(/^(\.\/)+/, '');
+
+/**
+ * Regla 2 (IT-1303): las entradas de una lista de imágenes pendientes, `{ ruta, linea }`, sin comentarios (`#`), sin
+ * líneas vacías y sin repetidas.
+ */
+export function leerPendientes(archivo = IMAGENES_PENDIENTES) {
+  const vistas = new Set();
+  const salida = [];
+  readFileSync(archivo, 'utf8')
+    .split(/\r?\n/)
+    .forEach((l, i) => {
+      const ruta = rutaPendiente(l);
+      if (!ruta || ruta.startsWith('#') || vistas.has(ruta)) return;
+      vistas.add(ruta);
+      salida.push({ ruta, linea: i + 1 });
+    });
+  return salida;
+}
+
 /** Las líneas de un Markdown, con su número y si están dentro de un bloque de código cercado. */
 function lineasDe(texto) {
   let cerca = null;
@@ -457,10 +492,23 @@ function celdas(linea) {
 /**
  * Revisa la carpeta del manual (o la de un capítulo) y devuelve `{ errores, avisos, revisados }`; cada error es
  * `{ archivo, linea, regla, mensaje }` con la ruta absoluta del archivo.
+ * `pendientes` (IT-1303): rutas de imágenes relativas a la carpeta del manual, con `/`, que pueden faltar (aviso);
+ * `listaPendientes`: el archivo de donde se leen (si no se da `pendientes`) y con el que se nombran en los errores.
  */
-export function comprobarManual(carpeta, { textos, borrador = false, fuentes } = {}) {
+export function comprobarManual(
+  carpeta,
+  { textos, borrador = false, fuentes, pendientes, listaPendientes } = {},
+) {
   const raizCarpeta = resolve(carpeta);
   const raiz = raizDelManual(raizCarpeta);
+  const entradasPendientes =
+    pendientes !== undefined
+      ? [...pendientes].map((ruta) => ({ ruta: rutaPendiente(ruta), linea: 1 }))
+      : listaPendientes !== undefined
+        ? leerPendientes(listaPendientes)
+        : [];
+  const lineaDe = new Map();
+  for (const e of entradasPendientes) if (!lineaDe.has(e.ruta)) lineaDe.set(e.ruta, e.linea);
   const { rutas, permisos, mensajes } = fuentes ?? fuentesDelCodigo();
   const errores = [];
   const avisos = [];
@@ -547,7 +595,14 @@ export function comprobarManual(carpeta, { textos, borrador = false, fuentes } =
         if (basename(dirname(ruta)) !== CARPETA_IMAGENES)
           error(archivo, numero, 2, `la imagen «${destino}» no está en ${CARPETA_IMAGENES}/`);
         else if (!existsSync(ruta)) {
-          if (borrador)
+          if (lineaDe.has(conBarras(relative(raiz, ruta))))
+            avisos.push({
+              archivo,
+              linea: numero,
+              regla: 2,
+              mensaje: `imagen pendiente «${destino}» (IT-1303)`,
+            });
+          else if (borrador)
             avisos.push({
               archivo,
               linea: numero,
@@ -650,6 +705,17 @@ export function comprobarManual(carpeta, { textos, borrador = false, fuentes } =
   for (const a of todos.filter((x) => enImagenes(x) && IMAGEN.test(x)))
     if (!citadas.has(a)) error(a, 1, 2, 'imagen que ningún archivo cita');
 
+  // Regla 2 (IT-1303): la lista de pendientes solo se achica; la imagen que ya llegó se quita de la lista.
+  const lista = listaPendientes !== undefined ? resolve(listaPendientes) : LISTA_SIN_ARCHIVO;
+  for (const [ruta, linea] of lineaDe)
+    if (existsSync(resolve(raiz, ruta)))
+      error(
+        lista,
+        linea,
+        2,
+        `la imagen pendiente «${ruta}» ya existe: quítela de la lista de pendientes`,
+      );
+
   // Regla 1 en el texto visible de las capturas.
   const visibles = new Set(todos.filter((x) => enImagenes(x) && extname(x) === '.txt'));
   if (textos)
@@ -670,16 +736,22 @@ export function ejecutar(argv, salida = console) {
   const args = [...argv];
   let textos;
   let borrador = false;
+  let listaPendientes;
   const posicionales = [];
   while (args.length) {
     const a = args.shift();
     if (a === '--borrador') borrador = true;
     else if (a === '--textos') textos = args.shift();
+    else if (a === '--pendientes') listaPendientes = args.shift() ?? '';
     else posicionales.push(a);
   }
-  if (posicionales.length !== 1 || (textos !== undefined && !textos)) {
+  if (
+    posicionales.length !== 1 ||
+    (textos !== undefined && !textos) ||
+    (listaPendientes !== undefined && !listaPendientes)
+  ) {
     salida.error(
-      'Uso: node herramientas/manual/comprobar-manual.mjs <carpeta> [--textos <dir>] [--borrador]',
+      'Uso: node herramientas/manual/comprobar-manual.mjs <carpeta> [--textos <dir>] [--borrador] [--pendientes <archivo>]',
     );
     return 2;
   }
@@ -692,7 +764,15 @@ export function ejecutar(argv, salida = console) {
     salida.error(`No existe la carpeta de textos ${textos}`);
     return 2;
   }
-  const { errores, avisos, revisados } = comprobarManual(carpeta, { textos, borrador });
+  if (listaPendientes && !(existsSync(listaPendientes) && statSync(listaPendientes).isFile())) {
+    salida.error(`No existe la lista de pendientes ${listaPendientes}`);
+    return 2;
+  }
+  const { errores, avisos, revisados } = comprobarManual(carpeta, {
+    textos,
+    borrador,
+    listaPendientes,
+  });
   const donde = (a) => conBarras(relative(process.cwd(), a)) || '.';
   for (const x of avisos)
     salida.warn(`${donde(x.archivo)}:${x.linea}: aviso [regla ${x.regla}] ${x.mensaje}`);

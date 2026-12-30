@@ -26,7 +26,7 @@ Reabrir: **Reabrir el último turno cerrado de una caja**. <!-- permiso: pos.tur
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
 | «Solo se reabre el último turno cerrado de la caja.» <!-- error: pos.turno.no_es_el_ultimo --> | No es el último. | Elija el último. |
-| «Escribe el motivo de la reapertura.» <!-- error: pos.turno.motivo_requerido --> | Falta el motivo. | Escríbalo. |
+| «Escriba el motivo de la reapertura.» <!-- error: pos.turno.motivo_requerido --> | Falta el motivo. | Escríbalo. |
 | «Escribe el motivo del corte.» | Falta el motivo. | Escríbalo. |
 | «No puedes cerrar ese turno: ya no existe o no está a tu alcance. Actualiza la lista.» | No está disponible. | Actualice. |
 
