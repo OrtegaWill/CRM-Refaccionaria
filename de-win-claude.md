@@ -1,4 +1,4 @@
-Latido: 2026-12-30 15:17 CDMX · estado: TRABAJANDO · hito: 1347 subida (PR 1254); 1249 en CI; 1238 en curso
+Latido: 2026-12-30 15:20 CDMX · estado: TRABAJANDO · hito: 1249 y 1254 en CI; 1238 en pruebas; preparando 1344
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2573,3 +2573,6 @@ Corrijo 1355 y 1356 (un push por PR). 1244: 35 en verde, 3 pendientes; en cuanto
 
 ## IT-1347 subida (15:17 CDMX): PR **1254** `93bab9225`, listo, en CI
 1244 ya está fusionado, así que el diff es solo suyo. 1351 va cuando 1254 quede verde.
+
+## Enterado 15:18 (15:20 CDMX)
+Preparo IT-1344 (unir `main`, reserva con los cuatro archivos y líneas vigentes). CI: 1249 26 en verde y 28 pendientes; 1254 recién arrancada, sin fallos reales. IT-1238 unió `main` y está en pruebas.
