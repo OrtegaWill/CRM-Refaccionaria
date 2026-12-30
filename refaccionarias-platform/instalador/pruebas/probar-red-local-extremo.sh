@@ -2,16 +2,18 @@
 # IT-1267 (enmienda de SPEC-INS-002, DEC-342; CA-25 a CA-28): un central REAL y una sucursal REAL, cada uno en su contenedor Ubuntu 24.04 con systemd,
 # recorren de punta a punta el enlace en red local: instalar los dos, confiar en la autoridad del central (con la huella por otro medio que el archivo),
 # enlazar, ver latidos y un evento en el central, renovar el certificado y pasar el humo. Cada combinación de red es un montaje distinto.
-# Uso: probar-red-local-extremo.sh --combinacion A|B1 --paquete-central P.tar.gz --paquete-sucursal P.tar.gz [--paquete-mysql F] [--solo-sintaxis]
+# Uso: probar-red-local-extremo.sh --combinacion A|B1 --paquete-central P.tar.gz --paquete-sucursal P.tar.gz [--por-ip] [--paquete-mysql F] [--solo-sintaxis]
+# --por-ip (solo con B1): el central se instala con --ip y la sucursal también lo enlaza por https://IP.
 # Cambia el equipo (crea contenedores y redes de Docker propios): corre en la VM del ejecutor o en una máquina desechable, y solo limpia lo que creó.
 # Sale 0 si todo pasa, 1 si algo falla y 2 por uso. Cada comprobación imprime «PASA   …» o «FALLA  …». Datos y nombres ficticios.
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-COMBINACION=""; PAQ_CENTRAL=""; PAQ_SUCURSAL=""; PAQ_MYSQL=""; SOLO_SINTAXIS=0
+COMBINACION=""; POR_IP=0; PAQ_CENTRAL=""; PAQ_SUCURSAL=""; PAQ_MYSQL=""; SOLO_SINTAXIS=0
 uso() { echo "$*" >&2; echo "Uso: probar-red-local-extremo.sh --combinacion A|B1 --paquete-central P --paquete-sucursal P [--paquete-mysql F] [--solo-sintaxis]" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --combinacion) COMBINACION="${2:-}"; shift 2;;
+    --por-ip) POR_IP=1; shift;;
     --paquete-central) PAQ_CENTRAL="${2:-}"; shift 2;;
     --paquete-sucursal) PAQ_SUCURSAL="${2:-}"; shift 2;;
     --paquete-mysql) PAQ_MYSQL="${2:-}"; shift 2;;
@@ -20,6 +22,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 case "$COMBINACION" in A|B1) ;; B2|C1) uso "La combinación $COMBINACION todavía no está montada en este guion";; *) uso "--combinacion debe ser A o B1";; esac
+[ "$POR_IP" = 0 ] || [ "$COMBINACION" = B1 ] || uso "--por-ip solo va con la combinación B1"
 if [ "$SOLO_SINTAXIS" = 1 ]; then bash -n "${BASH_SOURCE[0]}" && echo "Solo sintaxis: correcta (no se montó nada)."; exit 0; fi
 [ -f "$PAQ_CENTRAL" ] || uso "Falta --paquete-central (el .tar.gz del central)"
 [ -f "$PAQ_SUCURSAL" ] || uso "Falta --paquete-sucursal (el .tar.gz de la sucursal)"
@@ -28,6 +31,7 @@ command -v docker > /dev/null 2>&1 || uso "Hace falta Docker"
 exec < /dev/null   # lo que necesite entrada la recibe con su propio «<<» o «<<<»; docker exec -i no debe leer del terminal
 
 ID="xr$$"; NOMBRE_CENTRAL="central.red-local.test"   # NO es nombre ni alias de Docker: confiar-central se niega si ya resuelve a otra IP.
+OPCION_IP=(); CERT_IP=()
 CT="$ID-central"; ST="$ID-sucursal"; RED_C="$ID-red-c"; RED_S="$ID-red-s"; ROUTER="$ID-router"; IMAGEN="$ID-imagen"
 FALLAS=0
 pasa() { echo "PASA   $*"; }
@@ -76,6 +80,7 @@ fi
 rutas_poner() { [ "$COMBINACION" != B1 ] || { se ip route replace "$SUBRED_C" via "$ROUTER_EN_S" && ce ip route replace "$SUBRED_S" via "$ROUTER_EN_C"; }; }
 rutas_quitar() { [ "$COMBINACION" != B1 ] || { se ip route del "$SUBRED_C" via "$ROUTER_EN_S" && ce ip route del "$SUBRED_S" via "$ROUTER_EN_C"; }; }
 rutas_poner || parar "no se pudieron poner las rutas por el router"
+[ "$POR_IP" = 0 ] || { OPCION_IP=(--ip "$IP_CENTRAL"); CERT_IP=(--ip-certificado "$IP_CENTRAL"); }
 docker cp "$PAQ_CENTRAL" "$CT:/root/central.tar.gz" && docker cp "$PAQ_SUCURSAL" "$ST:/root/sucursal.tar.gz" || parar "no se copiaron los paquetes"
 ce bash -c 'mkdir /root/p && tar -xzf /root/central.tar.gz -C /root/p' && se bash -c 'mkdir /root/p && tar -xzf /root/sucursal.tar.gz -C /root/p' || parar "no se desempacaron los paquetes"
 MYSQL_C=(); MYSQL_S=(--mysql instalar)
@@ -91,7 +96,7 @@ hosts_poner() { se bash -c "cp /etc/hosts /root/h.tmp && printf '%s\n' '$1' >> /
 hosts_quitar() { se bash -c "grep -vF '$1' /etc/hosts > /root/h.tmp; cat /root/h.tmp > /etc/hosts"; }
 
 # ---------------------------------------------------------------- 1. instalar los dos (en paralelo: tardan unos minutos cada uno)
-( ce bash -c "cd /root/p/plataforma-central-* && ./instalar.sh --red local --dominio $NOMBRE_CENTRAL --clave-firma ninguna --operador-correo operador@prueba.test --operador-organizacion-nombre 'Proveedor de prueba' ${MYSQL_C[*]}" > "$T/central.txt" 2>&1; echo $? > "$T/central.rc" ) &
+( ce bash -c "cd /root/p/plataforma-central-* && ./instalar.sh --red local --dominio $NOMBRE_CENTRAL --clave-firma ninguna --operador-correo operador@prueba.test --operador-organizacion-nombre 'Proveedor de prueba' ${OPCION_IP[*]} ${MYSQL_C[*]}" > "$T/central.txt" 2>&1; echo $? > "$T/central.rc" ) &
 PID_C=$!
 ( se bash -c "cd /root/p/plataforma-* && ./instalar.sh --sucursal-nombre 'Sucursal de prueba' --sucursal-codigo S1 --direccion sucursal.red-local.test --organizacion 'Organizacion de prueba' --razon-social 'Empresa de prueba SA' --identificador-fiscal XAXX010101000 --moneda MXN --zona-horaria America/Mexico_City --precios-con-impuesto si --admin-nombre-acceso admin --admin-nombre 'Administrador de prueba' --primera-pc-nombre 'Caja de prueba' --primera-pc-tipo caja ${MYSQL_S[*]} --modo 1" > "$T/sucursal.txt" 2>&1; echo $? > "$T/sucursal.rc" ) &
 PID_S=$!
@@ -125,18 +130,24 @@ hosts_quitar "# temporal xr"
 if [ "$COMBINACION" = B1 ]; then
   # Falla antes: sin la ruta, la autoridad queda guardada (se verificó el archivo con la huella) pero la prueba de salud falla en el paso 2 (el 443 no responde).
   rutas_quitar || parar "paso 5: no se pudo quitar la ruta"
-  SALIDA_SIN_RUTA="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --archivo /root/autoridad.crt --huella '$HUELLA' --nombre $NOMBRE_CENTRAL --ip-central $IP_CENTRAL" 2>&1)"; RC_SIN_RUTA=$?
+  SALIDA_SIN_RUTA="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --archivo /root/autoridad.crt --huella '$HUELLA' --nombre $NOMBRE_CENTRAL ${CERT_IP[*]} --ip-central $IP_CENTRAL" 2>&1)"; RC_SIN_RUTA=$?
   if [ "$RC_SIN_RUTA" = 1 ] && grep -q 'FALLA  2\.' <<< "$SALIDA_SIN_RUTA" && se test -s "$CARPETA_S/pki/autoridad-central.crt"; then
     pasa "falla antes: sin la ruta por el router, confiar-central sale 1 con «FALLA  2.» y la autoridad queda guardada"
   else echo "$SALIDA_SIN_RUTA" >&2; falla "falla antes: sin la ruta, confiar-central debía salir 1 con «FALLA  2.» y dejar la autoridad guardada (salió $RC_SIN_RUTA)"; fi
   rutas_poner || parar "paso 5: no se pudo reponer la ruta"
 fi
-SALIDA_CONFIAR="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --archivo /root/autoridad.crt --huella '$HUELLA' --nombre $NOMBRE_CENTRAL --ip-central $IP_CENTRAL" 2>&1)"; RC_CONFIAR=$?
+SALIDA_CONFIAR="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --archivo /root/autoridad.crt --huella '$HUELLA' --nombre $NOMBRE_CENTRAL ${CERT_IP[*]} --ip-central $IP_CENTRAL" 2>&1)"; RC_CONFIAR=$?
 if [ "$RC_CONFIAR" = 0 ] && grep -q 'Listo. Para enlazar' <<< "$SALIDA_CONFIAR"; then pasa "5 confiar-central guarda la autoridad (sale 0 y dice «Listo. Para enlazar»)"
 else echo "$SALIDA_CONFIAR" >&2; parar "paso 5: confiar-central debía salir 0 con «Listo. Para enlazar» (salió $RC_CONFIAR)"; fi
 SALIDA_PROBAR="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --probar --url https://$NOMBRE_CENTRAL" 2>&1)"; RC_PROBAR=$?
 if [ "$RC_PROBAR" = 0 ] && [ "$(grep -c '^PASA   [1-4]\.' <<< "$SALIDA_PROBAR")" = 4 ]; then pasa "6 --probar sale 0 con PASA 1. a 4."
 else echo "$SALIDA_PROBAR" >&2; parar "paso 6: --probar debía salir 0 con PASA 1. a 4. (salió $RC_PROBAR)"; fi
+
+if [ "$POR_IP" = 1 ]; then
+  SALIDA_POR_IP="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --probar --url https://$IP_CENTRAL" 2>&1)"; RC_POR_IP=$?
+  if [ "$RC_POR_IP" = 0 ] && [ "$(grep -c '^PASA   [1-4]\.' <<< "$SALIDA_POR_IP")" = 4 ]; then pasa "6 --probar también sale 0 con PASA 1. a 4. por https://IP (el certificado lleva la IP)"
+  else echo "$SALIDA_POR_IP" >&2; parar "paso 6: --probar por https://IP debía salir 0 con PASA 1. a 4. (salió $RC_POR_IP)"; fi
+fi
 
 # ---------------------------------------------------------------- 7. sembrar en el central lo que el portal no permite (D-1) y generar el código de 8 dígitos
 ORG="$(sql_s <<< "SELECT BIN_TO_UUID(id) FROM core_organizacion")"; NOMBRE_ORG="$(sql_s <<< "SELECT nombre FROM core_organizacion")"
@@ -157,8 +168,9 @@ pasa "7 el central tiene la organización, la empresa, la sucursal y un código 
 # ---------------------------------------------------------------- 8. enlazar, con un intervalo de latido corto para no esperar un minuto por cada uno
 se bash -c "mkdir -p /etc/systemd/system/plataforma-sucursal.service.d && printf '[Service]\nEnvironment=Plataforma__Sincronizacion__Enlace__IntervaloSegundos=5\n' > /etc/systemd/system/plataforma-sucursal.service.d/xr.conf && systemctl daemon-reload && systemctl restart plataforma-sucursal" \
   || parar "paso 8: no se pudo poner el intervalo corto de latido en la sucursal"
-SALIDA_ENLACE="$(se bash -c "$CARPETA_S/comando.sh enlazar-central --url https://$NOMBRE_CENTRAL --codigo $CODIGO" 2>&1)"; RC_ENLACE=$?
-if [ "$RC_ENLACE" = 0 ] && grep -q 'Sucursal enlazada con el central' <<< "$SALIDA_ENLACE"; then pasa "8 enlazar-central sale 0: «Sucursal enlazada con el central»"
+URL_ENLACE="https://$NOMBRE_CENTRAL"; [ "$POR_IP" = 0 ] || URL_ENLACE="https://$IP_CENTRAL"
+SALIDA_ENLACE="$(se bash -c "$CARPETA_S/comando.sh enlazar-central --url $URL_ENLACE --codigo $CODIGO" 2>&1)"; RC_ENLACE=$?
+if [ "$RC_ENLACE" = 0 ] && grep -q 'Sucursal enlazada con el central' <<< "$SALIDA_ENLACE"; then pasa "8 enlazar-central ($URL_ENLACE) sale 0: «Sucursal enlazada con el central»"
 else echo "$SALIDA_ENLACE" >&2; parar "paso 8: enlazar-central debía salir 0 y decir «Sucursal enlazada con el central» (salió $RC_ENLACE)"; fi
 se bash -c "systemctl restart plataforma-sucursal" || parar "paso 8: no reinició la sucursal tras el enlace"
 
