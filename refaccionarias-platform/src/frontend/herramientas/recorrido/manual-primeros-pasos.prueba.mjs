@@ -80,7 +80,6 @@ const FICHA = [
 const CARPETAS = ['primeros-pasos', 'configuracion'];
 const APAGADAS = [
   '02-cambio-de-contrasena',
-  '09-pantalla-bloqueada',
   '08-modulo-no-disponible',
   '05-licencia',
   '06-versiones-en-espera',
@@ -104,7 +103,7 @@ describe('la lista de capturas (AC-1312-1)', () => {
     for (const x of CAPTURAS) expect(x.nombre).toMatch(FORMA_DE_NOMBRE);
   });
 
-  it('se toman 10: ninguna †, y las cinco que el entorno no alcanza quedan pendientes con su motivo', () => {
+  it('se toman 11: ninguna †; la 02 espera IT-1326 y las tres que el entorno no alcanza quedan pendientes con su motivo', () => {
     expect(DAGA_CON_VISTO_BUENO).toEqual([]);
     expect(Object.keys(ESPERAN_FICHA).sort()).toEqual([...APAGADAS].sort());
     for (const motivo of Object.values(ESPERAN_FICHA)) expect(motivo.length).toBeGreaterThan(20);
@@ -114,12 +113,11 @@ describe('la lista de capturas (AC-1312-1)', () => {
     expect(capturasPendientes().map((x) => `${x.carpeta}/${x.nombre}`)).toEqual([
       'primeros-pasos/02-cambio-de-contrasena',
       'primeros-pasos/08-modulo-no-disponible',
-      'primeros-pasos/09-pantalla-bloqueada',
       'configuracion/05-licencia',
       'configuracion/06-versiones-en-espera',
     ]);
     const porCarpeta = (c) => capturasHabilitadas().filter((x) => x.carpeta === c).length;
-    expect(CARPETAS.map(porCarpeta)).toEqual([6, 4]);
+    expect(CARPETAS.map(porCarpeta)).toEqual([7, 4]);
   });
 
   it('con todas encendidas se tomarían las 15', () => {
@@ -581,7 +579,7 @@ const libDeMentira = (registro) => {
 describe('el guion', () => {
   beforeEach(() => tomadas.splice(0));
 
-  it('toma exactamente las 10 habilitadas, con su carpeta, ruta y el perfil de escritorio', async () => {
+  it('toma exactamente las 11 habilitadas, con su carpeta, ruta y el perfil de escritorio', async () => {
     const datos = {};
     const registro = [];
     await recorrerPrimerosPasos({
@@ -591,7 +589,7 @@ describe('el guion', () => {
       lib: libDeMentira(registro),
     });
     expect([...datos.capturadas].sort()).toEqual(nombres(capturasHabilitadas()).sort());
-    expect(tomadas).toHaveLength(10);
+    expect(tomadas).toHaveLength(11);
     for (const o of tomadas) {
       const x = CAPTURAS.find((y) => y.carpeta === o.carpeta && y.nombre === o.nombre);
       expect(o).toEqual({
@@ -626,7 +624,7 @@ describe('el guion', () => {
       lib: libDeMentira(registro),
       capturas: capturasHabilitadas({ esperan: { ...ESPERAN_FICHA, '07-pc-no-autorizada': 'x' } }),
     });
-    expect(datos.capturadas).toHaveLength(9);
+    expect(datos.capturadas).toHaveLength(10);
     expect(datos.capturadas).not.toContain('07-pc-no-autorizada');
   });
 
