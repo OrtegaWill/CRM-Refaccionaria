@@ -1,0 +1,50 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+vendedor2
+Inicio
+Venta
+Ventas
+Existen­cias
+Catálogo
+Clientes
+Segui­mien­to
+3
+Taller
+Reportes
+Seguimiento
+Por seguir
+Mis tareas
+Oportunidades
+Embudo
+Más opciones
+Embudo
+
+Estimación: monto estimado de cada oportunidad por su probabilidad. No es un ingreso comprometido.
+
+Nuevo contacto
+MXN
+1 oportunidad
+Monto estimado: 15,400.00 MXN
+Ponderado (estimación): 1,540.00 MXN
+Contactado
+MXN
+1 oportunidad
+Monto estimado: 27,800.00 MXN
+Ponderado (estimación): 6,950.00 MXN
+Cotizado
+MXN
+1 oportunidad
+Monto estimado: 48,000.00 MXN
+Ponderado (estimación): 24,000.00 MXN
+USD
+1 oportunidad
+Monto estimado: 3,150.00 USD
+Ponderado (estimación): 1,575.00 USD
+En negociación
+MXN
+1 oportunidad
+Monto estimado: 36,500.00 MXN
+Ponderado (estimación): 27,375.00 MXN
+Ctrl K Comandos
