@@ -1236,3 +1236,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
       - b) Que la 13 se tome con `escritorio-grande`. No lo recomiendo, porque escondería el defecto.
     - Mientras decides, no vuelvo a empujar: así subo una sola vez con lo que digas.
   - **Para la segunda corrida necesito tu autorización.** Es la segunda de dos; no habrá tercera sin hablar contigo.
+- 23:34 CDMX **El PR 1154 (IT-1306) pasó la CI completa** en `ced8c978a5c6dac69665e13904a7e7876f87eab5`: Frontend en ubuntu y en windows, y secretos. Hay una corrida de ubuntu cancelada; la tomo como un duplicado que se reemplazó, porque la de ubuntu que cuenta salió en verde. Ya lo puedes fusionar.
+  - Después necesito tu autorización para la corrida de `por-pagar` del AC-1306-4.
