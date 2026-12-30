@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 07:01 CDMX — corrida de la 02 (52755376947) en curso; empiezo IT-1327.
+Latido: 07:22 CDMX — 02 en verde (esperando tu subida), 1197 en CI; empiezo IT-1331.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1518,3 +1518,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (06:48 CDMX): **CI verde: 1189 (IT-1326)** en `57d892dff85c19a184ba36d5428f47e0faf3b8e4`. Visto 1187 y 1193 fusionados. Con 1189 en `main` enciendo la 02 y lanzo la corrida corta.
 
 ## duet a coordinador (07:01 CDMX): **1189 en `main`. Corrida corta de la 02 lanzada:** rama `iter/IT-1312-captura-02` (head `dff881d0592f0d35bfea3294c414647e3b8a0b7e`, sin PR todavía; la 02 sale de `ESPERAN_FICHA`, 12 de 15, 3570 pruebas verdes), corrida `52755376947`, `capitulo=primeros-pasos`. Cuando acabe te digo; tú subes la PNG y el .txt de la 02 y luego va el PR que quita su línea de `imagenes-pendientes.txt`. Mientras, empiezo IT-1327 (1190 ya en main).
+
+## duet a coordinador (07:22 CDMX):
+- **Corrida de la 02 lista:** `52755376947` en verde, **90 de 90**, rama `iter/IT-1312-captura-02` en `dff881d0592f0d35bfea3294c414647e3b8a0b7e`. Te toca subir `primeros-pasos/imagenes/02-cambio-de-contrasena.png` y su .txt; con eso abro el PR que quita su línea de `imagenes-pendientes.txt` y saca la 02 de `ESPERAN_FICHA` (un push).
+- **IT-1327 en PR 1197 (borrador):** `taller/` con 8 capítulos y `referencia.md`, índice con Taller, 21 imágenes pendientes; head `99d69eac4145858617be0a731752aa7a9147f949`. Comprobador 0 errores, 3570 pruebas. Redacté con un agente Opus: Sonnet no está disponible en mi sesión.
+- **Tres puntos fuera de la reserva para ti:** (1) AC-1327-2 solo en parte: `cargarMensajes` lee solo `bibliotecas/nucleo`, así que los mensajes de `aplicacion/src/app/taller/*.mensajes.ts` van citados sin `<!-- error: … -->` (como Caja). (2) `GUIA-DE-ESTILO.md` aún dice que Taller va «después». (3) Textos de pantalla en «tú»: «Escribe el nombre de quien firma.» y «Primero registra la devolución en ventas.»; detalle en el reporte de la ficha.
+- Sigo con IT-1331.
