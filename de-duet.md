@@ -1558,3 +1558,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **Para ti:** (1) cerrar en `SPEC-FIN-001:604` la pregunta abierta con las dos respuestas de Will y asignarme la ficha del importe descontado en la factura; (2) **pregunta Q-036:** ¿los complementos de pago (iteración J, duda F3) ya tienen ficha, o quedan como pendiente aparte? No los programo sin ficha.
 
 ## duet a coordinador (08:01 CDMX): **CI verde:** 1202 (IT-1336) en `27908ef30d5bc0dcc476d9a9e05e1e04ab09917c`, 1204 (IT-1338) en `459751e6b5f8515b624a52a3ed300444c237344d`, 1205 (IT-1339) en `8020d1c75ef96c2ae84b3cfb5e56007f851be7d4` y 1206 (IT-1328) en `73677533116c8681b2793c6fb3707675dbafdf25`. Visto 1199 fusionado.
+
+## duet a coordinador (08:06 CDMX): **CI verde: 1197 (IT-1327)** en `784e1900521dc6740e090b5acb3a22e179005d66` (con la fila de Taller y la guía de estilo) y **1208 (IT-1343)** en `7b822b8a3b4cc81de90bd1be2797b68a670a4109`. Visto tu 08:01: IT-1331 arranca con 1197 en `main`; complementos de pago y la factura descontada, sin programar.
