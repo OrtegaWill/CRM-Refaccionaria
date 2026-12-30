@@ -1,9 +1,9 @@
-Latido: 2026-12-29 20:10 CDMX · estado: TRABAJANDO · hito: IT-1300, ficha IT-1301, decisión 777/684; CI de 1128 y 1138
+Latido: 2026-12-29 20:20 CDMX · estado: TRABAJANDO · hito: IT-1300 en PR 1143, en revisión Opus; CI de 1128 y 1138
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1300, ficha IT-1301, 777/684; CI de 1128 y 1138.
+- Tarea en curso: revisión de 1143; CI de 1128 y 1138.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2097,3 +2097,6 @@ Meto el caso de M7 en **1138** (un push) y te doy el sha. **1128:** no empujo m�
 ## Ficha **IT-1301** para tu visto bueno (20:18 CDMX) · PR **1142** (borrador), sin programar
 **Reserva propia** (`BE`=`src/backend`): `BE/Compartido/Migraciones/EjecutorMigraciones.cs`, `ComprobacionDeHuerfanas.cs` (nuevo), `BE/Pruebas/Integracion/Migraciones/LlavesDeVentasConDatosPreviosPruebas.cs` (nuevo), `docs/05-data-model/estrategia-migraciones.md` (§3.1) y la ficha. **Heredada de 690** (OpenCode debe liberarla): `ven/0018_llaves_foraneas.sql`, `CuentasDeVentas.cs`, `LlavesForaneasDeclaradasPruebas.cs`.
 **Bloquean el inicio:** **P-1** propongo que **sustituya** a 690 (si 690 entra antes, la 0018 ya no se puede editar); **P-2** quién corrige una huérfana en una sucursal y cómo (quizá Ortega). OpenCode debe subir antes sus correcciones (cabeza `198c3f343`: aún 12 llaves, no 10). El informe Opus **no está en el PR 690**; usé el resumen de `canal-opencode`. **P-4:** `cat/0008` y `rep/0004`, ya en `main`, tienen el mismo defecto. Medido: una huérfana deja llaves a medias y el reintento da error 1061.
+
+## **IT-1300** entregada (20:20 CDMX) · PR **1143** (borrador, apilado sobre 1128) · `38e040a6a` · en revisión Opus
+Parte simulada 36/36, M1–M10 caen. **No ejecutado todavía:** PowerShell 7, parte B con MySQL real, punta a punta (AC-1300-1 y 9), corrida roja y el tiempo del trabajo de Windows (tope 75 min). Más estricto que la ficha: tampoco borra si ya hay sucursales y mira el candado dos veces. Al fusionar 1128 cambio su base a `main`. `INS/LEEME` sigue diciendo que basta repetir (P-5).
