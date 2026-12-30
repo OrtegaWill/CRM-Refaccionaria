@@ -84,22 +84,22 @@ Con permiso para ver todas las órdenes y para elaborar presupuestos, arriba de 
 |---|---|---|
 | «Describa lo que se encontró.» | Falta la descripción del hallazgo. | Escríbala. |
 | «Elija si es necesario o una recomendación.» | Falta la clase del hallazgo. | Elíjala. |
-| «Ese hallazgo ya está en un presupuesto presentado y no se cambia.» | El hallazgo ya se presentó al cliente. | Anote uno nuevo si hace falta. |
-| «Ya hay un borrador abierto en esta orden.» | Otra persona creó una versión. | Trabaje sobre el borrador que existe. |
-| «Agregue al menos una línea antes de presentar.» | El presupuesto está vacío. | Agregue líneas. |
+| «Ese hallazgo ya está en un presupuesto presentado y no se cambia.» <!-- error: tal.hallazgo.ya_presupuestado --> | El hallazgo ya se presentó al cliente. | Anote uno nuevo si hace falta. |
+| «Ya hay un borrador abierto en esta orden.» <!-- error: tal.presupuesto.borrador_abierto --> | Otra persona creó una versión. | Trabaje sobre el borrador que existe. |
+| «Agregue al menos una línea antes de presentar.» <!-- error: tal.presupuesto.sin_lineas --> | El presupuesto está vacío. | Agregue líneas. |
 | «Elija un concepto del catálogo.» | No se eligió el artículo de la línea. | Búsquelo y elíjalo. |
 | «Escriba una cantidad mayor que cero.» | Falta la cantidad. | Escríbala. |
-| «La mano de obra libre no está configurada. Elija un servicio del catálogo.» | No se puede usar mano de obra libre. | Elija una mano de obra del catálogo. |
-| «Una refacción no admite precio convenido.» | Se puso precio a mano a una refacción. | Quite el precio. |
-| «Falta configurar los días de vigencia del presupuesto. Pida a un administrador que los capture.» | No hay vigencia configurada. | Avise a quien administra la sucursal. |
-| «Los precios cambiaron. Revise el total nuevo y vuelva a presentarlo.» | El total cambió desde que lo vio. | Revise y presente de nuevo. |
-| «El presupuesto venció. Cree una versión nueva.» | Pasó la fecha de vigencia. | Seleccione **Nueva versión**. |
-| «Esa versión ya no es la vigente. Revise la actual y pida la autorización de nuevo.» | Hay una versión más nueva. | Abra la versión vigente. |
+| «La mano de obra libre no está configurada. Elija un servicio del catálogo.» <!-- error: tal.linea.mano_obra_libre_no_configurada --> | No se puede usar mano de obra libre. | Elija una mano de obra del catálogo. |
+| «Una refacción no admite precio convenido.» <!-- error: tal.linea.precio_no_admitido --> | Se puso precio a mano a una refacción. | Quite el precio. |
+| «Falta configurar los días de vigencia del presupuesto. Pida a un administrador que los capture.» <!-- error: tal.presupuesto.vigencia_no_configurada --> | No hay vigencia configurada. | Avise a quien administra la sucursal. |
+| «Los precios cambiaron. Revise el total nuevo y vuelva a presentarlo.» <!-- error: tal.presupuesto.desactualizado --> | El total cambió desde que lo vio. | Revise y presente de nuevo. |
+| «El presupuesto venció. Cree una versión nueva.» <!-- error: tal.presupuesto.vencido --> | Pasó la fecha de vigencia. | Seleccione **Nueva versión**. |
+| «Esa versión ya no es la vigente. Revise la actual y pida la autorización de nuevo.» <!-- error: tal.presupuesto.version_no_vigente --> | Hay una versión más nueva. | Abra la versión vigente. |
 | «Escriba el nombre de quien autoriza (de 3 a 200 caracteres).» | Falta o es muy corto el nombre. | Escríbalo completo. |
 | «Anote lo conversado por teléfono.» | Con medio **Teléfono**, falta la nota. | Escríbala. |
-| «Esa línea ya tiene trabajo o entrega: su decisión no puede cambiar.» | La línea ya se trabajó. | Deje la decisión como está. |
-| «No puede quedar la orden sin ninguna línea autorizada: cancele la orden.» | La corrección dejaría todo sin autorizar. | Vea [Cancelar una orden](06-reingresos-garantias-y-cancelacion.md#cancelar-una-orden). |
-| «Falta definir el almacén de surtido del taller.» | No hay almacén para las refacciones del taller. | Avise a quien administra la sucursal. |
+| «Esa línea ya tiene trabajo o entrega: su decisión no puede cambiar.» <!-- error: tal.autorizacion.linea_con_trabajo --> | La línea ya se trabajó. | Deje la decisión como está. |
+| «No puede quedar la orden sin ninguna línea autorizada: cancele la orden.» <!-- error: tal.autorizacion.sin_lineas --> | La corrección dejaría todo sin autorizar. | Vea [Cancelar una orden](06-reingresos-garantias-y-cancelacion.md#cancelar-una-orden). |
+| «Falta definir el almacén de surtido del taller.» <!-- error: tal.almacen.no_definido --> | No hay almacén para las refacciones del taller. | Avise a quien administra la sucursal. |
 
 ## Relacionado
 

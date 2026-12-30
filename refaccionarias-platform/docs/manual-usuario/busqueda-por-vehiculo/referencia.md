@@ -16,10 +16,10 @@ Mensajes que pueden salir en cualquiera de estas pantallas:
 | «No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.» | Revise la red y repita. |
 | «No se pudo completar la operación por un problema del servidor. Inténtalo de nuevo; si sigue, avisa al administrador.» | Repita; si sigue, avise. |
 | «No tienes permiso para realizar esta acción.» | Pida el permiso al administrador. |
-| «Tu sesión terminó. Inicie sesión de nuevo.» | Vuelva a entrar. |
-| «No existe o no tiene acceso.» | El registro ya no está disponible; vuelva a buscarlo. |
-| «Otra persona cambió este registro mientras usted lo editaba. Recargue para ver la versión vigente; sus cambios no se guardaron.» | Cierre, vuelva a abrir el registro y repita el cambio. |
-| «Revisa los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> | Lea el detalle que aparece junto al mensaje y corrija. |
+| «Tu sesión terminó. Inicia sesión de nuevo.» | Vuelva a entrar. |
+| «No existe o no tienes acceso.» | El registro ya no está disponible; vuelva a buscarlo. |
+| «Otra persona cambió este registro mientras lo editabas. Recarga para ver la versión vigente; tus cambios no se guardaron.» | Cierre, vuelva a abrir el registro y repita el cambio. |
+| «Revise los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> | Lea el detalle que aparece junto al mensaje y corrija. |
 
 En las listas de partes y de versiones, aplicaciones y referencias, el interruptor **Ver 50 filas** (encendido al abrir) muestra 50 renglones por página; apagado, muestra los que caben en la pantalla. Al pie están **Primero**, **Anterior**, **Siguiente** y **Último**, con el número de página y el total.
 

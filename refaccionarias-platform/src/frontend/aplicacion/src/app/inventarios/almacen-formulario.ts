@@ -87,8 +87,8 @@ export class AlmacenFormulario {
     evento.preventDefault();
     if (this.ocupado()) return;
     this.error.set(null);
-    this.errorClave.set(this.a || this.clave().trim() ? null : 'Escribe la clave.');
-    this.errorNombre.set(this.nombre().trim() ? null : 'Escribe el nombre.');
+    this.errorClave.set(this.a || this.clave().trim() ? null : 'Escriba la clave.');
+    this.errorNombre.set(this.nombre().trim() ? null : 'Escriba el nombre.');
     const tipo = this.tipo();
     if (this.errorClave() || this.errorNombre() || !tipo) return;
 

@@ -67,7 +67,7 @@ limpiar() {
 trap limpiar EXIT
 
 # ---------------------------------------------------------------- certificados de prueba
-SIN4='excluded;IP:0.0.0.0/0.0.0.0'; SIN6='excluded;IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0'; TODAS="$SIN4,$SIN6"
+SIN4='excluded;IP:0.0.0.0/0.0.0.0'; SIN6='excluded;IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0'; TODAS="$SIN4,$SIN6"; SINSUB="excluded;DNS:.$CENTRAL"
 SOLO_IP='permitted;IP:127.0.0.2/255.255.255.255'
 autoridad() {  # nombre «restricciones»|- [basicConstraints] [critical,|nada]
   local critica="${4-critical,}"
@@ -81,40 +81,62 @@ hoja() {  # nombre autoridad CN SAN
   openssl req -new -newkey rsa:2048 -nodes -keyout "$T/c/$1.key" -out "$T/c/$1.csr" -config "$T/c/$1.cnf" 2> /dev/null
   openssl x509 -req -in "$T/c/$1.csr" -CA "$T/c/$2.crt" -CAkey "$T/c/$2.key" -CAcreateserial -out "$T/c/$1.crt" -days 2 -sha256 -extfile "$T/c/$1.cnf" -extensions ext 2> /dev/null
 }
+# IT-1335: la autoridad REAL y su certificado, con el código del central (preparar_red_local); así, si el central cambia lo que emite, esta prueba lo ve.
+del_central() {  # nombre hoja [ip]
+  local d="$T/central/$1"; mkdir -p "$d/pki"
+  (
+    die() { echo "ERROR: $*" >&2; exit 1; }; info() { :; }
+    # shellcheck disable=SC2034  # las usa autoridad-central.sh
+    PKI="$d/pki"; SEC="$d/secretos"; DOMINIO="$CENTRAL"; IP_CENTRAL="${3:-}"; USUARIO_CADDY=root
+    # shellcheck source=../central/lib/autoridad-central.sh
+    . "$AQUI/../central/lib/autoridad-central.sh"
+    preparar_red_local
+  ) || falla "el central no generó su autoridad ($1)"
+  cp "$d/pki/autoridad-central.crt" "$T/c/$1.crt"; cp "$d/secretos/autoridad/autoridad-central.llave" "$T/c/$1.key"
+  cp "$d/pki/central.crt" "$T/c/$2.crt"; cp "$d/secretos/certificado.llave" "$T/c/$2.key"
+}
+restriccion_de() { openssl x509 -in "$T/c/$1.crt" -noout -ext nameConstraints; }
 huella() { openssl x509 -in "$T/c/$1.crt" -noout -fingerprint -sha256 | cut -d= -f2; }
 echo "== Autoridades y certificados de prueba"
-autoridad buena "permitted;DNS:$CENTRAL,$TODAS"
-autoridad siguiente "permitted;DNS:$CENTRAL,$TODAS"
-autoridad tercera "permitted;DNS:$CENTRAL,$TODAS"
-autoridad conip "permitted;DNS:$CENTRAL,$SOLO_IP"
-autoridad conip6 "permitted;DNS:$CENTRAL,$SOLO_IP,$SIN6"
+del_central buena central
+del_central siguiente central2
+del_central tercera central3
+del_central conip conip-esa 127.0.0.2
+# Las que se rechazan se arman a mano, cada una con UNA diferencia respecto de la real; «exacta» y «exactaip» comprueban que se parte de la real.
+autoridad exacta "permitted;DNS:$CENTRAL,$SINSUB,$TODAS"
+autoridad exactaip "permitted;DNS:$CENTRAL,$SINSUB,$SOLO_IP,$SIN6"
+[ "$(restriccion_de exacta)" = "$(restriccion_de buena)" ] && [ "$(restriccion_de exactaip)" = "$(restriccion_de conip)" ] \
+  || falla "las autoridades armadas a mano ya no parten de lo que emite el central: $(restriccion_de buena) $(restriccion_de conip)"
 autoridad libre -
-autoridad nocritica "permitted;DNS:$CENTRAL,$TODAS" "" ""
-autoridad noca "permitted;DNS:$CENTRAL,$TODAS" "CA:false"
-autoridad sinmencion "permitted;DNS:$CENTRAL"
-autoridad solo4 "permitted;DNS:$CENTRAL,$SIN4"
-autoridad solo6 "permitted;DNS:$CENTRAL,$SIN6"
-autoridad dosnombres "permitted;DNS:$CENTRAL,permitted;DNS:$OTRO,$TODAS"
-autoridad dominio "permitted;DNS:it1265.test,$TODAS"
-autoridad red "permitted;DNS:$CENTRAL,permitted;IP:127.0.0.0/255.255.255.0"
-autoridad correo "permitted;DNS:$CENTRAL,permitted;email:it1265.test,$TODAS"
-autoridad ajena "permitted;DNS:$CENTRAL,$TODAS"
-openssl req -x509 -key "$T/c/buena.key" -out "$T/c/vencida.crt" -sha256 -config "$T/c/buena.cnf" -not_before 20200101000000Z -not_after 20200102000000Z 2> /dev/null \
-  || { cp "$T/c/buena.cnf" "$T/c/v.cnf"; printf '[ca]\ndefault_ca=d\n[d]\ndatabase=%s/i\nserial=%s/s\nnew_certs_dir=%s\ndefault_md=sha256\npolicy=p\nx509_extensions=v3\n[p]\ncommonName=supplied\n' "$T/c" "$T/c" "$T/c" >> "$T/c/v.cnf"
-       : > "$T/c/i"; echo 01 > "$T/c/s"; openssl req -new -key "$T/c/buena.key" -config "$T/c/buena.cnf" -out "$T/c/v.csr" 2> /dev/null
-       openssl ca -batch -selfsign -config "$T/c/v.cnf" -keyfile "$T/c/buena.key" -in "$T/c/v.csr" -out "$T/c/vencida.crt" -notext -startdate 20200101000000Z -enddate 20200102000000Z 2> /dev/null; }
+autoridad nocritica "permitted;DNS:$CENTRAL,$SINSUB,$TODAS" "" ""
+autoridad noca "permitted;DNS:$CENTRAL,$SINSUB,$TODAS" "CA:false"
+autoridad consub "permitted;DNS:$CENTRAL,$TODAS"
+autoridad subajeno "permitted;DNS:$CENTRAL,excluded;DNS:.$OTRO,$TODAS"
+autoridad sinpunto "permitted;DNS:$CENTRAL,excluded;DNS:$CENTRAL,$TODAS"
+autoridad demas "permitted;DNS:$CENTRAL,$SINSUB,excluded;DNS:.$OTRO,$TODAS"
+autoridad sinmencion "permitted;DNS:$CENTRAL,$SINSUB"
+autoridad solo4 "permitted;DNS:$CENTRAL,$SINSUB,$SIN4"
+autoridad solo6 "permitted;DNS:$CENTRAL,$SINSUB,$SIN6"
+autoridad dosnombres "permitted;DNS:$CENTRAL,permitted;DNS:$OTRO,$SINSUB,$TODAS"
+autoridad dominio "permitted;DNS:it1265.test,$SINSUB,$TODAS"
+autoridad red "permitted;DNS:$CENTRAL,permitted;IP:127.0.0.0/255.255.255.0,$SINSUB,$SIN6"
+autoridad ipconsub "permitted;DNS:$CENTRAL,$SOLO_IP,$SIN6"
+autoridad ipsin6 "permitted;DNS:$CENTRAL,$SINSUB,$SOLO_IP"
+autoridad correo "permitted;DNS:$CENTRAL,permitted;email:it1265.test,$SINSUB,$TODAS"
+autoridad ajena "permitted;DNS:$CENTRAL,$SINSUB,$TODAS"
+openssl req -x509 -key "$T/c/exacta.key" -out "$T/c/vencida.crt" -sha256 -config "$T/c/exacta.cnf" -not_before 20200101000000Z -not_after 20200102000000Z 2> /dev/null \
+  || { cp "$T/c/exacta.cnf" "$T/c/v.cnf"; printf '[ca]\ndefault_ca=d\n[d]\ndatabase=%s/i\nserial=%s/s\nnew_certs_dir=%s\ndefault_md=sha256\npolicy=p\nx509_extensions=v3\n[p]\ncommonName=supplied\n' "$T/c" "$T/c" "$T/c" >> "$T/c/v.cnf"
+       : > "$T/c/i"; echo 01 > "$T/c/s"; openssl req -new -key "$T/c/exacta.key" -config "$T/c/exacta.cnf" -out "$T/c/v.csr" 2> /dev/null
+       openssl ca -batch -selfsign -config "$T/c/v.cnf" -keyfile "$T/c/exacta.key" -in "$T/c/v.csr" -out "$T/c/vencida.crt" -notext -startdate 20200101000000Z -enddate 20200102000000Z 2> /dev/null; }
 [ -s "$T/c/vencida.crt" ] || falla "no se pudo crear la autoridad vencida"
 cat "$T/c/buena.crt" "$T/c/buena.key" > "$T/c/conllave.crt"
 cat "$T/c/buena.crt" "$T/c/siguiente.crt" > "$T/c/doble.crt"
 echo "esto no es un certificado" > "$T/c/basura.crt"
-hoja central buena $CENTRAL "DNS:$CENTRAL"
-hoja central2 siguiente $CENTRAL "DNS:$CENTRAL"
 hoja central-ajena ajena $CENTRAL "DNS:$CENTRAL"
 hoja otronombre buena $OTRO "DNS:$OTRO"
+hoja subdominio buena "sub.$CENTRAL" "DNS:sub.$CENTRAL"
 hoja ipv4 buena $CENTRAL "DNS:$CENTRAL,IP:127.0.0.2"
 hoja ipv6 buena $CENTRAL "DNS:$CENTRAL,IP:::1"
-hoja conip-nombre conip $CENTRAL "DNS:$CENTRAL"
-hoja conip-esa conip $CENTRAL "DNS:$CENTRAL,IP:127.0.0.2"
 hoja conip-otra conip $CENTRAL "DNS:$CENTRAL,IP:127.0.0.3"
 hoja conip-v6 conip $CENTRAL "DNS:$CENTRAL,IP:::1"
 hoja conip-otronombre conip $OTRO "DNS:$OTRO"
@@ -171,11 +193,12 @@ servir() {  # certificado [ip] [modo] -> PTO y REG
 
 foto_almacen() { { find /etc/ssl/certs /usr/local/share/ca-certificates -printf '%p %m %l\n' | LC_ALL=C sort; sha256sum /etc/ssl/certs/ca-certificates.crt; } | sha256sum; }
 foto() { { find "$1/pki" -printf '%p %m %u %g\n' | LC_ALL=C sort; find "$1/pki" -type f -exec sha256sum {} + | LC_ALL=C sort; foto_almacen; sha256sum /etc/hosts; } | sha256sum; }
-lineas_hosts() { grep -c "$CENTRAL" /etc/hosts || true; }
+EN_HOSTS="[[:space:]]$CENTRAL([[:space:]]|\$)"   # el nombre completo: sub.$CENTRAL no cuenta
+lineas_hosts() { grep -cE "$EN_HOSTS" /etc/hosts || true; }
 # IT-1296: systemd-resolved sigue contestando unos segundos con una línea ya quitada de hosts. Si hosts no nombra al central, se espera a que la olvide:
 # si no, confiar-central lo da por resuelto y no llega a escribir hosts.
 sin_resolver() {
-  grep -aqw -- "$CENTRAL" /etc/hosts && return 0
+  grep -aqE -- "$EN_HOSTS" /etc/hosts && return 0
   local i; for i in $(seq 100); do [ -n "$(getent ahosts "$CENTRAL")" ] || return 0; sleep 0.1; done
   falla "$CENTRAL sigue resolviendo sin estar en /etc/hosts"
 }
@@ -201,6 +224,14 @@ G="$SIM/pki/autoridad-central.crt"
 # La raíz «ajena» está de verdad en el almacén del sistema durante toda la prueba.
 cp "$T/c/ajena.crt" "$ANCLA"; update-ca-certificates > /dev/null 2>&1
 
+# IT-1335: lo que emite el central, la sucursal lo acepta (el nombre aún no resuelve: guarda y sale con 1).
+acepta() {  # autoridad argumentos...
+  local a="$1"; shift; simular
+  sim --archivo "$T/c/$a.crt" --huella "$(huella "$a")" --nombre "$CENTRAL" "$@"
+  [ "$RC" = 1 ] && cmp -s "$G" <(openssl x509 -in "$T/c/$a.crt") || falla "IT-1335: la autoridad que emite el central debía aceptarse ($a; salió $RC)"
+  pasa "IT-1335: acepta la autoridad que emite el central ($a)"
+}
+acepta buena; acepta conip --ip-certificado 127.0.0.2 --puerto 44399
 simular; ANTES="$(foto "$SIM")"
 negado() {  # código descripción patrón argumentos...
   local codigo="$1" que="$2" patron="$3"; shift 3
@@ -230,6 +261,12 @@ negar_autoridad nocritica "restricción que no es crítica" "no es crítica"
 negar_autoridad sinmencion "limita los nombres y no dice nada de las IP" "exactamente"
 negar_autoridad solo4 "excluye las IPv4 y no las IPv6" "exactamente"
 negar_autoridad solo6 "excluye las IPv6 y no las IPv4" "exactamente"
+negar_autoridad consub "admite también los subdominios" "exactamente"
+negar_autoridad subajeno "excluye los subdominios de otro nombre" "exactamente"
+negar_autoridad sinpunto "excluye el propio nombre, no sus subdominios" "exactamente"
+negar_autoridad demas "trae una exclusión de más" "exactamente"
+negar_autoridad ipconsub "con --ip, admite también los subdominios" "exactamente" --ip-certificado 127.0.0.2
+negar_autoridad ipsin6 "con --ip, no excluye las IPv6" "exactamente" --ip-certificado 127.0.0.2
 negar_autoridad dosnombres "admite además otro nombre" "exactamente"
 negar_autoridad dominio "admite todo el dominio" "exactamente"
 negar_autoridad correo "restringe algo que no es nombre ni IP" "No se entiende"
@@ -287,8 +324,9 @@ probado 2 "el puerto no responde" "VPN, ruta, reenvío o cortafuegos" "https://$
 servir central-ajena; P_AJENA=$PTO
 probado 3 "CA-15 (c): la firmó otra autoridad, aunque esté en el almacén del sistema" "otra autoridad" "https://$CENTRAL:$P_AJENA"
 servir otronombre; probado 3 "certificado de otro nombre" "otro nombre\|no puede emitir" "https://$CENTRAL:$PTO"
-echo "127.0.0.1 $OTRO" >> /etc/hosts
+echo "127.0.0.1 $OTRO sub.$CENTRAL" >> /etc/hosts
 probado 3 "CA-15 (b): la autoridad no puede emitir para otro nombre" "no puede emitir" "https://$OTRO:$PTO"
+servir subdominio; probado 3 "IT-1335: la autoridad no puede emitir para un subdominio" "no puede emitir" "https://sub.$CENTRAL:$PTO"
 servir ipv4 127.0.0.2; probado 3 "CA-15 (b): la autoridad no puede emitir para una IP" "no puede emitir" "https://127.0.0.2:$PTO"
 servir central 127.0.0.1 sucursal; probado 4 "contesta otro servidor" "otro servidor" "https://$CENTRAL:$PTO"
 servir central 127.0.0.1 degradado; probado 4 "el central no está sano" "no está sano" "https://$CENTRAL:$PTO"
@@ -431,9 +469,7 @@ simular
 simular; servir conip-esa 127.0.0.2
 sim --archivo "$T/c/conip.crt" --huella "$(huella conip)" --nombre $CENTRAL --ip-certificado 127.0.0.2 --puerto "$PTO"
 [ "$RC" = 0 ] && grep -q "https://127.0.0.2:$PTO" "$T/salida.txt" || falla "con --ip-certificado debía aceptar y probar por la IP (salió $RC)"
-simular; sim --archivo "$T/c/conip6.crt" --huella "$(huella conip6)" --nombre $CENTRAL --ip-certificado 127.0.0.2 --puerto 44399
-[ "$RC" = 1 ] && [ -s "$G" ] || falla "la forma que además excluye las IPv6 también vale (salió $RC)"
-pasa "--ip-certificado: acepta las dos formas de «solo esa IP»"
+pasa "--ip-certificado: acepta la autoridad del central instalado con --ip"
 simular; touch "$T/falla-reinicio"; sim "${BUENA[@]}" --ip-central 127.0.0.1 --puerto "$P_BUENA"; rm -f "$T/falla-reinicio"
 [ "$RC" = 1 ] && grep -q 'no se pudo reiniciar' "$T/salida.txt" || falla "si el servicio no reinicia debía salir con 1 (salió $RC)"
 pasa "si el servicio no reinicia, sale con 1 y lo dice"
@@ -491,8 +527,9 @@ confiar --archivo "$T/c/buena.crt" --huella "$H" --nombre $CENTRAL --ip-central 
 [ "$(systemctl show -p ActiveEnterTimestampMonotonic "$SERVICIO.service")" != "$INICIO" ] || falla "no reinició el servicio"
 en_marcha "tras confiar-central"
 REG=$R_BUENA; llega "CA-15 (a), después de confiar-central" "https://$CENTRAL:$P_BUENA"
-echo "127.0.0.1 $OTRO" >> /etc/hosts
+echo "127.0.0.1 $OTRO sub.$CENTRAL" >> /etc/hosts
 servir otronombre; rechaza "CA-15 (b), otro nombre" "https://$OTRO:$PTO"
+servir subdominio; rechaza "IT-1335, un subdominio del central" "https://sub.$CENTRAL:$PTO"
 servir ipv4 127.0.0.2; rechaza "CA-15 (b), sin --ip, una IPv4" "https://127.0.0.2:$PTO"
 servir ipv6 ::1; rechaza "CA-15 (b), sin --ip, una IPv6" "https://[::1]:$PTO"
 REG=$R_AJENA; rechaza "CA-15 (c), otra autoridad que sí está en el almacén del sistema" "https://$CENTRAL:$P_AJENA"

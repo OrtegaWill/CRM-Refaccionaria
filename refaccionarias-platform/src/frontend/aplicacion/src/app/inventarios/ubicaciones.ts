@@ -179,9 +179,9 @@ export class Ubicaciones {
     if (this.ocupado()) return;
     this.error.set(null);
     const nivel = this.nivel();
-    this.errorNivel.set(nivel ? null : 'Elige el nivel.');
-    this.errorClave.set(this.clave().trim() ? null : 'Escribe la clave.');
-    this.errorNombre.set(this.nombre().trim() ? null : 'Escribe el nombre.');
+    this.errorNivel.set(nivel ? null : 'Elija el nivel.');
+    this.errorClave.set(this.clave().trim() ? null : 'Escriba la clave.');
+    this.errorNombre.set(this.nombre().trim() ? null : 'Escriba el nombre.');
     if (!nivel || this.errorClave() || this.errorNombre()) return;
     const padre = this.padreId();
     const cuerpo = {
