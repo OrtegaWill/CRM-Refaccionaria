@@ -105,7 +105,7 @@ Tabla con **Nombre**, **Origen**, **Calificación**, **Registrado** y **Estado**
 |---|---|---|---|---|
 | **Nuevo prospecto** | Abre la captura | Cliente potencial nuevo | Oportunidades | «Ya existe un tercero con ese teléfono. Úselo en lugar de duplicarlo.» <!-- error: crm.prospecto.posible_duplicado --> |
 | **Todos**, **Sin convertir**, **Convertidos** | Filtra la lista | Para trabajar los pendientes | Registrar, Toda la sucursal u Oportunidades | Muestra el mensaje y **Reintentar** |
-| **Abrir el existente** | Abre el registro que ya tenía ese teléfono | Aviso de posible duplicado | Oportunidades | «No existe o no tienes acceso.» |
+| **Abrir el existente** | Abre el registro que ya tenía ese teléfono | Aviso de posible duplicado | Oportunidades | «No existe o no tiene acceso.» |
 | **Corregir** | Cambia origen, calificación e interés | Datos nuevos | Oportunidades | Muestra lo vigente si otra persona lo cambió |
 | **Convertir en cliente** | Le agrega el papel de cliente, tras confirmar con **Convertir** | Cuando empieza a comprar | Oportunidades | «El prospecto ya es cliente: no se convierte otra vez.» <!-- error: crm.prospecto.ya_es_cliente --> |
 
@@ -162,7 +162,7 @@ Una tarjeta por etapa abierta con, por cada moneda, el número de oportunidades,
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Configurar las etapas** | Abre Etapas | Si no hay ninguna etapa | Etapas | Sin el permiso dice «Aún no hay etapas en el embudo. Pide a quien administra la empresa que las configure.» |
+| **Configurar las etapas** | Abre Etapas | Si no hay ninguna etapa | Etapas | Sin el permiso dice «Aún no hay etapas en el embudo. Pida a quien administra la empresa que las configure.» |
 | **Reintentar** | Vuelve a pedir el embudo | Tras un error | Oportunidades o Toda la sucursal | Muestra el mensaje |
 
 ### Campos y filtros
