@@ -169,6 +169,22 @@ public sealed class FichaDeMovilEnDebugPruebas : IDisposable
         Assert.Contains(lineas, l => l.Categoria == Enrutado && l.Mensaje.Contains("syn/dispositivos/{ficha}", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// Recortada a 40 y en otro renglón: la regla por forma (48 o más, IT-1293) ya no la reconoce; solo la oculta limpiar el texto entero.
+    /// </summary>
+    [Fact(Timeout = 60_000)]
+    public async Task IT1295_AC_2_una_ficha_recortada_en_otro_renglon_tampoco()
+    {
+        Arrancar();
+        var recortada = FichaFalsa()[..40];
+
+        var (estado, lineas) = await Enviar($"GET {Base}movil/%0A{recortada} HTTP/1.1");
+
+        Assert.Equal(404, estado);
+        SinFicha(lineas, recortada);
+        Assert.Contains(lineas, l => l.Categoria == Enrutado);
+    }
+
     [Theory(Timeout = 60_000)]
     [InlineData("movil/")]
     // Con la m codificada la regla del prefijo no coincide: queda la de la forma (IT-1293).
