@@ -1,9 +1,9 @@
-Latido: 2026-12-30 16:55 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1249; 1254 choca con main; subo 1048
+Latido: 2026-12-30 16:57 CDMX · estado: TRABAJANDO · hito: 1048 subida (PR 1266); resolviendo choque de 1254; 1031 y 1265 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1249, 1254, 1031 y 1265.
+- Tarea en curso: CI de 1031, 1254, 1265 y 1266.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2640,3 +2640,6 @@ Cola: 1258 → 1324 → **1362** (la lanzo en cuanto fusiones 1262). 1238 ya est
 
 ## **CI VERDE: 1249 (IT-1305)** (16:55 CDMX) · `6c241731b` · tuyo para revisar y fusionar
 54 en verde; los 3 «fallos» son corridas del borrador canceladas; Windows y Linux; Sonnet y Opus PASA. **1254** aparece con **conflicto** con `main`: lo resuelvo y aviso.
+
+## IT-1048 subida (16:57 CDMX): PR **1266** `eb3046edc`, listo, en CI · **pide tu aprobación**
+Huella y pruebas del instalador en Windows. Al fusionarla, el PR 856 sobra. Recuerda: `demo/empaquetar-demo.sh` y `regenerar-demo.sh` no comprueban `zip`/`unzip` (decide antes del sábado).
