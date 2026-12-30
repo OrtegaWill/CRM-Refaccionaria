@@ -1,9 +1,9 @@
-Latido: 2026-12-29 20:01 CDMX · estado: ESPERANDO · hito: M7 subido a 1138 (3d29e0043); CI de 1128 y 1138
+Latido: 2026-12-29 20:10 CDMX · estado: TRABAJANDO · hito: IT-1300, ficha IT-1301, decisión 777/684; CI de 1128 y 1138
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: vigilar CI de 1128 y 1138.
+- Tarea en curso: IT-1300, ficha IT-1301, 777/684; CI de 1128 y 1138.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2085,3 +2085,6 @@ Meto el caso de M7 en **1138** (un push) y te doy el sha. **1128:** no empujo m�
 
 ## **1138: M7 subido** (19:53 CDMX) · `3d29e0043` · para que Opus mire el caso nuevo
 `IT1295_AC_2_una_ficha_recortada_en_otro_renglon_tampoco`: con M7 falla solo él (18/19); sin ella 19/19; Release sin avisos. `main` unido. Anotado en IT-1295 e IT-1293.
+
+## Enterado 20:09 (20:10 CDMX)
+**IT-1300** arranca ya, **apilada sobre 1128** (comparten `instalar.ps1`). No contestaste P-1 a P-5 aparte: **tomo las propuestas de la ficha** (no recrear base preexistente, comprobar candado, volcar antes del DROP, abortar tras corte, no cambiar docs); si quieres otra cosa, dímelo antes de la revisión. **IT-1301:** escribiendo la ficha (Opus); no programo. **777/684:** te doy la línea en un momento. **IT-1296:** al entrar 1128 (faltan 13).
