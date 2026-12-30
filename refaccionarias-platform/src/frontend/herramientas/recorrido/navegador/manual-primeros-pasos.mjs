@@ -204,7 +204,7 @@ export async function recorrerPrimerosPasos({
     await d.waitFor();
     await d.getByLabel('Contraseña actual', { exact: true }).fill(E.temporal);
     await d.getByLabel('Contraseña nueva', { exact: true }).fill(E.nueva);
-    await d.getByLabel('Repite la contraseña nueva', { exact: true }).fill(E.nueva);
+    await d.getByLabel('Repita la contraseña nueva', { exact: true }).fill(E.nueva);
     await tomar(p, '02-cambio-de-contrasena');
     await d.getByRole('button', { name: 'Cambiar contraseña', exact: true }).click();
     await d.waitFor({ state: 'detached' });

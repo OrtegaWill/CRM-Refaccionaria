@@ -4,7 +4,7 @@ import { Aviso } from '@ui/aviso/aviso';
 import { Boton } from '@ui/boton/boton';
 import { Campo } from '@ui/campo/campo';
 
-export const MENSAJE_CODIGO_FALTA = 'Escribe el código de 8 dígitos que te dio el administrador.';
+export const MENSAJE_CODIGO_FALTA = 'Escriba el código de 8 dígitos que le dio el administrador.';
 
 /**
  * Pantalla «Activar esta computadora» (IT-017; SPEC-SYN-001 §6, ADR-016). Aparece en lugar del inicio de
