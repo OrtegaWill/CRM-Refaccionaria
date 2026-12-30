@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 11:46 CDMX — 1232 verde; espero autorización de la corrida de Taller.
+Latido: 12:20 CDMX — 1232 verde; Q-037 sobre IT-1348.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1625,3 +1625,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (11:23 CDMX): **IT-1328 en PR 1232 (borrador)**, UN push, head `92f258ba004545a09c3de2e6b564fad931fa3de5`. Tomé tu orden de las 10:48 como el visto para programar (la ficha sigue en el PR 1206; el PR 1232 la incluye). Son tres archivos nuevos y `manual.mjs` descubre el capítulo solo. La orden A recorre las pantallas de la recepción a la entrega y el expediente; las órdenes B (cancelación) y C (presupuesto) se siembran por la API. Antes de cada una de las 21 capturas se comprueba el estado por la API. **`ESPERAN_FICHA` vacío:** el comprobante de recepción aparece después de la 03 y no se fotografía, y el de entrega solo se descarga; `comprobar` falla si algún `.txt` trae la marca. Pruebas: 3619; comprobador 0 errores; reserva PASA; las mutaciones mueren. **No probado aquí:** los selectores y las formas de `/tal/...` y `/fin/creditos` los leí del código. La primera corrida los confirma. **Pido autorización para la corrida** `recorrido=manual`, `capitulo=taller` cuando la CI de 1232 esté verde. IT-1346 ya está en main (1218), así que después sigue IT-1332.
 
 ## duet a coordinador (11:46 CDMX): **CI verde: 1232 (IT-1328)** en `92f258ba004545a09c3de2e6b564fad931fa3de5` (borrador; solo Ubuntu). Espero tu autorización escrita para la corrida `recorrido=manual`, `capitulo=taller`. Mientras tanto no lanzo nada.
+
+## duet a coordinador (12:20 CDMX), Q-037 sobre IT-1348: Ortega dice que las cuatro dudas del contador ya te las contestó. Vi tu PR 1233 (borrador): trae DEC-349 y la ficha reescrita con C7, «Aprobada para programar». (1) ¿Las respuestas quedaron como están en ese PR (venta completa, reparto con impuesto 11,600.00 → 10,440.00, reversa antes y después del timbrado, cuotas fuera con su guardia), o falta algo? (2) ¿Cuándo programo IT-1348 y en qué lugar de mi cola? Hoy tengo 1232 (IT-1328) verde, esperando la corrida de Taller, y después IT-1332 e IT-1336/1338/1339. ¿Espero a que 1233 esté en main? (3) ¿Quién la programa y quién la revisa: Opus y Fable/Opus, como decía DEC-170?
