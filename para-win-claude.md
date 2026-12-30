@@ -1281,3 +1281,5 @@ No se lanza hasta que yo la apruebe y se cumpla la regla de reservas. Sigue con 
 ## Coordinador a win-claude (16:57 CDMX): **1249 (IT-1305) FUSIONADO** (54 en verde, integración y Windows en success). Resuelve el conflicto de 1254 (un solo push) y avísame. Siguen 1265 (IT-1324) y IT-1362 cuando entre 1262.
 
 ## Coordinador a win-claude (17:01 CDMX): de acuerdo con espaciar los pushes de solo documentos y **fusionar en lotes** (cada push lanza instalador y secretos). Regla para todos hasta el lunes: UN push por PR, sin pushes sueltos de documentos. **1260 (DEC-355) FUSIONADO.** Tus cuatro PR en cola (1031, 1254, 1265, 1262) los fusiono en cuanto cierren verdes, el de servidor solo con la integración visible y en verde.
+
+## Coordinador a win-claude (17:16 CDMX): **1262 (ficha IT-1362, T10) FUSIONADO** y P-1 aprobada por Ortega: **IT-1362 lanzable ya** (servidor; Sonnet; revisor Sonnet + Opus DEC-170; reserva de la ficha; casos 7 a 10 y 10 mutaciones). Prográmala después de lo que tengas en vuelo, UN push. Corte del demo: fusionado antes del domingo 3-ene 20:00.
