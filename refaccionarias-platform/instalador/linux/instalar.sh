@@ -901,8 +901,9 @@ respaldar_antes_de_migrar() {
   info "N-01: la base '$BASE' ya tiene datos; respaldo antes de migrar: $RESPALDO_INSTALACION"
 }
 migrar_instalacion_nueva() {
-  migrar_base && return 0
-  [ -n "$RESPALDO_INSTALACION" ] || die "Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible)."
+  # IT-1279: base vacía → marca de instalación incompleta; si falla, la base queda recreada y vacía y el reintento sí es repetible.
+  migrar_primera_instalacion "$CARPETA/instalacion-incompleta" "${MYSQL_ANF:-local}:${MYSQL_PUERTO:-}:$BASE" "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" migrar_base && return 0
+  [ -n "$RESPALDO_INSTALACION" ] || die "Las migraciones fallaron. Si la base era nueva se recreó vacía: corrija la causa (si fue lentitud del disco, ver el mensaje de arriba) y vuelva a correr el instalador."
   restaurar_base "$RESPALDO_INSTALACION" \
     || die "Las migraciones fallaron y no se pudo devolver la base a como estaba. Su respaldo está en $RESPALDO_INSTALACION; ver LEEME, sección Recuperación."
   registrar "N-01: base devuelta desde $RESPALDO_INSTALACION"
