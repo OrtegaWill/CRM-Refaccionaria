@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 01:59 CDMX · estado: TRABAJANDO · hito: PR 858 (IT-1015): main unida, compila, formato OK y 8/8 en local; corren sus mutaciones M1 y M2 recompiladas
+Latido: 2026-12-30 02:15 CDMX · estado: TRABAJANDO · hito: PR 858 (IT-1015) empujado; IT-1266 espera que 1162 este en main; PR 859 (IT-1017): main unida, compilando y probando en local
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
