@@ -139,7 +139,7 @@ describe('Seguimiento de traspasos a sucursal (IT-465; SPEC-INV-003 §5.1, AC-IN
 
   it('sin permiso lo dice', async () => {
     const s = await montar(['inv.existencia.consultar']);
-    expect(s.el.textContent).toContain('No tienes permiso para dar seguimiento');
+    expect(s.el.textContent).toContain('No tiene permiso para dar seguimiento');
   });
 
   it('cierre sin diferencia: manda solo la versión, sin motivo, y pasa axe', async () => {
@@ -168,7 +168,7 @@ describe('Seguimiento de traspasos a sucursal (IT-465; SPEC-INV-003 §5.1, AC-IN
     expect(panel().querySelector('[data-con-diferencia]')).not.toBeNull();
     await pulsar(m, 'data-cerrar-traspaso');
     m.ctl.expectNone(`${DETALLE}/cerrar`);
-    expect(panel().textContent).toContain('Con diferencia, escribe el motivo del cierre');
+    expect(panel().textContent).toContain('Con diferencia, escriba el motivo del cierre');
     escribir(campoPorEtiqueta(panel(), 'Motivo del cierre'), 'Faltaron dos piezas en la caja');
     await m.esperar();
     await pulsar(m, 'data-cerrar-traspaso');

@@ -29,7 +29,7 @@ Cualquier persona que consulta existencias: vendedor, cajero, almacenista o enca
 
 4. Arriba aparece el código y el nombre del producto, y un aviso:
    - «Hay existencia reportada en otra sucursal. Es informativa: no se aparta ni se promete.»
-   - o «Ninguna sucursal reporta existencia con los últimos datos recibidos. Esto no es definitivo: el dato puede estar atrasado. Confirma con la sucursal o cotiza.»
+   - o «Ninguna sucursal reporta existencia con los últimos datos recibidos. Esto no es definitivo: el dato puede estar atrasado. Confirme con la sucursal o cotice.»
 5. La tabla muestra, por sucursal:
    - **Sucursal**.
    - **Existencia**: **Hay** o **No reporta existencia**.
@@ -42,10 +42,10 @@ Cualquier persona que consulta existencias: vendedor, cajero, almacenista o enca
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Elige el producto.» | Seleccionó **Consultar** sin elegir producto. | Elija el producto. |
+| «Elija el producto.» | Seleccionó **Consultar** sin elegir producto. | Elija el producto. |
 | «No hay otras sucursales con datos de este producto.» | Ninguna otra sucursal ha informado este producto. | Confirme con la otra sucursal o cotice. |
-| «Para elegir un producto necesitas el permiso de consultar el catálogo.» | Su rol no puede buscar productos. | Pida a quien administra la sucursal que revise su rol. |
-| «No tienes permiso para consultar las existencias» | Su rol no tiene el permiso de consultar existencias. | Seleccione **Volver al inicio** y pida que revisen su rol. |
+| «Para elegir un producto necesita el permiso de consultar el catálogo.» | Su rol no puede buscar productos. | Pida a quien administra la sucursal que revise su rol. |
+| «No tiene permiso para consultar las existencias» | Su rol no tiene el permiso de consultar existencias. | Seleccione **Volver al inicio** y pida que revisen su rol. |
 | El mensaje del error con **Reintentar** | No se pudo consultar. | Seleccione **Reintentar**. |
 
 ## Relacionado

@@ -64,8 +64,8 @@ Una solicitud pasa por **Solicitada**, **Atendida**, **Rechazada** o **Cancelada
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «La sucursal elegida no es válida: debe ser otra sucursal activa de tu empresa.» <!-- error: inv.traspaso.sucursal_no_valida --> | Eligió una sucursal que ya no está activa, que es de otra empresa o que es la suya. | Elija otra sucursal de la lista. |
-| «El envío todavía no llega a esta sucursal. Espera a que se sincronice e inténtalo de nuevo.» <!-- error: inv.traspaso.aun_no_llega --> | La mercancía llegó antes que la información del envío. No se puede recibir lo que la sucursal todavía no conoce. | Vuelva a intentar cuando el traspaso aparezca en **Traspasos por recibir**. |
+| «La sucursal elegida no es válida: debe ser otra sucursal activa de su empresa.» <!-- error: inv.traspaso.sucursal_no_valida --> | Eligió una sucursal que ya no está activa, que es de otra empresa o que es la suya. | Elija otra sucursal de la lista. |
+| «El envío todavía no llega a esta sucursal. Espere a que se sincronice e inténtelo de nuevo.» <!-- error: inv.traspaso.aun_no_llega --> | La mercancía llegó antes que la información del envío. No se puede recibir lo que la sucursal todavía no conoce. | Vuelva a intentar cuando el traspaso aparezca en **Traspasos por recibir**. |
 | «Esta acción no es válida en el estado actual del traspaso.» <!-- error: inv.traspaso.transicion_invalida --> | Otra persona cambió el traspaso. | Cierre la ventana; la lista se vuelve a leer. Revise el estado. |
 
 ## Relacionado

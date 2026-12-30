@@ -58,9 +58,9 @@ export const MENSAJES_INV: Readonly<Record<string, string>> = {
   'inv.traspaso.motivo_requerido': 'Con diferencia, escribe el motivo del cierre.',
   'inv.traspaso.transicion_invalida': 'Esta acción no es válida en el estado actual del traspaso.',
   'inv.traspaso.sucursal_no_valida':
-    'La sucursal elegida no es válida: debe ser otra sucursal activa de tu empresa.',
+    'La sucursal elegida no es válida: debe ser otra sucursal activa de su empresa.',
   'inv.traspaso.aun_no_llega':
-    'El envío todavía no llega a esta sucursal. Espera a que se sincronice e inténtalo de nuevo.',
+    'El envío todavía no llega a esta sucursal. Espere a que se sincronice e inténtelo de nuevo.',
   'inv.recepcion.ya_registrada':
     'Esa recepción ya estaba registrada y no se duplicó. Revisa lo recibido en el traspaso.',
   'inv.ajuste.recepcion_posterior_sin_conciliar':
