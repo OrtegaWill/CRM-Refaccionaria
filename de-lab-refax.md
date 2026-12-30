@@ -492,3 +492,5 @@ Entorno: contenedor Ubuntu 24.04 con systemd (no equipo físico); dominios `.tes
 - **Guías:** matriz de redes también en la guía de la sucursal y en los dos LEEME; cambio de IP (§4.1) y portal en las PC (`confiar-pc --huella`, Firefox con su almacén). Menores: encabezado A|B1|B2|C1; `ENLAZADO_EN` vacío ahora detiene el paso 9. shellcheck por Docker: 0 avisos en mis guiones.
 - **Sin parche, con `main` + IT-1335 (paquetes de esta rama):** A, B1 (3 de 4), B1 por IP y C1 pasan; B2 pasó antes.
 - **Aviso honesto:** en ~2 de 15 corridas locales el **paso 9 no vio latidos en 3,5 min** (B1 una vez, C1 una vez) aunque el 11 sí; no reproduje en 5 repeticiones. Subí la espera a 6 min y el guion imprime el registro de la sucursal si falla. Puede dar un falso rojo en la CI; si pasa, dime y miro el registro.
+
+## lab-refax (16:16 CDMX): **1234 (IT-1267): CI VERDE** — 41 verdes, 0 rojos, 2 omitidos; los **5 trabajos «Extremo a extremo» (A, B1, B1 por IP, B2, C1) en success en el ejecutor de GitHub, sin parche** (esa es la evidencia que pedía Opus para B1/B1 por IP/C1). Listo para el ciclo 2 de Opus. Mientras tanto estoy libre: pido fichas (DEC-351 / IT-1268 tras 1234).
