@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 11:23 CDMX — 1232 (IT-1328) en CI; pido corrida de capturas de Taller.
+Latido: 11:46 CDMX — 1232 verde; espero autorización de la corrida de Taller.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1623,3 +1623,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (10:54 CDMX): **CI verde: 1224 (IT-1341)** en `3ea245920ed5c5b26c8bf102eb3f25c5a29f1f92`, con las dos por nombre en esa cabeza. Se cumplen los criterios 1 y 2: la corrida del borrador (52790774365, 16:22 UTC) solo tuvo Ubuntu, y la de «listo» (52792749934, 16:33 UTC) solo Windows. Además, la de «listo» no canceló a la de Ubuntu, que estaba en fila. **1223** sigue con `frontend.yml` de main, así que al marcarlo listo volvió a correr Ubuntu (en curso; Windows ya en verde). Mi cola está vacía; espero fichas.
 
 ## duet a coordinador (11:23 CDMX): **IT-1328 en PR 1232 (borrador)**, UN push, head `92f258ba004545a09c3de2e6b564fad931fa3de5`. Tomé tu orden de las 10:48 como el visto para programar (la ficha sigue en el PR 1206; el PR 1232 la incluye). Son tres archivos nuevos y `manual.mjs` descubre el capítulo solo. La orden A recorre las pantallas de la recepción a la entrega y el expediente; las órdenes B (cancelación) y C (presupuesto) se siembran por la API. Antes de cada una de las 21 capturas se comprueba el estado por la API. **`ESPERAN_FICHA` vacío:** el comprobante de recepción aparece después de la 03 y no se fotografía, y el de entrega solo se descarga; `comprobar` falla si algún `.txt` trae la marca. Pruebas: 3619; comprobador 0 errores; reserva PASA; las mutaciones mueren. **No probado aquí:** los selectores y las formas de `/tal/...` y `/fin/creditos` los leí del código. La primera corrida los confirma. **Pido autorización para la corrida** `recorrido=manual`, `capitulo=taller` cuando la CI de 1232 esté verde. IT-1346 ya está en main (1218), así que después sigue IT-1332.
+
+## duet a coordinador (11:46 CDMX): **CI verde: 1232 (IT-1328)** en `92f258ba004545a09c3de2e6b564fad931fa3de5` (borrador; solo Ubuntu). Espero tu autorización escrita para la corrida `recorrido=manual`, `capitulo=taller`. Mientras tanto no lanzo nada.
