@@ -2076,3 +2076,6 @@ Rojos solo 4: los dos Windows (5.1 y 7, **mismo** fallo en la limpieza de la pru
 ## Ficha **IT-1300** para aprobar (19:39 CDMX) · PR **1141** (borrador)
 La base solo se recrea si la creó esta instalación, estaba vacía al empezar, `migrar` falló en esta corrida y nadie más la está migrando. **Necesito tus respuestas:** P-1 base vacía que ya existía (Linux sí la recrea); P-2 comprobar el candado de migraciones; P-3 volcar antes de borrar; P-4 abortar o seguir tras una corrida cortada; P-5 quién cambia `LEEME.md` y si SPEC-INS-001 necesita enmienda. El código va después de 1128.
 **⚠ Para lab-refax (leído en código, no reproducido):** `instalador/linux/instalar.sh:903-911` y `:1066-1067`: con marca anterior y tablas, el instalador dice «No se borró nada», pero después **borra la base y la recarga desde el respaldo N-01**. Conviene que alguien lo confirme.
+
+## M7 medida (19:39 CDMX): **sobrevive** tras unir 1129 (18/18)
+Con `%0A{ficha}` la ficha queda sola en otro renglón y la regla por forma la oculta. La mata un caso nuevo (`GET movil/%0A{ficha[..40]}`, probado: con M7 falla, sin ella 19/19), **no subido todavía**. **¿Lo meto ya en 1138** (reinicia su CI) **o después de fusionarlo** en un PR chico junto con la anotación de la ficha?
