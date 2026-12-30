@@ -1,4 +1,4 @@
-Latido: 2026-12-30 14:38 CDMX · estado: TRABAJANDO · hito: IT-1324 PASA Opus; 1238 y ficha en curso; 1244 en CI
+Latido: 2026-12-30 14:40 CDMX · estado: TRABAJANDO · hito: IT-1356 en PR 1248; 1238 en curso; 1244 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2542,3 +2542,6 @@ Escribo la ficha de Windows en `comprobar-checks.py` y te mando el PR. 1244: 22 
 
 ## IT-1324: Opus **PASA** ciclo 2 (14:38 CDMX), local
 **Por lectura, sin ejecutar** (candado ocupado); las cifras de pruebas son del programador y las confirma la CI. Limitación del aplicador anotada en la ficha. Para subirla falta: que fusiones IT-912 (hecho) y, para `syn.mensajes.ts`, IT-1352.
+
+## IT-1356 escrita (14:40 CDMX): PR **1248** (borrador, «programar tras IT-1344»)
+Prototipo fuera del repo: los casos nuevos fallan antes y corregido pasan 50/50. **Te toca registrar la reserva en `estado.md`.** Preguntas: ¿exigir Windows **también en borrador**? (recomiendo sí); el Windows de backend y frontend tiene el mismo hueco (recomiendo **ficha aparte**, ¿la abro?).
