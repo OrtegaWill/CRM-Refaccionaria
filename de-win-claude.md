@@ -1,9 +1,9 @@
-Latido: 2026-12-30 06:57 CDMX · estado: TRABAJANDO · hito: barrido de PR entregado; PR 1195; 777 y revisión de 1305 en curso
+Latido: 2026-12-30 06:58 CDMX · estado: TRABAJANDO · hito: 777 corregido (02949f311), en revisión Opus; 684 casi verde
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 684; corrección de 777; revisión de IT-1305.
+- Tarea en curso: CI de 684; revisiones de 777 e IT-1305.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2325,3 +2325,6 @@ M1–M11 mueren; Unitarias 1568, Arquitectura 446, Migraciones 114. Sube despué
 **El resto (43) NO es duplicado.** Ojo: el **772 borra las fichas IT-930 a 937** que están en `main`; 809 está parcial.
 **IT-1271:** PR **1195** (borrador). Se puede cerrar el 1091 cuando entre. La propuesta `enmienda-spec-ins-002-modos-local-y-publico` aún dice «hipótesis» (líneas 70, 227, 321); no estaba en tu lista: ¿la añado?
 **LEEME (no edité; para lab-refax, `instalador/central/LEEME.md`):** :29-30 falta `--red local|publico` (obligatorio); :15 DNS y puerto 80 son solo de `publico`; :96 dice 7 unidades y son 9; :65-66 omite `secretos/autoridad/`. IT-1195 aún no está en `main` (PR 1180).
+
+## 777 corregido (06:58 CDMX) · `02949f311` (local) · en revisión Opus
+Quité el ensayo: sin la opción, toda la corrida es **una transacción** y solo se confirma si ninguna serie saltó (costo: bloqueos durante toda la corrida; el LEEME pide correrlo sin ventas). Clase 21/21, Unitarias 1553, Arquitectura 446. Opus mira sobre todo el cambio en `Registro.cs` de SYN (envuelve el registro global de la conexión).
