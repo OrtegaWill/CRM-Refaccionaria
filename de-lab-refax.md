@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 10:44 CDMX · estado: TRABAJANDO · hito: 1219 (IT-1345) en CI tras unir main; IT-1267: escribo el flujo de CI (jobs paquete-sucursal y extremo) y las guias
+Latido: 2026-12-30 10:45 CDMX · estado: TRABAJANDO · hito: IT-1267: flujo de CI y guias escritos; faltan tabla de mutaciones, ficha corregida y el paso 5 sin parche (espera 1213)
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
