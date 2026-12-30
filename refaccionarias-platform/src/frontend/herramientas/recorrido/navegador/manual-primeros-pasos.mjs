@@ -81,7 +81,7 @@ export const DAGA_CON_VISTO_BUENO = Object.freeze([]);
  */
 export const ESPERAN_FICHA = Object.freeze({
   '02-cambio-de-contrasena':
-    'el cuadro dice «Repite la contraseña nueva» en «tú» y IT-1326 lo cambia a «Repita…»: se toma después de IT-1326, en una corrida corta',
+    'IT-1326 cambió la etiqueta del cuadro al «usted»: se toma en una corrida corta con IT-1326 en main',
   '08-modulo-no-disponible':
     'la terminal de desarrollo del recorrido abre todos los módulos: hace falta una PC activada con un tipo que no admita uno (como en el recorrido equipo)',
   '05-licencia':
@@ -202,7 +202,7 @@ export async function recorrerPrimerosPasos({
     await d.waitFor();
     await d.getByLabel('Contraseña actual', { exact: true }).fill(E.temporal);
     await d.getByLabel('Contraseña nueva', { exact: true }).fill(E.nueva);
-    await d.getByLabel('Repite la contraseña nueva', { exact: true }).fill(E.nueva);
+    await d.getByLabel('Repita la contraseña nueva', { exact: true }).fill(E.nueva);
     await tomar(p, '02-cambio-de-contrasena');
     await d.getByRole('button', { name: 'Cambiar contraseña', exact: true }).click();
     await d.waitFor({ state: 'detached' });
