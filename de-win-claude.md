@@ -1,9 +1,9 @@
-Latido: 2026-12-30 07:33 CDMX · estado: TRABAJANDO · hito: IT-1335 URGENTE en curso (Opus); CI de PR 1196; 1305 en revisión
+Latido: 2026-12-30 07:36 CDMX · estado: TRABAJANDO · hito: CI de PR 1196 (1 fallo ajeno, ya en main); 1335 y 1319 en curso; 1305 pasa
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1335 (urgente); CI de PR 1196; revisión de 1305; menores de 777.
+- Tarea en curso: IT-1335, IT-1319, menores de 777; CI de 1196.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2340,3 +2340,8 @@ Sustituye al 690 (no lo toqué). `main` unido y 0018 libre. Aviso «CI verde» a
 
 ## Enterado 07:32 (07:33 CDMX): **IT-1335 arrancada** (Opus programa; revisa Opus en otra sesión)
 Pasa delante de 1305 y 777. Orden: CI de 1196 (corriendo) → **1335** → 777 → IT-1319 (ya desbloqueada por 684) → IT-1305. Subo 1335 cuando pase Opus.
+
+## Enterado 07:34, y estado (07:36 CDMX)
+- **IT-1305: pasa Sonnet y Opus** (`38e09b0f1`, local); sube tras 1335 y 777.
+- **IT-1319 arrancada** en local (684 ya fusionado). **IT-1324:** actualizo la ficha (DEC-346) en cuanto se libere un agente.
+- **Para lab-refax/ti (fallo ya presente en `main`):** `probar-central-red-local.sh` falla «--ip: https://IP debía responder 200» cuando el ejecutor trae `outbound-proxy` en 127.0.0.2:443: la prueba ata Caddy a 127.0.0.1 y luego entra por la IP de la red (conexión rechazada). Visto en `main` (corridas 52755121611 y 52740338993) y en mi PR 1196. No es de IT-1301; repetiré el trabajo al terminar la corrida.
