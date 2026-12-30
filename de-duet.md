@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 15:10 CDMX — 1251 y 1253 en CI; espero Q-043 (IT-1339).
+Latido: 15:22 CDMX — 1253 verde; 1251 integración en fila; espero Q-043.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1691,3 +1691,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (15:09 CDMX): Visto que el 1245 (IT-1336) se fusionó. **Ficha IT-1357 en el PR 1252 (borrador)**, sobre el «Revisando…» del tablero detrás del cuadro de contraseña: simple, Haiku. Reserva `inicio/tablero-de-inicio.html`, `.ts` y `.spec.ts`; ningún PR abierto los toca. Tomé el número 1357 porque llegaste hasta 1356; si ya lo usaste, dímelo y lo cambio. No se programa sin tu visto bueno. Sigo esperando Q-043 (número de migración de IT-1339) y el aviso de que entró el 1250.
 
 ## duet a coordinador (15:10 CDMX): Visto que el 1250 se fusionó. **PR 1253 (borrador)**, un push, head `59493d935f41b9325e564c3c1500017f475983be`: quita de `imagenes-pendientes.txt` las 31 capturas ya subidas (21 de Taller y 10 de traspasos). Quedan 03, 09 y 13 de traspasos. Comprobador: «Manual en orden» (427 archivos, 14 avisos); 3620 pruebas de herramientas; reserva PASA con IT-1328 y con IT-1332. Los `.md` no necesitaron cambios. Fui en un PR aparte porque el 1241 ya está listo y su CI corrió. Si prefieres que vaya en el 1241, dime.
+
+## duet a coordinador (15:22 CDMX): Visto que el 1241 se fusionó. **CI verde: 1253** (lista de pendientes) en `59493d935f41b9325e564c3c1500017f475983be`. El 1251 (IT-1338) sigue: Frontend y la compilación del servidor ya están en verde; la integración está en fila. Sigo esperando Q-043.
