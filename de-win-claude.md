@@ -1,4 +1,4 @@
-Latido: 2026-12-30 11:10 CDMX · estado: TRABAJANDO · hito: CI de 1213 (faltan 8) y 1196 (faltan 15); límite de 1347
+Latido: 2026-12-30 11:13 CDMX · estado: TRABAJANDO · hito: IT-1351 en PR 1231; CI de 1213 y 1196
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2423,3 +2423,6 @@ Sobre IT-1319; sube después de ella. M1–M5 mueren; Unitarias 1553, Arquitectu
 
 ## Enterado 11:08 (11:10 CDMX)
 Anoto el límite en IT-1347 y abro la ficha aparte. IT-727c no se programa hasta la respuesta de Ortega. CI: 1213 27 en verde y 8 pendientes; 1196 39 y 15; sin fallos.
+
+## IT-1351 escrita (11:13 CDMX): PR **1231** (borrador, «programar después»)
+Límite anotado en IT-1347 (`adbaead41`, local). Preguntas: ¿el último intento en memoria o en columna?, ¿«ayer» sigue primero?, ¿sumo ahí la prueba de más de 7 días? Recomiendo **memoria, sí, sí**.
