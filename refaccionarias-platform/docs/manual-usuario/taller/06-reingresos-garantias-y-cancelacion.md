@@ -63,16 +63,16 @@ Una unidad que regresa por una garantía se recibe con una orden nueva: vea [Rec
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Primero registre la devolución en ventas.» | La pieza ya se cobró y no se ha devuelto en ventas. | Registre la devolución en ventas y vuelva a reingresar. |
+| «Primero registre la devolución en ventas.» <!-- error: tal.reingreso.sin_devolucion --> | La pieza ya se cobró y no se ha devuelto en ventas. | Registre la devolución en ventas y vuelva a reingresar. |
 | «Elija la refacción.» | Falta la pieza. | Elíjala. |
 | «Elija la entrega de la que regresa.» | Falta la entrega. | Elíjala. |
 | «Diga cómo viene la pieza.» | Falta la condición. | Elija **Vendible** o **No vendible**. |
-| «Elija a qué almacén de piezas no vendibles regresa.» | El sistema no sabe a qué almacén va. | Elija el **Almacén de piezas no vendibles**. |
-| «Hay refacciones entregadas sin devolver ni clasificar: la orden no se cancela (BR-TAL-017).» | Hay piezas entregadas pendientes. | Devuélvalas o clasifíquelas. |
-| «La orden tiene anticipos con saldo: devuélvalos en caja antes de cancelar.» | Hay anticipos ligados a la orden. | Devuélvalos en caja y vuelva a cancelar. |
-| «No se clasifica más de lo que se consumió (BR-TAL-021).» | La cantidad pasa de lo consumido. | Corríjala. |
+| «Elija a qué almacén de piezas no vendibles regresa.» <!-- error: tal.almacen.no_definido --> | El sistema no sabe a qué almacén va. | Elija el **Almacén de piezas no vendibles**. |
+| «Hay refacciones entregadas sin devolver ni clasificar: la orden no se cancela (BR-TAL-017).» <!-- error: BR-TAL-017 --> | Hay piezas entregadas pendientes. | Devuélvalas o clasifíquelas. |
+| «La orden tiene anticipos con saldo: devuélvalos en caja antes de cancelar.» <!-- error: tal.orden.anticipo_pendiente --> | Hay anticipos ligados a la orden. | Devuélvalos en caja y vuelva a cancelar. |
+| «No se clasifica más de lo que se consumió (BR-TAL-021).» <!-- error: BR-TAL-021 --> | La cantidad pasa de lo consumido. | Corríjala. |
 | «Clasifique al menos una refacción.» | No eligió ninguna clasificación. | Elija al menos una. |
-| «La orden no admite esta operación en su estado actual.» | La orden ya no está en un estado que lo permita. | Revise el estado de la orden. |
+| «La orden no admite esta operación en su estado actual.» <!-- error: tal.orden.estado_no_admitido --> | La orden ya no está en un estado que lo permita. | Revise el estado de la orden. |
 
 ## Relacionado
 
