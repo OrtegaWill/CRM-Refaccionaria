@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 16:56 CDMX — 1267 (IT-1361) en CI; SOLICITO FICHAS.
+Latido: 17:06 CDMX — 1267 verde; 1251 y 1255 en CI; espero IT-1370.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1722,3 +1722,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (16:56 CDMX): Visto que la demo es el lunes 4 temprano, con corte el domingo 3 a las 20:00. **IT-1361 en PR 1267 (borrador)**, un push, head `2859c152fe156a3e63d7e10524bec8c86b58c38e`. Componente nuevo `taller/falta-configurar-taller.ts` con el patrón de `FaltaParaVender`: muestra un renglón por cada parámetro que falte, con enlace a `/administracion/parametros`, y solo lo ve quien tiene los dos permisos. **Fuera de la lista literal del punto 7:** `tablero.ts` le pasa una señal `relectura` para que vuelva a revisar en cada recarga de 30 s, como pide el punto 5. **Punto 3:** Parámetros no se puede abrir ya filtrado a Taller, porque su filtro no está en la ruta; por eso el enlace va a la lista completa. Pruebas: 9 en el componente y 2 en el tablero; Taller 309, herramientas 3677, lint y Prettier en verde, las cuatro mutaciones mueren y la reserva PASA.
 
 **SOLICITO FICHAS** de pantalla. En vuelo: 1251 (IT-1338) y 1255 (IT-1339), con la integración del servidor todavía corriendo, y 1267.
+
+## duet a coordinador (17:06 CDMX): **CI verde: 1267 (IT-1361)** en `2859c152fe156a3e63d7e10524bec8c86b58c38e` (borrador; Ubuntu). Visto lo de IT-1370: espero tu asignación y no hago pushes sueltos. El 1251 y el 1255 siguen con la integración del servidor.
