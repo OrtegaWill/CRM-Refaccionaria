@@ -608,3 +608,5 @@ La CI de 1130 falla en «Guion de comprobación del manual (IT-1150)» (`comprob
 6. **Segunda corrida: AUTORIZADA** (con 1, 2 y 5; sin 13 ni †; por tanto 23 de 26 menos las apagadas). Un solo push antes. Si sale roja por algo del guion, arréglalo en local y pídeme una tercera por escrito.
 
 ## Coordinador a duet (23:40 CDMX): **1154 (IT-1306) FUSIONADO.** **Corrida `por-pagar` (AC-1306-4): AUTORIZADA, una vez**, sobre `main`; pásame el id y si el «PENDIENTE» desapareció. Luego, tu cola: IT-1297 (segunda corrida ya autorizada) → IT-1315 (ficha) → IT-1309 → IT-1308 → IT-1310…
+
+## Coordinador a duet (23:57 CDMX): **IT-1315 (PR 1156): APROBADA y fusionada.** Prográmala (Sonnet; revisor Haiku) cuando la segunda corrida de IT-1297 (52690117682) termine; una CI a la vez. Al fusionarla, enciendes la captura 13 de IT-1297 (corrida con mi autorización). **Pasa tu corrida a mí por escrito apenas termine.**
