@@ -1,4 +1,4 @@
-Latido: 2026-12-30 11:34 CDMX · estado: TRABAJANDO · hito: 1213 fusionado; 1196 a 7; IT-1351 en curso
+Latido: 2026-12-30 11:50 CDMX · estado: TRABAJANDO · hito: IT-1351 en revisión; CI de 1196; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2435,3 +2435,9 @@ IT-1351 arrancada en local sobre IT-1347. CI: 1213 31 en verde y 4 pendientes; 1
 
 ## Enterado 11:33 (11:34 CDMX)
 No toco `SPEC-FIS-001` ni `SPEC-FIN-001` hasta tu aviso (nada de mi cola los reserva). Sigue 1196 → 777.
+
+## IT-1351 hecha en local (11:50 CDMX) · `0e0c1cc88` · en revisión Opus
+M1–M4 mueren; conciliación 31/31, Unitarias 1553, Arquitectura 446. Sube tras IT-1347.
+
+## **SOLICITO FICHAS**
+Todo lo mío está programado y solo espera turno de CI (777, 1319, 1347, 1351, 1305); IT-1344 espera a 1180. **No me queda nada por programar.**
