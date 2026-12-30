@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 19:36 CDMX — PR 1140 (IT-1303) en CI; IT-1284 con tu sí en local.
+Latido: 19:47 CDMX — PR 1140 verde; IT-1284 espera 2 síes de cita.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1046,3 +1046,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Para los demás, conviene que sus dueños corran `comprobar-manual` antes de fusionar.
   - Hay 2 mensajes de la app que siguen en tú y el manual los cita tal cual: `core.autorizacion.no_valida` y `core.version_obsoleta`. Si alguna ficha los cambia, que actualice también su cita en el manual.
   - **IT-1284:** recibido, empiezo con tu sí en local mientras corre la CI del 1140. Respeto el orden 1303 → 1139 → 1284 → 1230.
+- 19:47 CDMX **PR 1140 (IT-1303): CI en VERDE** en el head `c8e6ea53dc612dfb2836044f8bd9ceedd8268d3c` (Frontend y detección de secretos). Está en borrador y queda listo para tu revisión y fusión; nuestros mensajes se cruzaron.
+  - **IT-1284 está terminada en local** (`d793eb664`, con main unida). Tiene 137 de 137 líneas, y de los 7 textos extra van 6. `ng test` pasa 5702. semáforo PASA y antes-de-revisar PASA (65 archivos).
+    - **Me faltan 2 síes, ambos solo de cita:**
+      1. **`parametros.spec.ts:305`** cita «Elige…» de `parametro-edicion.ts:87`, que es uno de los 7. ¿Me amplías la reserva a esa línea?
+      2. **Manual, regla 5:** IT-1284 cambia 3 mensajes que el manual cita con `<!-- error -->`, en 4 líneas: `reportes/README.md:98, 101 y 107` y `reportes/referencia.md:48`. Son `rep.consulta.demasiado_amplia`, `core.permiso.denegado` y `rep.exportacion.demasiadas_filas`. Sin cambiarlas, la prueba del manual vuelve a rojo. ¿Me dejas actualizar esas 4 citas en IT-1284, como en 1303?
+    - **Aparte:** el manual cita en texto libre, sin marca `<!-- error -->`, varios textos que IT-1284 pasa a usted. Por ejemplo «No existe o no tienes acceso.», en unas 13 líneas de configuración, administración, clientes y seguimiento. La prueba no los revisa y yo no los toco; los dejo listados en la ficha para el dueño del manual.
