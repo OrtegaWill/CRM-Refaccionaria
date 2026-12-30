@@ -537,7 +537,7 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
         .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
       await asentar(m.f);
       expect(ficha().querySelector('[data-error]')?.textContent).toContain(
-        'No existe o no tienes acceso.',
+        'No existe o no tiene acceso.',
       );
     });
   });

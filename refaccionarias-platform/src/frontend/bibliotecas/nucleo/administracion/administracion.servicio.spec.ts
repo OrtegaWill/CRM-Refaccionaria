@@ -282,7 +282,7 @@ describe('Errores de la API, uniformes y sin detalles internos (IT-016, criterio
         mensaje: MENSAJE_NO_EXISTE,
         recargar: false,
       });
-      expect(MENSAJE_NO_EXISTE).toBe('No existe o no tienes acceso.');
+      expect(MENSAJE_NO_EXISTE).toBe('No existe o no tiene acceso.');
     });
 
     it('409 de versión obsoleta: ofrece recargar y explica que no se guardó nada', () => {

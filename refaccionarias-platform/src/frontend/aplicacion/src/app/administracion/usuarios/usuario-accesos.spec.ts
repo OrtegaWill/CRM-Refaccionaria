@@ -160,7 +160,7 @@ describe('Historial de accesos (FR-CORE-006; SPEC-CORE-001 §5.1, AC-CORE-09, CP
       .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
     await asentar(m.f);
     expect(m.el.querySelector('[data-error-accesos]')?.textContent).toContain(
-      'No existe o no tienes acceso',
+      'No existe o no tiene acceso',
     );
   });
 });

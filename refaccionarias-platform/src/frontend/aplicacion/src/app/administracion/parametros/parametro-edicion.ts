@@ -106,7 +106,7 @@ import { CambiosDeConfiguracion } from '../falta-para-vender';
                       [attr.aria-invalid]="errores()[n] ? 'true' : null"
                       (change)="escribir(n, $event)"
                     >
-                      <option value="" [selected]="texto(n) === ''">Elige…</option>
+                      <option value="" [selected]="texto(n) === ''">Elija…</option>
                       <option value="true" [selected]="texto(n) === 'true'">Sí</option>
                       <option value="false" [selected]="texto(n) === 'false'">No</option>
                     </select>
@@ -117,7 +117,7 @@ import { CambiosDeConfiguracion } from '../falta-para-vender';
                       [attr.aria-invalid]="errores()[n] ? 'true' : null"
                       (change)="escribir(n, $event)"
                     >
-                      <option value="" [selected]="texto(n) === ''">Elige…</option>
+                      <option value="" [selected]="texto(n) === ''">Elija…</option>
                       @for (o of p().opciones ?? []; track o) {
                         <option [value]="o" [selected]="texto(n) === o">{{ o }}</option>
                       }

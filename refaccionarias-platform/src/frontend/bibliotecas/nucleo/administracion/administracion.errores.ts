@@ -45,7 +45,7 @@ export interface ErrorUi {
   readonly detalle?: readonly DetalleDeModulo[];
 }
 
-export const MENSAJE_NO_EXISTE = 'No existe o no tienes acceso.';
+export const MENSAJE_NO_EXISTE = 'No existe o no tiene acceso.';
 export const MENSAJE_VERSION_OBSOLETA =
   'Otra persona cambió este registro mientras usted lo editaba. Recargue para ver la versión vigente; sus cambios no se guardaron.';
 export const MENSAJE_TRANSICION = 'Esta acción no es válida en el estado actual del registro.';
@@ -59,7 +59,7 @@ export const MENSAJE_PETICION = 'Revise los datos e inténtelo de nuevo.';
 const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
   'core.datos_invalidos': 'Revise los datos: alguno no es válido.',
   'core.parametro.referencia_invalida':
-    'Eso ya no está disponible: no existe, está inactivo o es de otra empresa o sucursal. Elige otro de la lista.',
+    'Eso ya no está disponible: no existe, está inactivo o es de otra empresa o sucursal. Elija otro de la lista.',
   'core.catalogo.tipo_no_declarado': 'Elija un tipo de la lista: ningún módulo usa ese.',
   'core.asignacion.repetida': 'El usuario ya tiene esa asignación.',
   'core.asignacion.fuera_de_la_empresa': 'Ese alcance no pertenece a su empresa.',
@@ -87,7 +87,7 @@ const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
   'core.autorizacion.limite_insuficiente':
     'El límite de esa persona no alcanza para autorizar este valor. Pida a alguien con un límite mayor.',
   'core.autorizacion.autoautorizacion_no_permitida':
-    'No puedes autorizar tu propia solicitud. Pide a otra persona que la autorice.',
+    'No puede autorizar su propia solicitud. Pida a otra persona que la autorice.',
   'core.autorizacion.transicion_invalida':
     'Esta solicitud ya fue resuelta, venció o ya se usó. Actualice la lista.',
   'core.autorizacion.motivo_requerido': 'Escriba el motivo de la autorización.',

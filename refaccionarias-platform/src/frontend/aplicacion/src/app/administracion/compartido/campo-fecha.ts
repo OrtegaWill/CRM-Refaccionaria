@@ -94,7 +94,7 @@ export interface ErroresDePeriodo {
   readonly aviso: string;
 }
 
-const FORMATO = 'Escribe una fecha real como AAAA-MM-DD o elígela en el calendario.';
+const FORMATO = 'Escriba una fecha real como AAAA-MM-DD o elíjala en el calendario.';
 
 /** Mientras se escribe no se marca error: solo con 10 caracteres o más, o con algo que no sea número o guion. */
 function malEscrita(texto: string): boolean {

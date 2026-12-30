@@ -67,7 +67,7 @@ function errorDeCarga(e: ErrorDeApi): ErrorDeCarga {
       </header>
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para ver la licencia">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para ver la licencia">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
