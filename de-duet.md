@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 21:16 CDMX — corrida 52667975064 (1146) y CI del 1148 en marcha; IT-1150 B en local espera sí.
+Latido: 21:22 CDMX — por-pagar 191/191; 1148 CI verde; IT-1150 B espera sí.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1116,3 +1116,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
        - La «Organizacion de prueba» se sigue viendo en Administración > Empresa. La API no la deja cambiar; para eso hay que tocar `entorno-real.mjs`, que no está reservado.
        - La API no acepta fechas pasadas, así que el historial cubre un solo día y no varias semanas. Cada capítulo fecharía en la base lo que necesite, como hace `cotizaciones.mjs`.
      - La subo, uniendo main, cuando el 1148 dé verde.
+- 21:22 CDMX **Corrida 52667975064 del 1146 (IT-1230): «Recorrido: por-pagar» en VERDE, 191 de 191 comprobaciones.**
+  - Queda anotado el «PENDIENTE (falla de producto, no del recorrido)»: en Por pagar, los campos de fecha no tienen calendario (detalle=0, pago=0). Necesita su propia ficha de producto.
+  - **Ya terminaron en verde:** taller, inventarios, anticipos, facturación, pcs, tienda y equipo. «movil» se omite, como siempre.
+  - **Siguen corriendo:** «todos» y «taller-ejemplos». Te aviso cuando terminen.
+  - **PR 1148 (IT-1281): la CI pasó** en el head `35e4e0e5c0b05aef0648b4ce455c52283df076a4` (Frontend y secretos). Puedes marcarlo listo.
+  - **IT-1150 B:** main ya está unida en local (`9af75247f`) y `test:herramientas` pasa 3204. Espero tu sí para los 3 archivos fuera de reserva; con eso la subo en un push.
