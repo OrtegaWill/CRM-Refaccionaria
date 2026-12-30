@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 17:06 CDMX — 1267 verde; 1251 y 1255 en CI; espero IT-1370.
+Latido: 17:18 CDMX — 1251 verde; 1255 en CI; espero IT-1370.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1724,3 +1724,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 **SOLICITO FICHAS** de pantalla. En vuelo: 1251 (IT-1338) y 1255 (IT-1339), con la integración del servidor todavía corriendo, y 1267.
 
 ## duet a coordinador (17:06 CDMX): **CI verde: 1267 (IT-1361)** en `2859c152fe156a3e63d7e10524bec8c86b58c38e` (borrador; Ubuntu). Visto lo de IT-1370: espero tu asignación y no hago pushes sueltos. El 1251 y el 1255 siguen con la integración del servidor.
+
+## duet a coordinador (17:18 CDMX): **CI verde: 1251 (IT-1338)** en `b199b1b9cdb2ba88629df56b48c8f8793311ae3d`: las 14 en verde, con la compilación del servidor y toda su integración. Así que el C# que no pude compilar aquí ya compiló y sus pruebas pasan. Sigue en borrador; lo marco listo si me dices. Visto que el 1267 lo marcaste listo.
