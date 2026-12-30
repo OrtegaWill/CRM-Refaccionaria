@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
 using Plataforma.Compartido;
@@ -142,13 +143,28 @@ public static class CalculoDeConciliacion
 }
 
 /// <summary>
+/// Hora del último intento de conciliar cada día, termine como termine (IT-1351). Vive en memoria, una por proceso: al reiniciar se pierde y cuesta,
+/// a lo más, una vuelta cortada por cada día que falla.
+/// </summary>
+public sealed class IntentosDeConciliacion
+{
+    private readonly ConcurrentDictionary<(Guid SucursalId, DateOnly Dia), DateTime> _ultimos = new();
+
+    public void Anotar(Guid sucursalId, DateOnly dia, DateTimeOffset ahora) => _ultimos[(sucursalId, dia)] = ahora.UtcDateTime;
+
+    /// <summary>En UTC, como <c>actualizado_en</c>; nulo si no se ha intentado desde que arrancó el proceso.</summary>
+    public DateTime? Ultimo(Guid sucursalId, DateOnly dia) => _ultimos.TryGetValue((sucursalId, dia), out var hora) ? hora : null;
+}
+
+/// <summary>
 /// Conciliación diaria, lado de la sucursal (SPEC-SYN-002 §8.10): envía los totales del día local cerrado de cada <see cref="IExportadorDeLineaBase"/>
 /// (<c>TotalesAsync(sucursal, día, día)</c>). El día lo da la zona de la sucursal (<see cref="IZonaDeLaSucursal"/>: la de la sucursal o, si no la hay,
 /// la de la empresa). No concilia con eventos sin enviar ni con una línea base sin resolver: los totales no pueden coincidir todavía. Lo que el central
 /// marcó <c>repetir</c> se manda otra vez en la siguiente vuelta, y un día en <c>alerta</c>, a las 24 horas de su último intento (SC-039). Cada vuelta
 /// manda primero ayer y como máximo <c>MaximoDeDiasPorVuelta</c> días, y se corta si el central no está disponible (IT-1347).
 /// </summary>
-public sealed class ConciliarDelDia(LlamadasDelEnlace llamadas, IEnumerable<IExportadorDeLineaBase> exportadores, IZonaDeLaSucursal zona)
+public sealed class ConciliarDelDia(
+    LlamadasDelEnlace llamadas, IEnumerable<IExportadorDeLineaBase> exportadores, IZonaDeLaSucursal zona, IntentosDeConciliacion intentos)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -161,8 +177,9 @@ public sealed class ConciliarDelDia(LlamadasDelEnlace llamadas, IEnumerable<IExp
     /// <summary>
     /// El día local cerrado (el de ayer en la zona de la sucursal), los marcados <c>repetir</c> y los que están en <c>alerta</c> desde hace 24 horas o más.
     /// El último intento es el del día, no el de cada módulo: la fila de un módulo que ya no existe no se actualiza y repetiría el día en cada vuelta.
-    /// Ayer se envía primero, porque solo se agrega mientras es ayer; después los demás, del más antiguo al más nuevo, hasta el máximo por vuelta. La
-    /// primera falla por central no disponible termina la vuelta; la falla propia de un día no. Los resultados salen en orden de día.
+    /// Ayer se envía primero, porque solo se agrega mientras es ayer; después los demás, hasta el máximo por vuelta, por su último intento, el más antiguo
+    /// primero (IT-1351): sin intento anotado vale su último guardado y, a igualdad, la fecha. Así, un día que siempre falla no tapa a los demás. La primera
+    /// falla por central no disponible termina la vuelta; la falla propia de un día no. Los resultados salen en orden de día.
     /// </summary>
     public async Task<IReadOnlyList<ResultadoDeConciliacion>> EjecutarDelDiaCerradoAsync(CancellationToken cancelacion)
     {
@@ -172,13 +189,14 @@ public sealed class ConciliarDelDia(LlamadasDelEnlace llamadas, IEnumerable<IExp
         }
 
         var hoy = await zona.FechaLocalDeSucursalAsync(enlace.EmpresaId, enlace.SucursalId, llamadas.Reloj.Ahora, cancelacion);
-        var dias = (await llamadas.Operacion.EjecutarAsync(
+        var elegibles = (await llamadas.Operacion.EjecutarAsync(
             async ct => Resultado.Correcto(await new ComandosSql(llamadas.Operacion).ListarAsync(
-                "SELECT dia FROM syn_conciliacion WHERE sucursal_id = @s AND empresa_id = @e GROUP BY dia "
-                + "HAVING SUM(estado = 'repetir') > 0 OR (SUM(estado = 'alerta') > 0 AND MAX(actualizado_en) <= @limite) ORDER BY dia",
-                l => DateOnly.FromDateTime(l.GetDateTime(0)), ct,
+                "SELECT dia, MAX(actualizado_en) FROM syn_conciliacion WHERE sucursal_id = @s AND empresa_id = @e GROUP BY dia "
+                + "HAVING SUM(estado = 'repetir') > 0 OR (SUM(estado = 'alerta') > 0 AND MAX(actualizado_en) <= @limite)",
+                l => (Dia: DateOnly.FromDateTime(l.GetDateTime(0)), Guardado: l.GetDateTime(1)), ct,
                 ("@s", enlace.SucursalId), ("@e", enlace.EmpresaId), ("@limite", llamadas.Reloj.Ahora - EsperaDelDiaEnAlerta))),
-            cancelacion)).Valor.ToList();
+            cancelacion)).Valor;
+        var dias = elegibles.OrderBy(d => intentos.Ultimo(enlace.SucursalId, d.Dia) ?? d.Guardado).ThenBy(d => d.Dia).Select(d => d.Dia).ToList();
         var ayer = hoy.AddDays(-1);
         var tocaAyer = dias.Remove(ayer);
         if (!tocaAyer)
@@ -238,6 +256,8 @@ public sealed class ConciliarDelDia(LlamadasDelEnlace llamadas, IEnumerable<IExp
             return (new ResultadoDeConciliacion(VueltaDeConciliacion.Aplazada, dia), false);
         }
 
+        // Antes de calcular: cuenta como intento aunque el cálculo o la llamada fallen.
+        intentos.Anotar(enlace.SucursalId, dia, llamadas.Reloj.Ahora);
         try
         {
             var totales = await CalculoDeConciliacion.TotalesDelDiaAsync(lista, enlace.SucursalId, dia, cancelacion);

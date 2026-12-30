@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Sincronizacion.Central;
 
-/// <summary>IT-1347: tope y corte al repetir la conciliación. IT-1319 (SC-039): la alerta se apaga sola. IT-430 (SYN-04): conciliación diaria (SPEC-SYN-002 §8.10; NFR-SIN-02). Totales por módulo del día local cerrado; datos ficticios.</summary>
+/// <summary>IT-1351: la repetición se ordena por último intento. IT-1347: tope y corte al repetir la conciliación. IT-1319 (SC-039): la alerta se apaga sola. IT-430 (SYN-04): conciliación diaria (SPEC-SYN-002 §8.10; NFR-SIN-02). Totales por módulo del día local cerrado; datos ficticios.</summary>
 public sealed class ConciliacionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private static readonly DateOnly Dia = new(2026, 11, 29);
@@ -251,21 +251,28 @@ public sealed class ConciliacionPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     }
 
     /// <summary>Deja días antiguos marcados <c>repetir</c> en la sucursal: son elegibles en la siguiente vuelta sin esperar 24 horas.</summary>
-    private static async Task PorRepetirAsync(SucursalEnlazada e, params DateOnly[] dias)
+    private static Task PorRepetirAsync(SucursalEnlazada e, params DateOnly[] dias) => SembrarAsync(e, "repetir", "2026-11-30", dias);
+
+    /// <summary>Deja días antiguos en <c>alerta</c> desde hace más de 24 horas, todos con la misma fecha de guardado.</summary>
+    private static Task EnAlertaAsync(SucursalEnlazada e, params DateOnly[] dias) => SembrarAsync(e, "alerta", "2026-11-28", dias);
+
+    private static async Task SembrarAsync(SucursalEnlazada e, string estado, string actualizadoEn, DateOnly[] dias)
     {
         foreach (var dia in dias)
         {
             await e.Sucursal.EjecutarAsync(
                 "INSERT INTO syn_conciliacion (id, empresa_id, sucursal_id, dia, modulo, totales_sucursal, estado, creado_en, actualizado_en) "
                 + $"VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), "
-                + $"'{dia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}', 'pruebad', '{{}}', 'repetir', '2026-11-30', '2026-11-30')");
+                + $"'{dia.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}', 'pruebad', '{{}}', '{estado}', '{actualizadoEn}', '{actualizadoEn}')");
         }
     }
 
     private static bool EsDeConciliacion(HttpRequestMessage peticion) => peticion.RequestUri!.AbsolutePath.EndsWith("/conciliaciones", StringComparison.Ordinal);
 
-    /// <summary>Anota, en orden de envío, el día de cada petición a <c>/conciliaciones</c> y la deja llegar al central.</summary>
-    private static List<DateOnly> DiasEnviados(SucursalEnlazada e)
+    /// <summary>
+    /// Anota, en orden de envío, el día de cada petición a <c>/conciliaciones</c> y la deja llegar al central, salvo que <paramref name="responder"/> dé otra respuesta.
+    /// </summary>
+    private static List<DateOnly> DiasEnviados(SucursalEnlazada e, Func<DateOnly, HttpResponseMessage?>? responder = null)
     {
         var enviados = new List<DateOnly>();
         e.Red.InterceptarOtras = peticion =>
@@ -274,7 +281,9 @@ public sealed class ConciliacionPruebas(MySqlDesechable mysql) : PruebaDeIntegra
             {
                 using var gzip = new GZipStream(peticion.Content!.ReadAsStream(), CompressionMode.Decompress);
                 using var lector = new StreamReader(gzip);
-                enviados.Add(DateOnly.ParseExact(JsonElement.Parse(lector.ReadToEnd()).GetProperty("dia").GetString()!, "yyyy-MM-dd", CultureInfo.InvariantCulture));
+                var dia = DateOnly.ParseExact(JsonElement.Parse(lector.ReadToEnd()).GetProperty("dia").GetString()!, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+                enviados.Add(dia);
+                return responder?.Invoke(dia);
             }
 
             return null;
@@ -362,5 +371,89 @@ public sealed class ConciliacionPruebas(MySqlDesechable mysql) : PruebaDeIntegra
             Assert.Equal([(Dia, VueltaDeConciliacion.Falla)], await VueltaDiariaAsync(e));
             Assert.Equal(++intentos, e.Red.LlamadasA("/conciliaciones"));
         }
+    }
+
+    [Theory(Timeout = 240_000)]
+    [InlineData(502)]
+    [InlineData(504)]
+    [InlineData(0)] // Tiempo agotado.
+    public async Task AC_1351_1_el_dia_que_corta_la_vuelta_pasa_detras_de_los_demas_en_la_siguiente(int estado)
+    {
+        await using var e = await EnlazadaConVentasAsync(1);
+        var (falla, segundo, tercero) = (Dia.AddDays(-3), Dia.AddDays(-2), Dia.AddDays(-1));
+        await EnAlertaAsync(e, falla, segundo, tercero);
+        var enviados = DiasEnviados(e, dia => dia != falla
+            ? null
+            : estado == 0 ? throw new TaskCanceledException("Tiempo agotado (simulado).") : new HttpResponseMessage((HttpStatusCode)estado));
+
+        Assert.Equal([(falla, VueltaDeConciliacion.Falla), (Dia, VueltaDeConciliacion.Cuadra)], await VueltaDiariaAsync(e));
+        Assert.Equal([Dia, falla], enviados);
+
+        enviados.Clear();
+        _ = await VueltaDiariaAsync(e);
+
+        Assert.Equal([segundo, tercero, falla], enviados);
+
+        // Los intentos fallidos no cambian la fecha que marca la espera de 24 horas del día en alerta.
+        Assert.Equal(1, await e.EnSucursalAsync(
+            $"SELECT COUNT(*) FROM syn_conciliacion WHERE dia = '{falla.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}' AND estado = 'alerta' AND actualizado_en = '2026-11-28'"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_1351_2_ayer_sigue_primero_aunque_haya_fallado_en_la_vuelta_anterior()
+    {
+        await using var e = await EnlazadaConVentasAsync(1);
+        await PorRepetirAsync(e, Dia.AddDays(-2), Dia.AddDays(-1));
+        var fallaAyer = true;
+        var enviados = DiasEnviados(e, dia => fallaAyer && dia == Dia ? new HttpResponseMessage(HttpStatusCode.BadGateway) : null);
+        Assert.Equal([(Dia, VueltaDeConciliacion.Falla)], await VueltaDiariaAsync(e));
+
+        fallaAyer = false;
+        enviados.Clear();
+        _ = await VueltaDiariaAsync(e);
+
+        Assert.Equal([Dia, Dia.AddDays(-2), Dia.AddDays(-1)], enviados);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_1351_3_siete_dias_que_siempre_fallan_no_dejan_fuera_al_sano_mas_nuevo()
+    {
+        await using var e = await EnlazadaConVentasAsync(1);
+        DateOnly[] rotos = [.. Enumerable.Range(0, 7).Select(n => Dia.AddDays(n - 9))];
+        var sano = Dia.AddDays(-1);
+        await PorRepetirAsync(e, [.. rotos, sano]);
+        var enviados = DiasEnviados(e, dia => rotos.Contains(dia) ? new HttpResponseMessage(HttpStatusCode.InternalServerError) : null);
+
+        _ = await VueltaDiariaAsync(e);
+        Assert.Equal([Dia, .. rotos[..6]], enviados);
+
+        enviados.Clear();
+        var segunda = await VueltaDiariaAsync(e);
+
+        Assert.Equal([rotos[6], sano, .. rotos[..5]], enviados);
+        Assert.Contains(((DateOnly?)sano, VueltaDeConciliacion.Cuadra), segunda);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_1351_5_con_mas_de_siete_dias_en_alerta_la_marca_se_apaga_solo_cuando_cuadran_todos()
+    {
+        var central = new EstadoDeExportadorDePrueba { DiferenciaEnLosTotales = 1m };
+        await using var e = await EnlazadaConVentasAsync(1, central);
+        for (var n = 0; n < 9; n++)
+        {
+            Assert.Equal(VueltaDeConciliacion.Alerta, (await ConciliarAsync(e, Dia.AddDays(-n))).Vuelta);
+        }
+
+        central.DiferenciaEnLosTotales = 0m;
+        Avanzar(e, 24);
+
+        Assert.Equal(7, (await VueltaDiariaAsync(e)).Count);
+        Assert.Equal(1, await e.EnCentralAsync(Marca));
+        Assert.Equal(0, await e.EnCentralAsync(RenglonesDeResuelta));
+
+        Assert.Equal(3, (await VueltaDiariaAsync(e)).Count);
+        Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_conciliacion WHERE estado <> 'cuadra'"));
+        Assert.Equal(1, await e.EnCentralAsync(SinMarca));
+        Assert.Equal(1, await e.EnCentralAsync(RenglonesDeResuelta));
     }
 }
