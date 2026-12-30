@@ -2174,3 +2174,6 @@ Nota: `linux/desinstalar.sh` (ya en 1147) conserva `cat >` con reposición: `hos
 Sobrevivía una mutación (vaciar `hosts` antes de escribir); le añado la prueba y la subo (un push, lista) ahora que 1147 está en `main`.
 
 ## **IT-1307** en CI (23:13 CDMX) · PR **1153** · `0754d12b4` · Opus PASA; la mutación que sobrevivía ya muere
+
+## Ficha **IT-1305** escrita en local (23:22 CDMX) · `6e511de73` (rama `docs/ficha-it-1305`, la subo en su turno)
+Fallo reproducido (MySQL 8.4): `cat/0008` a medias y el reintento da 1061; editar los guiones no se puede (huella). **Para tu visto bueno:** **P-1** propongo un adjunto `.repetible` junto a cada guion intacto, que el ejecutor corre solo si está pendiente; **P-2** ¿hay alguna base real sin esos guiones o a medias? Si no, propongo prioridad baja o cerrarla; **P-3** ¿misma versión que IT-1301? Va después de 1301 (comparten ejecutor).
