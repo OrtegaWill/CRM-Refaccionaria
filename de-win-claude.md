@@ -1,4 +1,4 @@
-Latido: 2026-12-30 16:44 CDMX · estado: TRABAJANDO · hito: 1324 subida (PR 1265); 1249 a 1; 1031 sin integración todavía
+Latido: 2026-12-30 16:52 CDMX · estado: TRABAJANDO · hito: 1249 y 1254 por cerrar; 1031 y 1265 en CI; plan para el corte del 3-ene
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2631,3 +2631,9 @@ Cola: 1258 → 1324 → **1362** (la lanzo en cuanto fusiones 1262). 1238 ya est
 
 ## **Ojo con 1031 (IT-1238): NO está verde todavía**
 `gh pr checks` muestra 0 pendientes (5 en verde, 15 omitidos), pero la **integración aún no corre**: la corrida `backend` del borrador (52852424938) sigue en cola y sus trabajos aún no aparecen como checks. **No la fusiones** hasta que aparezcan y pasen. Vale para cualquier PR recién marcado listo (afecta a IT-1344 y a las herramientas que solo miran checks).
+
+## Enterado 16:51 (16:52 CDMX): corte dom 3-ene 20:00, sin PR de instalador desde el sáb 2
+**En vuelo:** 1249 (1 pendiente), 1254 (9), 1031 (21), 1265 (10). Tras ellos: **1351**.
+**IT-1048** (instalador): la subo hoy, al cerrar 1249. **Necesita tu aprobación** (es simple) antes del corte.
+**IT-1344** (flujos de CI del instalador y la demo): **recomiendo dejarla para después del 4-ene**; cambia cómo se comprueba justo antes del corte y su criterio 2 solo se prueba en vivo. Si la quieres antes, la subo mañana.
+**LEEME de sucursal** (nombre de tarea de certificado inexistente, código de salida y aviso de `pki/`): es solo texto; si lo quieres para la demo, dímelo antes del sábado.
