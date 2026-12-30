@@ -36,10 +36,13 @@ Cada capítulo se enlaza aquí cuando se publica.
 17. Reportes y exportaciones. <!-- IT-1167, carpeta reportes/ -->
 18. Administración: usuarios, roles, PCs, autorizaciones y bitácora. <!-- IT-1168, carpeta administracion/ -->
 19. Configuración de la sucursal. <!-- IT-1169, carpeta configuracion/ -->
+20. [Taller](taller/README.md): recibir la unidad, diagnosticar, presupuestar, ejecutar el trabajo, surtir refacciones, cerrar y entregar. <!-- IT-1327, carpeta taller/ -->
 
 ## Referencia por pantalla
 
 Cada capítulo trae su archivo `referencia.md` con una sección por pantalla. Se enlaza aquí junto con su capítulo.
+
+- [Referencia de Taller](taller/referencia.md)
 
 ## Hoja de atajos de teclado
 
@@ -53,7 +56,6 @@ Los demás atajos de cada pantalla se agregan con su capítulo, tal como los mue
 
 Estos capítulos se escriben cuando sus pantallas queden terminadas. No tienen enlace todavía:
 
-- **Taller.** <!-- IT-1120 a IT-1122 -->
 - **Teléfonos y tabletas.** <!-- IT-854, IT-855 e IT-1118 -->
 
 ## Para quien escribe el manual
