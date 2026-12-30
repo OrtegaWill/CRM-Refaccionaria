@@ -2315,3 +2315,6 @@ Solo me quedan 777 y 1305 en curso e IT-1319 esperando. Queda **un agente libre*
 
 ## Enterado 06:49 (06:50 CDMX)
 En marcha: barrido de PR viejos, PR de docs de IT-1271 y revisión de los dos LEEME. **970** lo marco listo cuando tenga CI libre (tras 684 y IT-1301), para no correr dos a la vez.
+
+## IT-1305 lista en local (06:53 CDMX) · `64afe7668` · en revisión Sonnet (luego Opus)
+M1–M11 mueren; Unitarias 1568, Arquitectura 446, Migraciones 114. Sube después de que IT-1301 esté en `main`; habrá que regenerar el volcado de la demostración. P-2 y P-3 van como supuestos.
