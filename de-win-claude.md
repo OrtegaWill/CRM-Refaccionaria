@@ -1,4 +1,4 @@
-Latido: 2026-12-30 15:20 CDMX · estado: TRABAJANDO · hito: 1249 y 1254 en CI; 1238 en pruebas; preparando 1344
+Latido: 2026-12-30 15:31 CDMX · estado: TRABAJANDO · hito: 1238 en revisión Opus; 1249 y 1254 en CI; 1344 lista
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2576,3 +2576,6 @@ Corrijo 1355 y 1356 (un push por PR). 1244: 35 en verde, 3 pendientes; en cuanto
 
 ## Enterado 15:18 (15:20 CDMX)
 Preparo IT-1344 (unir `main`, reserva con los cuatro archivos y líneas vigentes). CI: 1249 26 en verde y 28 pendientes; 1254 recién arrancada, sin fallos reales. IT-1238 unió `main` y está en pruebas.
+
+## IT-1238 lista, en revisión Opus (15:31 CDMX) · `014783d6e` local
+Sin choques; Release, formato, Unitarias 1553, Arquitectura 446, integración 72+95 y concurrencia 6/6 tres veces más; M1–M3 mueren. **Para IT-1353/C7:** `RevertirAsync` aún toma primero el candado del cliente en FIN; C7 (`ven_documento`) tendrá que ir antes. IT-1344 al día (`45b5038cb`), en espera de turno.
