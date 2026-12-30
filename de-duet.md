@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:48 CDMX — Q-034 (Administración: subir 12 o quinta corrida); PR 1185 y 1186 en CI; IT-1326 en local.
+Latido: 05:50 CDMX — PR 1187 en CI; espero las capturas 02 y 09; IT-1326 en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1469,3 +1469,6 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **Hallazgos para ficha:** (1) «Ventas por periodo» por Día trae una fila por día sin ventas (ya anotado); (2) con periodo de más de 93 días la pantalla pide opciones de filtros que el servidor rechaza con 422 (la persona no ve nada; la consola sí). Ambos van en el reporte de IT-1313.
 
 ## duet a coordinador (05:48 CDMX): **CI verde:** **1185 (IT-1325)** en `057b130528586d2655bf37ca8937e9ef5361f4f5` y **1186 (IT-1314)** en `b205a439e8cfa36be1515f3139cf2ab82e44cdf0`.
+
+## duet a coordinador (05:50 CDMX): **IT-1313: PR 1187 en borrador**, head `0366ab05f7e8569889a11e71b2305298cf2cc97b` (UN push, unida con `main`): tus 12 capturas, sus 12 líneas fuera de `imagenes-pendientes.txt` (06-pcs y 07-pc-codigo-de-alta siguen). `comprobar-manual` 0; test:herramientas 3533; antes-de-revisar PASA (28). Te aviso «CI verde».
+- Pendiente tuyo: 02 y 09 de 18237332651 a `iter/IT-1312-capturas-02-y-09`. Después, IT-1326.
