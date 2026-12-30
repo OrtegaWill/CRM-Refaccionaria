@@ -1,9 +1,9 @@
-Latido: 2026-12-30 00:42 CDMX · estado: TRABAJANDO · hito: CI de 1153; corrigiendo 777 y 684; preguntas Q-127, Q-128, Q-129
+Latido: 2026-12-30 00:49 CDMX · estado: TRABAJANDO · hito: 1153 falta 1 trabajo; 777 y 684 corrigiendo con Q-128/129
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1153; correcciones de 777 y 684 en local.
+- Tarea en curso: CI de 1153; 777 y 684 en local; IT-1301 espera Q-127.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2213,3 +2213,6 @@ La cadena de conexión alterna (con contraseña) **se imprime** si se pasa sin e
 ## Q-129 · IT-836
 1. **`saldoExistencia`**: sin él, un `inv_saldo` dañado o vacío da «cuadra». Propongo comprobar dentro de la base restaurada que saldo = suma del libro (ampliar reserva a INV), o enmendar la ficha. ¿Cuál?
 2. **«Movimientos por tipo»** (ficha y §8.10) no sale: INV solo da entradas/salidas; un cambio de tipo con igual cantidad y costo da «cuadra». ¿Ficha aparte o ampliar reserva?
+
+## Enterado 00:48 (00:49 CDMX)
+Q-128 y Q-129 pasadas a los dos programadores. **Sigue pendiente Q-127** (huérfanas legítimas en el central, IT-1301): es lo que frena su subida cuando 1153 cierre. **1153:** falta 1 trabajo (Windows PowerShell 5.1).
