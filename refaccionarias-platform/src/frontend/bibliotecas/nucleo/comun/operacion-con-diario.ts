@@ -68,16 +68,16 @@ export interface AdaptadorDeDiario<D> {
  */
 /** Lo que se dice cuando `pestanaLista()` se rechaza (IT-109): sin la marca de la pestaña no hay exclusión entre pestañas. */
 export const AVISO_SIN_PESTANA =
-  'No se envió nada: no hay espacio en este navegador para asegurar que otra pestaña no haga la misma operación. Libera espacio de almacenamiento y recarga la página.';
+  'No se envió nada: no hay espacio en este navegador para asegurar que otra pestaña no haga la misma operación. Libere espacio de almacenamiento y recargue la página.';
 /** Lo que se dice cuando, por lo mismo, no se puede comprobar nada (IT-110). */
 export const AVISO_SIN_PESTANA_AL_COMPROBAR =
-  'No se pudo comprobar: no hay espacio en este navegador para asegurar que otra pestaña no esté con la misma operación. Libera espacio de almacenamiento y recarga la página.';
+  'No se pudo comprobar: no hay espacio en este navegador para asegurar que otra pestaña no esté con la misma operación. Libere espacio de almacenamiento y recargue la página.';
 /** Lo que se dice cuando no hay persona en sesión: sin ella no se puede anotar y el envío no sale (DEC-196). */
 export const AVISO_SIN_SESION =
-  'No se envió nada: no hay una sesión activa para anotar la operación. Vuelve a entrar e inténtalo de nuevo.';
+  'No se envió nada: no hay una sesión activa para anotar la operación. Vuelva a entrar e inténtelo de nuevo.';
 /** Lo que se dice cuando no se pudo anotar el envío en el diario: no salió (DEC-195, DEC-196). */
 export const AVISO_SIN_DIARIO =
-  'No se envió nada: no hay espacio en este navegador para anotar la operación. Libera espacio de almacenamiento y vuelve a intentarlo.';
+  'No se envió nada: no hay espacio en este navegador para anotar la operación. Libere espacio de almacenamiento y vuelva a intentarlo.';
 /** Como `pestanaLista()`, sin rechazarse: `false` es que no se puede enviar. */
 export const pestanaDisponible = (): Promise<boolean> =>
   pestanaLista().then(

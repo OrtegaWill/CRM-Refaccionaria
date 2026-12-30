@@ -139,7 +139,7 @@ describe('Portal: servicio de política de precios (IT-708; SPEC-CAT-002 §5 y �
     const f = await pf;
     expect(r.ok).toBe(false);
     expect(f.ok).toBe(false);
-    if (!r.ok) expect(r.error.campos?.['sucursalId']).toBe('Elige la sucursal.');
+    if (!r.ok) expect(r.error.campos?.['sucursalId']).toBe('Elija la sucursal.');
   });
 
   it('precios de sucursal: sucursal obligatoria; fueraDePolitica=true solo en la otra forma', async () => {

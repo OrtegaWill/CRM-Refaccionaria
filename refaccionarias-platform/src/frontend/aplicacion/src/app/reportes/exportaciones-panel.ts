@@ -56,8 +56,8 @@ const EN_CURSO = (e: Exportacion) => e.estado === 'pendiente' || e.estado === 'p
         <p data-cargando>Cargando…</p>
       } @else if (lista().length === 0 && !error()) {
         <ui-estado-vacio
-          titulo="Todavía no tienes exportaciones"
-          descripcion="Pide una hoja de cálculo o un PDF desde cualquier reporte."
+          titulo="Todavía no tiene exportaciones"
+          descripcion="Pida una hoja de cálculo o un PDF desde cualquier reporte."
         >
           <button uiBoton accion type="button" data-ir-reportes (click)="irAReportes()">
             Ir a los reportes
@@ -80,11 +80,11 @@ const EN_CURSO = (e: Exportacion) => e.estado === 'pendiente' || e.estado === 'p
                 </small>
                 @if (e.estado === 'fallida') {
                   <small data-motivo>{{
-                    e.error?.mensaje ?? 'No se pudo preparar. Vuelve a pedirla.'
+                    e.error?.mensaje ?? 'No se pudo preparar. Vuelva a pedirla.'
                   }}</small>
                 }
                 @if (e.estado === 'caducada') {
-                  <small data-motivo>El archivo caducó. Vuelve a pedirlo desde el reporte.</small>
+                  <small data-motivo>El archivo caducó. Vuelva a pedirlo desde el reporte.</small>
                 }
               </span>
               <ui-insignia [tono]="tono(e.estado)" [texto]="etiqueta(e.estado)" />

@@ -64,7 +64,7 @@ export const PERMISO_PCS = 'syn.dispositivo.administrar';
 
 /** Suspendida no se autoriza de nuevo: primero se reactiva o se revoca (enmienda de SPEC-SYN-001 §7; IT-1064). */
 export const AYUDA_SUSPENDIDA =
-  'Para autorizarla de nuevo, reactívala si va a seguir en uso, o revócala si se reemplaza.';
+  'Para autorizarla de nuevo, reactívela si va a seguir en uso, o revóquela si se reemplaza.';
 /** IT-1064: qué significa cada valor de la columna «Método». */
 export const AYUDA_METODO =
   'Equipo: autorizado con un certificado instalado en el equipo. Navegador: autorizada desde el navegador.';
@@ -73,7 +73,7 @@ export const AYUDA_PROTECCION =
   'Dónde guarda la PC su permiso: TPM es el chip de seguridad; Software, el almacén de Windows; Archivo, un archivo protegido.';
 /** 422 `nombre_repetido` al autorizar de nuevo: otra PC ya usa ese nombre. */
 export const MENSAJE_AUTORIZAR_NOMBRE_REPETIDO =
-  'Ya existe otra PC con ese nombre en esta sucursal. Renombra una de las dos y vuelve a autorizar.';
+  'Ya existe otra PC con ese nombre en esta sucursal. Renombre una de las dos y vuelva a autorizar.';
 
 /** Hora `HH:mm` en la zona de la sucursal (la del navegador de la sucursal). */
 export function horaDe(iso: string): string {
@@ -106,7 +106,7 @@ const ACCIONES: Readonly<Record<AccionDeDispositivo, Textos>> = {
     confirmar: 'Suspender',
     destructiva: false,
     mensaje: (n) =>
-      `${n} dejará de poder operar de inmediato. Lo que tenga capturado se conserva en su pantalla. Podrás reactivarla cuando quieras.`,
+      `${n} dejará de poder operar de inmediato. Lo que tenga capturado se conserva en su pantalla. Podrá reactivarla cuando quiera.`,
     hecho: (n) => `PC ${n} suspendida`,
   },
   reactivar: {
@@ -121,7 +121,7 @@ const ACCIONES: Readonly<Record<AccionDeDispositivo, Textos>> = {
     confirmar: 'Revocar',
     destructiva: true,
     mensaje: (n) =>
-      `Revocar cierra las sesiones abiertas de ${n} y deja de poder operar. Para usarla otra vez, autorízala de nuevo con un código: conserva su nombre, su caja y su historial.`,
+      `Revocar cierra las sesiones abiertas de ${n} y deja de poder operar. Para usarla otra vez, autorícela de nuevo con un código: conserva su nombre, su caja y su historial.`,
     hecho: (n) => `PC ${n} revocada`,
   },
 };
@@ -342,7 +342,7 @@ export class Pcs {
     // Se vuelve a leer también si se cerró sin confirmar: el registro pudo quedar guardado (IT-339).
     void this.cargar();
     if (!pc || pc === 'releer') return;
-    this.notificaciones.mostrar(`PC ${pc.nombre} registrada. Genera su código para activarla.`);
+    this.notificaciones.mostrar(`PC ${pc.nombre} registrada. Genere su código para activarla.`);
   }
 
   /** Editar nombre y tipo (IT-851, tarea 6): el mismo formulario del registro, con la `version` leída. */
@@ -380,7 +380,7 @@ export class Pcs {
     if (this.ocupada()) return;
     const acepta = await confirmar(this.superposicion, {
       titulo: 'Anular código',
-      mensaje: `El código vigente de ${pc.nombre} dejará de servir. Podrás generar otro cuando haga falta.`,
+      mensaje: `El código vigente de ${pc.nombre} dejará de servir. Podrá generar otro cuando haga falta.`,
       textoConfirmar: 'Anular código',
       destructiva: true,
     });

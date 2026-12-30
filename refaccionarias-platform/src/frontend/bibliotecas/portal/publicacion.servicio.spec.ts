@@ -82,11 +82,11 @@ describe('Portal: servicio de publicar y restaurar versiones (IT-707; SPEC-SYN-0
   });
 
   const errores: [number, string, string][] = [
-    [409, 'syn.version.borrador_cambio', 'El borrador cambió mientras lo revisabas'],
+    [409, 'syn.version.borrador_cambio', 'El borrador cambió mientras usted lo revisaba'],
     [422, 'syn.version.sin_clave_de_firma', 'clave para firmar'],
-    [403, 'core.permiso.denegado', 'No tienes permiso para publicar'],
+    [403, 'core.permiso.denegado', 'No tiene permiso para publicar'],
     [404, 'core.no_existe', 'Ya no existe'],
-    [403, 'portal.sesion.confirmar', 'repetir tu segundo factor'],
+    [403, 'portal.sesion.confirmar', 'repetir su segundo factor'],
   ];
   for (const [estado, codigo, texto] of errores) {
     it(`error ${estado} ${codigo}: nunca es ok y conserva el código`, async () => {

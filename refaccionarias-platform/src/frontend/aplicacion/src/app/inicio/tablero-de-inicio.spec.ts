@@ -174,10 +174,17 @@ describe('Inicio, diseño 2026-12', () => {
     const ids = [...m.el.querySelectorAll('.tarjeta')].map((x) => x.getAttribute('data-atencion'));
     expect(ids).toEqual(['turno', 'cotizaciones', 'agotarse', 'vencidos']);
     expect(m.el.querySelector('[data-atencion="turno"]')?.textContent).toContain(
-      'Tu turno de Caja 1 es de otro día',
+      'Su turno de Caja 1 es de otro día',
     );
     expect(m.el.querySelector('[data-atencion="cotizaciones"]')?.textContent).toContain(
       '2 cotizaciones vencen hoy o mañana',
+    );
+    // IT-1282: los textos de las tarjetas en usted, literales.
+    expect(m.el.querySelector('[data-atencion="turno"]')?.textContent).toContain(
+      'Haga el corte para poder cobrar.',
+    );
+    expect(m.el.querySelector('[data-atencion="cotizaciones"]')?.textContent).toContain(
+      'Llame al cliente o conviértalas en venta.',
     );
   });
 

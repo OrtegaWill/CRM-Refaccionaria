@@ -11,7 +11,7 @@
   @if (sinPermiso()) {
     <ui-estado-vacio
       variante="error"
-      titulo="No tienes permiso para administrar sucursales ni la empresa"
+      titulo="No tiene permiso para administrar sucursales ni la empresa"
     >
       <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
     </ui-estado-vacio>
@@ -39,7 +39,7 @@
             [claveFila]="claveFila"
             [cargando]="cargando()"
             tituloVacio="Todavía no hay sucursales"
-            descripcionVacio="Crea la primera para empezar a operar."
+            descripcionVacio="Cree la primera para empezar a operar."
             accionVacio="Nueva sucursal"
             (accionVacioElegida)="abrir(null)"
             (activar)="abrir($event)"

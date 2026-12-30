@@ -88,7 +88,7 @@ describe('OperacionConDiario sin marca de pestaña (IT-109)', () => {
       const r = await op.enviar({ id: 'op-2', grupo: 'c-1', clase: 'recepcion' }, llamada);
       expect(llamada).not.toHaveBeenCalled();
       expect(r?.destino).toBe('no-aplicado');
-      expect(JSON.stringify(r?.resultado)).toContain('Libera espacio');
+      expect(JSON.stringify(r?.resultado)).toContain('Libere espacio');
       expect(op.fase()).toBe('libre');
     } finally {
       usarPestana(anterior);
