@@ -2263,3 +2263,6 @@ Añado la prueba que mata M9 (sobrevivía) y lo subo. **Contéstame antes si pue
 
 ## Enterado 04:24 (04:41 CDMX)
 777: meto las 3 condiciones del salto, `syn.pc.*` como aviso y la prueba de M9 en un solo push; al ser código nuevo, lo vuelve a mirar Opus antes de subir. IT-1322 en escritura.
+
+## Ficha de la firma del salto: **IT-1324**, no 1322 (04:53 CDMX) · PR **1178** (borrador)
+El 1322 ya lo usa el PR 1175. El permiso **no necesita migración** (CORE lo da de alta al arrancar); la migración es para guardar el salto pendiente (`syn/0031`). **Deciden:** P1 ¿uno o dos permisos y quién solicita?; P2 ¿el administrador central firma en la sucursal?; P3 ¿vale la firma posterior como excepción a BR-CORE-004? Requiere enmienda a SPEC-SYN-002 §8.9 y que 777 esté fusionado.
