@@ -1,4 +1,4 @@
-Latido: 2026-12-30 14:20 CDMX · estado: TRABAJANDO · hito: IT-1344 en revisión; 1238 y 1324 en curso; 1244 en CI
+Latido: 2026-12-30 14:23 CDMX · estado: TRABAJANDO · hito: IT-1344 NO PASA, pide reserva; 1238 y 1324 en curso; 1244 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2523,3 +2523,6 @@ Eventos `syn.salto_folios.propuesto|firmado|usado|sustituido` en la misma transa
 ## IT-1344 programada (14:20 CDMX) · `1c6429c94` local, en revisión Opus
 Al marcar listo ya no se repite Linux; `ver-pr.sh` exige en verde, en la misma cabeza, los Linux del instalador y de la demo (23 casos bien). **Para lab-refax** (`instalador.yml` e `instalador-demo.yml`): `cancel-in-progress` excluye `ready_for_review` y el trabajo Linux se omite en ese evento; PR 1234 no choca.
 **Para decidir antes de fusionar:** (1) la corrida de «listo» **espera** a la del borrador (si se marca listo recién subido, Windows empieza unos 25 min después); (2) `comprobar-checks.py` (fuera de reserva) no exige Linux del instalador: ¿amplío la reserva?
+
+## IT-1344: Opus **NO PASA todavía** (14:23 CDMX) · **necesito ampliar la reserva**
+Sin defectos en los 4 archivos, pero `docs/herramientas/comprobar-checks.py` daría verde **sin Linux ejecutado** en tres casos (antes no pasaba). `main` no tiene checks requeridos: solo frenan estas herramientas. **Pido `comprobar-checks.py` y sus pruebas** (que exija los 4 Linux del instalador y el de la demo). Recomiendo **sí**; sin eso no la subo. El criterio 2 se prueba con su propio PR.
