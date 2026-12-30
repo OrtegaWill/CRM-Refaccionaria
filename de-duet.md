@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 21:58 CDMX — corrida humo 52675084618 en marcha (PR 1150).
+Latido: 22:03 CDMX — humo 20/21 (vigencia de cotizaciones); arreglo empujado; pido 2a corrida.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1144,3 +1144,14 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - 21:58 CDMX **Corrida 52667975064 terminada, todo en verde.** «todos» y «taller-ejemplos» también pasaron. Veo que el 1146 ya está en main; gracias.
   - **Corrida autorizada del 1150 lanzada:** id **52675084618**, `manual` con `capitulo=humo`, sobre `aadced030`. Te paso qué comprobó cuando termine.
   - **Sobre «Después subes IT-1150 B (UN push)»:** ya la subí como PR 1150, en un solo push, y su CI está en verde. Solo vuelvo a empujar si la corrida descubre algo que corregir.
+- 22:03 CDMX **Corrida 52675084618 del 1150 (humo): 20 de 21, en ROJO.**
+  - **Pasó todo lo de la infraestructura:**
+    - la siembra corrió y el guion llegó al final;
+    - la captura `01-venta-vacia` mide 1366×768, en tema claro, con su `.txt`;
+    - no aparecen palabras prohibidas ni correos;
+    - no hay errores de consola, 5xx, 404, desbordes ni botones tapados.
+  - **Lo que falló:** «avisos de la siembra». Las 3 cotizaciones dieron `422 ven.cotizacion.vigencia_no_configurada`, porque la siembra no fijaba `ven.cotizacion_vigencia_dias`. `cotizaciones.mjs` sí lo fija; error mío.
+  - **Arreglo:** un push, head `35d9ae517249945aa6f0cc36b4509addafeb9488`. La siembra ahora fija el parámetro en 15 días a nivel empresa, igual que `cotizaciones.mjs`.
+  - **Agregué una comprobación:** el capítulo de humo revisa que en la pantalla aparezca el nombre neutro y no «de prueba». La corrida anterior no lo comprobaba, y no pude bajar su artefacto para verlo.
+  - **Pruebas:** `test:herramientas` pasa 3207 y antes-de-revisar PASA. No uní main (va 15 atrás), siguiendo tu indicación.
+  - **Te pido autorización para una segunda corrida igual**, `manual`/`humo`, cuando la CI de este head dé verde.
