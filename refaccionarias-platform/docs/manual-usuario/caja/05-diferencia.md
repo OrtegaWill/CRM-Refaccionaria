@@ -14,8 +14,8 @@ El cajero hace el corte. Si la diferencia pasa de lo tolerado, autoriza otra per
 
 ## Pasos
 
-1. Al seleccionar **Cerrar turno**, si hace falta autorización se abre **Se necesita autorización**. La persona autorizada escribe **Acceso del autorizador** y **Contraseña del autorizador** y selecciona **Autorizar**.
-2. Si no está, seleccione **Esperar a otra persona**: la solicitud queda en su bandeja.
+1. Al seleccionar **Cerrar turno**, si la diferencia pasa de lo tolerado se abre **Se necesita autorización** con el aviso «Otra persona debe autorizar esta operación. La solicitud queda en su bandeja; cuando la autorice, vuelva a guardar con los mismos datos y la operación termina.» Usted no ve los importes ni escribe datos de otra persona. El cuadro trae dos botones: **Cancelar** y **Esperar a otra persona**.
+2. Seleccione **Esperar a otra persona**: la solicitud queda en su bandeja. Con **Cancelar** se cierra el cuadro.
 
    ![Corte que necesita autorización](imagenes/08-corte-diferencia.png)
 
@@ -26,7 +26,7 @@ El cajero hace el corte. Si la diferencia pasa de lo tolerado, autoriza otra per
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Otra persona debe autorizar este corte. Cuando lo autorice, vuelve a cerrar con los mismos datos.» | Falta la autorización. | Espere y repita. |
+| «Otra persona debe autorizar este corte. Cuando lo autorice, vuelva a cerrar con los mismos datos.» | Falta la autorización. | Espere y repita. |
 | «La autorización ya no sirve: venció, ya se usó o es de otra línea o de otro valor. Vuelva a pedirla.» <!-- error: core.autorizacion.no_valida --> | No sirve. | Pídala otra vez. |
 
 ## Relacionado
