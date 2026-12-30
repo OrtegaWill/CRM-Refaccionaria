@@ -187,7 +187,7 @@ describe('Contador (IT-010 T-contador, criterios 3 y 5; diseno-interfaz.md §4)'
     escribir('');
     expect(a.valor).toBe(3);
     expect(input.value).toBe('3');
-    expect(mensaje()).toBe('Escribe un número válido. Se conservó 3.');
+    expect(mensaje()).toBe('Escriba un número válido. Se conservó 3.');
   });
 
   it('Enter confirma lo escrito', () => {

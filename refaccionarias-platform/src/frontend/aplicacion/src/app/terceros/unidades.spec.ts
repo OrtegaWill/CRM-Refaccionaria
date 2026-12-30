@@ -73,7 +73,7 @@ describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
     const f = TestBed.createComponent(Unidades);
     f.detectChanges();
     await asentar(f);
-    expect((f.nativeElement as HTMLElement).textContent).toContain('No tienes permiso');
+    expect((f.nativeElement as HTMLElement).textContent).toContain('No tiene permiso');
     ctl.expectNone((r) => r.url.startsWith(L));
   });
 
@@ -152,8 +152,8 @@ describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
     await asentar(m.f);
     boton(panel(), 'Crear unidad')?.click();
     await asentar(m.f);
-    expect(panel().textContent).toContain('Elige el tipo de unidad');
-    expect(panel().textContent).toContain('Elige al propietario');
+    expect(panel().textContent).toContain('Elija el tipo de unidad');
+    expect(panel().textContent).toContain('Elija al propietario');
     m.ctl.expectNone(L);
     const buscar = panel().querySelector('ui-busqueda input') as HTMLInputElement;
     escribir(buscar, 'Ana');
@@ -201,7 +201,7 @@ describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
     boton(panel(), 'Guardar cambios')?.click();
     await asentar(m.f);
     m.ctl.expectNone(`${L}/u-1`);
-    expect(panel().textContent).toContain('Escribe la descripción');
+    expect(panel().textContent).toContain('Escriba la descripción');
     escribir(campoPorEtiqueta(panel(), 'Descripción'), 'Otra descripción');
     boton(panel(), 'Guardar cambios')?.click();
     await asentar(m.f);

@@ -122,7 +122,7 @@ export class EtapaFicha {
       confirmar(this.superposicion, {
         titulo: 'Etapa sin confirmar',
         mensaje:
-          'La etapa pudo quedar guardada. Si cierras, revisa la lista antes de capturarla otra vez.',
+          'La etapa pudo quedar guardada. Si cierra, revise la lista antes de capturarla otra vez.',
         textoConfirmar: 'Cerrar sin confirmar',
       }),
     sinRespuesta: () => this.envio.porConfirmar(),
@@ -241,7 +241,7 @@ export class EtapaFicha {
     if (this.operacion.soltada()) {
       this.notificaciones.mostrar(
         e.resultado.ok
-          ? 'La etapa que cerraste sí quedó guardada.'
+          ? 'La etapa que usted cerr� sí quedó guardada.'
           : `La etapa no se guardó: ${e.resultado.error.mensaje}`,
       );
       return;
