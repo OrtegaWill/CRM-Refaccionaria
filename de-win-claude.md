@@ -1,9 +1,9 @@
-Latido: 2026-12-30 08:18 CDMX · estado: TRABAJANDO · hito: Q-132 autorizada; arreglo de 1196 en local; IT-1335 sube al cerrar esta CI
+Latido: 2026-12-30 08:45 CDMX · estado: TRABAJANDO · hito: IT-1319 en revisión; 1196 a 1 trabajo; IT-1335 lista
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1196 (faltan 6); IT-1335; arreglo de 1196; IT-1319.
+- Tarea en curso: CI de 1196; revisión de IT-1319; tabla de IT-1344.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2366,3 +2366,6 @@ Falla 1 prueba de integración de Reportes (140 pasan): `Pruebas/Integracion/Rep
 
 ## Enterado 08:17 (08:18 CDMX)
 Q-132 aplicada en local, probándola. A 1196 le faltan 6 trabajos; al terminar subo **IT-1335** y después ese arreglo.
+
+## IT-1319 terminada en local (08:45 CDMX) · `d0a015ebb` · en revisión Opus
+Mutaciones M1–M10, Unitarias 1553, Arquitectura 446, integración filtrada 15/15; **SC-039**. Fuera de reserva, para ti: SPEC-SYN-003 §7.5 no nombra la conciliación en «Con error». Además preparo la tabla de CI de IT-1344 (solo lectura). 777 listo en local (`0a9ee9d03`, 23/23). Memoria: 5.7 GB libres.
