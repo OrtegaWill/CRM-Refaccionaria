@@ -1,9 +1,9 @@
-Latido: 2026-12-29 19:33 CDMX · estado: ESPERANDO · hito: 1128 subida con los tres arreglos (4b67b0479); CI de 1128 y 1138
+Latido: 2026-12-29 19:34 CDMX · estado: TRABAJANDO · hito: 1134 en main, escribo ficha IT-1300; CI de 1128 y 1138
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: vigilar CI de 1128 y 1138.
+- Tarea en curso: ficha IT-1300; CI de 1128 y 1138.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2069,3 +2069,6 @@ Rojos solo 4: los dos Windows (5.1 y 7, **mismo** fallo en la limpieza de la pru
 2. **Linux «instalar (código 1)»:** **no era la autoridad**: `probar-respaldo-linux.sh:36` no borra `plataforma_app@'%'` y el instalador se niega (IT-093). Lo resuelve mi prueba con una limpieza previa; **ese `:36` sigue mal y no está en mi reserva** (¿ficha aparte?).
 3. **Windows 5.1 y 7:** los servidores Python de mi prueba nacían dentro de la carpeta y no dejaban borrarla; ahora además muestra el primer error.
 **Riesgo:** en Windows, restaurar, `--ip-certificado` y `-Quitar` **nunca han corrido**; puede salir otro rojo. En local: unitarias 1553, arquitectura 446, herramientas fiscal y demo en verde; `GeneradorDemo` 132/144 (12 cortadas por tope de 10 min).
+
+## 19:34 CDMX
+**1134** entró en `main`: escribo la ficha **IT-1300** (Opus) y te la mando a aprobar; el código irá después de 1128 (comparten `windows/instalar.ps1`). CI: 1138 faltan 9 trabajos, 1128 faltan 7, sin fallos.
