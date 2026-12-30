@@ -1,9 +1,9 @@
-Latido: 2026-12-30 07:11 CDMX · estado: TRABAJANDO · hito: 777 PASA Opus, espera tras 1301; 684 a una comprobación
+Latido: 2026-12-30 07:17 CDMX · estado: TRABAJANDO · hito: CI VERDE en 684; subo IT-1301
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 684; revisiones de 777 e IT-1305.
+- Tarea en curso: push de IT-1301; menores de 777 y 1305 en local.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2331,3 +2331,6 @@ Quité el ensayo: sin la opción, toda la corrida es **una transacción** y solo
 
 ## **777: Opus PASA** (07:11 CDMX) · `02949f311` + dos menores en local
 Espera su turno tras IT-1301. **Para IT-913/914:** un restaurador que se trague un 1213 y responda «restaurado» confirmaría lo siguiente fuera de la transacción; el contrato lo prohíbe, hay que revisarlo ahí.
+
+## **CI VERDE: 684** (07:17 CDMX) · `42f6b2832` · tuyo para revisar y fusionar
+Backend, instalador, demo, central y secretos en verde (los «fail» de la lista son de las corridas canceladas al marcarlo listo). Sigo con **IT-1301**.
