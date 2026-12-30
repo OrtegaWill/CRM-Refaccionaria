@@ -74,8 +74,16 @@ public static class ComandosDelServidor
     /// <param name="errores">Donde se escriben los errores.</param>
     /// <param name="configurar">Ajuste de la configuración antes de construir el anfitrión (las pruebas la dan en memoria).</param>
     /// <param name="cancelacion">Cancelación del comando.</param>
-    public static async Task<int> EjecutarAsync(
+    public static Task<int> EjecutarAsync(
         string[] args, TextWriter salida, TextWriter errores, Action<WebApplicationBuilder>? configurar = null, CancellationToken cancelacion = default)
+    {
+        var ejecutar = () => DespacharAsync(args, salida, errores, configurar, cancelacion);
+        // IT-836: de conciliar-base no sale ninguna excepción; su mensaje o su pila pueden traer (parte de) la cadena.
+        return args is [ConciliarLaBase, ..] ? ConciliarBase.SinRevelarAsync(errores, ejecutar) : ejecutar();
+    }
+
+    private static async Task<int> DespacharAsync(
+        string[] args, TextWriter salida, TextWriter errores, Action<WebApplicationBuilder>? configurar, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(salida);
@@ -93,6 +101,8 @@ public static class ComandosDelServidor
         // marca-instalacion lleva su subcomando (leer | fijar) como primer argumento sin nombre.
         var subcomando = comando == MarcaInstalacion && args.Length > 1 && !args[1].StartsWith("--", StringComparison.Ordinal) ? args[1] : null;
         var opciones = LeerOpciones(args.AsSpan(comando == CargarCatalogosFiscales ? args.Length : subcomando is null ? 1 : 2), out var errorDeUso);
+        // IT-836: ese error repite el argumento, que en conciliar-base puede ser la cadena sin el nombre de su opción.
+        errorDeUso = comando == ConciliarLaBase && errorDeUso is not null ? ConciliarBase.ArgumentosNoValidos : errorDeUso;
         if (comando == CargarCatalogosFiscales && string.IsNullOrWhiteSpace(zip))
         {
             errorDeUso = "Falta la ruta del ZIP, y no admite otros argumentos que --reactivar después de ella.";

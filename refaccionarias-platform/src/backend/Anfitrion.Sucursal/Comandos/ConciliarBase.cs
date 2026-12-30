@@ -23,6 +23,10 @@ internal static class ConciliarBase
     public const string Uso = "Uso: conciliar-base [--cadena-conexion <cadena>] [--desde <aaaa-mm-dd> --hasta <aaaa-mm-dd>] [--sucursal <código>] [--contra <archivo JSON>] "
         + "(sin --cadena-conexion se lee la variable " + Variable + "; sin fechas, los últimos 7 días locales cerrados)";
 
+    /// <summary>En lugar del error que repite un argumento o una opción: cualquiera de ellos puede ser (parte de) la cadena.</summary>
+    public const string ArgumentosNoValidos = "Argumentos no válidos (no se repiten: pueden contener la cadena de la base alterna). La cadena va entre comillas después de " + OpcionCadena + ".";
+
+    private const int Formato = 1;
     private const int MaximoDeDias = 366;
     private static readonly string[] Validas = [OpcionCadena, "--desde", "--hasta", "--sucursal", "--contra"];
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = false };
@@ -34,9 +38,9 @@ internal static class ConciliarBase
 
     public static string? Validar(Dictionary<string, string?> opciones)
     {
-        if (opciones.Keys.FirstOrDefault(k => !Validas.Contains(k)) is { } rara)
+        if (opciones.Keys.Any(k => !Validas.Contains(k)))
         {
-            return $"Opción desconocida: {rara}.";
+            return ArgumentosNoValidos;
         }
 
         if (CadenaAlterna(opciones) is null)
@@ -69,6 +73,24 @@ internal static class ConciliarBase
 
     private static DateOnly? Fecha(string? texto) =>
         DateOnly.TryParseExact(texto, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var fecha) ? fecha : null;
+
+    /// <summary>
+    /// Envuelve el comando entero (configuración, arranque y cálculo): ante cualquier excepción escribe solo su tipo, nunca su mensaje ni su pila. Una cadena mal
+    /// formada deja un trozo de sí misma en el mensaje de quien la lee (por ejemplo, lo que sigue a un «;» de una contraseña sin comillas).
+    /// </summary>
+    public static async Task<int> SinRevelarAsync(TextWriter errores, Func<Task<int>> ejecutar)
+    {
+        try
+        {
+            return await ejecutar();
+        }
+        catch (Exception ex)
+        {
+            await errores.WriteLineAsync(
+                "conciliar-base no terminó (" + ex.GetType().Name + "). Revise la cadena de la base alterna (una contraseña con «;» va entre comillas) y los argumentos.");
+            return ComandosDelServidor.Rechazado;
+        }
+    }
 
     public static async Task<int> EjecutarAsync(
         IServiceProvider servicios, Dictionary<string, string?> opciones, TextWriter salida, TextWriter errores, ILogger registro, CancellationToken cancelacion)
@@ -130,17 +152,24 @@ internal static class ConciliarBase
         {
             if (!File.Exists(archivo))
             {
-                await errores.WriteLineAsync("No existe el archivo para comparar: " + archivo);
+                // Sin la ruta: en su lugar puede venir la cadena.
+                await errores.WriteLineAsync("No existe el archivo indicado en --contra.");
                 return ComandosDelServidor.UsoIncorrecto;
             }
 
             try
             {
-                diferencias = Comparar(await File.ReadAllTextAsync(archivo, cancelacion), dias);
+                diferencias = Comparar(await File.ReadAllTextAsync(archivo, cancelacion), sucursal.Codigo, dias);
             }
             catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
             {
                 await errores.WriteLineAsync("El archivo para comparar no es un resultado de conciliar-base.");
+                return ComandosDelServidor.UsoIncorrecto;
+            }
+
+            if (diferencias is null)
+            {
+                await errores.WriteLineAsync("El archivo para comparar es de otra sucursal o de otro formato.");
                 return ComandosDelServidor.UsoIncorrecto;
             }
         }
@@ -149,7 +178,7 @@ internal static class ConciliarBase
         await salida.WriteLineAsync(JsonSerializer.Serialize(
             new
             {
-                formato = 1,
+                formato = Formato,
                 sucursal = sucursal.Codigo,
                 desde = desde.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 hasta = hasta.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
@@ -162,10 +191,18 @@ internal static class ConciliarBase
         return resultado == "difiere" ? ComandosDelServidor.Rechazado : ComandosDelServidor.Correcto;
     }
 
-    /// <summary>Lo de <paramref name="anterior"/> (el JSON de otra corrida) contra lo calculado ahora, clave por clave; una clave que falta de un lado también es diferencia.</summary>
-    private static List<Diferencia> Comparar(string anterior, List<DiaConciliado> ahora)
+    /// <summary>
+    /// Lo de <paramref name="anterior"/> (el JSON de otra corrida) contra lo calculado ahora, clave por clave; una clave que falta de un lado también es diferencia.
+    /// Nulo si ese JSON es de otra sucursal o de otro formato: no se compara.
+    /// </summary>
+    private static List<Diferencia>? Comparar(string anterior, string sucursal, List<DiaConciliado> ahora)
     {
         using var documento = JsonDocument.Parse(anterior);
+        if (documento.RootElement.GetProperty("formato").GetInt32() != Formato || documento.RootElement.GetProperty("sucursal").GetString() != sucursal)
+        {
+            return null;
+        }
+
         var antes = new SortedDictionary<string, decimal>(StringComparer.Ordinal);
         foreach (var dia in documento.RootElement.GetProperty("dias").EnumerateArray())
         {
