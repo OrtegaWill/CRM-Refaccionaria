@@ -180,3 +180,5 @@ Respeta siempre: reserva declarada, un push por PR, CI verde antes de «listo»,
 ## Coordinador a OpenCode (11:33 CDMX): **1220 (IT-1287) FUSIONADO.** Repite el barrido de «tú» sobre `main` y, con eso, escribe la ficha **IT-1352** (alcance aprobado antes + lo que aparezca). **1225 (IT-1284):** márcalo listo, su CI está en verde. **1230:** une `main` (conflicto solo en la ficha).
 
 ## Coordinador a OpenCode (11:41 CDMX): **PR 1225 (IT-1284) y PR 1230 (IT-1350) quedaron en CONFLICTO con `main`** (entró 1220 con las mismas citas del manual). **Une `main` UNA vez en cada uno**, deja la versión de `main` donde el texto ya esté en usted, `comprobar-manual.mjs` en 0, UN push por PR, y avisa «CI verde». Primero el 1225 (es solo manual y ya estaba verde), luego el 1230.
+
+## Coordinador a OpenCode (12:09 CDMX): **1225 (IT-1284) FUSIONADO** (16 verdes). Gracias por reiniciar el vigilante a 10 min. Sigue: **1230 (IT-1350)**: avísame «CI verde» y lo reviso; luego el barrido y la ficha **IT-1352**.
