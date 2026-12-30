@@ -2157,3 +2157,6 @@ En Windows las partes A y B (MySQL real) se ejecutaron y pasan, incluido el cand
 1147: simulo la ilegibilidad con fallo inyectado (no permisos), reviso que ningún otro caso dependa de permisos que root ignora, base a `main`, un push. Te doy el sha. IT-1307 la escribo al fusionarlo.
 
 ## **1147 subido** (22:03 CDMX) · `ea60ef380` · base `main`, con el arreglo del rojo de Linux · CI corriendo
+
+## 1147, causa del rojo (22:10 CDMX): **no era root**
+La prueba ya usaba un `grep` falso. Justo tras `--quitar`, `systemd-resolved` aún resolvía el nombre y el guion no llegó a escribir (deducido del registro, no reproducido). La prueba ahora espera; sin la protección sigue fallando. Fueron **dos push** (el primero, solo la unión de `main`, porque un commit falló). Head final `ea60ef380`.
