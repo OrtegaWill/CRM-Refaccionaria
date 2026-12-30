@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 07:30 CDMX · estado: BLOQUEADO · hito: IT-1267: Q-003, confiar-central rechaza la autoridad del central (excluye dns); sigo con el humo y el guion hasta el paso 4
+Latido: 2026-12-30 07:34 CDMX · estado: TRABAJANDO · hito: IT-1267: humo en red local hecho y mutado; guion de la combinacion A escrito, primera corrida completa en curso (sucursal parchada en local por Q-003)
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
