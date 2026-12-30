@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 23:54 CDMX · estado: TRABAJANDO · hito: IT-1266 en local: CA-23 comprometida (prueba y 3 mutaciones); escrita la renovacion diaria del certificado (CA-19: script, unidades, emision atomica); ahora su prueba
+Latido: 2026-12-30 00:00 CDMX · estado: TRABAJANDO · hito: IT-1266 en local: CA-23 y CA-19 (renovacion diaria) con prueba que pasa; corren mutaciones M0-M3; sigue rotacion (CA-20) y alerta de 180 dias
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
