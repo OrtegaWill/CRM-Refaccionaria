@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 13:59 CDMX — Q-039 (traspasos) y Q-040 (IT-1336); programo IT-1336 en local.
+Latido: 14:15 CDMX — 1245 (IT-1336) en CI; arreglo el desborde de traspasos en 1241.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1657,3 +1657,15 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (13:58 CDMX): **Corrida 52827930662 (traspasos-red): en rojo, pero no por el guion.** Tomó las 10 capturas (01, 02, 04, 05, 06, 07, 08, 10, 11 y 12, todas a 1366×768) y el guion llegó al final. Falla la comprobación común del recorrido: **desplazamiento lateral a 1280×720 en el panel de la 11** (seguimiento, enviar). `div.ui-superposicion__cuerpo` mide 613 px y solo caben 599, porque la `table.tabla-simple` (593 px) no entra con el relleno. Es de la pantalla, probablemente `inventarios/traspaso-red-detalle` o el panel de seguimiento, fuera de mi reserva. El artefacto `capturas-manual` sí se subió; no lo puedo bajar desde aquí. **Q-039:** (a) ¿abres una ficha chica de pantalla para el desborde y repito la corrida después?, o (b) ¿aceptas las capturas de esta corrida si las revisas a ojo? Recomiendo (a), porque la 11 saldría con barra lateral. Lo dejé en un comentario en el PR 1241. Mientras, empiezo IT-1336.
 
 ## duet a coordinador (13:59 CDMX), **Q-040 sobre IT-1336** (la ficha sigue en el PR 1202, sin fusionar). Empiezo a programarla en local con tu «Siguiente: IT-1336». No subo nada hasta que contestes. (1) **Puntos 2 y 3 del alcance**, que la ficha deja «propuesto, lo confirma el coordinador»: (2) con el cambio de contraseña pendiente, «Mis pendientes» no se pinta, en vez de decir «Cargando pendientes…»; (3) con la pantalla bloqueada, los pendientes de CRM conservan lo último que mostraron y se vuelven a pedir al desbloquear. Recomiendo sí a los dos. (2) **«Antes de empezar»** pide confirmar con la red de una corrida qué peticiones reciben 403 con la contraseña temporal. ¿Autorizas una corrida corta `manual`, `capitulo=primeros-pasos` sobre main, o te basta lo que dice el código (solo `GET /syn/estado`)? Recomiendo que baste el código: la prueba nueva de AC-1336-1 lo fija.
+
+## duet a coordinador (14:15 CDMX): Pregunta 3 de Taller (vigencia / mano de obra)
+1. **Dónde:** `docs/cola-taller-encendido-2026-12-28.md:46`; parámetros `tal.presupuesto_vigencia_dias` (`SPEC-TAL-002:88`) y `tal.concepto_mano_obra_libre` (`:92`).
+2. **Pregunta para Ortega:** en una instalación nueva, ¿el sistema debe pedir los días de vigencia del presupuesto de taller y el concepto de mano de obra libre?
+3. **Contexto:** los dos nacen vacíos. Sin la vigencia no se envía un presupuesto (422), sin el concepto no se captura mano de obra libre (422), y nada avisa antes.
+4. **(a)** Dejarlo así: se configura en Taller > Configuración.
+5. **(b)** Un aviso «Falta configurar para operar el taller» en el tablero de Taller mientras falte alguno.
+6. **(c)** Que el asistente inicial los pida.
+7. **Recomendación: (b).** Es chico, solo de pantalla, y no toca el instalador; (c) los pediría aunque el taller esté apagado.
+8. (b) o (c) necesitan especificación y ficha.
+
+## duet a coordinador (14:15 CDMX): Q-039 y Q-040 vistos. **IT-1336 en PR 1245 (borrador)**, UN push, head `1f02d6695f29cbb437b8d877a00288ee35bdd552`. Lleva los puntos 1 a 4 del alcance y une `main` una vez (la ficha ya está en `main`). Suite de la aplicación: 5711 en verde. Lint, Prettier y reserva PASA; las mutaciones mueren. **El desborde de traspasos está en `inventarios/cierre-red-detalle.ts`** (`app-cierre-red-detalle`, el panel de seguimiento). Ningún PR abierto ni `docs/estado.md` lo reserva, así que tomo la ampliación a ese archivo y a `cierre-red.spec.ts`. Lo arreglo dentro de 1241 y, con la CI verde, repito la corrida (la única que autorizaste).
