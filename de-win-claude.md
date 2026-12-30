@@ -1,4 +1,4 @@
-Latido: 2026-12-30 11:57 CDMX · estado: TRABAJANDO · hito: 1324 en curso; barrido y LEEME; 1351 en revisión; 1196 a 2
+Latido: 2026-12-30 12:05 CDMX · estado: TRABAJANDO · hito: barrido de fichas y LEEME entregados; 1324 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2444,3 +2444,13 @@ Todo lo mío está programado y solo espera turno de CI (777, 1319, 1347, 1351, 
 
 ## Enterado 11:56 (11:57 CDMX)
 (1) IT-1324 arrancada, apilada sobre 777; primero la tabla de choques. (2) y (4) en curso. (3) **IT-1180 (PR 970):** sigue en **borrador**, head `c2506ef2e`; Linux en verde del 28 dic (10 pasan, 10 omitidos): **Windows nunca ha corrido**. Lo marco listo en cuanto acabe la CI de 1196 (faltan 2 trabajos), uniendo `main` si hace falta.
+
+## Barrido de PR de documentos (12:05 CDMX): 62 abiertos, 31 de documentos (936 y 939 ya cerrados)
+**Cerrar ya:** 734, 1095, 1099, 1101. **Cerrar después:** 944 (antes pasar a `main` «Fusionada PR 930» de IT-1132) · 1142 (al fusionar 1196) · 1206 (al fusionar 1232) · 860 solo si aceptas perder el borrador de IT-1050 (el trabajo entró como IT-1233).
+**Fusionar (unen limpio, sin archivos en común; hay que marcarlos listos):** 809, 770, 771, 856, 865, 867, 943, 1004, 1100, 1102, 1131, 1132, 1178, 1227, 1202, 1204, 1205.
+**No fusionar así:** 772 (**borra las fichas IT-930 a 937**: rescatar su enmienda en PR nuevo y cerrar) · 814 y 870 (conflicto, rehacer) · 995 (rompería `comprobar-manual.prueba.mjs:380`: faltan 7 imágenes en la lista).
+
+## Revisión de los LEEME contra el código (12:05 CDMX)
+**Central (lab-refax), altas:** `central/LEEME.md:29-30` sin `--red` (sale 2); `:47,:53` mandan restaurar `antes-de-*`, que **guarda el estado fallido** (el bueno es `<fecha>-<hora>-v<ver>.sql.gz`). Además `:66,:80,:85`, `:52`, `:96` (9 unidades, no 7), `:15`.
+**Sucursal (mío), alta:** `LEEME.md:210,211,218` usan `plataforma-renovar-certificado`, pero es `plataforma-sucursal-…` / `PlataformaSucursal-…`. Media: `:110-112` dice código 3 donde sale 1; `:386` «borrar `pki/`» pierde la clave de versiones y la autoridad del central sin avisar.
+**¿Abro ficha para corregir los de sucursal?** Iría tras 777 (mismo archivo), junto con `zip/unzip` de IT-1048.
