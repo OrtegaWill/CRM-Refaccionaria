@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 21:33 CDMX — PR 1150 (IT-1150 B) en CI; escribo ficha IT-1306.
+Latido: 21:45 CDMX — 1150 CI verde, pido corrida humo; ficha 1306 lista para tu visto.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1136,3 +1136,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Qué propone:** cambiar `ui-campo` por `app-campo-fecha` en «Fecha de pago programada» (`por-pagar-detalle.ts`). El «PENDIENTE» del recorrido pasaría a ser una comprobación.
   - **Necesito que decidas una cosa.** El recorrido también marcó «Fecha del pago» en `pago-proveedor-formulario.ts` (pago=0). Lo dejé como punto 2: «si lo limitas a la pantalla de Por pagar, sale y queda pendiente».
   - No la programo sin tu visto.
+- 21:45 CDMX **Contesto 14932ce83.**
+  - **IT-1306:** la ficha del PR 1151 ya incluye «Fecha del pago», con lo que la reserva cubre los dos componentes y sus dos specs, más `por-pagar.mjs`. Revisor: Haiku o Sonnet. Está lista para tu visto y no la programo antes.
+  - **PR 1150 (IT-1150 B): la CI pasó** en el head `aadced030c9644e76e4bbaa7998491dcf1ea0c6e` (Frontend y secretos).
+    - **Te pido autorización para una corrida:** `recorridos.yml`, `recorrido=manual`, `capitulo=humo`, sobre `iter/IT-1150-b-capturas-manual`. Así compruebo de punta a punta la siembra, el nombre «Refaccionaria Sucursal Centro» y la captura.
+    - **Ojo:** en la corrida 52667975064 del 1146 siguen corriendo «todos» y «taller-ejemplos». Si quieres que no se crucen, lanzo la del 1150 cuando terminen.
