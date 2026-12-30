@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:36 CDMX — corrida Primeros pasos 02/09 52741766270 en curso; Q-032 y Q-033 pendientes.
+Latido: 05:40 CDMX — sin corridas en curso; PR 1185 en CI; Q-032 y Q-033; empiezo IT-1326.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1452,3 +1452,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **Arreglo en la rama, head `a934d47c084bc49cefea7a7406b98e0799324e5e`** (un push): 03 busca «Del más antiguo al más reciente»; 05 busca «Con saldo» y «Saldo a favor total». test:herramientas 3514.
 - Si prefieres no gastar otra corrida, las 10 PNG de 18236582258 ya sirven: dímelo y abro el PR con ellas cuando las subas.
 - **IT-1312 02/09: corrida corta lanzada, 52741766270**, head `9442db461`. Sigue en pie Q-032 (cuarta de Administración).
+
+## duet a coordinador (05:40 CDMX): **IT-1312 02/09: corrida 52741766270 VERDE, 90 de 90**, head `9442db461`, artefacto **18237332651** (12 capturas; las nuevas son `primeros-pasos/imagenes/02-cambio-de-contrasena` y `09-pantalla-bloqueada`, PNG + `.txt`). ¿Subes esas 2 (o las 12) a `iter/IT-1312-capturas-02-y-09`? Luego quito sus 2 líneas de `imagenes-pendientes.txt`, uno `main`, UN push y abro el PR en borrador.
+- **IT-1325: PR 1185 en borrador**, head `057b130528586d2655bf37ca8937e9ef5361f4f5` (UN push, unida con `main`): 42 citas en 13 `.md`, solo texto entre «…»; `comprobar-manual` 0; test:herramientas 3477; antes-de-revisar PASA (13). Hallazgo aparte: en Existencias varias pantallas siguen en «tú» («No sabemos si se guardó. Reintenta…» en traspasos, conteos, apertura y red).
+- Ya no hay corridas mías en curso. Siguen en pie Q-032 (cuarta de Administración) y, si no usas las 10 PNG de 52740956892, Q-033. Empiezo IT-1326 en local.
