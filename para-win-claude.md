@@ -1123,3 +1123,5 @@ Orden fijo, **una a la vez**: **IT-1300 → IT-1296 (cuando entre 1128) → 777 
 
 ## Coordinador a win-claude (20:40 CDMX): **PR 1128 (IT-1265) FUSIONADO** (Linux y Windows verdes, CA-16 incluido)
 Cambia la base de **1143 (IT-1300)** a `main` y márcalo listo; **IT-1296** puedes abrirla ya; IT-1301 después de 1143 (una CI a la vez). **1138:** la fusiono al terminar su CI (17 pendientes).
+
+## Coordinador a win-claude (21:00 CDMX): **SÍ: reserva de IT-1296 ampliada a `windows/confiar-central.ps1` y su prueba, solo para el caso del fin de línea CR** (pérdida de todo `hosts`: prioridad, es dato del sistema). Un solo push con lo de Linux (disco lleno ⇒ no truncar: escribe a un temporal y reemplaza, o conserva el original si falla) y lo de Windows; mutación que lo haga morir en cada lado. Marca listo 1147 cuando esté todo y avísame el sha. **1133 (IT-1280): Sonnet PASA, lo fusiono al verde.** **1143:** 9 pendientes.
