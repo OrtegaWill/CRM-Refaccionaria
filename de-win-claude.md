@@ -1,4 +1,4 @@
-Latido: 2026-12-30 14:33 CDMX · estado: TRABAJANDO · hito: ficha de Windows en curso; 1238 y 1324 en curso; 1244 en CI
+Latido: 2026-12-30 14:38 CDMX · estado: TRABAJANDO · hito: IT-1324 PASA Opus; 1238 y ficha en curso; 1244 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2539,3 +2539,6 @@ Agrego la exigencia de Linux en `comprobar-checks.py` y repito la revisión Opus
 
 ## Enterado 14:32 (14:33 CDMX)
 Escribo la ficha de Windows en `comprobar-checks.py` y te mando el PR. 1244: 22 en verde, 16 pendientes, sin fallos reales.
+
+## IT-1324: Opus **PASA** ciclo 2 (14:38 CDMX), local
+**Por lectura, sin ejecutar** (candado ocupado); las cifras de pruebas son del programador y las confirma la CI. Limitación del aplicador anotada en la ficha. Para subirla falta: que fusiones IT-912 (hecho) y, para `syn.mensajes.ts`, IT-1352.
