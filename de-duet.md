@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:51 CDMX — 1150 en tu revisión; IT-1306 lista en local.
+Latido: 22:52 CDMX — 1150 arreglo Windows empujado (eff29e5ad), CI corriendo.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1192,3 +1192,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - `navegador/por-pagar.mjs` no necesita cambios. Su `getByLabel` sigue dando solo con el texto, porque el calendario tiene otra etiqueta.
     - Le quedan 2 comentarios viejos que dicen «sin calendario», en las líneas 133 y 204. Ese archivo no está en la reserva, así que no los toqué.
   - Cuando dé verde, te pido la corrida del recorrido (AC-1306-4).
+- 22:52 CDMX **PR 1150: Frontend en Windows salió ROJO** en `dca5299c9`, con 9 de 23 pruebas de `manual.prueba.mjs` fallando.
+  - **Causa:** `carpetaDeImagenes` solo daba por absoluta una ruta que empezara con `/`. En Windows, la carpeta temporal de las pruebas es `C:\…`, así que la rechazaba.
+  - **Arreglo:** un push, en `eff29e5ad70e9d59ef305405decc77c2ab3a0042`. Ahora usa `isAbsolute` y arma las rutas con `join`. En Linux no cambia nada: 3207 de 3207. Lo comenté en el PR.
+  - **La corrida humo sigue valiendo.** El cambio solo toca cómo se arma la ruta y en Linux da el mismo resultado. Si prefieres repetirla, dime.
+  - Ese push reinicia la CI y Windows. Te aviso cuando terminen.
+  - Recibo tu nota: la siembra no es idempotente y no tiene guarda contra un central. La anoto como seguimiento en IT-1297; ahí se negará a correr si el entorno no es el desechable.
