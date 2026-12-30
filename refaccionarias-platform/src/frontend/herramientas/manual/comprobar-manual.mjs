@@ -9,7 +9,8 @@
 //      `rutas.ts` de cada módulo, con su raíz);
 //   4. enlace interno que no resuelve (archivo o ancla);
 //   5. `<!-- permiso: x -->` que no está en `docs/02-requirements/permisos.md`, o `<!-- error: x -->` que no está en
-//      `bibliotecas/nucleo/**/*.mensajes.ts` o cuyo texto, citado «así» en la misma línea, no es idéntico;
+//      `bibliotecas/nucleo/**/*.mensajes.ts` o cuyo texto, citado «así» en la misma línea, no es idéntico (en las
+//      carpetas de `MENSAJES_POR_CARPETA`, al del módulo del capítulo si ahí está la clave; IT-1318);
 //   6. capítulo sin las secciones de `PLANTILLA-CAPITULO.md`, o referencia sin la tabla de botones de
 //      `PLANTILLA-PANTALLA.md`;
 //   7. algo excluido: las rutas multisucursal, Taller o la autorización de equipos fuera de un capítulo marcado
@@ -322,12 +323,52 @@ function archivosBajo(dir, filtro) {
   return salida;
 }
 
-/** Regla 5: código → textos de cada `*.mensajes.ts` (`'clave': 'texto'` y `const NOMBRE = 'texto'`). */
+/**
+ * Regla 5 (IT-1318): carpeta de capítulos del manual → los `*.mensajes.ts` de su módulo, relativos a
+ * `bibliotecas/nucleo` y con `/`. La cita de un capítulo de estas carpetas se compara primero con los textos de esos
+ * archivos; si la clave no está en ellos, vale la de cualquier archivo. Solo van las carpetas sin duda sobre su módulo;
+ * las que no están aceptan el texto de cualquier archivo: administración, configuración y primeros pasos (varios
+ * módulos). Anticipos, caja, clientes, devoluciones y mostrador entraron con IT-1321, al corregir sus 13 citas.
+ */
+export const MENSAJES_POR_CARPETA = Object.freeze({
+  anticipos: Object.freeze(['ventas/anticipos.mensajes.ts']),
+  'busqueda-por-vehiculo': Object.freeze(['automotriz/automotriz.mensajes.ts']),
+  caja: Object.freeze(['pos/pos.mensajes.ts']),
+  catalogo: Object.freeze(['catalogo/catalogo.mensajes.ts']),
+  clientes: Object.freeze(['terceros/terceros.mensajes.ts', 'automotriz/automotriz.mensajes.ts']),
+  compras: Object.freeze(['compras/compras.mensajes.ts']),
+  'conteos-y-ajustes': Object.freeze(['inventarios/inventarios.mensajes.ts']),
+  cotizaciones: Object.freeze(['ventas/cotizaciones.mensajes.ts']),
+  'credito-y-cobranza': Object.freeze(['finanzas/finanzas.mensajes.ts']),
+  'cuentas-por-pagar': Object.freeze(['finanzas/finanzas.mensajes.ts']),
+  devoluciones: Object.freeze(['ventas/devoluciones.mensajes.ts']),
+  existencias: Object.freeze(['inventarios/inventarios.mensajes.ts']),
+  mostrador: Object.freeze(['ventas/ventas.mensajes.ts']),
+  reportes: Object.freeze(['reportes/reportes.mensajes.ts']),
+  seguimiento: Object.freeze(['crm/crm.mensajes.ts']),
+});
+
+/** Regla 5: los textos de la clave que valen en la carpeta (los de su módulo si los hay; si no, los de todos). */
+export function textosQueValen(porArchivo, carpeta) {
+  const todos = [...new Set([...porArchivo.values()].flatMap((t) => [...t]))];
+  const propios = (MENSAJES_POR_CARPETA[carpeta] ?? []).flatMap((a) => [
+    ...(porArchivo.get(a) ?? []),
+  ]);
+  return propios.length > 0 ? [...new Set(propios)] : todos;
+}
+
+/**
+ * Regla 5: código → (archivo `*.mensajes.ts`, relativo a `dir` y con `/`) → textos
+ * (`'clave': 'texto'` y `const NOMBRE = 'texto'`).
+ */
 export function cargarMensajes(dir = NUCLEO) {
   const mensajes = new Map();
+  let deArchivo = '';
   const agregar = (clave, texto) => {
-    if (!mensajes.has(clave)) mensajes.set(clave, new Set());
-    mensajes.get(clave).add(texto);
+    if (!mensajes.has(clave)) mensajes.set(clave, new Map());
+    const porArchivo = mensajes.get(clave);
+    if (!porArchivo.has(deArchivo)) porArchivo.set(deArchivo, new Set());
+    porArchivo.get(deArchivo).add(texto);
   };
   const texto = (n) => {
     if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) return n.text;
@@ -340,6 +381,7 @@ export function cargarMensajes(dir = NUCLEO) {
     return null;
   };
   for (const archivo of archivosBajo(dir, (n) => n.endsWith('.mensajes.ts'))) {
+    deArchivo = conBarras(relative(dir, archivo));
     const fuente = ts.createSourceFile(
       archivo,
       readFileSync(archivo, 'utf8'),
@@ -524,6 +566,8 @@ export function comprobarManual(
   const esPlantilla = (a) => enRaiz(a) && /^PLANTILLA-.*\.md$/.test(basename(a));
   const esGuia = (a) => enRaiz(a) && basename(a) === 'GUIA-DE-ESTILO.md';
   const enImagenes = (a) => basename(dirname(a)) === CARPETA_IMAGENES;
+  /** La carpeta de capítulos (primer tramo bajo la raíz del manual) de un archivo; `''` en la raíz. */
+  const carpetaDe = (a) => (enRaiz(a) ? '' : conBarras(relative(raiz, a)).split('/')[0]);
 
   // Regla 1 en los nombres: cada tramo de la ruta dentro de la carpeta.
   for (const a of todos)
@@ -651,15 +695,18 @@ export function comprobarManual(
         if (!permisos.has(codigo))
           error(archivo, numero, 5, `el permiso «${codigo}» no está en permisos.md`);
       for (const [, codigo] of visible.matchAll(/<!--\s*error:\s*([^\s>]+)\s*-->/g)) {
-        const textosDelCodigo = mensajes.get(codigo);
-        if (!textosDelCodigo)
+        const porArchivo = mensajes.get(codigo);
+        if (!porArchivo) {
           error(archivo, numero, 5, `el mensaje «${codigo}» no está en ningún *.mensajes.ts`);
-        else if (![...textosDelCodigo].some((t) => linea.includes(`«${t}»`)))
+          continue;
+        }
+        const textosDelCodigo = textosQueValen(porArchivo, carpetaDe(archivo));
+        if (!textosDelCodigo.some((t) => linea.includes(`«${t}»`)))
           error(
             archivo,
             numero,
             5,
-            `el texto del mensaje «${codigo}» no es idéntico; debe decir «${[...textosDelCodigo][0]}»`,
+            `el texto del mensaje «${codigo}» no es idéntico; debe decir «${textosDelCodigo[0]}»`,
           );
       }
     }

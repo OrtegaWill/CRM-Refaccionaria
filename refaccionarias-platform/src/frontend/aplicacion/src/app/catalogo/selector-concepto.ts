@@ -28,7 +28,7 @@ import { Busqueda, OpcionSelector, Selector } from '@ui/pesados';
     />
     <ui-selector
       [etiqueta]="etiqueta()"
-      [marcador]="todos() ?? 'Elige un concepto'"
+      [marcador]="todos() ?? 'Elija un concepto'"
       [opciones]="opciones()"
       [error]="error()"
       [(valor)]="valor"
@@ -43,7 +43,7 @@ import { Busqueda, OpcionSelector, Selector } from '@ui/pesados';
     }
     @if (sinResultados(); as q) {
       <p class="sin-resultados" role="status" data-sin-resultados>
-        Sin resultados para «{{ q }}». Prueba con otro código o nombre.
+        Sin resultados para «{{ q }}». Pruebe con otro código o nombre.
       </p>
     }
   `,
