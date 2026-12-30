@@ -1,0 +1,28 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+cajero1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Catálogo
+Clientes
+Crédito
+Taller
+Reportes
+Caja
+Mi turno
+Pendientes de cobro
+Turnos
+Mi turno
+
+No tiene un turno abierto. Elija su caja y declare el fondo con el que empieza.
+
+Caja
+C1 · Caja uno
+Fondo inicial
+Abrir turno
+Ctrl K Comandos

@@ -67,7 +67,7 @@ function errorDeCarga(e: ErrorDeApi): ErrorDeCarga {
       </header>
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para ver la licencia">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para ver la licencia">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -332,7 +332,7 @@ export class Licencia {
       if (r.error.clase === 'sin-red' || r.error.clase === 'servidor') {
         this.falla.set({
           mensaje: 'No se supo si la licencia quedó instalada.',
-          explicacion: 'Vuelve a confirmar: instalar el mismo archivo otra vez no cambia nada.',
+          explicacion: 'Vuelva a confirmar: instalar el mismo archivo otra vez no cambia nada.',
         });
       } else {
         this.propuesta.set(null);

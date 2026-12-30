@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { EnvioCongelado, EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { InventariosServicio } from '@nucleo/inventarios';
@@ -20,6 +19,7 @@ import { cantidad, conMensajeDeConflicto, persona } from './comun-inv';
 import { PERMISOS_INV } from './permisos';
 import { SucursalesDeRed } from './solicitud-red-sucursales';
 import { ETIQUETA_DE_TRASPASO, TONO_DE_TRASPASO } from './traspaso-detalle';
+import { TraspasoRedImpresion } from './traspaso-red-impresion';
 
 type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTraspaso']>>;
 
@@ -28,7 +28,7 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
  * **rechazar** (`inv.traspaso.autorizar`) no mueven ni apartan; **enviar** (`inv.traspaso.solicitar`) saca del origen lo
  * solicitado (sin disponible, 422 `cantidad_mayor_disponible`). Recibir y cerrar son de la siguiente iteración (PI2) y
  * aquí no aparecen. Nunca se muestran costos. Un envío sin respuesta queda congelado y se repite igual (L27).
- * «Vista de impresión» deja la hoja de envío lista para imprimir.
+ * «Vista de impresión» deja la hoja de envío lista; «Imprimir» arma su propia hoja en Tamaño Carta (IT-1248), no la pantalla.
  */
 @Component({
   selector: 'app-traspaso-red-detalle',
@@ -84,12 +84,12 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
         </table>
         @if (impresion()) {
           <p class="texto" data-vista-impresion>
-            Vista de impresión: usa «Imprimir» y entrega la hoja con la mercancía.
+            Vista de impresión: use «Imprimir» y entregue la hoja con la mercancía.
           </p>
         }
         @if (porConfirmar()) {
           <ui-aviso tono="advertencia" data-por-confirmar>
-            No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo. Mientras no
+            No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo. Mientras no
             se confirme no se puede autorizar ni enviar.
             <button
               uiBoton
@@ -167,7 +167,7 @@ export class TraspasoRedDetalle {
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly notificaciones = inject(NotificacionServicio);
-  private readonly documento = inject(DOCUMENT);
+  private readonly hoja = inject(TraspasoRedImpresion);
   protected readonly almacenes = inject(AlmacenesDeInv);
   protected readonly sucursales = inject(SucursalesDeRed);
   protected readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
@@ -204,8 +204,14 @@ export class TraspasoRedDetalle {
     else this.error.set(r.error);
   }
 
+  /** Una falla al imprimir nunca afecta al traspaso ya registrado. */
   protected imprimir(): void {
-    this.documento.defaultView?.print();
+    const t = this.traspaso();
+    if (!t) return;
+    const origen = this.almacenes.nombre(t.almacenOrigenId);
+    const destino = this.sucursales.nombre(t.sucursalDestinoId);
+    if (!this.hoja.imprimir(t, origen, destino))
+      this.notificaciones.mostrar('No se pudo abrir la impresión. El traspaso no cambió.');
   }
 
   private async aplicar(
@@ -238,7 +244,7 @@ export class TraspasoRedDetalle {
       this.error.set(
         conMensajeDeConflicto(
           r.error,
-          'Otra persona cambió este traspaso mientras trabajabas. Ya se volvió a leer: revisa lo que ves y confirma de nuevo.',
+          'Otra persona cambió este traspaso mientras usted trabajaba. Ya se volvió a leer: revise lo que ve y confirme de nuevo.',
         ),
       );
       return;

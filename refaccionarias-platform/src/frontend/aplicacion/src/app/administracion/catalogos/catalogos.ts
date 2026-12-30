@@ -70,7 +70,7 @@ type FiltroActivo = 'todos' | 'activos' | 'inactivos';
       </header>
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para editar los catálogos">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para editar los catálogos">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -107,7 +107,7 @@ type FiltroActivo = 'todos' | 'activos' | 'inactivos';
             [claveFila]="claveFila"
             [cargando]="cargando()"
             tituloVacio="Este catálogo no tiene elementos"
-            descripcionVacio="Crea el primero para empezar."
+            descripcionVacio="Cree el primero para empezar."
             varianteVacio="sin-datos"
             accionVacio="Nuevo elemento"
             (accionVacioElegida)="nuevo()"

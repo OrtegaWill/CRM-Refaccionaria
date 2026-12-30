@@ -17,7 +17,7 @@ import type {
 
 /** 422 `syn.dispositivo.es_el_de_la_sesion`: es la PC desde la que se opera (SPEC-SYN-001 §7, DEC-091 y DEC-094). */
 export const MENSAJE_PC_PROPIA =
-  'No puedes suspender ni revocar la computadora desde la que estás trabajando. Hazlo desde otra PC.';
+  'No puede suspender ni revocar la computadora desde la que está trabajando. Hágalo desde otra PC.';
 
 export const MENSAJE_NOMBRE_REPETIDO = 'Ya existe una PC con ese nombre en esta sucursal.';
 export const MENSAJE_TIPO_NO_VALIDO = 'Ese tipo de PC no es válido.';

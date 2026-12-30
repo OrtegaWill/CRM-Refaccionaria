@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,22 +29,24 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
     private const long K8 = 8 * 1024;
     private const long K64 = 64 * 1024;
     private const long K256 = 256 * 1024;
+    private const long K512 = 512 * 1024;
     private const long M1 = 1024 * 1024;
 
     private static readonly string[] Escrituras = ["POST", "PUT", "PATCH", "DELETE"];
+    private static readonly JsonSerializerOptions SinEscapar = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>Anfitrión de sucursal: ruta de escritura a bytes declarados (<see cref="Sin"/> si no declara).</summary>
     private static readonly Dictionary<string, long> TablaDeSucursal = new(StringComparer.Ordinal)
     {
-        ["DELETE /api/v1/core/sesiones"] = Sin,
-        ["DELETE /api/v1/core/usuarios/{id:guid}/asignaciones/{asignacionId:guid}"] = Sin,
-        ["DELETE /api/v1/pos/ventas-espera/{id:guid}"] = Sin,
-        ["DELETE /api/v1/syn/dispositivos/{id:guid}/codigo"] = Sin,
-        ["DELETE /api/v1/tal/ordenes/{id:guid}/lineas/{lineaId:guid}"] = Sin,
-        ["DELETE /api/v1/tal/recepciones-borrador/{id:guid}"] = Sin,
-        ["DELETE /api/v1/ter/terceros/{id:guid}/contactos/{contactoId:guid}"] = Sin,
-        ["DELETE /api/v1/ter/terceros/{id:guid}/direcciones/{direccionId:guid}"] = Sin,
-        ["DELETE /api/v1/ter/terceros/{id:guid}/roles/{rol}"] = Sin,
+        ["DELETE /api/v1/core/sesiones"] = K64,
+        ["DELETE /api/v1/core/usuarios/{id:guid}/asignaciones/{asignacionId:guid}"] = K64,
+        ["DELETE /api/v1/pos/ventas-espera/{id:guid}"] = K64,
+        ["DELETE /api/v1/syn/dispositivos/{id:guid}/codigo"] = K16,
+        ["DELETE /api/v1/tal/ordenes/{id:guid}/lineas/{lineaId:guid}"] = K64,
+        ["DELETE /api/v1/tal/recepciones-borrador/{id:guid}"] = K64,
+        ["DELETE /api/v1/ter/terceros/{id:guid}/contactos/{contactoId:guid}"] = K64,
+        ["DELETE /api/v1/ter/terceros/{id:guid}/direcciones/{direccionId:guid}"] = K64,
+        ["DELETE /api/v1/ter/terceros/{id:guid}/roles/{rol}"] = K64,
         ["PATCH /api/v1/syn/dispositivos/{id:guid}"] = K16,
         ["POST /api/v1/aut/aplicaciones"] = K64,
         ["POST /api/v1/aut/aplicaciones/{id:guid}/revisar"] = K64,
@@ -90,14 +94,14 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
         ["POST /api/v1/core/archivos"] = 105906176,
         ["POST /api/v1/core/autorizaciones/{id:guid}/aprobar"] = K64,
         ["POST /api/v1/core/autorizaciones/{id:guid}/rechazar"] = K64,
-        ["POST /api/v1/core/avisos/leer-todos"] = Sin,
-        ["POST /api/v1/core/avisos/{id:guid}/leer"] = Sin,
+        ["POST /api/v1/core/avisos/leer-todos"] = K64,
+        ["POST /api/v1/core/avisos/{id:guid}/leer"] = K64,
         ["POST /api/v1/core/catalogos/{nombre}"] = K64,
         ["POST /api/v1/core/empresas"] = K64,
-        ["POST /api/v1/core/licencia"] = Sin,
-        ["POST /api/v1/core/licencia/comprobar"] = Sin,
-        ["POST /api/v1/core/modulos/{codigo}/deshabilitar"] = Sin,
-        ["POST /api/v1/core/modulos/{codigo}/habilitar"] = Sin,
+        ["POST /api/v1/core/licencia"] = M1 + K64,
+        ["POST /api/v1/core/licencia/comprobar"] = M1 + K64,
+        ["POST /api/v1/core/modulos/{codigo}/deshabilitar"] = K64,
+        ["POST /api/v1/core/modulos/{codigo}/habilitar"] = K64,
         ["POST /api/v1/core/roles"] = K64,
         ["POST /api/v1/core/roles/{id:guid}/copiar"] = K64,
         ["POST /api/v1/core/series"] = K64,
@@ -106,16 +110,16 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
         ["POST /api/v1/core/sesiones/renovar"] = 4096,
         ["POST /api/v1/core/sesiones/verificar"] = 4096,
         ["POST /api/v1/core/sucursales"] = K64,
-        ["POST /api/v1/core/sucursales/{id:guid}/baja"] = Sin,
-        ["POST /api/v1/core/sucursales/{id:guid}/reactivar"] = Sin,
-        ["POST /api/v1/core/sucursales/{id:guid}/suspender"] = Sin,
+        ["POST /api/v1/core/sucursales/{id:guid}/baja"] = K64,
+        ["POST /api/v1/core/sucursales/{id:guid}/reactivar"] = K64,
+        ["POST /api/v1/core/sucursales/{id:guid}/suspender"] = K64,
         ["POST /api/v1/core/usuarios"] = K64,
         ["POST /api/v1/core/usuarios/{id:guid}/asignaciones"] = K64,
-        ["POST /api/v1/core/usuarios/{id:guid}/bloquear"] = Sin,
-        ["POST /api/v1/core/usuarios/{id:guid}/desactivar"] = Sin,
-        ["POST /api/v1/core/usuarios/{id:guid}/desbloquear"] = Sin,
-        ["POST /api/v1/core/usuarios/{id:guid}/reactivar"] = Sin,
-        ["POST /api/v1/core/usuarios/{id:guid}/restablecer-contrasena"] = Sin,
+        ["POST /api/v1/core/usuarios/{id:guid}/bloquear"] = K64,
+        ["POST /api/v1/core/usuarios/{id:guid}/desactivar"] = K64,
+        ["POST /api/v1/core/usuarios/{id:guid}/desbloquear"] = K64,
+        ["POST /api/v1/core/usuarios/{id:guid}/reactivar"] = K64,
+        ["POST /api/v1/core/usuarios/{id:guid}/restablecer-contrasena"] = K64,
         ["POST /api/v1/crm/etapas"] = K64,
         ["POST /api/v1/crm/interacciones"] = K64,
         ["POST /api/v1/crm/oportunidades"] = K64,
@@ -195,45 +199,45 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
         ["POST /api/v1/syn/dispositivos/{id:guid}/suspender"] = K16,
         ["POST /api/v1/syn/versiones/{ambito}/{numero:long}/confirmar"] = K16,
         ["POST /api/v1/syn/versiones/{ambito}/{numero:long}/rechazar"] = K16,
-        ["POST /api/v1/tal/bahias"] = Sin,
-        ["POST /api/v1/tal/hallazgos/{hallazgoId:guid}/atender"] = Sin,
+        ["POST /api/v1/tal/bahias"] = K64,
+        ["POST /api/v1/tal/hallazgos/{hallazgoId:guid}/atender"] = K64,
         ["POST /api/v1/tal/listas-verificacion"] = K256,
-        ["POST /api/v1/tal/ordenes"] = K256,
-        ["POST /api/v1/tal/ordenes/{id:guid}/actividades"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/actividades/{actId:guid}/cancelar"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/actividades/{actId:guid}/iniciar"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/actividades/{actId:guid}/pausar"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/actividades/{actId:guid}/terminar"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/actividades/{actId:guid}/tramos/{tramoId:guid}/corregir"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/asignaciones"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/asignaciones/{asignacionId:guid}/retirar"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/autorizaciones"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/calidad"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/cancelar"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/cerrar"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/clasificar-consumo"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/cobro-complementario"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/completar-reservas"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/entregar"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/hallazgos"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/hallazgos/{hallazgoId:guid}/descartar"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/incidencias"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/lineas"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/lineas/{lineaId:guid}/ajustar-requerido"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/lineas/{lineaId:guid}/cancelar"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/lineas/{lineaId:guid}/devoluciones"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/lineas/{lineaId:guid}/entregas"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/lineas/{lineaId:guid}/sustituir"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/pasar-a-credito"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/presupuestos"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/presupuestos/{version}/calcular"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/presupuestos/{version}/descartar"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/presupuestos/{version}/enviar"] = Sin,
+        ["POST /api/v1/tal/ordenes"] = K512,
+        ["POST /api/v1/tal/ordenes/{id:guid}/actividades"] = K64,
+        ["POST /api/v1/tal/ordenes/{id:guid}/actividades/{actId:guid}/cancelar"] = K64,
+        ["POST /api/v1/tal/ordenes/{id:guid}/actividades/{actId:guid}/iniciar"] = K64,
+        ["POST /api/v1/tal/ordenes/{id:guid}/actividades/{actId:guid}/pausar"] = K64,
+        ["POST /api/v1/tal/ordenes/{id:guid}/actividades/{actId:guid}/terminar"] = K64,
+        ["POST /api/v1/tal/ordenes/{id:guid}/actividades/{actId:guid}/tramos/{tramoId:guid}/corregir"] = K64,
+        ["POST /api/v1/tal/ordenes/{id:guid}/asignaciones"] = K64,
+        ["POST /api/v1/tal/ordenes/{id:guid}/asignaciones/{asignacionId:guid}/retirar"] = K64,
+        ["POST /api/v1/tal/ordenes/{id:guid}/autorizaciones"] = K256,
+        ["POST /api/v1/tal/ordenes/{id:guid}/calidad"] = M1,
+        ["POST /api/v1/tal/ordenes/{id:guid}/cancelar"] = K64,
+        ["POST /api/v1/tal/ordenes/{id:guid}/cerrar"] = M1,
+        ["POST /api/v1/tal/ordenes/{id:guid}/clasificar-consumo"] = M1,
+        ["POST /api/v1/tal/ordenes/{id:guid}/cobro-complementario"] = K256,
+        ["POST /api/v1/tal/ordenes/{id:guid}/completar-reservas"] = K64,
+        ["POST /api/v1/tal/ordenes/{id:guid}/entregar"] = M1,
+        ["POST /api/v1/tal/ordenes/{id:guid}/hallazgos"] = K256,
+        ["POST /api/v1/tal/ordenes/{id:guid}/hallazgos/{hallazgoId:guid}/descartar"] = K64,
+        ["POST /api/v1/tal/ordenes/{id:guid}/incidencias"] = K256,
+        ["POST /api/v1/tal/ordenes/{id:guid}/lineas"] = K256,
+        ["POST /api/v1/tal/ordenes/{id:guid}/lineas/{lineaId:guid}/ajustar-requerido"] = K64,
+        ["POST /api/v1/tal/ordenes/{id:guid}/lineas/{lineaId:guid}/cancelar"] = K64,
+        ["POST /api/v1/tal/ordenes/{id:guid}/lineas/{lineaId:guid}/devoluciones"] = K256,
+        ["POST /api/v1/tal/ordenes/{id:guid}/lineas/{lineaId:guid}/entregas"] = K256,
+        ["POST /api/v1/tal/ordenes/{id:guid}/lineas/{lineaId:guid}/sustituir"] = K256,
+        ["POST /api/v1/tal/ordenes/{id:guid}/pasar-a-credito"] = K64,
+        ["POST /api/v1/tal/ordenes/{id:guid}/presupuestos"] = K256,
+        ["POST /api/v1/tal/ordenes/{id:guid}/presupuestos/{version}/calcular"] = K64,
+        ["POST /api/v1/tal/ordenes/{id:guid}/presupuestos/{version}/descartar"] = K64,
+        ["POST /api/v1/tal/ordenes/{id:guid}/presupuestos/{version}/enviar"] = K64,
         ["POST /api/v1/tal/ordenes/{id:guid}/recepcion/aceptacion"] = K256,
-        ["POST /api/v1/tal/ordenes/{id:guid}/reingresos"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/solicitudes-surtido"] = Sin,
-        ["POST /api/v1/tal/ordenes/{id:guid}/terminar-trabajo"] = Sin,
-        ["POST /api/v1/tal/tecnicos"] = Sin,
+        ["POST /api/v1/tal/ordenes/{id:guid}/reingresos"] = K256,
+        ["POST /api/v1/tal/ordenes/{id:guid}/solicitudes-surtido"] = K256,
+        ["POST /api/v1/tal/ordenes/{id:guid}/terminar-trabajo"] = K64,
+        ["POST /api/v1/tal/tecnicos"] = K64,
         ["POST /api/v1/ter/clasificaciones"] = K64,
         ["POST /api/v1/ter/importaciones"] = 5246976,
         ["POST /api/v1/ter/terceros"] = K64,
@@ -247,15 +251,15 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
         ["POST /api/v1/ter/tipos-unidad"] = K64,
         ["POST /api/v1/ter/unidades"] = K64,
         ["POST /api/v1/ter/unidades/{id:guid}/cambiar-propietario"] = K64,
-        ["POST /api/v1/ven/anticipos/{id:guid}/aplicar"] = Sin,
-        ["POST /api/v1/ven/anticipos/{id:guid}/devolver"] = Sin,
+        ["POST /api/v1/ven/anticipos/{id:guid}/aplicar"] = K64,
+        ["POST /api/v1/ven/anticipos/{id:guid}/devolver"] = K64,
         ["POST /api/v1/ven/cotizaciones"] = K256,
         ["POST /api/v1/ven/cotizaciones/{id:guid}/convertir"] = K256,
         ["POST /api/v1/ven/cotizaciones/{id:guid}/perder"] = K256,
         ["POST /api/v1/ven/devoluciones"] = K256,
         ["POST /api/v1/ven/devoluciones/calcular"] = K256,
         ["POST /api/v1/ven/documentos"] = K256,
-        ["POST /api/v1/ven/documentos/{id:guid}/aplicar-saldo-favor"] = Sin,
+        ["POST /api/v1/ven/documentos/{id:guid}/aplicar-saldo-favor"] = K256,
         ["POST /api/v1/ven/documentos/{id:guid}/cancelar"] = K256,
         ["POST /api/v1/ven/precios/calcular"] = K256,
         ["POST /api/v1/ven/reglas-descuento"] = K64,
@@ -303,15 +307,15 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
         ["PUT /api/v1/inv/productos-almacen"] = K64,
         ["PUT /api/v1/inv/ubicaciones/{id:guid}"] = K64,
         ["PUT /api/v1/pos/cajas/{id:guid}"] = K64,
-        ["PUT /api/v1/tal/bahias/{id:guid}"] = Sin,
+        ["PUT /api/v1/tal/bahias/{id:guid}"] = K64,
         ["PUT /api/v1/tal/campos-recepcion/{tipoUnidadId:guid}"] = K256,
         ["PUT /api/v1/tal/listas-verificacion/{id:guid}"] = K256,
         ["PUT /api/v1/tal/ordenes/{id:guid}"] = K256,
-        ["PUT /api/v1/tal/ordenes/{id:guid}/hallazgos/{hallazgoId:guid}"] = Sin,
-        ["PUT /api/v1/tal/ordenes/{id:guid}/lineas/{lineaId:guid}"] = Sin,
-        ["PUT /api/v1/tal/ordenes/{id:guid}/recepcion"] = K256,
+        ["PUT /api/v1/tal/ordenes/{id:guid}/hallazgos/{hallazgoId:guid}"] = K64,
+        ["PUT /api/v1/tal/ordenes/{id:guid}/lineas/{lineaId:guid}"] = K256,
+        ["PUT /api/v1/tal/ordenes/{id:guid}/recepcion"] = K512,
         ["PUT /api/v1/tal/recepciones-borrador/{id:guid}"] = K256,
-        ["PUT /api/v1/tal/tecnicos/{id:guid}"] = Sin,
+        ["PUT /api/v1/tal/tecnicos/{id:guid}"] = K64,
         ["PUT /api/v1/ter/clasificaciones/{id:guid}"] = K64,
         ["PUT /api/v1/ter/terceros/{id:guid}"] = K64,
         ["PUT /api/v1/ter/terceros/{id:guid}/condiciones"] = K64,
@@ -326,11 +330,11 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
     /// <summary>Anfitrión central: ruta de escritura a bytes declarados.</summary>
     private static readonly Dictionary<string, long> TablaDelCentral = new(StringComparer.Ordinal)
     {
-        ["DELETE /api/v1/portal/invitaciones/{id:guid}"] = Sin,
+        ["DELETE /api/v1/portal/invitaciones/{id:guid}"] = K1,
         ["DELETE /api/v1/portal/ordenes/{id:guid}"] = K1,
-        ["DELETE /api/v1/portal/sesiones/actual"] = Sin,
-        ["DELETE /api/v1/portal/sucursales/{id:guid}/credenciales-emergencia/{usuarioId:guid}"] = Sin,
-        ["DELETE /api/v1/portal/yo/sesiones/{id:guid}"] = Sin,
+        ["DELETE /api/v1/portal/sesiones/actual"] = K1,
+        ["DELETE /api/v1/portal/sucursales/{id:guid}/credenciales-emergencia/{usuarioId:guid}"] = K1,
+        ["DELETE /api/v1/portal/yo/sesiones/{id:guid}"] = K1,
         ["POST /api/v1/portal/cat/altas-urgentes/{id:guid}/adoptar"] = K8,
         ["POST /api/v1/portal/cat/altas-urgentes/{id:guid}/unir"] = K8,
         ["POST /api/v1/portal/emergencias/{id:guid}/cerrar"] = K4,
@@ -352,8 +356,8 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
         ["POST /api/v1/portal/sucursales/{id:guid}/codigo-enlace"] = K1,
         ["POST /api/v1/portal/sucursales/{id:guid}/emergencia"] = K4,
         ["POST /api/v1/portal/sucursales/{id:guid}/pcs"] = K1,
-        ["POST /api/v1/portal/sucursales/{id:guid}/revocar-enlace"] = Sin,
-        ["POST /api/v1/portal/sucursales/{id:guid}/suspender-enlace"] = Sin,
+        ["POST /api/v1/portal/sucursales/{id:guid}/revocar-enlace"] = K1,
+        ["POST /api/v1/portal/sucursales/{id:guid}/suspender-enlace"] = K1,
         ["POST /api/v1/portal/versiones"] = K8,
         ["POST /api/v1/portal/versiones/{numero:long}/restaurar"] = K8,
         ["POST /api/v1/portal/yo/codigos-recuperacion"] = K4,
@@ -363,7 +367,7 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
         ["POST /api/v1/syn/enlace/alta"] = K4,
         ["POST /api/v1/syn/enlace/conciliaciones"] = 1048576,
         ["POST /api/v1/syn/enlace/desafios"] = K4,
-        ["POST /api/v1/syn/enlace/eventos"] = Sin,
+        ["POST /api/v1/syn/enlace/eventos"] = M1,
         ["POST /api/v1/syn/enlace/latido"] = K4,
         ["POST /api/v1/syn/enlace/linea-base"] = 1048576,
         ["POST /api/v1/syn/enlace/linea-base/{id:guid}/cerrar"] = K4,
@@ -413,6 +417,15 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
         Comparar("central", TablaDelCentral, Actuales(central.Servicios));
     }
 
+    [Fact]
+    public void IT1171_1_ninguna_ruta_de_escritura_queda_sin_tope()
+    {
+        var sinTope = TablaDeSucursal.Where(p => p.Value == Sin).Select(p => "sucursal " + p.Key)
+            .Concat(TablaDelCentral.Where(p => p.Value == Sin).Select(p => "central " + p.Key))
+            .Order(StringComparer.Ordinal).ToList();
+        Assert.True(sinTope.Count == 0, "Rutas de escritura sin tope de cuerpo (ADR-011): " + string.Join("; ", sinTope));
+    }
+
     /// <summary>Un módulo con tope: la ruta representativa (idempotente), su tope y la tabla de su módulo.</summary>
     private static readonly (string Modulo, string Ruta, long Tope, string Tabla)[] Modulos =
     [
@@ -426,27 +439,87 @@ public sealed class TopesDeCuerpoDeclaradosPruebas(MySqlDesechable mysql) : Prue
         ("inv", "/api/v1/inv/ajustes", K64, "inv_ajuste"),
         ("pos", "/api/v1/pos/turnos", K64, "pos_turno"),
         ("syn", "/api/v1/syn/versiones/sucursal/1/confirmar", K16, "syn_bandeja_salida"),
-        ("tal", "/api/v1/tal/ordenes", K256, "tal_orden"),
+        ("tal", "/api/v1/tal/ordenes", K512, "tal_orden"),
         ("ter", "/api/v1/ter/terceros", K64, "ter_tercero"),
         ("ven", "/api/v1/ven/documentos", K256, "ven_documento"),
-        ("tal sin declarar (1 MB del middleware)", "/api/v1/tal/ordenes/00000000-0000-7000-8000-0000000a1098/cancelar", M1, "tal_orden"),
+        ("tal acción sin cuerpo grande (cancelar)", "/api/v1/tal/ordenes/00000000-0000-7000-8000-0000000a1098/cancelar", K64, "tal_orden"),
     ];
 
     [Fact(Timeout = 400_000)]
     public async Task IT1098_3_el_cuerpo_de_tope_mas_uno_da_413_sin_efecto_y_el_del_tope_no()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        // El permiso se comprueba antes del middleware de idempotencia: el usuario lleva todos los que declaran las rutas de escritura de la sucursal.
-        var permisos = e.Servicios.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
-            .Where(r => (r.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? []).Any(m => Escrituras.Contains(m)))
-            .Select(r => r.Metadata.GetMetadata<MetadatoAcceso>()?.Acceso.Permiso)
-            .OfType<string>().Distinct(StringComparer.Ordinal).ToList();
-        _ = await e.CrearUsuarioConRolAsync("tope-1098", permisos);
-        var token = await e.TokenDeAsync("tope-1098");
+        var token = await TokenConTodasLasEscriturasAsync(e, "tope-1098");
         var fallas = new List<string>();
         foreach (var (modulo, ruta, tope, tabla) in Modulos)
         {
             await ProbarAsync(e, token, fallas, modulo, ruta, tope, tabla);
+        }
+
+        Assert.True(fallas.Count == 0, string.Join(" | ", fallas));
+    }
+
+    // El permiso se comprueba antes del middleware de idempotencia: el usuario lleva todos los que declaran las rutas de escritura de la sucursal.
+    private static async Task<string> TokenConTodasLasEscriturasAsync(EscenarioDeSesion e, string usuario)
+    {
+        var permisos = e.Servicios.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(r => (r.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? []).Any(m => Escrituras.Contains(m)))
+            .Select(r => r.Metadata.GetMetadata<MetadatoAcceso>()?.Acceso.Permiso)
+            .OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        _ = await e.CrearUsuarioConRolAsync(usuario, permisos);
+        return await e.TokenDeAsync(usuario);
+    }
+
+    /// <summary>
+    /// IT-1171, lote C: el cuerpo válido grande de las escrituras de TAL con listas de texto no da 413. Los máximos van como literales (L4). Calidad admite 100 respuestas de 500 con
+    /// nota de 500, 100 pruebas de 300 + 100 + 500, 50 retrabajos de 300 y 4000 de observaciones. Entrega, cierre y clasificación no limitan cuántas líneas reciben: se prueba con 200
+    /// garantías de 1000 y 500 consumos de 300. El texto es «ñ» (2 bytes en UTF-8, sin escapar, como lo manda la pantalla). La orden no existe: el 404 dice que el cuerpo pasó el
+    /// middleware y sus validaciones de forma.
+    /// </summary>
+    [Fact(Timeout = 400_000)]
+    public async Task IT1171_C_el_cuerpo_valido_grande_de_las_listas_de_taller_no_da_413()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var token = await TokenConTodasLasEscriturasAsync(e, "tope-1171");
+        static string T(int n) => new('ñ', n);
+        var cuerpos = new (string Ruta, object Cuerpo)[]
+        {
+            ("calidad", new
+            {
+                controlId = Guid.NewGuid(), resultado = "noPasa", listaId = Guid.NewGuid(), motivo = T(300), observaciones = T(4000), version = 1,
+                respuestas = Enumerable.Range(0, 100).Select(_ => new { puntoId = Guid.NewGuid(), respuesta = T(500), nota = T(500) }),
+                pruebas = Enumerable.Range(0, 100).Select(_ => new { descripcion = T(300), resultado = "correcta", medicion = T(100), nota = T(500) }),
+                retrabajos = Enumerable.Range(0, 50).Select(_ => new { actividadId = Guid.NewGuid(), lineaId = Guid.NewGuid(), descripcion = T(300), tecnicoId = Guid.NewGuid() }),
+            }),
+            ("entregar", new
+            {
+                entregaId = Guid.NewGuid(), recibioNombre = T(200), sinAceptacionMotivo = T(300), version = 1,
+                garantias = Enumerable.Range(0, 200).Select(_ => new { lineaId = Guid.NewGuid(), dias = 30, uso = 1000.5m, condiciones = T(1000) }),
+            }),
+            ("cerrar", new
+            {
+                cierreId = Guid.NewGuid(), totalEsperado = 2417.63m, version = 1,
+                consumosNoCobrados = Enumerable.Range(0, 500).Select(_ => new { lineaId = Guid.NewGuid(), cantidad = 1.5m, clasificacion = "cortesia", motivo = T(300) }),
+            }),
+            ("clasificar-consumo", new
+            {
+                version = 1,
+                consumos = Enumerable.Range(0, 500).Select(_ => new { lineaId = Guid.NewGuid(), cantidad = 1.5m, clasificacion = "cortesia", motivo = T(300) }),
+            }),
+        };
+        var fallas = new List<string>();
+        foreach (var (ruta, cuerpo) in cuerpos)
+        {
+            var texto = JsonSerializer.Serialize(cuerpo, SinEscapar);
+            using var peticion = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/tal/ordenes/{Guid.NewGuid()}/{ruta}") { Content = new StringContent(texto, Encoding.UTF8, "application/json") };
+            peticion.Headers.Add("X-Dispositivo", EscenarioDeSesion.TokenDeDispositivo);
+            peticion.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token);
+            peticion.Headers.Add("Idempotency-Key", "tope-1171-" + ruta);
+            using var respuesta = await e.Cliente.SendAsync(peticion);
+            if (respuesta.StatusCode != HttpStatusCode.NotFound)
+            {
+                fallas.Add($"{ruta}: {Encoding.UTF8.GetByteCount(texto)} bytes dieron {(int)respuesta.StatusCode} y debían dar 404.");
+            }
         }
 
         Assert.True(fallas.Count == 0, string.Join(" | ", fallas));

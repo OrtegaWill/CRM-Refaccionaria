@@ -4,19 +4,20 @@
 # contraseñas ni cuerpos de respuesta (DEC-276).
 # Uso: humo-posinstalacion.sh [--carpeta /opt/plataforma] [--servicio plataforma-sucursal] [--url https://127.0.0.1:443]
 #        [--huella AA:BB:..] [--version-esperada V] [--direccion-externa IP] [--puertos-cerrados 3306,3307] [--respaldo RUTA]
-#        [--ruta-protegida /api/v1/...]   (repetible)
+#        [--ruta-protegida /api/v1/...]   (repetible)   [--tipo normal|demo]   (la marca de la instalación; por omisión normal)
 set -uo pipefail
 CARPETA=/opt/plataforma; SERVICIO=plataforma-sucursal; URL=https://127.0.0.1:443; HUELLA_ESPERADA=""; VERSION_ESPERADA=""
-EXTERNA=""; PUERTOS=""; RESPALDO=""; RUTAS=()
+EXTERNA=""; PUERTOS=""; RESPALDO=""; RUTAS=(); TIPO=normal
 SYSTEMCTL="${HUMO_SYSTEMCTL:-systemctl}"
 while [ $# -gt 0 ]; do
   [ $# -ge 2 ] || { echo "FALLA  falta el valor de $1" >&2; exit 2; }
   case "$1" in
     --carpeta) CARPETA="$2";; --servicio) SERVICIO="$2";; --url) URL="${2%/}";; --huella) HUELLA_ESPERADA="$2";;
     --version-esperada) VERSION_ESPERADA="$2";; --direccion-externa) EXTERNA="$2";; --puertos-cerrados) PUERTOS="$2";;
-    --respaldo) RESPALDO="$2";; --ruta-protegida) RUTAS+=("$2");; *) echo "FALLA  opción desconocida: $1" >&2; exit 2;;
+    --respaldo) RESPALDO="$2";; --ruta-protegida) RUTAS+=("$2");; --tipo) TIPO="$2";; *) echo "FALLA  opción desconocida: $1" >&2; exit 2;;
   esac; shift 2
 done
+case "$TIPO" in normal|demo) ;; *) echo "FALLA  --tipo debe ser normal o demo" >&2; exit 2;; esac
 [ "${#RUTAS[@]}" -gt 0 ] || RUTAS=(/api/v1/core/respaldos/estado)
 CA="$CARPETA/pki/autoridad-local.crt"; FALLAS=0
 pasa() { echo "PASA   $*"; }
@@ -74,11 +75,37 @@ fi
 if [ -z "$RESPALDO" ]; then RESPALDO="$(sed -n 's/^RESP_DESTINO=//p' "$CARPETA/configuracion/parametros-instalacion.env" 2> /dev/null | head -1)"; RESPALDO="${RESPALDO:-$CARPETA/respaldos}"; fi
 if [ -d "$RESPALDO" ] && prueba="$(mktemp "$RESPALDO/.humo.XXXXXX" 2> /dev/null)"; then rm -f "$prueba"; pasa "ruta de respaldo escribible ($RESPALDO)"; else falla "ruta de respaldo no escribible ($RESPALDO)"; fi
 
-# 7. Rutas protegidas: sin credencial deben responder 401
+# 7. Rutas protegidas: sin credencial deben rechazar con 401 o 403, y solo con esos (IT-1250). El canal comprueba primero la PC (403, no autorizada)
+# y después la sesión (401); desde una PC sin autorizar no se llega al 401.
 for r in "${RUTAS[@]}"; do
   c="$(codigo "$r")"
-  if [ "$c" = 401 ]; then pasa "ruta protegida $r responde 401 sin credencial"; else falla "ruta protegida $r respondió $c sin credencial (debía ser 401)"; fi
+  case "$c" in
+    401|403) pasa "ruta protegida $r responde $c sin credencial";;
+    *) falla "ruta protegida $r respondió $c sin credencial (debía ser 401 o 403)";;
+  esac
 done
+
+# 8. Web servida (IT-1126; DEC-336): Taller encendido en lo compilado y, fuera de la demo, sin banderas.json. El servidor contesta el índice (200) a
+# lo que no es de la API ni un archivo (ServidorWeb.UsarAplicacionWeb): «no hay banderas.json» es un 404 o el mismo cuerpo que el índice.
+pedir_web() {  # ruta; deja CODIGO y CUERPO
+  local r; r="$(curl -sS --max-time 20 --cacert "$CA" -w '\n%{http_code}' "$URL$1" 2> /dev/null)" || r=$'\n000'
+  CODIGO="${r##*$'\n'}"; CUERPO="${r%$'\n'*}"
+}
+pedir_web /index.html; indice="$CUERPO"
+principal=""
+if [ "$CODIGO" = 200 ]; then principal="$(grep -oE 'src="main-[A-Za-z0-9_-]+\.js"' <<< "$indice" | head -1 | cut -d'"' -f2)"; fi
+if [ -z "$principal" ]; then falla "web: el índice no responde o no enlaza el paquete principal (main-*.js)"; else
+  # «banderas:{…taller:!0…}» es como el `ng build` de producción minifica `banderas: { …, taller: true }` de entorno.ts (apagado: taller:!1).
+  pedir_web "/$principal"
+  if [ "$CODIGO" = 200 ] && grep -Eq 'banderas:\{[^{}]*taller:!0[,}]' <<< "$CUERPO"; then pasa "web compilada con Taller encendido ($principal)"
+  else falla "web sin Taller encendido en lo compilado ($principal)"; fi
+fi
+pedir_web /banderas.json
+if [ "$CODIGO" != 200 ] && [ "$CODIGO" != 404 ]; then falla "banderas.json: el servidor respondió $CODIGO"
+elif [ "$TIPO" = demo ]; then
+  if grep -Eq '"taller"[[:space:]]*:[[:space:]]*false' <<< "$CUERPO"; then falla "banderas.json de la demo apaga Taller"; else pasa "banderas.json no apaga Taller (demo)"; fi
+elif [ "$CODIGO" = 404 ] || [ "$CUERPO" = "$indice" ]; then pasa "sin banderas.json (instalación normal)"
+else falla "existe banderas.json en una instalación normal (si es la demo, use --tipo demo)"; fi
 
 if [ "$FALLAS" -eq 0 ]; then echo "RESULTADO: PASA"; exit 0; fi
 echo "RESULTADO: FALLA ($FALLAS comprobaciones)"; exit 1

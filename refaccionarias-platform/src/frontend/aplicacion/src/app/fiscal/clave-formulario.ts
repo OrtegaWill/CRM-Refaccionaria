@@ -94,7 +94,7 @@ export const idDeClave = (c: Pick<ClaveConcepto, 'alcance' | 'conceptoId' | 'cat
         [(valor)]="objeto"
         [error]="errorObjeto()"
       />
-      <p class="ayuda">Al guardar, la clave queda validada a tu nombre.</p>
+      <p class="ayuda">Al guardar, la clave queda validada a su nombre.</p>
       <div class="acciones">
         <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar(false)">
           Cancelar
@@ -221,8 +221,8 @@ export class FormularioDeClave {
     const alcance = this.alcance();
     const objetivo = this.objetivo();
     const claveProducto = this.claveProducto().trim();
-    this.errorObjetivo.set(objetivo ? null : 'Elige a qué se asigna la clave.');
-    this.errorProducto.set(claveProducto ? null : 'Elige la clave de producto o servicio.');
+    this.errorObjetivo.set(objetivo ? null : 'Elija a qué se asigna la clave.');
+    this.errorProducto.set(claveProducto ? null : 'Elija la clave de producto o servicio.');
     this.errorUnidad.set(null);
     this.errorObjeto.set(null);
     if (!objetivo || !claveProducto) return;

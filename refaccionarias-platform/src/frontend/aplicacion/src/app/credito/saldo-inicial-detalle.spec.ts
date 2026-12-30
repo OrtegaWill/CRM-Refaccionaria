@@ -111,7 +111,7 @@ describe('Detalle de una carga de saldos iniciales y sus reversas (IT-225; SPEC-
     await pulsar(m, '[data-revertir-carga]');
     await responderMotivos(m);
     await pulsar(m, '[data-confirmar-reversa]');
-    expect(m.el.textContent).toContain('Elige el motivo.');
+    expect(m.el.textContent).toContain('Elija el motivo.');
     m.ctl.expectNone((r) => r.method === 'POST');
   });
 

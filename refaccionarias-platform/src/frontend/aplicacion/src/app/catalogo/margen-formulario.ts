@@ -55,7 +55,7 @@ const PORCENTAJE = /^\d{1,2}(\.\d{1,4})?$/;
         @if (alcance() === 'categoria') {
           <ui-selector
             etiqueta="Categoría"
-            marcador="Elige la categoría"
+            marcador="Elija la categoría"
             [opciones]="opcionesCategoria"
             [buscable]="true"
             [error]="errorDestino()"
@@ -115,14 +115,14 @@ export class MargenFormulario {
     this.errorPorcentaje.set(
       PORCENTAJE.test(texto) && Number(texto) < 100
         ? null
-        : 'Escribe un porcentaje de 0 a menos de 100, con hasta cuatro decimales.',
+        : 'Escriba un porcentaje de 0 a menos de 100, con hasta cuatro decimales.',
     );
     this.errorDestino.set(
       this.m || this.destinoElegido()
         ? null
         : this.alcance() === 'categoria'
-          ? 'Elige la categoría.'
-          : 'Elige el producto.',
+          ? 'Elija la categoría.'
+          : 'Elija el producto.',
     );
     if (this.errorPorcentaje() || this.errorDestino()) return;
     const porcentaje = Number(texto);

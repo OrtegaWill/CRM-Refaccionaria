@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # IT-1138: prueba de humo-central.sh con systemctl, ss, curl y openssl simulados en PATH (patrón de probar-cortafuegos-linux.sh). No toca servicios ni red del equipo.
 # Casos: instalación sana, unidad caída, MySQL y Kestrel fuera de 127.0.0.1, salud con otro modo, /api/x con 200, certificado vencido y a 10 días, sin respaldo, y que ningún secreto salga en la salida.
+# IT-1260: con MYSQL_MODO=existente no se exige la unidad -mysql; el puerto se mira si MySQL es de este equipo y da AVISO si es de otro.
 # Uso: probar-humo-central.sh [humo-central.sh]
 set -euo pipefail
 HUMO="${1:-$(cd "$(dirname "$(readlink -f "$0")")" && pwd)/humo-central.sh}"
@@ -64,6 +65,51 @@ nuevo; corre || falla "AC-1138-1: la instalación sana debía salir 0"
 [ "$(grep -c '^PASA' "$T/salida.txt")" -ge 8 ] || falla "AC-1138-1: se esperaban al menos 8 PASA"
 pasa "instalación sana: todo PASA y sale 0"
 
+# IT-1260: MySQL existente. Van antes de los casos de unidad y puertos para que cada mutación muera en su criterio.
+existente() {  # anfitrión (vacío: sin la clave) -> instalación sana con MySQL existente y por tanto sin la unidad -mysql
+  nuevo; echo "$SERVICIO-mysql.service" > "$SIM/caidas"
+  echo 'MYSQL_MODO=existente' >> "$SIM/plataforma/configuracion/parametros-instalacion.env"
+  [ -z "$1" ] || echo "MYSQL_ANFITRION=$1" >> "$SIM/plataforma/configuracion/parametros-instalacion.env"
+}
+sin_falla_de_unidad() {  # ninguna línea FALLA nombra la unidad de MySQL
+  [ "$(grep -E '^FALLA' "$T/salida.txt" | grep -cF -- '-mysql.service' || true)" -eq 0 ] || falla "$1: hay una FALLA de la unidad -mysql"
+}
+AVISO_REMOTO='AVISO  MySQL está en otro equipo: no se comprueba su puerto'
+
+for anfitrion in 127.0.0.1 localhost ::1; do
+  existente "$anfitrion"; [ "$anfitrion" != ::1 ] || sed -i 's/127.0.0.1:3306/[::1]:3306/' "$SIM/ss"
+  corre || falla "AC-1260-1 ($anfitrion): debía salir 0"
+  ! grep -q '^FALLA' "$T/salida.txt" || falla "AC-1260-1 ($anfitrion): hay FALLA"
+done
+pasa "AC-1260-1: MySQL existente en este equipo, sin unidad -mysql: sale 0"
+
+for anfitrion in 127.0.0.1 localhost ::1 ""; do
+  existente "$anfitrion"; sed -i 's/127.0.0.1:3306/0.0.0.0:3306/' "$SIM/ss"
+  debe_fallar "AC-1260-2 expuesto ($anfitrion)" "puerto 3306"; sin_falla_de_unidad "AC-1260-2 expuesto ($anfitrion)"
+  existente "$anfitrion"; sed -i '/:3306/d' "$SIM/ss"
+  debe_fallar "AC-1260-2 sin escuchar ($anfitrion)" "puerto 3306"; sin_falla_de_unidad "AC-1260-2 sin escuchar ($anfitrion)"
+done
+pasa "AC-1260-2: MySQL existente local expuesto o sin escuchar: FALLA del puerto y no de la unidad"
+
+existente db.prueba.invalid; sed -i '/:3306/d' "$SIM/ss"
+corre || falla "AC-1260-3: debía salir 0"
+! grep -q '^FALLA' "$T/salida.txt" || falla "AC-1260-3: hay FALLA con MySQL en otro equipo"
+grep -qxF "$AVISO_REMOTO" "$T/salida.txt" || falla "AC-1260-3: falta «$AVISO_REMOTO»"
+pasa "AC-1260-3: MySQL en otro equipo: AVISO y sale 0"
+
+for modo in instalar ""; do
+  nuevo; echo "$SERVICIO-mysql.service" > "$SIM/caidas"
+  [ -z "$modo" ] || echo "MYSQL_MODO=$modo" >> "$SIM/plataforma/configuracion/parametros-instalacion.env"
+  debe_fallar "AC-1260-4 (modo ${modo:-sin clave})" "$SERVICIO-mysql.service"
+done
+pasa "AC-1260-4: con MySQL instalado por el guion (o sin la clave), la unidad caída es FALLA"
+
+for unidad in "$SERVICIO.service" "$SERVICIO-caddy.service"; do
+  existente 127.0.0.1; echo "$unidad" >> "$SIM/caidas"; debe_fallar "AC-1260-5 $unidad" "$unidad"
+done
+existente 127.0.0.1; sed -i 's/127.0.0.1:5080/0.0.0.0:5080/' "$SIM/ss"; debe_fallar "AC-1260-5 Kestrel" "puerto 5080"
+pasa "AC-1260-5: con MySQL existente, el resto de las comprobaciones sigue fallando"
+
 nuevo; echo "$SERVICIO-mysql.service" > "$SIM/caidas"; debe_fallar "unidad caída" "$SERVICIO-mysql.service"; pasa "unidad de MySQL caída: FALLA nombrándola"
 
 nuevo; sed -i 's/127.0.0.1:3306/0.0.0.0:3306/' "$SIM/ss"; debe_fallar "AC-1138-2 MySQL" "3306"; pasa "AC-1138-2: MySQL en 0.0.0.0 FALLA nombrando el puerto"
@@ -90,4 +136,4 @@ nuevo; echo "$SERVICIO-alerta-certificado.timer" > "$SIM/caidas"; debe_fallar "a
 nuevo; corre || true; ! grep -qF "$SECRETO" "$T/salida.txt" || falla "AC-1138-5: la salida trae un secreto (caso sano)"
 nuevo; echo "$SERVICIO.service" > "$SIM/caidas"; corre || true; ! grep -qF "$SECRETO" "$T/salida.txt" || falla "AC-1138-5: la salida trae un secreto (caso con falla)"
 pasa "AC-1138-5: la salida no trae secretos"
-echo "El humo del central cumple AC-1138-1 a AC-1138-5"
+echo "El humo del central cumple AC-1138-1 a AC-1138-5 y AC-1260-1 a AC-1260-5"

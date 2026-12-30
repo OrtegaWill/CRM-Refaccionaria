@@ -8,7 +8,7 @@ import { cuerpoDe } from './cuerpo-de.mjs';
 import { base, deDonde, foto, irA, limpio, observado, paso, registrar } from './lib.mjs';
 
 // Textos literales del producto (activar-pc.ts, dispositivo.servicio.ts, syn.mensajes.ts, sesion/mensajes.ts y las plantillas).
-const FALTA_CODIGO = 'Escribe el código de 8 dígitos que te dio el administrador.';
+const FALTA_CODIGO = 'Escriba el código de 8 dígitos que le dio el administrador.';
 const CODIGO_NO_VALIDO =
   'El código no es válido: puede estar mal escrito, vencido, usado o con demasiados intentos. Pide un código nuevo al administrador.';
 const PC_SIN_IDENTIDAD =
@@ -16,7 +16,7 @@ const PC_SIN_IDENTIDAD =
 const MOTIVOS = {
   suspendida: {
     texto:
-      'Este equipo está suspendido. Pide al administrador que lo reactive. No necesitas un código.',
+      'Este equipo está suspendido. Pida al administrador que lo reactive. No necesita un código.',
     tono: 'advertencia',
   },
   revocada: {
@@ -25,19 +25,19 @@ const MOTIVOS = {
   },
   'no-reconocida': {
     texto:
-      'El certificado de este equipo no está registrado en esta sucursal. Pide ayuda al administrador.',
+      'El certificado de este equipo no está registrado en esta sucursal. Pida ayuda al administrador.',
     tono: 'peligro',
   },
 };
 const TERMINAL_RECHAZADA =
-  'Esta PC ya no está autorizada para operar. Lo que tenías capturado se conserva en pantalla, pero no se puede continuar desde aquí. Avisa al administrador para que la autorice.';
+  'Esta PC ya no está autorizada para operar. Lo que usted tenía capturado se conserva en pantalla, pero no se puede continuar desde aquí. Avise al administrador para que la autorice.';
 const AYUDA_SUSPENDIDA =
-  'Esta PC está suspendida. Pide al administrador que la reactive: no hace falta activarla otra vez.';
+  'Esta PC está suspendida. Pida al administrador que la reactive: no hace falta activarla otra vez.';
 const AYUDA_REVOCADA =
   'Esta PC ya no está autorizada en el sistema. Puedes activarla de nuevo con un código nuevo del administrador.';
 const SIN_CAPTURA = 'No hay nada capturado sin guardar.';
 const NO_ADMITIDO =
-  'El tipo de esta PC no incluye ese módulo. Úsalo desde otra PC de la sucursal o pide al administrador que cambie el tipo de esta PC.';
+  'El tipo de esta PC no incluye ese módulo. Úselo desde otra PC de la sucursal o pida al administrador que cambie el tipo de esta PC.';
 
 let R;
 let S;

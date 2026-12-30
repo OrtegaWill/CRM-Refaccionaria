@@ -127,7 +127,7 @@ describe('Licencia (IT-630; SPEC-SYN-004 §7 a §11)', () => {
   it('sin core.parametro.editar no pide la licencia', async () => {
     const { ctl, el } = await montar(['core.modulo.habilitar'], null);
     ctl.expectNone(RUTA);
-    expect(el.textContent).toContain('No tienes permiso');
+    expect(el.textContent).toContain('No tiene permiso');
     expect(el.querySelector('[data-archivo]')).toBeNull();
   });
 

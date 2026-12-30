@@ -436,7 +436,7 @@ esperar_mysql() {  # comando de prueba, segundos
 }
 
 instalar_mysql_local() {
-  local mdir="$CARPETA/mysql" ddir="$CARPETA/datos/mysql" err="$CARPETA/datos/mysql-error.log" sock clave_root
+  local faltan mdir="$CARPETA/mysql" ddir="$CARPETA/datos/mysql" err="$CARPETA/datos/mysql-error.log" sock clave_root
   sock="$ddir/mysql.sock"
   clave_root="$(secreto mysql-administrador.clave 32)"
   if [ ! -x "$mdir/bin/mysqld" ]; then
@@ -451,8 +451,9 @@ instalar_mysql_local() {
     info "Instalando MySQL en $mdir"
     rm -rf "$mdir.parcial"; mkdir -p "$mdir.parcial"; tar -xJf "$origen" -C "$mdir.parcial" --strip-components=1; mv "$mdir.parcial" "$mdir"
   fi
-  if ldd "$mdir/bin/mysqld" 2>/dev/null | grep -q 'not found'; then
-    die "A MySQL le faltan bibliotecas del sistema: $(ldd "$mdir/bin/mysqld" | grep 'not found' | awk '{print $1}' | tr '\n' ' '). Instálelas con el gestor de paquetes."
+  faltan="$(bibliotecas_faltantes "$mdir")"
+  if [ -n "$faltan" ]; then
+    die "A MySQL le faltan bibliotecas del sistema: $faltan. El instalador no instala paquetes del sistema. En Ubuntu 24.04 o más nuevo: apt-get install -y libaio1t64 libnuma1; en Ubuntu 22.04: apt-get install -y libaio1 libnuma1. Después repita la instalación: el enlace libaio.so.1 -> libaio.so.1t64 lo crea el instalador."
   fi
   getent passwd "$DB_SISTEMA" > /dev/null || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$DB_SISTEMA"
   local cnf
@@ -560,6 +561,7 @@ preparar_base() {
 
 if [ "$MYSQL_MODO" = instalar ]; then
   puerto_ocupado "$MYSQL_PUERTO" && ! systemctl is-active --quiet "$UNIDAD_MYSQL" 2>/dev/null && die "El puerto $MYSQL_PUERTO (MySQL) está ocupado. Use --mysql-puerto."
+  enlazar_libaio
   instalar_mysql_local
   [ "$COMPROBAR_BASE" = 0 ] || comprobar_base_elegida "$MY_ADMIN" "$CLIENTE_MYSQL"
 else
@@ -660,6 +662,7 @@ Plataforma__Https__Contrasena=$PFX_CLAVE
 Plataforma__Web__Ruta=$CARPETA/wwwroot
 Plataforma__Archivos__Ruta=$CARPETA/archivos
 Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace=$ARCHIVO_LLAVE_ENLACE
+Plataforma__Sincronizacion__AutoridadDelCentral=$PKI/autoridad-central.crt
 Plataforma__Secretos__ArchivoDeLlave=$LLAVE_MAESTRA"
   [ -z "$CLAVE_VERSIONES" ] || contenido="$contenido
 Plataforma__Sincronizacion__Versiones__ClavePublicaDeFirma=$CLAVE_VERSIONES"
@@ -899,8 +902,11 @@ respaldar_antes_de_migrar() {
   info "N-01: la base '$BASE' ya tiene datos; respaldo antes de migrar: $RESPALDO_INSTALACION"
 }
 migrar_instalacion_nueva() {
-  migrar_base && return 0
-  [ -n "$RESPALDO_INSTALACION" ] || die "Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible)."
+  # IT-1279: base vacía → marca de instalación incompleta; si falla, la base queda recreada y vacía y el reintento sí es repetible.
+  local rc_mig=0
+  migrar_primera_instalacion "$CARPETA/instalacion-incompleta" "${MYSQL_ANF:-local}:${MYSQL_PUERTO:-}:$BASE" "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" migrar_base || rc_mig=$?
+  [ "$rc_mig" -ne 0 ] || return 0
+  [ -n "$RESPALDO_INSTALACION" ] || die "$(texto_migracion_fallida "$rc_mig")"
   restaurar_base "$RESPALDO_INSTALACION" \
     || die "Las migraciones fallaron y no se pudo devolver la base a como estaba. Su respaldo está en $RESPALDO_INSTALACION; ver LEEME, sección Recuperación."
   registrar "N-01: base devuelta desde $RESPALDO_INSTALACION"

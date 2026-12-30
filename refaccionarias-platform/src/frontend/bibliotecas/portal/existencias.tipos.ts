@@ -50,7 +50,7 @@ export interface FiltroDeExistencias {
 /** Textos y códigos de la pantalla, copiados a propósito (L4); `portal.mensajes.ts` no se toca en esta ficha. */
 export const CODIGO_EXISTENCIAS_SIN_PERMISO = 'core.permiso.denegado';
 export const CODIGO_EXISTENCIAS_NO_EXISTE = 'core.no_existe';
-export const MENSAJE_EXISTENCIAS_SIN_PERMISO = 'No tienes permiso para consultar existencias';
+export const MENSAJE_EXISTENCIAS_SIN_PERMISO = 'No tiene permiso para consultar existencias';
 export const MENSAJE_EXISTENCIAS_NO_EXISTE = 'La empresa o sucursal no existe';
 export const MENSAJE_EXISTENCIAS_RED = 'Sin conexión: no se pudo consultar las existencias.';
 export const MENSAJE_EXISTENCIAS_FALLO = 'No se pudo consultar las existencias.';

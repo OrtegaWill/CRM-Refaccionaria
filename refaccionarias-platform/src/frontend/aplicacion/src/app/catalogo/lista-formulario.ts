@@ -137,9 +137,9 @@ export class ListaFormulario {
     evento.preventDefault();
     if (this.ocupado()) return;
     this.error.set(null);
-    this.errorClave.set(this.l || this.clave().trim() ? null : 'Escribe la clave.');
-    this.errorNombre.set(this.nombre().trim() ? null : 'Escribe el nombre.');
-    this.errorMoneda.set(this.monedaId() ? null : 'Elige la moneda.');
+    this.errorClave.set(this.l || this.clave().trim() ? null : 'Escriba la clave.');
+    this.errorNombre.set(this.nombre().trim() ? null : 'Escriba el nombre.');
+    this.errorMoneda.set(this.monedaId() ? null : 'Elija la moneda.');
     if (this.errorClave() || this.errorNombre() || this.errorMoneda()) return;
     this.ocupado.set(true);
     let r;

@@ -43,4 +43,4 @@ export function formatearImporte(n: number, moneda = 'MXN'): string {
 export const importeComoTexto = (n: number): string => n.toFixed(2);
 
 export const MENSAJE_COMA =
-  'Escribe el número con punto decimal y sin separador de miles (por ejemplo 1.5, no 1,5).';
+  'Escriba el número con punto decimal y sin separador de miles (por ejemplo 1.5, no 1,5).';

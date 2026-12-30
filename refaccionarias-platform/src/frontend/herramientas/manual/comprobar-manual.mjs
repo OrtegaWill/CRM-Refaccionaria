@@ -1,15 +1,16 @@
 // Comprobación del manual de usuario de la sucursal (IT-1150, parte A). Uso, desde `src/frontend`:
-//   node herramientas/manual/comprobar-manual.mjs <carpeta> [--textos <dir>] [--borrador]
+//   node herramientas/manual/comprobar-manual.mjs <carpeta> [--textos <dir>] [--borrador] [--pendientes <archivo>]
 // Falla (código 1, con «archivo:línea») si se rompe alguna de las siete reglas de la ficha:
 //   1. palabra prohibida (sin distinguir mayúsculas ni acentos) en el texto, en un nombre de archivo, en un texto
 //      alternativo o en el texto visible de una captura (`<dir>/**/*.txt` y los `.txt` junto a las imágenes);
 //   2. imagen citada que no existe en `imagenes/`, o imagen de `imagenes/` que nadie cita (con `--borrador`, la que
-//      falta es aviso y no falla);
+//      falta es aviso y no falla; con `--pendientes <archivo>`, solo la que está en esa lista es aviso, ver abajo);
 //   3. ruta citada entre comillas invertidas que no existe en la aplicación (`app.routes.ts`, `secciones.ts` y los
 //      `rutas.ts` de cada módulo, con su raíz);
 //   4. enlace interno que no resuelve (archivo o ancla);
 //   5. `<!-- permiso: x -->` que no está en `docs/02-requirements/permisos.md`, o `<!-- error: x -->` que no está en
-//      `bibliotecas/nucleo/**/*.mensajes.ts` o cuyo texto, citado «así» en la misma línea, no es idéntico;
+//      `bibliotecas/nucleo/**/*.mensajes.ts` ni en `aplicacion/src/app/taller/*.mensajes.ts` (IT-1333) o cuyo texto, citado «así» en la misma línea, no es idéntico (en las
+//      carpetas de `MENSAJES_POR_CARPETA`, al del módulo del capítulo si ahí está la clave; IT-1318);
 //   6. capítulo sin las secciones de `PLANTILLA-CAPITULO.md`, o referencia sin la tabla de botones de
 //      `PLANTILLA-PANTALLA.md`;
 //   7. algo excluido: las rutas multisucursal, Taller o la autorización de equipos fuera de un capítulo marcado
@@ -17,6 +18,12 @@
 // Excepciones, documentadas en `docs/manual-usuario/GUIA-DE-ESTILO.md`: el bloque de la guía entre
 // `<!-- palabras-prohibidas:inicio -->` y `<!-- palabras-prohibidas:fin -->` (la lista misma) no cuenta para la regla 1,
 // y las plantillas (`PLANTILLA-*.md` de la raíz del manual) solo pasan la regla 1: sus marcadores no son reales.
+// Imágenes pendientes de la regla 2 (IT-1303): mientras dure la fase de capturas, la lista explícita
+// `herramientas/manual/imagenes-pendientes.txt` (una ruta por línea, relativa a la carpeta del manual, con `/`; las
+// líneas con `#` son comentarios) nombra las imágenes citadas que todavía no se capturan: esas son aviso. Una imagen
+// que falta y no está en la lista sigue siendo error, y una de la lista que ya existe también lo es (hay que quitarla
+// de la lista), así que la lista solo se achica: cada PR de capturas borra las líneas de las imágenes que trae.
+// Condición de retiro: se quita al cerrar la pasada final de capturas de win-claude.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import ts from 'typescript';
@@ -26,6 +33,10 @@ const FRONTEND = rutaDe('../../', import.meta.url);
 const APP = join(FRONTEND, 'aplicacion', 'src', 'app');
 const PERMISOS_MD = join(FRONTEND, '..', '..', 'docs', '02-requirements', 'permisos.md');
 const NUCLEO = join(FRONTEND, 'bibliotecas', 'nucleo');
+/** Regla 5 (IT-1333): las rutas de `MENSAJES_POR_CARPETA` que empiezan con `app/` son relativas a esta carpeta. */
+const FUENTES_APLICACION = join(FRONTEND, 'aplicacion', 'src');
+/** Regla 5 (IT-1333): carpetas de la aplicación cuyos `*.mensajes.ts` se leen además de los del núcleo. */
+const MENSAJES_DE_LA_APLICACION = Object.freeze([join(APP, 'taller')]);
 
 /** Regla 1: la lista vive solo aquí (la prueba la fija y la compara con la de la guía de estilo). */
 export const PALABRAS_PROHIBIDAS = Object.freeze([
@@ -56,6 +67,10 @@ const EXENCION_INICIO = /<!--\s*palabras-prohibidas:inicio\s*-->/;
 const EXENCION_FIN = /<!--\s*palabras-prohibidas:fin\s*-->/;
 const IMAGEN = /\.(png|jpe?g|gif|webp|svg)$/i;
 const CARPETA_IMAGENES = 'imagenes';
+/** Lista de imágenes pendientes de la regla 2 (IT-1303); se quita al cerrar la pasada final de capturas de win-claude. */
+export const IMAGENES_PENDIENTES = rutaDe('./imagenes-pendientes.txt', import.meta.url);
+/** Cómo se nombra la lista en los errores cuando llega como opción y no de un archivo. */
+const LISTA_SIN_ARCHIVO = 'opción pendientes';
 
 /** Minúsculas y sin acentos ni diéresis: «Demostración» y «DEMOSTRACION» se comparan igual. */
 export const normalizar = (texto) => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -312,12 +327,70 @@ function archivosBajo(dir, filtro) {
   return salida;
 }
 
-/** Regla 5: código → textos de cada `*.mensajes.ts` (`'clave': 'texto'` y `const NOMBRE = 'texto'`). */
-export function cargarMensajes(dir = NUCLEO) {
+/**
+ * Regla 5 (IT-1318): carpeta de capítulos del manual → los `*.mensajes.ts` de su módulo, relativos a
+ * `bibliotecas/nucleo` y con `/`. La cita de un capítulo de estas carpetas se compara primero con los textos de esos
+ * archivos; si la clave no está en ellos, vale la de cualquier archivo. Solo van las carpetas sin duda sobre su módulo;
+ * las que no están aceptan el texto de cualquier archivo: administración, configuración y primeros pasos (varios
+ * módulos). Anticipos, caja, clientes, devoluciones y mostrador entraron con IT-1321, al corregir sus 13 citas.
+ * Los mensajes de las pantallas de la aplicación (IT-1333; hoy solo `aplicacion/src/app/taller/`) se nombran con su
+ * ruta relativa a `aplicacion/src`, que empieza con `app/` (p. ej. `app/taller/calidad.mensajes.ts`); ninguna carpeta
+ * del núcleo se llama `app`, así que el prefijo no se confunde con una ruta de `bibliotecas/nucleo`.
+ */
+export const MENSAJES_POR_CARPETA = Object.freeze({
+  anticipos: Object.freeze(['ventas/anticipos.mensajes.ts']),
+  'busqueda-por-vehiculo': Object.freeze(['automotriz/automotriz.mensajes.ts']),
+  caja: Object.freeze(['pos/pos.mensajes.ts']),
+  catalogo: Object.freeze(['catalogo/catalogo.mensajes.ts']),
+  clientes: Object.freeze(['terceros/terceros.mensajes.ts', 'automotriz/automotriz.mensajes.ts']),
+  compras: Object.freeze(['compras/compras.mensajes.ts']),
+  'conteos-y-ajustes': Object.freeze(['inventarios/inventarios.mensajes.ts']),
+  cotizaciones: Object.freeze(['ventas/cotizaciones.mensajes.ts']),
+  'credito-y-cobranza': Object.freeze(['finanzas/finanzas.mensajes.ts']),
+  'cuentas-por-pagar': Object.freeze(['finanzas/finanzas.mensajes.ts']),
+  devoluciones: Object.freeze(['ventas/devoluciones.mensajes.ts']),
+  existencias: Object.freeze(['inventarios/inventarios.mensajes.ts']),
+  mostrador: Object.freeze(['ventas/ventas.mensajes.ts']),
+  reportes: Object.freeze(['reportes/reportes.mensajes.ts']),
+  seguimiento: Object.freeze(['crm/crm.mensajes.ts']),
+  taller: Object.freeze([
+    'taller/taller.mensajes.ts',
+    'app/taller/actividades.mensajes.ts',
+    'app/taller/calidad.mensajes.ts',
+    'app/taller/cierre.mensajes.ts',
+    'app/taller/entrega.mensajes.ts',
+    'app/taller/presupuesto.mensajes.ts',
+    'app/taller/surtido.mensajes.ts',
+  ]),
+  'traspasos-entre-sucursales': Object.freeze(['inventarios/inventarios.mensajes.ts']),
+});
+
+/** Regla 5: los textos de la clave que valen en la carpeta (los de su módulo si los hay; si no, los de todos). */
+export function textosQueValen(porArchivo, carpeta) {
+  const todos = [...new Set([...porArchivo.values()].flatMap((t) => [...t]))];
+  const propios = (MENSAJES_POR_CARPETA[carpeta] ?? []).flatMap((a) => [
+    ...(porArchivo.get(a) ?? []),
+  ]);
+  return propios.length > 0 ? [...new Set(propios)] : todos;
+}
+
+/**
+ * Regla 5: código → (archivo `*.mensajes.ts`, relativo a `dir` y con `/`) → textos
+ * (`'clave': 'texto'` y `const NOMBRE = 'texto'`). Con `dir` por omisión (el núcleo) se leen también los de las
+ * carpetas de `aplicacion` (IT-1333), nombrados relativos a `aplicacion/src` (`app/taller/…`); con otro `dir`, solo
+ * los de `dir` y los de las carpetas de `adicionales`.
+ */
+export function cargarMensajes(
+  dir = NUCLEO,
+  adicionales = dir === NUCLEO ? MENSAJES_DE_LA_APLICACION : [],
+) {
   const mensajes = new Map();
+  let deArchivo = '';
   const agregar = (clave, texto) => {
-    if (!mensajes.has(clave)) mensajes.set(clave, new Set());
-    mensajes.get(clave).add(texto);
+    if (!mensajes.has(clave)) mensajes.set(clave, new Map());
+    const porArchivo = mensajes.get(clave);
+    if (!porArchivo.has(deArchivo)) porArchivo.set(deArchivo, new Set());
+    porArchivo.get(deArchivo).add(texto);
   };
   const texto = (n) => {
     if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) return n.text;
@@ -329,7 +402,17 @@ export function cargarMensajes(dir = NUCLEO) {
     }
     return null;
   };
-  for (const archivo of archivosBajo(dir, (n) => n.endsWith('.mensajes.ts'))) {
+  const archivos = [
+    ...archivosBajo(dir, (n) => n.endsWith('.mensajes.ts')).map((a) => [a, relative(dir, a)]),
+    ...adicionales.flatMap((d) =>
+      archivosBajo(d, (n) => n.endsWith('.mensajes.ts')).map((a) => [
+        a,
+        relative(FUENTES_APLICACION, a),
+      ]),
+    ),
+  ];
+  for (const [archivo, ruta] of archivos) {
+    deArchivo = conBarras(ruta);
     const fuente = ts.createSourceFile(
       archivo,
       readFileSync(archivo, 'utf8'),
@@ -378,6 +461,31 @@ export function anclaDe(titulo) {
     .toLowerCase()
     .replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, '')
     .replace(/ /g, '-');
+}
+
+/** Una ruta de la lista de pendientes, en forma POSIX y sin `./` al inicio. */
+const rutaPendiente = (ruta) =>
+  ruta
+    .trim()
+    .replace(/\\/g, '/')
+    .replace(/^(\.\/)+/, '');
+
+/**
+ * Regla 2 (IT-1303): las entradas de una lista de imágenes pendientes, `{ ruta, linea }`, sin comentarios (`#`), sin
+ * líneas vacías y sin repetidas.
+ */
+export function leerPendientes(archivo = IMAGENES_PENDIENTES) {
+  const vistas = new Set();
+  const salida = [];
+  readFileSync(archivo, 'utf8')
+    .split(/\r?\n/)
+    .forEach((l, i) => {
+      const ruta = rutaPendiente(l);
+      if (!ruta || ruta.startsWith('#') || vistas.has(ruta)) return;
+      vistas.add(ruta);
+      salida.push({ ruta, linea: i + 1 });
+    });
+  return salida;
 }
 
 /** Las líneas de un Markdown, con su número y si están dentro de un bloque de código cercado. */
@@ -457,10 +565,23 @@ function celdas(linea) {
 /**
  * Revisa la carpeta del manual (o la de un capítulo) y devuelve `{ errores, avisos, revisados }`; cada error es
  * `{ archivo, linea, regla, mensaje }` con la ruta absoluta del archivo.
+ * `pendientes` (IT-1303): rutas de imágenes relativas a la carpeta del manual, con `/`, que pueden faltar (aviso);
+ * `listaPendientes`: el archivo de donde se leen (si no se da `pendientes`) y con el que se nombran en los errores.
  */
-export function comprobarManual(carpeta, { textos, borrador = false, fuentes } = {}) {
+export function comprobarManual(
+  carpeta,
+  { textos, borrador = false, fuentes, pendientes, listaPendientes } = {},
+) {
   const raizCarpeta = resolve(carpeta);
   const raiz = raizDelManual(raizCarpeta);
+  const entradasPendientes =
+    pendientes !== undefined
+      ? [...pendientes].map((ruta) => ({ ruta: rutaPendiente(ruta), linea: 1 }))
+      : listaPendientes !== undefined
+        ? leerPendientes(listaPendientes)
+        : [];
+  const lineaDe = new Map();
+  for (const e of entradasPendientes) if (!lineaDe.has(e.ruta)) lineaDe.set(e.ruta, e.linea);
   const { rutas, permisos, mensajes } = fuentes ?? fuentesDelCodigo();
   const errores = [];
   const avisos = [];
@@ -476,6 +597,8 @@ export function comprobarManual(carpeta, { textos, borrador = false, fuentes } =
   const esPlantilla = (a) => enRaiz(a) && /^PLANTILLA-.*\.md$/.test(basename(a));
   const esGuia = (a) => enRaiz(a) && basename(a) === 'GUIA-DE-ESTILO.md';
   const enImagenes = (a) => basename(dirname(a)) === CARPETA_IMAGENES;
+  /** La carpeta de capítulos (primer tramo bajo la raíz del manual) de un archivo; `''` en la raíz. */
+  const carpetaDe = (a) => (enRaiz(a) ? '' : conBarras(relative(raiz, a)).split('/')[0]);
 
   // Regla 1 en los nombres: cada tramo de la ruta dentro de la carpeta.
   for (const a of todos)
@@ -547,7 +670,14 @@ export function comprobarManual(carpeta, { textos, borrador = false, fuentes } =
         if (basename(dirname(ruta)) !== CARPETA_IMAGENES)
           error(archivo, numero, 2, `la imagen «${destino}» no está en ${CARPETA_IMAGENES}/`);
         else if (!existsSync(ruta)) {
-          if (borrador)
+          if (lineaDe.has(conBarras(relative(raiz, ruta))))
+            avisos.push({
+              archivo,
+              linea: numero,
+              regla: 2,
+              mensaje: `imagen pendiente «${destino}» (IT-1303)`,
+            });
+          else if (borrador)
             avisos.push({
               archivo,
               linea: numero,
@@ -596,15 +726,18 @@ export function comprobarManual(carpeta, { textos, borrador = false, fuentes } =
         if (!permisos.has(codigo))
           error(archivo, numero, 5, `el permiso «${codigo}» no está en permisos.md`);
       for (const [, codigo] of visible.matchAll(/<!--\s*error:\s*([^\s>]+)\s*-->/g)) {
-        const textosDelCodigo = mensajes.get(codigo);
-        if (!textosDelCodigo)
+        const porArchivo = mensajes.get(codigo);
+        if (!porArchivo) {
           error(archivo, numero, 5, `el mensaje «${codigo}» no está en ningún *.mensajes.ts`);
-        else if (![...textosDelCodigo].some((t) => linea.includes(`«${t}»`)))
+          continue;
+        }
+        const textosDelCodigo = textosQueValen(porArchivo, carpetaDe(archivo));
+        if (!textosDelCodigo.some((t) => linea.includes(`«${t}»`)))
           error(
             archivo,
             numero,
             5,
-            `el texto del mensaje «${codigo}» no es idéntico; debe decir «${[...textosDelCodigo][0]}»`,
+            `el texto del mensaje «${codigo}» no es idéntico; debe decir «${textosDelCodigo[0]}»`,
           );
       }
     }
@@ -650,6 +783,17 @@ export function comprobarManual(carpeta, { textos, borrador = false, fuentes } =
   for (const a of todos.filter((x) => enImagenes(x) && IMAGEN.test(x)))
     if (!citadas.has(a)) error(a, 1, 2, 'imagen que ningún archivo cita');
 
+  // Regla 2 (IT-1303): la lista de pendientes solo se achica; la imagen que ya llegó se quita de la lista.
+  const lista = listaPendientes !== undefined ? resolve(listaPendientes) : LISTA_SIN_ARCHIVO;
+  for (const [ruta, linea] of lineaDe)
+    if (existsSync(resolve(raiz, ruta)))
+      error(
+        lista,
+        linea,
+        2,
+        `la imagen pendiente «${ruta}» ya existe: quítela de la lista de pendientes`,
+      );
+
   // Regla 1 en el texto visible de las capturas.
   const visibles = new Set(todos.filter((x) => enImagenes(x) && extname(x) === '.txt'));
   if (textos)
@@ -670,16 +814,22 @@ export function ejecutar(argv, salida = console) {
   const args = [...argv];
   let textos;
   let borrador = false;
+  let listaPendientes;
   const posicionales = [];
   while (args.length) {
     const a = args.shift();
     if (a === '--borrador') borrador = true;
     else if (a === '--textos') textos = args.shift();
+    else if (a === '--pendientes') listaPendientes = args.shift() ?? '';
     else posicionales.push(a);
   }
-  if (posicionales.length !== 1 || (textos !== undefined && !textos)) {
+  if (
+    posicionales.length !== 1 ||
+    (textos !== undefined && !textos) ||
+    (listaPendientes !== undefined && !listaPendientes)
+  ) {
     salida.error(
-      'Uso: node herramientas/manual/comprobar-manual.mjs <carpeta> [--textos <dir>] [--borrador]',
+      'Uso: node herramientas/manual/comprobar-manual.mjs <carpeta> [--textos <dir>] [--borrador] [--pendientes <archivo>]',
     );
     return 2;
   }
@@ -692,7 +842,15 @@ export function ejecutar(argv, salida = console) {
     salida.error(`No existe la carpeta de textos ${textos}`);
     return 2;
   }
-  const { errores, avisos, revisados } = comprobarManual(carpeta, { textos, borrador });
+  if (listaPendientes && !(existsSync(listaPendientes) && statSync(listaPendientes).isFile())) {
+    salida.error(`No existe la lista de pendientes ${listaPendientes}`);
+    return 2;
+  }
+  const { errores, avisos, revisados } = comprobarManual(carpeta, {
+    textos,
+    borrador,
+    listaPendientes,
+  });
   const donde = (a) => conBarras(relative(process.cwd(), a)) || '.';
   for (const x of avisos)
     salida.warn(`${donde(x.archivo)}:${x.linea}: aviso [regla ${x.regla}] ${x.mensaje}`);

@@ -1,0 +1,44 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+cajero2
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Catálogo
+Clientes
+Crédito
+Taller
+Reportes
+Ventas
+Documentos
+Devoluciones
+Más opciones
+Devoluciones
+Folio
+Desde (AAAA-MM-DD)
+Hasta (AAAA-MM-DD)
+Ver 50 filas
+FOLIO
+DOCUMENTO
+IMPORTE
+RESOLUCIÓN
+ESTADO
+FECHA
+ACCIONES
+S1D-000001
+S1V-000017
+$1,465.00
+Saldo a favor
+Registrada
+2026-12-30 01:23
+Ver
+Página 1 de 1 · 1 devoluciones
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos

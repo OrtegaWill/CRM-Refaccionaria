@@ -72,7 +72,7 @@ describe('Sugerencia de compra (IT-146; FR-COM-009)', () => {
 
   it('sin com.compra.registrar no pide nada y dice por qué', async () => {
     const m = await montar(['inv.existencia.consultar']);
-    expect(m.el.textContent).toContain('No tienes permiso para ver la sugerencia de compra');
+    expect(m.el.textContent).toContain('No tiene permiso para ver la sugerencia de compra');
     m.ctl.expectNone((r) => r.url.includes('/sugerencia-compra'));
   });
 

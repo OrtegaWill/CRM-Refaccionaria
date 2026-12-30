@@ -139,7 +139,7 @@ const etiquetaDe = (v: string) => ETIQUETAS[v] ?? legible(v);
           <ui-estado-vacio
             variante="error"
             titulo="Este reporte no está disponible"
-            descripcion="No tienes permiso para verlo o su módulo está deshabilitado."
+            descripcion="No tiene permiso para verlo o su módulo está deshabilitado."
             data-no-disponible
           >
             <button uiBoton accion type="button" (click)="irALista()">Ver mis reportes</button>
@@ -596,7 +596,7 @@ export class Reporte {
     if (this.clave === 'antiguedad' && corte && this.hoy && corte.slice(0, 10) > this.hoy)
       return 'La fecha de corte no puede ser futura.';
     if (this.clave === 'antiguedad' && b['tipo'] === 'cobrar' && !this.puedeCobrar())
-      return 'No tienes permiso para la antigüedad por cobrar.';
+      return 'No tiene permiso para la antigüedad por cobrar.';
     if (REPORTES_DE_TRASPASOS.has(this.clave) && this.hoy) {
       for (const k of ['desde', 'hasta']) {
         const v = (b[k] ?? '').trim();

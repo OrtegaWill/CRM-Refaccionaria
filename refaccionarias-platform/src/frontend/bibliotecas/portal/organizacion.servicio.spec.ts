@@ -120,19 +120,19 @@ describe('Portal: empresas, sucursales, enlace e invitación (IT-644; SPEC-SYN-0
       [
         403,
         { codigo: 'core.permiso.denegado', mensaje: 'x' },
-        'No tienes permiso para esta acción. Pídelo al administrador.',
+        'No tiene permiso para esta acción. Pídalo al administrador.',
         undefined,
       ],
       [
         404,
         { codigo: 'core.no_existe', mensaje: 'x' },
-        'Ya no existe o no está a tu alcance. Actualiza la lista.',
+        'Ya no existe o no está a su alcance. Actualice la lista.',
         undefined,
       ],
       [
         409,
         { codigo: 'core.version_obsoleta', mensaje: 'x' },
-        'Otra persona cambió esto mientras lo editabas. Se cargó la versión nueva; tus datos siguen escritos: revísalos y guarda otra vez.',
+        'Otra persona cambió esto mientras usted lo editaba. Se cargó la versión nueva; sus datos siguen escritos: revíselos y guarde otra vez.',
         undefined,
       ],
       [

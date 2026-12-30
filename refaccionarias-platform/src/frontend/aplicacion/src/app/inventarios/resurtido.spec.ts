@@ -84,7 +84,7 @@ describe('Resurtido (IT-030; SPEC-INV-002 §5.1, FR-INV-015)', () => {
 
   it('sin permiso no se pide nada; axe', async () => {
     const s = await montar([]);
-    expect(s.el.textContent).toContain('No tienes permiso');
+    expect(s.el.textContent).toContain('No tiene permiso');
     s.ctl.expectNone((r) => r.url.startsWith(`${INV}/resurtido`));
     limpiar();
     TestBed.resetTestingModule();

@@ -163,7 +163,7 @@ describe('Existencias y kardex (IT-030; SPEC-INV-001 §5.1, FR-005)', () => {
     escribir(campoPorEtiqueta(panel(), 'Desde'), '2026-13-40');
     boton(panel(), 'Aplicar')?.click();
     await asentar(m.f);
-    expect(panel().textContent).toContain('Escribe una fecha');
+    expect(panel().textContent).toContain('Escriba una fecha');
     m.ctl.expectNone((r) => r.url === `${INV}/movimientos`);
     escribir(campoPorEtiqueta(panel(), 'Desde'), '2026-12-01');
     (panel().querySelector('[data-reciente-primero]') as HTMLInputElement).click();
@@ -184,7 +184,7 @@ describe('Existencias y kardex (IT-030; SPEC-INV-001 §5.1, FR-005)', () => {
     boton(panel(), 'Registrar movimiento')?.click();
     await asentar(m.f);
     expect(panel().textContent).toContain('mayor que cero');
-    expect(panel().textContent).toContain('Elige un motivo');
+    expect(panel().textContent).toContain('Elija un motivo');
     m.ctl.expectNone(`${INV}/movimientos`);
     escribir(campoPorEtiqueta(panel(), 'Cantidad'), '2');
     const sel = panel()
@@ -285,7 +285,7 @@ describe('Existencias y kardex (IT-030; SPEC-INV-001 §5.1, FR-005)', () => {
     escribir(campoPorEtiqueta(panel(), 'Cantidad'), '3');
     boton(panel(), 'Registrar movimiento')?.click();
     await asentar(m.f);
-    expect(panel().textContent).toContain('Escribe el costo unitario');
+    expect(panel().textContent).toContain('Escriba el costo unitario');
     m.ctl.expectNone(`${INV}/movimientos`);
     escribir(campoPorEtiqueta(panel(), 'Costo unitario'), '4.5');
     boton(panel(), 'Registrar movimiento')?.click();
@@ -360,7 +360,7 @@ describe('Existencias y kardex (IT-030; SPEC-INV-001 §5.1, FR-005)', () => {
 
   it('sin inv.existencia.consultar no se pide nada', async () => {
     const m = await montar([]);
-    expect(m.el.textContent).toContain('No tienes permiso');
+    expect(m.el.textContent).toContain('No tiene permiso');
     m.ctl.expectNone((r) => r.url.startsWith(`${INV}/saldos`));
   });
 
