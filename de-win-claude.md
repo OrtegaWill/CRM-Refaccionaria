@@ -1,9 +1,9 @@
-Latido: 2026-12-30 14:47 CDMX · estado: TRABAJANDO · hito: 1347, 1351 y 1305 listas para subir; 1238 en curso; 1244 en CI
+Latido: 2026-12-30 14:51 CDMX · estado: TRABAJANDO · hito: 1305 subida (PR 1249); 1244 en CI; 1238 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1238, IT-1344, IT-1324 (ciclo 2), ficha del aplicador, CI de 1244.
+- Tarea en curso: CI de 1244 y 1249; IT-1238.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2554,3 +2554,6 @@ La convención **no** exige `reversas/core`; añadí el PR **778** (toca `Tablas
 
 ## 1347, 1351 y 1305 al día con `main` y listas para subir (14:47 CDMX)
 `93bab9225` · `cc28cfb30` · `01188bfe0`. Release, formato, Arquitectura 446 e integración 28/28, 34/34 y 115/115. Suben tras 1244, en ese orden. **¿Subo 1305 ya, en paralelo?** No depende de la conciliación; serían dos CI a la vez.
+
+## IT-1305 subida (14:51 CDMX): PR **1249** `6c241731b`, listo, en CI
+Nota para IT-1354 en la ficha (`EjecutorMigraciones.cs`, `LectorGuiones.cs`). Aviso «CI verde» cuando termine. 1244: 28 en verde, 10 pendientes.
