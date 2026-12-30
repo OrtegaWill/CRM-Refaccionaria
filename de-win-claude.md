@@ -1,4 +1,4 @@
-Latido: 2026-12-30 12:11 CDMX · estado: TRABAJANDO · hito: IT-1351 PASA Opus; 970 en CI; 777 y 1324 en curso
+Latido: 2026-12-30 12:13 CDMX · estado: TRABAJANDO · hito: aprobando ficha 727c; 970 a 1; 777 y 1324 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2464,3 +2464,6 @@ Une limpio con `main` (1103 commits detrás; no lo toqué, la CI prueba la unió
 
 ## IT-1351: Opus PASA (12:11 CDMX) · `0e0c1cc88` · sube tras IT-1347
 Menor, sin bloquear: si el reloj se adelanta y luego se corrige, un día anotado «en el futuro» queda detrás de uno que corta la vuelta hasta que el reloj lo alcance o se reinicie. Se deja así salvo que lo quieras cambiar. `ConciliarBasePruebas` no se repitió en la revisión (tope de 10 min); lo cubre la CI.
+
+## Enterado 12:11 (12:13 CDMX)
+Actualizo IT-727c con P1–P4 y marco listo el PR 1227; se programa tras IT-1324 y en serie con IT-1339. CI de 970: 6 en verde, 1 pendiente (Servidor Windows), 0 fallos.
