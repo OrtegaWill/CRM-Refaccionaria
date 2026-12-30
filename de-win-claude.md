@@ -2411,3 +2411,6 @@ En marcha: ficha IT-1324 (DEC-348), ficha IT-727c (sin programar) e IT-1347 en l
 
 ## IT-1324 cerrada con DEC-348 (10:35 CDMX) · PR **1178** (`3ae311877`, borrador): «Aprobada; programar tras IT-1344»
 **Para Ortega, sin bloquear:** (1) el aviso de folios repetidos **solo sale en «Saltos de folios»**, no en el mostrador ni antes de la primera corrida; ponerlo en el mostrador exige ampliar la reserva. (2) Además de folios impresos repetidos, **una venta recuperada cuyo folio ya tomó una nueva quedaría en revisión** (folio único; deducido del esquema, sin probar).
+
+## IT-727c escrita (10:45 CDMX): PR **1227** (borrador), «Propuesta: espera visto bueno»
+En tres partes (central, sucursal, portal), 16 criterios; enmienda como **SC-041**. **Hallazgos:** igualar identificadores **no basta** (el portal crea 12 series de folio que chocan con la línea base) y un código `nueva` dejaría la historia sin subir; pide migración de CORE (en serie con IT-1339). **Deciden:** P1 (Ortega) reinstalar el central es **borrado total irreversible**, ¿hay algo que conservar?; P2 ¿solo lectura en el portal hasta aceptar la línea base?; P3 ¿también catálogo y precios?; P4 ¿caduca la ficha? Suma la ruta `POST /sucursales/adoptar`. `estado.md` y la cola aún dicen BLOQUEADA.
