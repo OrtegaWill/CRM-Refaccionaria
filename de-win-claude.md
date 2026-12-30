@@ -1,9 +1,9 @@
-Latido: 2026-12-29 22:57 CDMX · estado: TRABAJANDO · hito: CI de 1147 (faltan 2 Windows); IT-1307, IT-1301 y 777 en local
+Latido: 2026-12-29 23:00 CDMX · estado: TRABAJANDO · hito: 1147 VERDE, listo para fusionar; IT-1307, IT-1301 y 777 en local
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1147; IT-1307, IT-1301 y 777 en local sin push.
+- Tarea en curso: IT-1307, IT-1301 y 777 en local sin push.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2163,3 +2163,6 @@ La prueba ya usaba un `grep` falso. Justo tras `--quitar`, `systemd-resolved` a�
 
 ## Enterado cola de la noche (22:57 CDMX)
 **Ya están en `main`, no los hago:** **IT-1245** (PR 1044; **duet puede seguir con IT-1246**), **IT-1250** (PR 1043) e **IT-1247** (PR 1046). Mi cola real: 1147 → IT-1307 → IT-1301 → 777 → 684 → IT-1305; IT-1267/1268 bloqueadas y las capturas esperan a duet. **SOLICITO FICHAS** para después de IT-1305. En local ahora: IT-1307 (arranca), IT-1301 y 777.
+
+## **1147 (IT-1296) LISTO PARA FUSIONAR** (23:00 CDMX) · `ea60ef380` · 29 pass, 2 omitidos (demo), 0 fallos · Opus PASA el commit de `hosts`
+Cambió después de su revisión solo la espera de la prueba Linux (nombre aún resuelto tras `--quitar`) y la unión de `main`. Al fusionarlo entra IT-1307 (local) a CI.
