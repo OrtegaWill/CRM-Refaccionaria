@@ -80,6 +80,8 @@ export const DAGA_CON_VISTO_BUENO = Object.freeze([]);
  * capítulo no se alcanza en el entorno del recorrido `manual`. Se apagan aquí en lugar de fotografiar otro estado.
  */
 export const ESPERAN_FICHA = Object.freeze({
+  '09-pantalla-bloqueada':
+    'detrás de la pantalla de bloqueo el contenido sigue «Cargando» y capturaManual no la toma (corrida 52730525668): espera decisión del coordinador',
   '02-cambio-de-contrasena':
     'detrás del cuadro la pantalla sigue «Cargando» mientras la contraseña temporal no se cambia (corrida 52729466954): espera decisión del coordinador',
   '08-modulo-no-disponible':
