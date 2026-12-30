@@ -87,7 +87,7 @@ type Filtro = 'activa' | 'baja' | 'todos';
         </button>
       </header>
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para administrar unidades">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para administrar unidades">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -126,7 +126,7 @@ type Filtro = 'activa' | 'baja' | 'todos';
               [cargando]="cargando()"
               [conservarFilas]="conservarFilas()"
               tituloVacio="No hay unidades"
-              descripcionVacio="Registra la primera o cambia el filtro."
+              descripcionVacio="Registre la primera o cambie el filtro."
               varianteVacio="sin-datos"
               accionVacio="Nueva unidad"
               (accionVacioElegida)="abrir(null)"

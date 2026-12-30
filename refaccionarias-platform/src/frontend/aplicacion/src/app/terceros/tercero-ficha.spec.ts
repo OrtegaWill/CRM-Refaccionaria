@@ -174,7 +174,7 @@ describe('Ficha del tercero (IT-024; SPEC-TER-001 §5.1)', () => {
     boton(panel, 'Crear contacto')?.click();
     await asentar(m.f);
     m.ctl.expectNone(`${T}/contactos`);
-    expect(panel.textContent).toContain('Escribe un teléfono o un correo');
+    expect(panel.textContent).toContain('Escriba un teléfono o un correo');
     escribir(campoPorEtiqueta(panel, 'Correo'), 'luis@ejemplo.test');
     (panel.querySelector('[data-consentimiento]') as HTMLInputElement).click();
     boton(panel, 'Crear contacto')?.click();
@@ -197,7 +197,7 @@ describe('Ficha del tercero (IT-024; SPEC-TER-001 §5.1)', () => {
     const panel = document.querySelector('.ui-panel-lateral') as HTMLElement;
     boton(panel, 'Crear dirección')?.click();
     await asentar(m.f);
-    expect(panel.textContent).toContain('Elige el tipo de dirección');
+    expect(panel.textContent).toContain('Elija el tipo de dirección');
     m.ctl.expectNone(`${T}/direcciones`);
   });
 

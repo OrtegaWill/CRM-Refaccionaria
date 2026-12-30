@@ -100,7 +100,7 @@ El nombre con sus marcas: roles, **Inactivo**, **Bloqueado para ventas**, **Bloq
 
 ### Editar datos
 
-Campos: **Nombre** (obligatorio), **Tipo de persona**, **Nombre comercial**, **Identificador fiscal** y **Clasificación**. **Guardar cambios** avisa «Tercero guardado». Los roles, el estado y el bloqueo no se cambian aquí. Si el identificador fiscal es de otra ficha: «Ya existe un tercero con ese identificador fiscal. Usa la ficha existente.» <!-- error: ter.tercero.identificador_fiscal_repetido -->
+Campos: **Nombre** (obligatorio), **Tipo de persona**, **Nombre comercial**, **Identificador fiscal** y **Clasificación**. **Guardar cambios** avisa «Tercero guardado». Los roles, el estado y el bloqueo no se cambian aquí. Si el identificador fiscal es de otra ficha: «Ya existe un tercero con ese identificador fiscal. Use la ficha existente.» <!-- error: ter.tercero.identificador_fiscal_repetido -->
 
 ### Datos fiscales del cliente
 
@@ -276,7 +276,7 @@ Todos usan el permiso Importar clientes y proveedores. <!-- permiso: ter.tercero
 | **Descargar plantilla** | Guarda `plantilla-terceros.csv` | Antes de llenar | Importar | La pantalla muestra el mensaje |
 | **Columnas de la plantilla** | Muestra cada columna y qué lleva | Al llenar el archivo | Importar | No falla |
 | **Archivo de la plantilla (.csv)** | Elige el archivo | Antes de simular | Importar | «Solo se acepta un archivo .csv. En Excel: Archivo, Guardar como, «CSV UTF-8 (delimitado por comas)».» |
-| **Simular** | Revisa el archivo sin cambiar nada | Siempre antes de aplicar | Importar, crear y editar | «El archivo no es válido: revisa que tenga datos, sea CSV y use las columnas de la plantilla.» <!-- error: ter.importacion.archivo_no_valido --> |
+| **Simular** | Revisa el archivo sin cambiar nada | Siempre antes de aplicar | Importar, crear y editar | «El archivo no es válido: revise que tenga datos, sea CSV y use las columnas de la plantilla.» <!-- error: ter.importacion.archivo_no_valido --> |
 | **Aplicar** | Guarda todo o nada; se habilita tras simular sin errores | Cuando no hay errores | Importar, crear y editar | «El archivo ya no es el que se simuló. Simula de nuevo antes de aplicar.» <!-- error: ter.importacion.simulacion_obsoleta --> |
 | **Reintentar el mismo envío** | Repite el envío sin duplicar | «No sabemos si el envío llegó» | Importar | La pantalla muestra el mensaje |
 | **Anteriores** y **Siguientes** | Recorren errores y advertencias | Son muchos | Importar | La pantalla muestra el mensaje |
@@ -284,7 +284,7 @@ Todos usan el permiso Importar clientes y proveedores. <!-- permiso: ter.tercero
 
 Otros mensajes del archivo:
 
-- «El archivo supera el máximo de 50,000 filas o 5 MB. Divídelo en varias cargas.» <!-- error: ter.importacion.archivo_demasiado_grande -->
+- «El archivo supera el máximo de 50,000 filas o 5 MB. Divídalo en varias cargas.» <!-- error: ter.importacion.archivo_demasiado_grande -->
 - «Antes de aplicar hay que simular este archivo. Simula de nuevo.» <!-- error: ter.importacion.simulacion_requerida -->
 - «El archivo tiene errores: no se aplicó nada.» <!-- error: ter.importacion.con_errores -->
 
