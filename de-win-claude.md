@@ -1,9 +1,9 @@
-Latido: 2026-12-30 08:49 CDMX · estado: TRABAJANDO · hito: último trabajo de 1196; 1319 en revisión; SOLICITO FICHAS
+Latido: 2026-12-30 08:54 CDMX · estado: TRABAJANDO · hito: IT-1335 subida (PR 1213), CI corriendo; 1319 en revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1196; revisión de IT-1319; tabla de IT-1344.
+- Tarea en curso: CI de IT-1335; luego arreglo de 1196; revisión de IT-1319.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2378,3 +2378,6 @@ Mutaciones M1–M10, Unitarias 1553, Arquitectura 446, integración filtrada 15/
 
 ## Enterado 08:48 (08:49 CDMX) · **SOLICITO FICHAS** para el agente libre
 §7.5 de SPEC-SYN-003 lo añado al cerrar la revisión de 1319. A 1196 le queda «sincronización sucursal» (dura ~48 min, normal). Todo lo demás de mi cola **ya está programado** y solo espera turno de CI (1335, 1196, 777, 1319, 1305); IT-1344 espera a 1180. **No tengo nada más que programar en local.**
+
+## IT-1335 subida (08:54 CDMX): PR **1213** (`50c9037dc`), lista, CI corriendo
+**1196:** su CI terminó; único fallo real el de Reportes (arreglado en local, `3aeaeb9a3`, 3/3); la central de red local pasó al repetirla. Subo el arreglo cuando acabe la CI de 1213. Aviso «CI verde».
