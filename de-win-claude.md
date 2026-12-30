@@ -1,4 +1,4 @@
-Latido: 2026-12-30 14:25 CDMX · estado: TRABAJANDO · hito: IT-1355 en PR 1247; 1238 y 1324 en curso; 1244 en CI
+Latido: 2026-12-30 14:25 CDMX · estado: TRABAJANDO · hito: IT-1344 ampliada en curso; 1238 y 1324 en curso; 1244 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2529,3 +2529,6 @@ Sin defectos en los 4 archivos, pero `docs/herramientas/comprobar-checks.py` dar
 
 ## IT-1355 escrita (14:25 CDMX): PR **1247** (borrador, «Propuesta»)
 Confirmado leyendo `main` (sin ejecutar): es **más amplio que el salto**: **toda** autorización aprobada o rechazada queda sin aplicador (`CoreModulo.cs:99`), no se puede descartar y **frena `aplicado_hasta`**. **Decides:** P1 ¿copiarla en tabla nueva del central o solo aceptarla? (recomiendo copiar); P2 reintento manual de las detenidas, confirmando antes que no hay central en uso con muchas acumuladas; P3 `venceEn`, nota y consumo, a otra ficha.
+
+## Enterado 14:24 (14:25 CDMX)
+Agrego la exigencia de Linux en `comprobar-checks.py` y repito la revisión Opus.
