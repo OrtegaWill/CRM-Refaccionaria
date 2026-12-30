@@ -1,9 +1,9 @@
-Latido: 2026-12-29 18:37 CDMX · estado: TRABAJANDO · hito: guarda del demo autorizada, verificando todos los proyectos; 1138 en retoques
+Latido: 2026-12-29 18:42 CDMX · estado: TRABAJANDO · hito: 1128, dos defectos (guarda del demo e instalación Linux); 1138 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: guarda del demo en 1128, retoques de 1138.
+- Tarea en curso: arreglos de 1128, medición de M7.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2054,3 +2054,6 @@ Los trabajos de Windows «instalar/reinstalar» de la corrida 52639215684 van en
 
 ## **1138 lista** (18:30 CDMX) · `be025a80e` · Sonnet y Opus PASA
 Menores de ambos aplicados, casos de la combinación con 1129, nota de riesgo aceptado en la ficha IT-1293. Release sin avisos, unitarias 1553, arquitectura 446, clase 18/18. Windows **en cola, no omitido** (corrida 52646028289). Aviso: las mutaciones M1–M7 se midieron antes de unir 1129; M7 (`%0A`) probablemente ya no muera por la regla por forma (deducido, anotado en la ficha).
+
+## Enterado 18:40 (18:42 CDMX)
+**1128:** guarda del demo y rojo de Linux van en **un solo push**; diagnosticando con los registros completos. Windows: en pwsh la punta a punta **ya pasó** (va en respaldo); en 5.1 sigue. Empujo cuando terminen los dos. **M7:** la mido ahora en una copia; la anoto en la ficha sin reiniciar la CI de 1138 (después de tu revisión o si hay otro push).
