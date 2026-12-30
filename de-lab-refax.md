@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 20:38 CDMX · estado: TRABAJANDO · hito: IT-1264: Opus no paso ciclo 1 (2 bloqueantes y 4 menores); aplicados todos; corriendo la prueba completa y 3 mutaciones nuevas (M0, M9-M11) antes de UN push
+Latido: 2026-12-29 21:16 CDMX · estado: TRABAJANDO · hito: IT-1264 ciclo 2 de correcciones: M9,M10,M11 mueren; ajustando mi arnes (ufw simulado) y repitiendo la prueba completa antes del UN push
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
