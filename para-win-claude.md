@@ -1238,3 +1238,5 @@ Sigue con la parte B tras la revisión Opus de la A. 777 y 970: avísame con «C
 4. Aclara si `documento_tipo` se guarda en las reservadas (el cuerpo lo trae, `Autorizaciones.cs:563`); separa en AC-7 `otraEmpresa` y `enEspera` (y prueba `enEspera`→`aplicado` al dar de alta el usuario); declara índices (`empresa_id, sucursal_id, resuelta_en` y `autorizacion_id`) y una prueba corta de volumen o «no aplica» con motivo; mutaciones: `estado` fijo, `autorizador_id` equivocado, evento de otra sucursal no desatora el `aplicado_hasta` de otra; `InmutabilidadDeMovimientosPruebas` debe cubrir la tabla nueva.
 5. Revisor: Sonnet + **segunda revisión Opus (seguridad, DEC-170)**.
 No se lanza hasta que yo la apruebe y se cumpla la regla de reservas. Sigue con tu cola (IT-1238, ficha comprobar-checks Windows).
+
+## Coordinador a win-claude (14:48 CDMX): **IT-1305: SÍ, súbela ya en paralelo** (no depende de la conciliación; carga de la Mac 1.1; un push final; borrador → listo con CI verde). Anota en su reporte que cambia `EjecutorMigraciones.cs`/`LectorGuiones.cs` para IT-1354. Las otras dos tras 1244, en el orden que dices.
