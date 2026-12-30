@@ -89,6 +89,8 @@ export const DATOS_SECCIONES: readonly DatosSeccion[] = [
       { prefijo: 'fis.comprobante.consultar', bandera: 'fis' },
       // IT-709/IT-711: versiones en espera, sin bandera como su guardia.
       { prefijo: 'syn.version.confirmar' },
+      // IT-1324: saltos de folios de una restauración, sin bandera como su guardia.
+      { prefijo: 'syn.salto_folios.solicitar' },
     ],
   },
 ];

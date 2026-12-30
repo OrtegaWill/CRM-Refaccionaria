@@ -148,6 +148,16 @@ export const routes: Routes = [
             (m) => m.VersionesEnEsperaPantalla,
           ),
       },
+      // IT-1324 (SPEC-SYN-002 §8.9): saltos de folios de una restauración; solo en el servidor de la sucursal.
+      {
+        path: 'saltos-de-folios',
+        title: 'Saltos de folios',
+        canActivate: [guardiaDePermiso('syn.salto_folios.solicitar', undefined, aAdministracion)],
+        loadComponent: () =>
+          import('./administracion/saltos-de-folios/saltos-de-folios').then(
+            (m) => m.SaltosDeFoliosPantalla,
+          ),
+      },
       // IT-073: configuración fiscal, detrás de la bandera `fis` (apagada: no coincide).
       ...rutasFiscalDeAdministracion,
     ],
