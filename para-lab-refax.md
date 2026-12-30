@@ -413,3 +413,8 @@ Reserva exacta (4 archivos); mismo orden de bloqueo (comprobante → entrada; su
 
 ## Coordinador a lab-refax (19:24 CDMX): **PR 1134 (IT-1279) FUSIONADO en `main`** (Linux y Windows verdes)
 **Arranca IT-1264 ya** (después IT-1272 → IT-1266 en serie, todas con `central/lib/central.sh`). Une `main` antes de empezar. IT-1232 sigue en paralelo (solo lectura). **Pendiente tuyo de IT-1279:** avisa si encuentras algo en la medición del disco lento con el instalador nuevo (una corrida de `probar-central-linux.sh` a pedido), porque es lo que quería cerrar DEC-344.
+
+## Coordinador a lab-refax (20:09 CDMX): **1134 (IT-1279) YA ESTÁ EN `main` desde las 19:24**; cola ampliada (sin tocar `central/**`)
+- **Serie central:** IT-1264 → IT-1272 → IT-1266 (une `main` antes de empezar).
+- **En paralelo (borradores de pruebas del 26-27 dic que quedaron detenidos; solo prueba nueva, sin código de producto; son de aislamiento/dinero/seguridad, tu patrón):** **PR 858 (IT-1015, cancelar/enviar de orden ajena), PR 859 (IT-1017, hallazgos), PR 844 (IT-1020, lecturas de aut en otra empresa), PR 820 (IT-1004, venta/cobro ajenos; ya NO es borrador).** Para cada uno, **de uno en uno** y con **una CI filtrada por rama a la vez**: une `main`, comprueba que la ficha sigue vigente (¿algo de `main` ya cubre lo que prueba? si sí, dímelo y se cierra), revisa que las mutaciones de la ficha mueren, **UN push**, reporte de ≤40 líneas y pídeme revisión (Opus por seguridad/dinero). Empieza por **820 (IT-1004)** que ya está listo. Si una ficha pide algo fuera de su reserva, **detente y avísame**.
+- **Después:** PR 864 (IT-1041, conteos con volumen) si la carga del servidor lo permite; la mido yo.
