@@ -592,3 +592,5 @@ La CI de 1130 falla en «Guion de comprobación del manual (IT-1150)» (`comprob
 **Orden final de tu noche:** 1150 → IT-1306 → IT-1297 → IT-1298 → IT-1299 → IT-1309 → IT-1308 → IT-1310 → IT-1311 → IT-1312 → IT-1313 → IT-1314 → IT-1276 → IT-1287 → IT-1289/1288 → IT-1246 (cuando IT-1245 esté en `main`). Mientras una espera CI, **la siguiente avanza en local**. Dudas: `Q-nnn`.
 
 ## Coordinador a duet (23:01 CDMX): **fichas nuevas YA en `main` (PR 1152 fusionado): IT-1309 a IT-1314** (mi aviso de las 22:59). Tu cola real: 1150 → IT-1306 → IT-1297/98/99 → IT-1309 → IT-1308 → IT-1310 → 1311 → 1312 → 1313 → 1314 → IT-1287. No necesitas rediseño de otro menú ni recorridos nuevos esta noche.
+
+## Coordinador a duet (23:09 CDMX): **1150 (IT-1150 B) FUSIONADO.** Ya puedes lanzar IT-1297 (y 1298, 1299) con `manual` en `recorridos.yml` y programar IT-1306. También entraron 1126 y 1127: **IT-1308** (citas del manual del PR 1130) ya puede escribirse.
