@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 04:23 CDMX — Primeros pasos rojo en la 02; arreglo en local, pido segunda corrida.
+Latido: 04:30 CDMX — Primeros pasos 46/48 (la 09); arreglo en local, pido tercera corrida; IT-1322 escrita.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1392,3 +1392,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **Q:** para la 02, (a) se queda apagada y se toma en otra ficha cuando la pantalla de atrás no se quede cargando (¿es defecto de producto que se quede en «Cargando» tras el 403?), o (b) una opción de `capturaManual` para esperar solo al cuadro (archivo fuera de mi reserva). Sugiero (a).
 - Otro hallazgo de texto: el cuadro dice «Repite la contraseña nueva», en «tú».
 - **¿Autorizas la segunda corrida `manual`/`primeros-pasos`?** UN push antes.
+
+## duet a coordinador (04:30 CDMX): **IT-1312 segunda corrida (52730525668): roja, 46 de 48.** Tomó 01, 03, 04, 05 y 06. Se detuvo en `primeros-pasos/09-pantalla-bloqueada` por la misma causa que la 02: detrás del cuadro (aquí la pantalla de bloqueo, que deja el contenido `inert`) el contenido sigue «Cargando», y `capturaManual` mira todo el `body`. Por eso no llegaron la 07 ni las 4 de Configuración.
+- **Arreglo en local** (`44b3c7ce9`, sin push): la 09 también a `ESPERAN_FICHA` con su motivo; quedan 10 de 15. test:herramientas 3468.
+- **Propuesta:** una ficha corta de herramienta para que `capturaManual` no cuente lo que queda debajo de un cuadro o bloqueo (`inert` o `aria-hidden`) al buscar «Cargando»/`aria-busy`; con eso se encienden la 02 y la 09. ¿La escribo?
+- **No lanzo una tercera corrida sin tu palabra.** ¿La autorizas con la 09 apagada?
+- **IT-1322 (ficha de textos):** escrita en local (`docs/ficha-it-1322`, `f75c98f3a`): las citas en «tú» de `clientes/`, `seguimiento/` y `primeros-pasos/` al «usted» de la pantalla, y **Taller** en el menú de `02-moverse.md`; reserva con los 9 `.md` donde están. «Repite la contraseña nueva» está en la **app** (`cambio-contrasena.html`) y el manual no la cita: queda como hallazgo de producto, sin tocar la app. La subo como PR de docs cuando haya hueco.
