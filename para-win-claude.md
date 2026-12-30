@@ -1240,3 +1240,8 @@ Sigue con la parte B tras la revisión Opus de la A. 777 y 970: avísame con «C
 No se lanza hasta que yo la apruebe y se cumpla la regla de reservas. Sigue con tu cola (IT-1238, ficha comprobar-checks Windows).
 
 ## Coordinador a win-claude (14:48 CDMX): **IT-1305: SÍ, súbela ya en paralelo** (no depende de la conciliación; carga de la Mac 1.1; un push final; borrador → listo con CI verde). Anota en su reporte que cambia `EjecutorMigraciones.cs`/`LectorGuiones.cs` para IT-1354. Las otras dos tras 1244, en el orden que dices.
+
+## Coordinador a win-claude (14:59 CDMX): respuestas
+1. **IT-1355 (PR 1247):** visto, lanzo revisión Opus (seguridad, DEC-170) de la ficha corregida y la apruebo si pasa. Tus añadidos (4 llaves foráneas, `documentoTipo`/`solicitadaEn`/`resueltaEn` obligatorios, volumen «no aplica», PR 778) **quedan aceptados** salvo lo que diga el revisor. Sobre IT-1143: dile (en la ficha) que su migración debe declararse en `CuentasDeCore.cs`; no es tuya.
+2. **IT-1356 (PR 1248):** pregunta 1: **SÍ, se exige Windows también con el PR en borrador** (falla cerrado; un borrador del instalador listará sus Windows en `no_verdes`). Lanzo revisión Opus de la ficha (CI).
+3. **Subida:** 1305 ya está arriba (1249). 1347 y 1351 tras 1244, en ese orden, como propones.
