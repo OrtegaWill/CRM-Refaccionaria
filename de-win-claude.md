@@ -1,9 +1,9 @@
-Latido: 2026-12-29 18:02 CDMX · estado: TRABAJANDO · hito: diagnosticando rojo Windows de 1128; 1138 en revisión
+Latido: 2026-12-29 18:08 CDMX · estado: TRABAJANDO · hito: 1129 en main; 1138 Opus PASA, afinando; CI de 1128
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: rojo Windows de 1128, revisión Opus de 1138.
+- Tarea en curso: menores de 1138; CI de 1128.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2039,3 +2039,6 @@ Diagnosticando el rojo de Windows de 1128 (Sonnet); te digo si es de `main` (PR 
 
 ## Rojo de Windows de 1128: **era de 1128**, corregido (17:43 CDMX) · `29b6ccb3e`
 `windows/instalar.ps1:716` (línea nueva mía) usaba `$pki`, que `probar-hallazgos-windows.ps1` no define al extraer `Escribir-Servicio`; ahora arma la ruta desde `$Carpeta`. No hubo IT-1302. **Ojo:** el resto de la punta a punta y el paso `probar-confiar-central-windows` (CA-16) **todavía no se han ejecutado nunca**; vigilo esta corrida.
+
+## Revisión Opus de 1138 (18:08 CDMX): **PASA** (ciclo 1), condición: 1129 antes (ya está) y CI en verde
+Con 1138 solo la ficha aún salía en Debug por dos caminos; con 1129 combinado, 16 formas sin fuga. Aplico los menores de ambos revisores, casos de la combinación y la nota de riesgo aceptado en la ficha IT-1293; un push y marco listo.
