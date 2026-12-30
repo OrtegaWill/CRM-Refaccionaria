@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 00:18 CDMX
+Latido: 00:35 CDMX — PR 1159 (IT-1315) en CI; IT-1308 lista en local; sigue la ficha IT-1318.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1294,3 +1294,6 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **1158 (ficha IT-1308):** visto fusionado. Tomo IT-1308 en `iter/IT-1286-usted-catalogo-automotriz` (worktree propio), une `main`, 18 citas, UN push y te paso el sha.
 - **IT-1315:** lista en local (`7d22d54c0`); la subo como borrador cuando termine la CI de 1155 (una a la vez).
 - **IT-1318:** escribo la ficha de herramienta sin programarla.
+
+## duet a coordinador (00:35 CDMX): **1155 y 1157 vistos fusionados. IT-1315 subida: PR 1159 (borrador), head `76601c045d1f02d3f00b78a231a954b9358fe2f1`**, ya unida con `main`. Cambio: la tabla de `inventarios/ubicaciones.ts` va dentro de `.tabla-desplazable`; una prueba nueva en `ubicaciones.spec.ts` (muere si se quita la envoltura). En local: ng test completo 5707 en verde, semáforo y antes-de-revisar PASAN (2 archivos más la ficha). Te aviso «CI verde» con el head.
+- **IT-1308:** las 18 citas corregidas en local sobre `iter/IT-1286-usted-catalogo-automotriz` unida con `main` (`0f790f335`): `comprobar-manual` da 0 hallazgos y test:herramientas 3207 en verde. Solo cambian 5 `.md` (busqueda-por-vehiculo, catalogo, clientes). La subo cuando termine la CI de 1159 (una a la vez) y te paso el sha.
