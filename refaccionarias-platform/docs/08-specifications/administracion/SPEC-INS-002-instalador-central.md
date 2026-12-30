@@ -206,7 +206,7 @@ Los secretos nunca van como argumento: van por archivo o por entorno.
 | CA-13 | `--red local` con un nombre instala sin internet para el certificado y, sin otros avisos, sale con 0. La salud da 200 con `modo=central`, validada con la autoridad y sin `-k` |
 | CA-14 | La autoridad lleva restricción crítica con solo su nombre y, según `--ip`, esa IP o todas excluidas. Con OpenSSL, un certificado suyo para otro nombre o para otra IP **no** valida |
 | CA-15 | **Linux, con la cuenta del servicio y una conexión TLS real.** (a) Antes de `confiar-central`, el enlace falla por certificado; después, llega al central. (b) **Con la autoridad ya guardada, se rechaza** un certificado de esa misma autoridad para otro nombre; para otra IPv4 y otra IPv6, si el central tiene `--ip`; y para cualquier IPv4 o IPv6, si no lo tiene. (c) Se rechaza un certificado de otra autoridad que sí está en el almacén del sistema. (d) El almacén del sistema queda igual |
-| CA-16 | **Lo mismo, (a) a (d), en Windows con `LocalService`.** Hipótesis sin validar hasta IT-1271 |
+| CA-16 | **Lo mismo, (a) a (d), en Windows con `LocalService`.** El supuesto sobre Windows se midió en IT-1271 (nota tras la tabla) |
 | CA-17 | `confiar-central` se niega y deja `pki/`, el almacén del sistema y `hosts` iguales byte a byte si: falta la huella o no coincide; el archivo trae una llave o dos certificados; no es autoridad; está vencida; no tiene restricción, no es crítica o es más amplia que el nombre dado; **limita los nombres y no dice nada de las IP; o excluye las IPv4 y no las IPv6** |
 | CA-18 | En `local`, nada escucha en el 80 y el cortafuegos no lo abre |
 | CA-19 | El certificado se emite por 90 días. Con menos de 30, la tarea renueva, Caddy sirve el certificado nuevo y la sucursal sigue conectada sin intervención. Si falla, el vigente queda intacto y la unidad, fallida |
@@ -215,6 +215,11 @@ Los secretos nunca van como argumento: van por archivo o por entorno.
 | CA-22 | La llave de la autoridad es 600 de root; las cuentas de Caddy y del servicio no la leen; no aparece en el paquete, la salida, el registro ni los argumentos |
 | CA-23 | Restaurar en un equipo limpio conserva la huella de la autoridad, y la sucursal conecta sin repetir `confiar-central`. La salida muestra el aviso de §2.1 al configurar el respaldo y cuando falta su destino |
 | CA-24 | Un central anterior, sin `RED`, se actualiza como `publico`, con el mismo Caddyfile y el mismo certificado, **aunque su dominio resuelva a una IP privada** |
+
+**CA-16, lo medido en IT-1271** (corrida 52563104019, commit `cff61e516`, 2026-12-29, en verde; PR 1091, solo prueba). Ejecutor desechable con Windows Server 2025 (10.0.26100) y .NET 10.0.16; cliente de prueba como `NT AUTHORITY\LOCAL SERVICE` (S-1-5-19) por tarea programada; TLS real contra direcciones locales del ejecutor, con los nombres en `hosts`.
+- Con la confianza solo del enlace (`CustomRootTrust`) y una autoridad que limita nombre, IPv4 e IPv6: acepta el nombre del central y, si la autoridad la admite, su IP; rechaza por la restricción otro nombre, otra IPv4 y una IPv6 y, sin IP admitida, una IPv4 y una IPv6. Sin la confianza, rechaza. Un certificado de una autoridad instalada en la máquina, que no es la del enlace, se rechaza.
+- **Riesgo:** una autoridad que **no menciona las IP** aceptó una IPv4, y una que **excluye IPv4 y no IPv6** aceptó una IPv6, igual con la confianza solo del enlace que con el almacén de la máquina. CA-17 pide rechazar esas dos autoridades.
+- **No medido en esa corrida:** `confiar-central`, `enlazar-central` ni `Enlace.cs` (es un programa de prueba, no el producto); (d), que el almacén del sistema quede igual; la revocación en `Online` (la prueba usó `NoCheck`); navegadores ni Java; Windows de escritorio; dos equipos o una red real. La prueba del producto es `instalador/pruebas/probar-confiar-central-windows.ps1` (IT-1265).
 
 **Por combinación.** Cada prueba se corre primero en la situación de la columna «Falla antes» y debe fallar por ese motivo; después pasa. «Funciona» significa: `--probar` en PASA, alta del enlace, dos latidos correctos y un evento de la sucursal recibido en el central.
 

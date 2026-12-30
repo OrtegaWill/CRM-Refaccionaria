@@ -19,7 +19,7 @@ Toda persona con usuario. No requiere permiso.
    ![Pantalla para iniciar sesión con los campos de usuario y contraseña](imagenes/01-inicio-sesion.png)
 
 2. Seleccione **Entrar** o presione **Enter**. Mientras espera, el botón dice **Entrando…**.
-3. Si es su primer acceso, o el administrador pidió el cambio, aparece **Cambie su contraseña**. Escriba la **Contraseña actual**, la **Contraseña nueva** y **Repite la contraseña nueva**.
+3. Si es su primer acceso, o el administrador pidió el cambio, aparece **Cambie su contraseña**. Escriba la **Contraseña actual**, la **Contraseña nueva** y **Repita la contraseña nueva**.
 
    ![Cuadro para cambiar la contraseña](imagenes/02-cambio-de-contrasena.png)
 
@@ -31,7 +31,7 @@ La contraseña nueva debe tener de 4 a 8 caracteres, sin su nombre de acceso, y 
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Escribe tu usuario.» o «Escribe tu contraseña.» | Falta un campo. | Escríbalo. |
+| «Escriba su usuario.» o «Escriba su contraseña.» | Falta un campo. | Escríbalo. |
 | «Credenciales o acceso no válidos.» | El usuario o la contraseña no son correctos, o el acceso no está permitido. | Revise las mayúsculas y vuelva a escribir. Si sigue, avise al administrador. |
 | «Esta terminal no está autorizada para operar en esta sucursal. Pida al administrador que la autorice.» | La computadora no está autorizada. | Vea [PC no autorizada](05-pc-no-autorizada.md). |
 | «Su sesión terminó. Inicie sesión de nuevo.» | La sesión venció. | Entre otra vez. |
