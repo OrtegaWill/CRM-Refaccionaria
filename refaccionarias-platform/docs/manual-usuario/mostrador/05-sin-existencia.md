@@ -25,8 +25,8 @@ El vendedor. Vender sin existencia requiere que la sucursal lo permita y la auto
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Hay productos sin existencia suficiente. Decide qué hacer con cada uno.» <!-- error: BR-VEN-003 --> | Falta existencia. | Decida en el cuadro. |
-| «No hay existencia suficiente y la sucursal no permite vender sin existencia. Vende lo disponible o quita la línea.» <!-- error: BR-INV-006 --> | No se permite vender sin existencia. | Venda lo disponible o quite la línea. |
+| «Hay productos sin existencia suficiente. Decida qué hacer con cada uno.» <!-- error: BR-VEN-003 --> | Falta existencia. | Decida en el cuadro. |
+| «No hay existencia disponible suficiente y la sucursal no permite existencia negativa.» <!-- error: BR-INV-006 --> | No se permite vender sin existencia. | Venda lo disponible o quite la línea. |
 
 ## Relacionado
 
