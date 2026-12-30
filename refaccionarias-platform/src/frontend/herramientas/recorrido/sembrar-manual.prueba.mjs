@@ -1,7 +1,7 @@
 // IT-1150 (parte B): la siembra del manual (`sembrar-manual.mjs`) no trae palabras prohibidas ni correos (regla 1 de la guía
 // de estilo; decisiones 1 a 3 de la cola), es determinista y siembra por la API lo que prometen las fichas de capturas.
 // Corre en Node: el plan es puro y la API es de mentira.
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { buscarPalabrasProhibidas } from '../manual/comprobar-manual.mjs';
 import {
   NEGOCIO,
@@ -13,6 +13,7 @@ import {
   sembrarManual,
   telefonoInventado,
   textosDelPlan,
+  SQL_CATALOGOS_SIN_MARCA,
 } from './sembrar-manual.mjs';
 
 const datos = () => structuredClone(leerDatosDelGenerador());
@@ -165,9 +166,24 @@ function apiFalsa() {
 
 describe('siembra por la API', () => {
   const c = apiFalsa();
+  const sentencias = [];
+  const sql = vi.fn((q) => {
+    sentencias.push(q);
+    return [];
+  });
   let s;
   beforeAll(async () => {
-    s = await sembrarManual(c, { contrasenaTemporal: 'temporal' });
+    s = await sembrarManual(c, { contrasenaTemporal: 'temporal', sql });
+  });
+
+  it('quita «(valor de prueba)» de las formas de pago y monedas de la migración, solo con esas dos sentencias', () => {
+    expect(sentencias).toEqual([...SQL_CATALOGOS_SIN_MARCA]);
+    expect(SQL_CATALOGOS_SIN_MARCA[0]).toMatch(/^UPDATE core_forma_pago SET descripcion = /);
+    expect(SQL_CATALOGOS_SIN_MARCA[1]).toMatch(/^UPDATE core_moneda SET descripcion = /);
+    for (const q of SQL_CATALOGOS_SIN_MARCA) {
+      expect(q).toContain("REPLACE(descripcion, '(valor de prueba)', '')");
+      expect(q).toMatch(/WHERE descripcion LIKE '%\(valor de prueba\)%'$/);
+    }
   });
   const cuerpo = (metodo, ruta) =>
     c.llamadas.find((l) => l.metodo === metodo && l.ruta === ruta)?.cuerpo;

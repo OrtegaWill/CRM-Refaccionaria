@@ -24,7 +24,7 @@ La venta se detiene si el total pasa del disponible o si el cliente tiene docume
 
 1. El sistema abre **Se necesita autorización**. Una persona con el permiso Autorizar una venta a crédito sin disponible o con saldo vencido, hasta el límite del rol <!-- permiso: fin.credito.autorizar_excedente --> escribe su **Acceso del autorizador** y su **Contraseña del autorizador**, además del **Motivo (obligatorio)**, y oprime **Autorizar**. Su sesión no se cierra.
 2. Si esa persona no está, oprima **Esperar a otra persona**. Cuando la autorice, vuelva a guardar con los mismos datos.
-3. Si nadie la autoriza, verá **La venta a crédito se detuvo**: «El importe a crédito excede el disponible o el cliente tiene documentos vencidos. No se registró. Pide la autorización o cobra la venta de contado.» Oprima **Pedir autorización** o **Cobrar de contado**. Si usted no cobra, use **Dejar de contado, pendiente de cobro**.
+3. Si nadie la autoriza, verá **La venta a crédito se detuvo**: «El importe a crédito excede el disponible o el cliente tiene documentos vencidos. No se registró. Pida la autorización o cobre la venta de contado.» Oprima **Pedir autorización** o **Cobrar de contado**. Si usted no cobra, use **Dejar de contado, pendiente de cobro**.
 
 Un documento se considera vencido cuando tiene saldo y pasó su fecha de vencimiento más los días de gracia que tenga fijados su empresa (si no tiene ninguno, no hay gracia).
 

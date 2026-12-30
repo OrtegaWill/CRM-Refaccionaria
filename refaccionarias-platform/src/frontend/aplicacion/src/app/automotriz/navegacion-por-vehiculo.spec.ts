@@ -203,7 +203,7 @@ describe('Navegación por vehículo (IT-032; SPEC-AUT-001 §5.1, FR-AUT-009, UC-
     const f = TestBed.createComponent(NavegacionPorVehiculo);
     f.detectChanges();
     await asentar(f);
-    expect((f.nativeElement as HTMLElement).textContent).toContain('No tienes permiso');
+    expect((f.nativeElement as HTMLElement).textContent).toContain('No tiene permiso');
   });
 
   it('si cambia la persona de la sesión, el vehículo y las partes se borran', async () => {

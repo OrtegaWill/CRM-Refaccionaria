@@ -132,8 +132,8 @@ describe('Conceptos (IT-024; SPEC-CAT-001 §5.1)', () => {
     await abrir(m, 'Nuevo concepto');
     boton(panel(), 'Crear concepto')?.click();
     await asentar(m.f);
-    expect(panel().textContent).toContain('Escribe el código interno');
-    expect(panel().textContent).toContain('Escribe el nombre');
+    expect(panel().textContent).toContain('Escriba el código interno');
+    expect(panel().textContent).toContain('Escriba el nombre');
     m.ctl.expectNone(L);
     escribir(campoPorEtiqueta(panel(), 'Código interno'), 'P-002');
     escribir(campoPorEtiqueta(panel(), 'Nombre'), 'Otro concepto');
@@ -148,7 +148,7 @@ describe('Conceptos (IT-024; SPEC-CAT-001 §5.1)', () => {
     // La unidad de medida es obligatoria.
     boton(panel(), 'Crear concepto')?.click();
     await asentar(m.f);
-    expect(panel().textContent).toContain('Elige la unidad de medida');
+    expect(panel().textContent).toContain('Elija la unidad de medida');
   });
 
   it('edición: el código y el tipo no se editan y solo viaja lo que cambió, con version', async () => {
@@ -558,7 +558,7 @@ describe('Conceptos (IT-024; SPEC-CAT-001 §5.1)', () => {
     expect(panel().textContent).toContain('todavía no tiene equivalencias');
     boton(panel(), 'Agregar equivalencia')?.click();
     await asentar(m.f);
-    expect(panel().textContent).toContain('Elige el producto equivalente');
+    expect(panel().textContent).toContain('Elija el producto equivalente');
     m.ctl.expectNone(`${L}/c-1/equivalencias`);
     const comp = componenteDe<{
       equivalenteId: { set(v: string): void };

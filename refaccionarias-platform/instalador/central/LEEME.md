@@ -41,6 +41,7 @@ sudo ./instalar.sh --dominio <dominio> --correo-certificado <correo> --clave-fir
 ## Actualizar y volver atrás
 
 - Actualizar es correr el `instalar.sh` de un paquete más nuevo con la misma carpeta (lo hace el módulo de actualización del paquete).
+- Actualice el central y las sucursales a la misma versión; hasta entonces la conciliación diaria puede mostrar alerta.
 - Mientras una actualización no termina existe el archivo `actualizacion-en-curso` en la carpeta de instalación: el respaldo no corre y la desinstalación conserva los archivos.
 - Repetir la instalación con el paquete **anterior** se niega con el código 3: volver atrás no es repetir la instalación vieja.
 - Antes de cada actualización se deja un volcado `antes-de-*` de la base; sirve para la recuperación manual.
@@ -105,7 +106,16 @@ sudo PLATAFORMA_CLAVE_RECUPERACION=<clave> ./restaurar.sh --respaldo <archivo> -
 - Un temporizador diario (`<servicio>-alerta-certificado.timer`) lee el certificado que **sirve** Caddy y avisa si vence en **14 días o menos** o si no se puede leer.
 - **V1: el aviso queda solo** en `registro/alertas.log` y en el journal (`journalctl -u <servicio>-alerta-certificado`); la unidad queda fallida (`systemctl --failed`) para que se vea.
   No hay correo ni aviso en el portal.
-- Con ACME, Caddy renueva solo. Con un certificado por archivo, **tras cambiarlo hay que reiniciar la unidad de Caddy** (`systemctl restart <servicio>-caddy`): repetir la instalación copia el archivo pero no recarga Caddy.
+- Con ACME, Caddy renueva solo. Con un certificado por archivo, repetir la instalación con otro certificado o otra llave reinicia Caddy solo (con los mismos no lo reinicia).
+
+## Red local: la autoridad propia del central (IT-1264, IT-1266)
+
+Con `--red local` el central no usa ACME: crea su **autoridad** (vale 10 años y solo para su nombre y, si se dio `--ip`, solo esa IP) y con ella emite el certificado del servidor (**90 días**). `--mostrar-autoridad` muestra su huella; se entrega a cada sucursal por otro medio que el propio central.
+
+- **Renovación automática.** Una tarea diaria (`<servicio>-renovar-certificado.timer`, `Persistent=true`) revisa el certificado; con **menos de 30 días** emite otro de 90 con la misma autoridad, lo comprueba contra ella, cambia los dos archivos y reinicia Caddy (un corte de segundos; las sucursales reintentan solas y no hacen nada). Si falla, el certificado vigente queda como estaba, la unidad queda fallida (`systemctl --failed`) y la línea queda en `registro/alertas.log`. A mano: `sudo <carpeta>/renovar-certificado-central.sh`. En `--red publico` no se instala (Caddy renueva con ACME).
+- **Rotar la autoridad** (dos pasos, para no cortar): 1) `sudo ./instalar.sh --carpeta <carpeta> --preparar-autoridad` crea la **siguiente** y muestra su huella; no cambia lo que se usa. 2) Agréguela en cada sucursal con `confiar-central.sh` (huella por otro medio). 3) `sudo ./instalar.sh --carpeta <carpeta> --activar-autoridad` empieza a usarla (sale con 3 si no se preparó; una sucursal que no la instaló rechaza el certificado). 4) Al final, en cada sucursal `confiar-central.sh --quitar <huella anterior>`. La anterior queda en `pki/autoridad-central-anterior.crt`.
+- **Alerta.** Además de la del certificado (14 días), la alerta diaria avisa cuando a la **autoridad** le quedan **180 días o menos**: hay que rotarla y visitar cada sucursal.
+- **Respaldo y restauración.** El respaldo cifrado incluye `secretos/autoridad/` (la actual y, si las hay, la siguiente y la anterior). **La pérdida de esa llave, o del respaldo y su clave, obliga a reinstalar la confianza en todas las sucursales**; si falta la llave, el respaldo falla. Restaurar conserva la huella de la autoridad, la red y la IP guardadas, y solo emite otro certificado; un respaldo de un central local **sin** la llave se niega (3) antes de tocar nada.
 
 ## Endurecimiento de las unidades (IT-735)
 

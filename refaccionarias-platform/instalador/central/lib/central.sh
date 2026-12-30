@@ -443,6 +443,9 @@ instalar_caddy() {
   if [ "$CERT_MODO" = archivo ]; then
     tls="$PKI/central.crt $SEC/certificado.llave"
     if [ -n "$CERT_ARCHIVO" ]; then
+      # IT-1272: el Caddyfile nombra siempre las mismas dos rutas, así que un certificado nuevo no lo cambia y Caddy seguiría sirviendo el anterior:
+      # se comparan certificado y llave con los instalados ANTES de copiar y solo si alguno cambió se marca el reinicio (nunca si son iguales).
+      if ! cmp -s "$CERT_ARCHIVO" "$PKI/central.crt" || ! cmp -s "$LLAVE_CERT_ARCHIVO" "$SEC/certificado.llave"; then cambio=1; fi
       install -m 644 -o root -g root "$CERT_ARCHIVO" "$PKI/central.crt"
       install -m 640 -o root -g "$USUARIO_CADDY" "$LLAVE_CERT_ARCHIVO" "$SEC/certificado.llave"
     fi

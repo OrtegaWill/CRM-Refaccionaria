@@ -135,7 +135,7 @@ Primero los selectores de vehículo, después los tipos de parte y al final las 
 | **Ver partes** | Lista las partes de ese tipo. | Cuando ya sabe qué pieza busca. | Consultar | «El tipo de parte no es válido. Elige otro.» <!-- error: aut.tipo_parte.no_valido --> |
 | **Ver las partes que no dependen del motor** | Lista partes sin elegir tipo. | Para ver de todo. | Consultar | Aparece el mensaje y **Reintentar**. |
 | **Cambiar vehículo** (aviso **Falta el motor**) | Vuelve a los selectores. | Cuando el tipo depende del motor y el vehículo no lo tiene. | Consultar | No aplica. |
-| **Motor del vehículo** | Elige uno de los motores ofrecidos y muestra las partes. | Cuando lo pide el aviso. | Consultar | «Este tipo de parte depende del motor. Elige el motor del vehículo para ver las partes.» <!-- error: aut.configuracion.motor_requerido --> |
+| **Motor del vehículo** | Elige uno de los motores ofrecidos y muestra las partes. | Cuando lo pide el aviso. | Consultar | «Este tipo de parte depende del motor. Elija el motor del vehículo para ver las partes.» <!-- error: aut.configuracion.motor_requerido --> |
 | **Reintentar** | Repite la consulta. | Ante un error. | Consultar | Vuelve a mostrar el mensaje. |
 | **Ficha**, **Ver sustituto** | Abren la ficha. | Para ver detalles. | Consultar | La ficha muestra el mensaje. |
 | **Agregar a la cotización** y **Ir a cotizar** | Juntan partes y abren la venta. | Al cotizar. | Cotizar | Sin el permiso no aparecen. |
@@ -247,9 +247,9 @@ Las aplicaciones del catálogo de plataforma dicen «Catálogo de plataforma: so
 Mensajes del alta y la edición:
 
 - «Esa aplicación ya existe: misma parte, vehículo, posición y lado.» <!-- error: aut.aplicacion.repetida -->
-- «La parte o el vehículo ya no existen. Elígelos de nuevo.» <!-- error: aut.aplicacion.referencia_no_valida -->
+- «La parte o el vehículo ya no existen. Elíjalos de nuevo.» <!-- error: aut.aplicacion.referencia_no_valida -->
 - «La posición o el lado no son válidos.» <!-- error: aut.aplicacion.posicion_o_lado_no_valido -->
-- «Este tipo de parte depende del motor. Elige el motor del vehículo para ver las partes.» <!-- error: aut.configuracion.motor_requerido -->
+- «Este tipo de parte depende del motor. Elija el motor del vehículo para ver las partes.» <!-- error: aut.configuracion.motor_requerido -->
 - Si falta un dato: «Elige la parte.», «Elige el vehículo.», «Elige la posición.», «Elige el lado.» o «Escribe la fuente de la aplicación.»
 
 ### Campos y filtros
@@ -294,7 +294,7 @@ Mensajes:
 - «Esa referencia cruzada ya existe.» <!-- error: aut.referencia.repetida -->
 - «Un número no puede ser equivalente ni sustituto de sí mismo.» <!-- error: aut.referencia.consigo_misma -->
 - «La sustitución daría un ciclo: un número terminaría sustituyéndose a sí mismo.» <!-- error: aut.referencia.ciclo_de_sustitucion -->
-- «El número no puede quedar vacío; escribe letras o dígitos.» <!-- error: aut.numero.vacio -->
+- «El número no puede quedar vacío; escriba letras o dígitos.» <!-- error: aut.numero.vacio -->
 - Si falta un dato: «Escribe el número de origen.», «Escribe el número de destino.» o «Escribe la fuente de la referencia.»
 
 ### Campos y filtros
@@ -327,7 +327,7 @@ Trabaja un producto a la vez. Sin producto dice «Elige un producto para ver y a
 | **Editar** (vínculo) y **Guardar vínculo** | Cambia la opción. | Si la opción está mal. | Revisar | El mensaje aparece arriba. |
 | **Desactivar** / **Activar** (vínculo) | El vínculo deja de contar o vuelve a contar. No se borra. | Si el vínculo no procede. | Revisar | El mensaje aparece arriba. |
 | **Agregar número** | Registra otro número del producto. | Cuando el producto se pide con otro número. | Revisar | «Ese número alterno ya está registrado para el producto.» <!-- error: aut.numero.repetido --> |
-| **Editar** (número) y **Guardar número** | Corrige el número. | Si se capturó mal. | Revisar | «El número no puede quedar vacío; escribe letras o dígitos.» <!-- error: aut.numero.vacio --> |
+| **Editar** (número) y **Guardar número** | Corrige el número. | Si se capturó mal. | Revisar | «El número no puede quedar vacío; escriba letras o dígitos.» <!-- error: aut.numero.vacio --> |
 | **Desactivar** / **Activar** (número) | Deja de buscarse o vuelve a buscarse. | Si ya no se usa. | Revisar | El mensaje aparece arriba. |
 | **Cancelar** | Sale de la edición. | Si no quiere cambiar. | Revisar | No aplica. |
 
@@ -366,12 +366,12 @@ Estados: **Cargando**, **Incompleta**, **Con errores**, **Validada: lista para a
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
 | **Cargar una versión** | Abre o cierra la carga. | Para subir un paquete. | Versiones | «No tienes permiso para importar el catálogo» |
-| **Paquete del catálogo** | Elige el archivo. | Antes de cargar. | Versiones | «El archivo no es válido. Revisa que sea el paquete del catálogo.» <!-- error: aut.version.archivo_no_valido --> |
+| **Paquete del catálogo** | Elige el archivo. | Antes de cargar. | Versiones | «El archivo no es válido. Revise que sea el paquete del catálogo.» <!-- error: aut.version.archivo_no_valido --> |
 | **Cargar versión** | Sube el archivo. Se activa al elegir archivo. | Con archivo y número listos. | Versiones | Ver los mensajes de abajo. |
 | **Detalle** (o **Enter** / doble clic) | Muestra resumen por sección y todos los errores, de 50 en 50. | Para revisar una versión. | Versiones | Muestra el mensaje y **Reintentar**. |
-| **Activar** | Pide confirmación y pone esa versión en uso. Solo en validadas. | Cuando ya revisó el resumen. | Versiones | «La versión tiene errores: corrígelos y vuelve a cargar el paquete.» <!-- error: aut.version.con_errores --> |
+| **Activar** | Pide confirmación y pone esa versión en uso. Solo en validadas. | Cuando ya revisó el resumen. | Versiones | «La versión tiene errores: corríjalos y vuelva a cargar el paquete.» <!-- error: aut.version.con_errores --> |
 | **Descartar** | Abre el cuadro para descartar versiones incompletas, con errores o validadas. | Si no se va a usar. | Versiones | «Esta acción no es válida en el estado actual de la versión.» <!-- error: aut.version.transicion_invalida --> |
-| **Descartar versión** | Confirma con el motivo. Lo cargado queda sin efecto y se conserva el historial. | En el cuadro **Descartar versión**. | Versiones | «Escribe el motivo del descarte.» <!-- error: aut.version.motivo_requerido --> |
+| **Descartar versión** | Confirma con el motivo. Lo cargado queda sin efecto y se conserva el historial. | En el cuadro **Descartar versión**. | Versiones | «Escriba el motivo del descarte.» <!-- error: aut.version.motivo_requerido --> |
 | **Cancelar** | Cierra sin descartar. | Si cambia de idea. | Versiones | No aplica. |
 | **Reintentar** (detalle) | Vuelve a pedir el detalle. | Ante un error. | Versiones | Muestra el mensaje. |
 | **Actualizar** | Vuelve a pedir la lista vacía. | Si no ve versiones. | Versiones | Muestra el mensaje. |
@@ -384,10 +384,10 @@ Mensajes de la carga y la activación:
 
 - «El archivo es demasiado grande.» <!-- error: aut.version.archivo_demasiado_grande -->
 - «El número de versión debe ser mayor que el de la última versión activada.» <!-- error: aut.version.numero_no_valido -->
-- «Ese número de versión ya existe con otro contenido. Usa un número mayor.» <!-- error: aut.version.numero_con_otro_contenido -->
+- «Ese número de versión ya existe con otro contenido. Use un número mayor.» <!-- error: aut.version.numero_con_otro_contenido -->
 - «Ya hay otra versión pendiente. Espera a que termine, o actívala o descártala antes de cargar otra.» <!-- error: aut.version.pendiente -->
-- «La carga se interrumpió. Vuelve a enviar el mismo archivo para continuar o descarta la versión.» <!-- error: aut.version.incompleta -->
-- «La versión todavía se está cargando. Espera a que termine.» <!-- error: aut.version.en_proceso -->
+- «La carga se interrumpió. Vuelva a enviar el mismo archivo para continuar o descarte la versión.» <!-- error: aut.version.incompleta -->
+- «La versión todavía se está cargando. Espere a que termine.» <!-- error: aut.version.en_proceso -->
 - «La sustitución daría un ciclo: un número terminaría sustituyéndose a sí mismo.» <!-- error: aut.referencia.ciclo_de_sustitucion -->
 - Si falta el número: «Escribe el número de la versión: un entero mayor que cero.»
 

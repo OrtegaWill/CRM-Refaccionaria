@@ -47,7 +47,7 @@ describe('Importación con plantilla (IT-024; SPEC-CAT-001 §5.1 y §6.2)', () =
 
   it('sin cat.producto.administrar no se puede importar', async () => {
     const m = await montar(['cat.producto.consultar']);
-    expect(m.el.textContent).toContain('No tienes permiso para importar');
+    expect(m.el.textContent).toContain('No tiene permiso para importar');
   });
 
   it('IT-029 C5: descarga la plantilla del servidor como CSV y la entrega al navegador', async () => {
@@ -294,7 +294,7 @@ describe('Importación con plantilla (IT-024; SPEC-CAT-001 §5.1 y §6.2)', () =
     const aviso = m.el.querySelector('[data-aplicando]');
     expect(aviso?.textContent).toContain('Aplicando la importación');
     expect(aviso?.textContent).toContain('3 filas');
-    expect(aviso?.textContent).toContain('no cierres');
+    expect(aviso?.textContent).toContain('no cierre');
     m.ctl
       .expectOne(I)
       .flush(

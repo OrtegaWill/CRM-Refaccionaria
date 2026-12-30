@@ -30,8 +30,8 @@ Programar solo anota una fecha: no paga ni cambia el saldo.
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
 | «Solo un documento abierto se programa.» | El documento ya está saldado o cancelado. | Revise su estado. |
-| «Otra persona cambió este documento mientras trabajabas. Se volvió a leer; revisa la fecha y confirma de nuevo.» | Alguien lo modificó al mismo tiempo. | Revise la fecha y guarde otra vez. |
-| «No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo.» | No llegó la respuesta. | Seleccione **Reintentar**; no se duplica. |
+| «Otra persona cambió este documento mientras usted trabajaba. Se volvió a leer; revise la fecha y confirme de nuevo.» | Alguien lo modificó al mismo tiempo. | Revise la fecha y guarde otra vez. |
+| «No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo.» | No llegó la respuesta. | Seleccione **Reintentar**; no se duplica. |
 
 Si escribe una fecha mal formada, la pantalla pide una fecha real con el formato AAAA-MM-DD y no consulta ni guarda.
 
