@@ -16,11 +16,19 @@ Solicita quien tiene **Solicitar ajustes y mermas**. <!-- permiso: inv.ajuste.so
 ## Pasos
 
 1. Entre a **Existencias**, pestaña **Ajustes y mermas** (`/existencias/ajustes`), y seleccione **Solicitar ajuste**.
+
+   ![Lista de ajustes y mermas](imagenes/05-ajustes-lista.png)
+
 2. Elija la **Clase**: **Ajuste (entrada o salida)** o **Merma (solo salida)**. Elija **Almacén** y **Motivo**; las **Observaciones** son opcionales.
 3. Elija el **Producto**, en un ajuste el **Sentido** (Entrada o Salida) y la **Cantidad**. En una entrada, quien puede ver costos puede escribir el **Costo unitario (opcional)**.
 4. Seleccione **Agregar línea** (o presione **Enter** en la cantidad). Repita por cada producto.
+
+   ![Formulario para solicitar un ajuste](imagenes/06-ajuste-solicitar.png)
+
 5. Seleccione **Solicitar ajuste**. Aparece el folio con la palabra «solicitado».
 6. Quien autoriza abre el ajuste desde la lista, revisa las líneas y selecciona **Autorizar** (puede escribir un motivo) o **Rechazar** (motivo obligatorio). Al autorizar se genera un movimiento por cada línea. Si pasa de su límite, aparece **Se necesita autorización**: otra persona escribe **Acceso del autorizador** y **Contraseña del autorizador** y selecciona **Autorizar**.
+
+   ![Ajuste listo para autorizar](imagenes/07-ajuste-autorizar.png)
 
 ### Si no hubo respuesta
 

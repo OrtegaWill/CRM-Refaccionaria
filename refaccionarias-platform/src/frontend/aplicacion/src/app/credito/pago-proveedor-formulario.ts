@@ -24,6 +24,7 @@ import {
 } from '@ui';
 import { Selector } from '@ui/pesados';
 import { operacionEnDialogo } from '@ui/superposicion/operacion-en-dialogo';
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import { SelectorTercero } from '../compras/selector-tercero';
 import { aFechaIso } from '../ter-cat/comun';
@@ -49,7 +50,7 @@ type Escritura = ResultadoApi<PagoProveedor>;
  */
 @Component({
   selector: 'app-pago-proveedor-formulario',
-  imports: [Aviso, Boton, Campo, Selector, SelectorTercero],
+  imports: [Aviso, Boton, Campo, CampoFecha, Selector, SelectorTercero],
   template: `
     <form class="formulario" novalidate (submit)="guardar($event)">
       @if (error(); as e) {
@@ -98,7 +99,7 @@ type Escritura = ResultadoApi<PagoProveedor>;
         [error]="errorImporte()"
         [deshabilitado]="bloqueado()"
       />
-      <ui-campo
+      <app-campo-fecha
         etiqueta="Fecha del pago (AAAA-MM-DD; vacía es hoy)"
         [(valor)]="fechaPago"
         [error]="errorFecha()"
