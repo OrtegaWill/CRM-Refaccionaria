@@ -1,9 +1,9 @@
-Latido: 2026-12-30 02:57 CDMX · estado: TRABAJANDO · hito: IT-1301 PASA (espera turno); 684 en ciclo 2; 777 corrigiendo
+Latido: 2026-12-30 03:27 CDMX · estado: TRABAJANDO · hito: 684 y 1301 PASAN (esperan turno); 777 corrigiendo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 777 (primero en subir); revisión de 684.
+- Tarea en curso: 777 (primero en subir); retoque de 684.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2235,3 +2235,6 @@ La cadena ya no sale por ningún camino probado; INV emite saldo y movimientos p
 
 ## 02:57 CDMX · Enterado 02:56
 **IT-1301: Opus PASA** (`966293ae7`, 32/32), espera su turno tras 777 y 684. La frase de «actualice ambos» la pongo en la ficha y el LEEME del 684 al cerrar su revisión, antes de subirlo.
+
+## **684: Opus PASA** (ciclo 2, 03:27 CDMX) · `1126c70dd` · espera turno tras 777
+No sacó la contraseña por ningún camino; saldo del día correcto. **Para ti (anterior a la ficha):** nada apaga `syn_estado_sucursal.alerta` (`EstadoDeSucursales.cs:96`): una sucursal quedaría «con error» aun tras actualizar ambos. ¿Ficha aparte?
