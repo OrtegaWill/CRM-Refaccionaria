@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 22:11 CDMX · estado: ESPERANDO · hito: IT-1264: arreglo del rojo de la restauracion empujado (un push); espero CI y Opus diferencia; luego los die de IT-1304
+Latido: 2026-12-29 22:16 CDMX · estado: TRABAJANDO · hito: IT-1264 CI corriendo tras el arreglo (sin empujar); preparando en local las correcciones de Opus a IT-1304 (die, lectura fallida, limite residual)
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
