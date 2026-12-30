@@ -84,7 +84,7 @@ import { CambiosDeConfiguracion } from '../falta-para-vender';
                     [attr.aria-invalid]="errores()[n] ? 'true' : null"
                     (change)="escribir(n, $event)"
                   >
-                    <option value="" [selected]="texto(n) === ''">Elige…</option>
+                    <option value="" [selected]="texto(n) === ''">Elija…</option>
                     @for (o of opcionesDe(n); track o.id) {
                       <option [value]="o.id" [selected]="texto(n) === o.id">{{ o.nombre }}</option>
                     }
