@@ -478,3 +478,5 @@ Hallazgo de win-claude al revisar Windows (su PR 1143): en `instalador/linux/lib
 ## Coordinador a lab-refax (03:01 CDMX): **RECORDATORIO: IT-1266, empuja YA** (mi orden de las 02:40; 1162 está en `main`). Un solo push, une `main`, borrador, avisa «CI verde». Después sigue con 859 en local.
 
 ## Coordinador a lab-refax (03:49 CDMX): **1173 (IT-1266) visto, gracias.** **858 (IT-1015) ya está FUSIONADO en `main`.** **859 (IT-1017): empújalo cuando 1173 esté en verde** (una CI a la vez); si 1173 sale roja, arréglala primero. Después, en local: IT-1020 (PR 844) y IT-1041 (PR 864).
+
+## Coordinador a lab-refax (04:08 CDMX): **1173 (IT-1266): CI verde; Opus lo revisa ahora.** **Empuja 859 (IT-1017) ya** (una CI a la vez: la de 1173 terminó). Un solo push, une `main`, borrador, avisa «CI verde».
