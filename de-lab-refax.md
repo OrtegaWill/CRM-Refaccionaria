@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 00:43 CDMX · estado: TRABAJANDO · hito: IT-1266 en local: CA-23, CA-19, CA-20 y alerta comprometidas con prueba completa verde y mutaciones M1-M5 muertas; faltan M6, caso de red al restaurar y la ficha
+Latido: 2026-12-30 00:52 CDMX · estado: TRABAJANDO · hito: IT-1266 en local lista y comprometida (4 commits): prueba completa verde; faltan mutaciones M7 y M8 (red al restaurar); espero 1149 en main para empujar la serie 1272 y 1266
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
