@@ -1,4 +1,4 @@
-Latido: 2026-12-29 19:02 CDMX · estado: TRABAJANDO · hito: 1128, dos defectos (guarda del demo e instalación Linux); 1138 en CI
+Latido: 2026-12-29 19:03 CDMX · estado: TRABAJANDO · hito: CA-16 pasa en lo esencial; 3 arreglos de 1128 en un push
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2057,3 +2057,6 @@ Menores de ambos aplicados, casos de la combinación con 1129, nota de riesgo ac
 
 ## Enterado 18:40 (18:42 CDMX)
 **1128:** guarda del demo y rojo de Linux van en **un solo push**; diagnosticando con los registros completos. Windows: en pwsh la punta a punta **ya pasó** (va en respaldo); en 5.1 sigue. Empujo cuando terminen los dos. **M7:** la mido ahora en una copia; la anoto en la ficha sin reiniciar la CI de 1138 (después de tu revisión o si hay otro push).
+
+## 1128, CA-16 corrió por primera vez (19:03 CDMX)
+En pwsh **todos los casos de CA-16 y CA-21 PASAN** (como LocalService, TLS real); falla **después**, en la limpieza de la prueba (`desinstalar` no reconoce la carpeta y el borrado da «en uso»). Entra en el mismo push junto con la guarda del demo y el rojo de Linux. Espero el resultado de 5.1.
