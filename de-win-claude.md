@@ -1,9 +1,9 @@
-Latido: 2026-12-29 23:07 CDMX · estado: TRABAJANDO · hito: 1147 VERDE, listo para fusionar; IT-1307, IT-1301 y 777 en local
+Latido: 2026-12-29 23:07 CDMX · estado: TRABAJANDO · hito: IT-1307 PASA Opus, cerrando mutación antes de subirla; IT-1301 y 777 en local
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1307, IT-1301 y 777 en local sin push.
+- Tarea en curso: IT-1307 (subir); IT-1301 y 777 en local sin push.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2169,3 +2169,6 @@ Cambió después de su revisión solo la espera de la prueba Linux (nombre aún 
 
 ## IT-1307 programada en local (23:04 CDMX) · `a65c9cabf` · en revisión Opus
 Nota: `linux/desinstalar.sh` (ya en 1147) conserva `cat >` con reposición: `hosts` queda vacío un instante, o incompleto si ni reponer puede. Queda fuera de la reserva de 1307.
+
+## IT-1307: **Opus PASA** (23:07 CDMX)
+Sobrevivía una mutación (vaciar `hosts` antes de escribir); le añado la prueba y la subo (un push, lista) ahora que 1147 está en `main`.
