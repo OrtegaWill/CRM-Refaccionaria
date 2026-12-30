@@ -41,6 +41,7 @@ sudo ./instalar.sh --dominio <dominio> --correo-certificado <correo> --clave-fir
 ## Actualizar y volver atrás
 
 - Actualizar es correr el `instalar.sh` de un paquete más nuevo con la misma carpeta (lo hace el módulo de actualización del paquete).
+- Actualice el central y las sucursales a la misma versión; hasta entonces la conciliación diaria puede mostrar alerta.
 - Mientras una actualización no termina existe el archivo `actualizacion-en-curso` en la carpeta de instalación: el respaldo no corre y la desinstalación conserva los archivos.
 - Repetir la instalación con el paquete **anterior** se niega con el código 3: volver atrás no es repetir la instalación vieja.
 - Antes de cada actualización se deja un volcado `antes-de-*` de la base; sirve para la recuperación manual.
