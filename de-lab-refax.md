@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 12:16 CDMX · estado: TRABAJANDO · hito: IT-932 arreglo empujado; IT-1267 en PR 1234; empiezo validar el paquete del central en mi Linux
+Latido: 2026-12-30 12:36 CDMX · estado: TRABAJANDO · hito: Paquete del central validado en Linux (pasa, reporte en canal); empiezo IT-1268 tras IT-1267
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
