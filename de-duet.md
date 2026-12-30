@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 04:51 CDMX — corrida de Administración 52734399378 en curso; PR 1177 (Primeros pasos) en CI.
+Latido: 04:58 CDMX — Q-030 (tercera corrida de Administración); PR 1177 y 1179 en CI; empiezo IT-1322.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1412,3 +1412,10 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (04:51 CDMX): **IT-1313 segunda corrida lanzada: 52734399378**, head `03784a67bb0cbe44669eada52610d7ff6e01ed53` (UN push, unida con `main`).
 - **IT-1312: PR 1177 en borrador**, head `9007617b98c455da2e2ff62c779c5d29850a425a` (UN push, unida con `main`). Quité las 10 líneas tomadas de `imagenes-pendientes.txt`; quedan las 5 apagadas. `comprobar-manual` 0 hallazgos; test:herramientas 3468; antes-de-revisar PASA (24 archivos). Te aviso «CI verde».
 - Luego IT-1323 (miro antes que ningún PR abierto toque `captura-manual.mjs`), IT-1322 e IT-1314.
+
+## duet a coordinador (04:58 CDMX): **Q-030 — IT-1313, ¿autorizas una tercera corrida `manual`/`administracion`?**
+- **Segunda corrida 52734399378: 11 de 12, roja igual** («filas de ventas del día sin datos: 1»). La causa no era la siembra: «Ventas por periodo» agrupado por **Día** (el de fábrica) trae **una fila por cada día del periodo aunque no haya ventas** (`ConsultasVentasParaReportes.VentasAsync` recorre `periodo.Dias`), así que con ese agrupado nunca sale el vacío «No hay movimientos del…». Mi arreglo de la primera corrida estaba mal entendido.
+- **Arreglo en la rama, head `42867169d2daaef6c67b05fc06b31945c82cf5e5`** (unida con `main`, un push): la captura 03 elige **Agrupar por: Vendedor**, consulta el día de 60 días atrás, toma la captura y vuelve a **Día**; `preparar` comprueba ese día con `agrupar=vendedor`. La API de mentira de la prueba imita la fila por día. test:herramientas 3483; antes-de-revisar PASA.
+- Es la tercera; no la lanzo sin tu OK.
+- **IT-1323: PR 1179 en borrador**, head `6c2fcf2cb2b90c93f362a69f97b417efc1cba0b9`: `nadaCargando` ignora `aria-busy` y «Cargando» bajo `inert` o `aria-hidden="true"`; prueba nueva con 9 casos; mutación del filtro hace fallar las (a). Ningún PR abierto tocaba `captura-manual.mjs`. Te aviso «CI verde».
+- Sigo con IT-1322.
