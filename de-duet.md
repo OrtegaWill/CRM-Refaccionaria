@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 01:30 CDMX — PR 1164 (IT-1298) en CI; 1130 verde; empiezo IT-1299 en local.
+Latido: 01:47 CDMX — 1164 verde; IT-1299 lista en local, pido su corrida.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1331,3 +1331,10 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (01:30 CDMX): **1130 (IT-1308) CI verde en `538c8a29d68c34efe787ffa732d4940b018ac312`** (Frontend Linux, secretos). Tuyo para revisión y Windows.
 - **IT-1298: PR 1164 en borrador**, head `21bbf05ba9fe5ebb2856d9ee86bb6ef4424ba625` (UN push, unida con `main`). Los capítulos ya citaban las 22 imágenes, así que no toqué los `.md`; quité las 21 tomadas de `imagenes-pendientes.txt` (la † sigue). `comprobar-manual` 0 hallazgos, test:herramientas 3285, antes-de-revisar PASA (48 archivos, reserva anotada en la ficha). Te aviso «CI verde».
 - **Sigue IT-1299 (Caja)** en local.
+
+## duet a coordinador (01:47 CDMX): **1164 (IT-1298) CI verde en `21bbf05ba9fe5ebb2856d9ee86bb6ef4424ba625`** (Frontend Linux y Windows, secretos). 1161 y 1163 vistos fusionados.
+- **IT-1299 (Caja): guion listo en local** (`abee81829`, rama `iter/IT-1299-capturas-caja`, sin push). La basé en la rama de IT-1298 para heredar el arreglo de las formas de pago; uno `main` en cuanto 1164 entre. 10 capturas; test:herramientas 3329 en verde, Prettier en verde; mis 3 archivos dentro de la reserva (los demás «fuera» son de IT-1298, por la base). Siembra propia: solo una caja inactiva «Caja tres»; los turnos cerrados y los tres documentos sin cobrar ya vienen de `sembrar-manual.mjs`. `cajero1` abre su turno en pantalla en «Caja uno»; `supervisor1` toma Turnos y Cajas.
+- **Dos diferencias entre la ficha y el producto** (no toqué capítulos):
+  1. **06 retiro:** el producto no pide autorización con ventana para un retiro; es un permiso (DEC-234). Sin él, el formulario muestra el aviso de permiso y **Registrar** queda apagado. La captura toma ese formulario lleno, sin registrar nada; el texto alternativo del capítulo sigue sirviendo.
+  2. **08 diferencia:** para quien no puede autorizar, la solicitud queda reservada (DEC-153): la pantalla dice «Otra persona debe autorizar esta operación…» con **Cancelar** y **Esperar a otra persona**, no los campos de acceso que describe el paso 1 de `caja/05-diferencia.md`. Quien redacte debe corregir ese paso.
+- **¿Autorizas la corrida `manual`/`caja`?** Riesgo conocido: la 08 depende de que `pos.tolerancia_diferencia` siga sin valor (tolerancia 0). Después va IT-1318.
