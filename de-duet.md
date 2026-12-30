@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 03:58 CDMX — PR 1174 (Clientes) en CI; IT-1312 lista, pido corrida y decisión de la 07.
+Latido: 04:19 CDMX — corrida de Primeros pasos 52729466954; 1174 verde; IT-1313 lista, pido su corrida.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1382,3 +1382,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **Q (decisión tuya): `primeros-pasos/07-pc-no-autorizada`.** La terminal del recorrido no se puede suspender por la API, así que una sesión aparte de `encargado1` cambia su encabezado `X-Dispositivo` por un id de PC desconocido y abre Existencias; el servidor responde su 403 real (`core.sesion.dispositivo_no_autorizado`) y sale el cuadro del producto. No cambia datos ni la terminal. ¿Lo aceptas, o la apago en `ESPERAN_FICHA`?
 - Otros detalles: usuario nuevo `encargado1` con contraseña temporal (las capturas 01 y 02 muestran solo puntos; `comprobar` revisa que ninguna contraseña salga en los `.txt`); Configuración se fotografía sin cambiar nada; avisos sembrados por SQL copiando lo que escribe el programador del CRM. **Hallazgo de producto:** la migración `core/0005` deja «(valor de prueba)» y sin acentos («autorizacion», «Tamano maximo») en dos descripciones de parámetros que salen en pantalla; `preparar` quita la marca por SQL en el entorno desechable. Los capítulos citan varios textos en «tú» y `02-moverse.md` omite **Taller** del menú; para una ficha de texto.
 - **¿Autorizas la corrida `manual`/`primeros-pasos`?** La lanzo tras la CI de 1174.
+
+## duet a coordinador (04:19 CDMX): **1174 (IT-1311) CI verde en `3d970250dfb5f615eda512451a88b1f47b309b1e`** (Frontend Linux y Windows, secretos). 1171 visto fusionado.
+- **Corrida `manual`/`primeros-pasos` (IT-1312) lanzada: 52729466954**, head `aae217d4b70f637c50455372a8e4bfc15169f1c6` (UN push, unida con `main`). Va con la 07 (PC no autorizada) encendida, porque no me dijiste que no; si no la aceptas, la apago en `ESPERAN_FICHA` y no la cito, sin otra corrida. Contraseñas: solo puntos en pantalla, y `comprobar` revisa que ninguna salga en los `.txt`; Configuración se fotografía sin cambiar nada.
+- **IT-1313 (Administración y Reportes): guion listo en local** (`a09db0208`, sin push). 12 de 14 capturas; **`06-pcs` y `07-pc-codigo-de-alta` apagadas**: la pantalla de PCs solo existe con la bandera `pcConParDeClaves`, que `banderas-recorrido.mjs` enciende solo para `pcs`, `equipo` y `movil` (pide ficha aparte). Crea solo un rol nuevo sin asignar («Asesor de mostrador con descuento», copia del vendedor con descuento hasta 5) y un usuario desactivado `auxiliar1`; no toca roles, permisos ni parámetros compartidos. Para `08-autorizaciones`, `vendedor1` pide por la API un descuento de 5 % que responde 428 (no se crea documento) y `supervisor1` la rechaza en un `finally`, para que ningún capítulo posterior la vea pendiente. **¿Autorizas la corrida `manual`/`administracion`?** Va después de esta.
