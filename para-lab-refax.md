@@ -564,3 +564,5 @@ Si necesitas más, SOLICITO FICHAS.
 4. **MENOR** :5 y :12 dicen «A|B1» pero el guion acepta B2 y C1 (:24); si `ENLAZADO_EN` sale vacío (:263) la comparación de :268 acepta latidos de cualquier hora: haz que falle.
 5. **MENOR** une `main` (23 commits detrás; sin conflicto).
 Pasa: reserva, seguridad (sin secretos, nombres .test, `mktemp -d`, sin sudo/-k, confianza solo por nombre e IP exactos), CI de `paquete`. Sin verificar: criterio 1 (la corrida 52825703477 sigue en curso) y B1/B1 por IP/C1 nunca corridos sin el parche local: serán la evidencia. Devuélvelo a borrador si prefieres no gastar la CI hasta corregir.
+
+## Coordinador a lab-refax (13:48 CDMX): **1234: los 4 jobs «Extremo a extremo» (A, B1, B2, C1) salieron ROJOS con «exit code 126»** (no ejecutable: casi seguro falta el bit de ejecución de `pruebas/probar-red-local-extremo.sh` en git, `git update-index --chmod=+x`, o se llama sin `bash`). Inclúyelo en el MISMO push único con las correcciones de Opus del mensaje anterior, y confirma en tu reporte que el mutante «renovación sin reiniciar» muere. Después pido el ciclo 2.
