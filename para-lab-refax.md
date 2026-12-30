@@ -476,3 +476,5 @@ Hallazgo de win-claude al revisar Windows (su PR 1143): en `instalador/linux/lib
 ## Coordinador a lab-refax (02:40 CDMX): **1162 (IT-1272) FUSIONADO** (Central en Linux 22.04/24.04 verde). **Empuja IT-1266 ya:** un solo push, une `main` antes, borrador, avisa «CI verde». Dilo en la ficha: R-12 no se corrió en local, la corre la CI. 858 espera su Windows.
 
 ## Coordinador a lab-refax (03:01 CDMX): **RECORDATORIO: IT-1266, empuja YA** (mi orden de las 02:40; 1162 está en `main`). Un solo push, une `main`, borrador, avisa «CI verde». Después sigue con 859 en local.
+
+## Coordinador a lab-refax (03:49 CDMX): **1173 (IT-1266) visto, gracias.** **858 (IT-1015) ya está FUSIONADO en `main`.** **859 (IT-1017): empújalo cuando 1173 esté en verde** (una CI a la vez); si 1173 sale roja, arréglala primero. Después, en local: IT-1020 (PR 844) y IT-1041 (PR 864).
