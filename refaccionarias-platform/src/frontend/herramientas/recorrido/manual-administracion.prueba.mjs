@@ -402,9 +402,7 @@ function apiDeMentira({
       const dia = q.get('desde');
       if (dia !== q.get('hasta')) return [422, { codigo: 'x' }];
       const conVentas = dia === HOY || conVentasEnElDiaSinDatos;
-      // Como el servidor: agrupado por día (el de fábrica) trae una fila por cada día, con o sin ventas.
-      if ((q.get('agrupar') ?? 'dia') === 'dia')
-        return [200, { datos: conVentas ? [{}, {}] : [{}] }];
+      // Como el servidor (IT-1338): en cualquier agrupación, el día sin ventas no trae filas.
       return [200, { datos: conVentas ? [{}, {}] : [] }];
     }
     return [500, { ruta }];
@@ -546,7 +544,7 @@ describe('preparar', () => {
     ).rejects.toThrow(/asignado a alguien/);
   });
 
-  it('agrupado por día el día sin ventas trae su fila; la comprobación pide agrupar por vendedor', async () => {
+  it('la comprobación del día sin ventas pide agrupar por vendedor', async () => {
     const api = apiDeMentira();
     await preparar(api.c, siembraComun(), { estado: ENTORNO, ahora: AHORA });
     const pedidas = api.llamadas

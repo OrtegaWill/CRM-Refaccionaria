@@ -73,7 +73,7 @@ public sealed class ReportesDeAlcancePruebas(MySqlDesechable mysql) : PruebaDeIn
         var porSucursal = empresa.Cuerpo.GetProperty("datos").EnumerateArray().GroupBy(f => f.GetProperty("sucursal").GetString()).ToDictionary(g => g.Key!, g => g.Sum(f => D(f, "ventaNeta")));
         Assert.Equal(2, porSucursal.Count);
         Assert.Equal([139.20m, 417.60m], porSucursal.Values.OrderBy(x => x).ToArray());
-        Assert.Equal(8, empresa.Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal(4, empresa.Cuerpo.GetProperty("total").GetInt32());     // IT-1338: solo días con movimiento; esta sucursal el 1, 2 y 3 dic, la otra solo el 30 nov (A)
     }
 
     [Fact(Timeout = 300_000)]
