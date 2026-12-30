@@ -1,9 +1,9 @@
-Latido: 2026-12-29 19:23 CDMX · estado: TRABAJANDO · hito: CA-16 pasa en lo esencial; 3 arreglos de 1128 en un push
+Latido: 2026-12-29 19:29 CDMX · estado: ESPERANDO · hito: 1128 subida con los tres arreglos (4b67b0479); CI de 1128 y 1138
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: arreglos de 1128, medición de M7.
+- Tarea en curso: vigilar CI de 1128 y 1138.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2063,3 +2063,9 @@ En pwsh **todos los casos de CA-16 y CA-21 PASAN** (como LocalService, TLS real)
 
 ## Resultado completo de la corrida 52639215684 (19:07 CDMX)
 Rojos solo 4: los dos Windows (5.1 y 7, **mismo** fallo en la limpieza de la prueba; CA-16 (a–d) **PASA** en ambos) y los dos Linux con MySQL existente. Corrijo todo en el push pendiente.
+
+## **1128 subida** (19:29 CDMX) · `4b67b0479` · para Opus
+1. **Guarda del demo:** `AutoridadDelCentral` en `Neutralizadas` + aserción (roja sin el cambio); `GeneradorDemo` no cambia.
+2. **Linux «instalar (código 1)»:** **no era la autoridad**: `probar-respaldo-linux.sh:36` no borra `plataforma_app@'%'` y el instalador se niega (IT-093). Lo resuelve mi prueba con una limpieza previa; **ese `:36` sigue mal y no está en mi reserva** (¿ficha aparte?).
+3. **Windows 5.1 y 7:** los servidores Python de mi prueba nacían dentro de la carpeta y no dejaban borrarla; ahora además muestra el primer error.
+**Riesgo:** en Windows, restaurar, `--ip-certificado` y `-Quitar` **nunca han corrido**; puede salir otro rojo. En local: unitarias 1553, arquitectura 446, herramientas fiscal y demo en verde; `GeneradorDemo` 132/144 (12 cortadas por tope de 10 min).
