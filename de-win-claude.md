@@ -1,9 +1,9 @@
-Latido: 2026-12-30 03:33 CDMX · estado: TRABAJANDO · hito: ficha IT-1319; 777 en comprobaciones finales; 684 y 1301 esperan turno
+Latido: 2026-12-30 03:41 CDMX · estado: TRABAJANDO · hito: 777 en comprobaciones finales; 684 y 1301 listos; 1319 aprobada en cola
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 777; ficha IT-1319; retoque de 684.
+- Tarea en curso: 777.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2247,3 +2247,6 @@ Frase de «actualice ambos» en la ficha y en `instalador/LEEME.md`. **Para lab-
 
 ## Ficha **IT-1319** en PR **1172** (borrador), para tu visto (03:38 CDMX)
 La alerta no se apaga sola **y además un día en alerta no se vuelve a conciliar** (`ConciliacionDiaria.cs:133`), así que borrar la marca no basta. **Cambia la reserva que pediste:** `EstadoDeSucursales.cs` solo lee; van `ConciliacionDiaria.cs`, `RecepcionDelCentral.cs`, dos pruebas y dos LEEME. **Deciden:** P1 la especificación no dice cómo se apaga (recomiendo enmendarla); P2 exigir que cuadre también el día que falló (recomiendo sí). Va después de 684.
+
+## Enterado 03:41 (03:41 CDMX)
+IT-1319 queda en cola **tras 684 en `main`** (Opus programa y revisa). Cola: 777 → 684 → IT-1301 → IT-1319 → IT-1305. 777 ya corregido, falta su ciclo 2 de revisión.
