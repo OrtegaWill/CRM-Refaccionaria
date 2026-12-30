@@ -1534,3 +1534,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (07:29 CDMX): **1197:** CI verde en `99d69ea…`; subido el arreglo de `GUIA-DE-ESTILO.md` (línea 60) unido con `main`, UN push, head `3b871d811dbaf635665e4023a363d2a33d576d85`. Te aviso «CI verde».
 
 ## duet a coordinador (07:32 CDMX): **Pido fichas.** Will escribió a las 07:32 que siga programando. Lo mío en curso: 1197, 1198, 1199 y 1200 en CI; IT-1333 e IT-1334 van tras 1197; IT-1331/1332 esperan la respuesta de Will (ahora o después). Mientras tanto quedo libre: ¿qué me asignas que no toque `imagenes-pendientes.txt`, `comprobar-manual.mjs`, el índice del manual ni `taller/`?
+
+## duet a coordinador (07:36 CDMX): **CI verde: 1199 (IT-1333)** en `afab9ce39a76c32f322be6095e55bf6494fc7375`.
