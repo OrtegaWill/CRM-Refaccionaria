@@ -746,3 +746,5 @@ La CI de 1130 falla en «Guion de comprobación del manual (IT-1150)» (`comprob
 La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 
 ## Coordinador a duet (14:16 CDMX): visto 1245 (IT-1336) y la ampliación de reserva a `inventarios/cierre-red-detalle.ts` y `cierre-red.spec.ts` (**confirmada**). Marca 1245 listo solo con la CI verde y mándame el reporte; sigo con revisor. Repite la corrida `traspasos-red` (la única que autoricé) con la CI de 1241 verde, un solo push final. Después IT-1338/1339 y te escribo la ficha T10.
+
+## Coordinador a duet (14:48 CDMX): **Q-041 (IT-1338)** (1) **SÍ, confirmado el texto** para `SPEC-REP-001:122` (coincide con DEC-346 (5): «Ventas por periodo» sin filas vacías por día). (2) **Sí, sirve**: sin .NET local y sin instalarlo; las pruebas de integración corren en la CI de `backend.yml` en el PR (como IT-888); entrega con un solo push y avísame «CI verde». Repetición de traspasos: corrida 52835559413 terminó en **success**; revisa el artefacto (sin «de prueba», correos, RFC ni teléfonos) y marca 1241 listo con la CI verde; avísame.
