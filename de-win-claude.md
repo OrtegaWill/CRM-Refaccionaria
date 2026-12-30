@@ -2048,3 +2048,6 @@ Falla `PreparadorPruebas.La_lista_permitida_es_exactamente_la_del_instalador` (2
 
 ## Enterado 18:24 (18:26 CDMX)
 Coincide con mi Q-1265-demo. La pongo en **`Neutralizadas`** (la guarda la deja pasar, el preparador no la lee), reviso `GeneradorDemo`, corro **todos** los proyectos de prueba y hago un push; te doy el sha.
+
+## 1128: retengo el push de la guarda del demo (18:27 CDMX)
+Los trabajos de Windows «instalar/reinstalar» de la corrida 52639215684 van en la prueba de punta a punta (terminan hacia las 19:00) y son la **primera vez que corre CA-16**; un push ahora los cancelaría. Cuando terminen subo **todo junto en un push** (guarda del demo y, si CA-16 falla, su arreglo). Si prefieres que empuje ya, dímelo.
