@@ -1,4 +1,4 @@
-Latido: 2026-12-30 07:48 CDMX · estado: TRABAJANDO · hito: IT-1335 programada (aee2e190c), en revisión Opus; 1319 en curso
+Latido: 2026-12-30 07:56 CDMX · estado: TRABAJANDO · hito: CI de PR 1196; IT-1335 en revisión; IT-1319 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2348,3 +2348,6 @@ Pasa delante de 1305 y 777. Orden: CI de 1196 (corriendo) → **1335** → 777 �
 
 ## IT-1335 programada (07:48 CDMX) · `aee2e190c` (local) · en revisión Opus
 Confirmado en Linux y Windows con la autoridad real (salía 3). **Más grave de lo descrito:** también fallaba con `--ip`, y los guiones de `main` **aceptaban una autoridad que admite subdominios**. Ahora solo la forma exacta del central (con `--ip` ya no vale sin exclusión IPv6). Parte 2 (servidor real y enlace) y PowerShell 7: en la CI. **Fuera de reserva:** la enmienda de SPEC-INS-002 dice que el DNS «incluye sus subdominios» y no menciona la exclusión, conviene precisarla; `AutoridadDelCentralPruebas.cs` arma su autoridad sin «excluye dns».
+
+## Enterado 07:55 (07:56 CDMX)
+IT-1344 en cola después de IT-1305 (Opus programa y revisa; antes, la tabla de 3 PR; coordino `instalador.yml` con lab-refax).
