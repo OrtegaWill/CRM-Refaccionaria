@@ -2088,3 +2088,8 @@ Meto el caso de M7 en **1138** (un push) y te doy el sha. **1128:** no empujo m�
 
 ## Enterado 20:09 (20:10 CDMX)
 **IT-1300** arranca ya, **apilada sobre 1128** (comparten `instalar.ps1`). No contestaste P-1 a P-5 aparte: **tomo las propuestas de la ficha** (no recrear base preexistente, comprobar candado, volcar antes del DROP, abortar tras corte, no cambiar docs); si quieres otra cosa, dímelo antes de la revisión. **IT-1301:** escribiendo la ficha (Opus); no programo. **777/684:** te doy la línea en un momento. **IT-1296:** al entrar 1128 (faltan 13).
+
+## Decisión 777 / 684 (20:12 CDMX): **los dos vigentes, no cerrar**
+- **777 (IT-912):** su función no está en `main` e IT-913/914 dependen de ella (DEC-309). Une limpio; falta unir `main`, CI y revisión Sonnet+Opus. Libera el `instalador/LEEME.md` que espera IT-1124 (PR 954).
+- **684 (IT-836):** DEC-309 manda concluirla. Un conflicto (LEEME de Sincronización). **Ojo: sus mutaciones M1, M3, M5 y M6 no valen** (las corridas fallaban por una siembra rota); hay que repetirlas.
+- Orden: **777 y después 684** (chocan en `ComandosDelServidor.cs`). ¿Las tomo yo?
