@@ -426,6 +426,30 @@ const filasVisibles = (p) =>
     return t ? t.querySelectorAll('[role=row]:not(.encabezado), tbody tr').length : -1;
   });
 
+/**
+ * IT-874: lee las filas hasta que la cuenta se repita en lecturas seguidas (la tabla terminó de pintar lo que trajo el
+ * filtro), con un tope de tiempo. Si no se estabiliza, avisa en la bitácora del recorrido y da la última lectura: la
+ * comprobación que la usa decide igual que antes, sin tolerancia de más.
+ */
+async function filasEstables(p, { lecturas = 3, pausa = 200, tope = 6000 } = {}) {
+  const inicio = Date.now();
+  let ultima = await filasVisibles(p);
+  let iguales = 1;
+  while (iguales < lecturas) {
+    if (Date.now() - inicio > tope) {
+      console.warn(
+        `  la tabla no dejó de cambiar en ${tope / 1000} s (última lectura: ${ultima} filas)`,
+      );
+      return ultima;
+    }
+    await p.waitForTimeout(pausa);
+    const ahora = await filasVisibles(p);
+    iguales = ahora === ultima ? iguales + 1 : 1;
+    ultima = ahora;
+  }
+  return ultima;
+}
+
 /** Espera a que termine lo que pidió un filtro (red quieta) y a que la tabla deje de cargar. */
 async function asentar(p) {
   await p.waitForTimeout(250);
@@ -507,7 +531,7 @@ async function probarSelectores(p, consultas) {
       await consultarSiHayBoton(p);
       return {
         consulto: consultas.length > antes2,
-        filas: await filasVisibles(p),
+        filas: await filasEstables(p),
         mostrado: limpio(await combo.innerText().catch(() => '')),
       };
     };
