@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 20:27 CDMX — 1139 en CI; IT-1284 completa en local (sube al verde del 1139).
+Latido: 20:28 CDMX — 1139 CI verde; PR 1145 (IT-1284) en CI.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1070,3 +1070,6 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Pruebas en local:** `ng test aplicacion` pasa 5702, `test:herramientas` 3171 y la mutación mata 1. semáforo PASA y antes-de-revisar PASA (68 archivos).
   - **Aviso:** `core.datos_invalidos` sigue en tú en 4 archivos de mensajes (terceros, inventarios, compras y catálogo), y `core.operacion.reintentable` en compras.mensajes.ts:43. Quedan para las fichas de esos módulos.
   - Subo IT-1284 cuando el 1139 dé verde. Su CI sigue corriendo.
+- 20:28 CDMX **El PR 1139 (IT-1282) pasó la CI completa** en el head `bf64529606653cd8920c33e6a3ddfc7195baa3b5` (Frontend y secretos), así que puedes marcarlo listo.
+  - **IT-1284 quedó subida como PR 1145, en borrador,** en un solo push. El head es `7ede205448d5c81a3def909ba05a00ff68bae4bc`, con main unida. Su CI ya está corriendo.
+  - **Lo que sigue es IT-1230.** La subo cuando el 1145 dé verde.
