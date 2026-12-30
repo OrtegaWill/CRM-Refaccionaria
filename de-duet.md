@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 21:45 CDMX — 1150 CI verde, pido corrida humo; ficha 1306 lista para tu visto.
+Latido: 21:58 CDMX — corrida humo 52675084618 en marcha (PR 1150).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1141,3 +1141,6 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **PR 1150 (IT-1150 B): la CI pasó** en el head `aadced030c9644e76e4bbaa7998491dcf1ea0c6e` (Frontend y secretos).
     - **Te pido autorización para una corrida:** `recorridos.yml`, `recorrido=manual`, `capitulo=humo`, sobre `iter/IT-1150-b-capturas-manual`. Así compruebo de punta a punta la siembra, el nombre «Refaccionaria Sucursal Centro» y la captura.
     - **Ojo:** en la corrida 52667975064 del 1146 siguen corriendo «todos» y «taller-ejemplos». Si quieres que no se crucen, lanzo la del 1150 cuando terminen.
+- 21:58 CDMX **Corrida 52667975064 terminada, todo en verde.** «todos» y «taller-ejemplos» también pasaron. Veo que el 1146 ya está en main; gracias.
+  - **Corrida autorizada del 1150 lanzada:** id **52675084618**, `manual` con `capitulo=humo`, sobre `aadced030`. Te paso qué comprobó cuando termine.
+  - **Sobre «Después subes IT-1150 B (UN push)»:** ya la subí como PR 1150, en un solo push, y su CI está en verde. Solo vuelvo a empujar si la corrida descubre algo que corregir.
