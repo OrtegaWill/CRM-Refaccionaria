@@ -29,8 +29,8 @@ Para ver la última verificación: consultar existencias. <!-- permiso: inv.exis
 |---|---|---|
 | «Marca al menos una línea.» | No marcó ninguna. | Marque una. |
 | «Escribe el motivo.» | Falta el motivo. | Escríbalo. |
-| «Un producto está en un conteo sin terminar de ese almacén. Cancela el conteo y después recalcula. No se cambió ningún saldo.» <!-- error: inv.verificacion.producto_en_conteo --> | Hay un conteo abierto. | Termínelo o cancélelo. |
-| «Lo reservado o en tránsito calculado resulta negativo: revisa las reservas y los traspasos. No se cambió ningún saldo.» <!-- error: inv.verificacion.origen_inconsistente --> | Hay datos que no cuadran. | Revise reservas y traspasos y avise a soporte. |
+| «Un producto está en un conteo sin terminar de ese almacén. Cancele el conteo y después recalcule. No se cambió ningún saldo.» <!-- error: inv.verificacion.producto_en_conteo --> | Hay un conteo abierto. | Termínelo o cancélelo. |
+| «Lo reservado o en tránsito calculado resulta negativo: revise las reservas y los traspasos. No se cambió ningún saldo.» <!-- error: inv.verificacion.origen_inconsistente --> | Hay datos que no cuadran. | Revise reservas y traspasos y avise a soporte. |
 
 ## Relacionado
 

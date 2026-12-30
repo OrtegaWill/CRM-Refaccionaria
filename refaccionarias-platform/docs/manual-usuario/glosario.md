@@ -23,6 +23,6 @@ Las palabras que usa el manual, con el sentido que tienen en la sucursal. Cuando
 | Resurtido          | Lista de productos que llegaron a su mínimo y hay que volver a pedir.                                                                              |
 | Saldo              | Lo que un cliente todavía debe, o lo que la sucursal le debe a un proveedor.                                                                       |
 | Saldo a favor      | Dinero que la sucursal le debe al cliente (por una devolución o un pago de más) y que puede usar en otra compra.                                   |
-| Traspaso           | Paso de mercancía de un almacén a otro de la misma sucursal.                                                                                       |
+| Traspaso           | Paso de mercancía de un almacén a otro de la misma sucursal, o de una sucursal a otra de la misma empresa. |
 | Turno              | Periodo en que una persona cobra en una caja: empieza al abrirlo con su fondo y termina con el corte.                                              |
 | Unidad             | Vehículo de un cliente (marca, modelo, año, placas) al que se le venden o instalan las piezas.                                                     |

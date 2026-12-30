@@ -46,7 +46,7 @@ export const aCantidad = (texto: string): number | null => leerDecimal(texto);
 export const aCosto = (texto: string): number | null => leerDecimal(texto);
 
 export const MENSAJE_COMA =
-  'Escribe el número con punto decimal y sin separador de miles (por ejemplo 1.5, no 1,5).';
+  'Escriba el número con punto decimal y sin separador de miles (por ejemplo 1.5, no 1,5).';
 
 /** El mensaje de una cantidad mal escrita: si trae coma pide el punto decimal; si no, el mensaje de la pantalla. */
 export const errorDeCantidad = (texto: string, general: string): string =>

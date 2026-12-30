@@ -40,10 +40,10 @@ import { SelectorAlmacen } from './selector-almacen';
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para consultar costos"
+      tituloSinPermiso="No tiene permiso para consultar costos"
       [revision]="revision()"
       [habilitada]="fechaAplicada() !== null"
-      mensajeSinFiltro="Escribe una fecha válida (AAAA-MM-DD) que no sea futura y pulsa «Consultar»."
+      mensajeSinFiltro="Escriba una fecha válida (AAAA-MM-DD) que no sea futura y pulse «Consultar»."
       tituloVacio="No hay existencias que valuar a esa fecha"
       elementos="renglones"
     >
@@ -160,7 +160,7 @@ export class Valuacion {
     evento.preventDefault();
     const f = this.fecha().trim();
     if (!esFecha(f)) {
-      this.errorFecha.set('Escribe una fecha real como AAAA-MM-DD o elígela en el calendario.');
+      this.errorFecha.set('Escriba una fecha real como AAAA-MM-DD o elíjala en el calendario.');
       this.fechaAplicada.set(null);
       return;
     }

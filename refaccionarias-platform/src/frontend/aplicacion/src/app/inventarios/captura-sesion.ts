@@ -46,7 +46,7 @@ export function capturaDeLaSesion(hay: () => boolean, limpiar: () => void): void
 /** Texto de la pregunta al descartar una captura a medias. */
 export const PREGUNTA_DE_DESCARTE = {
   titulo: 'Captura sin guardar',
-  mensaje: 'Hay una captura sin guardar. Si sales ahora se pierde. ¿Salir y descartarla?',
+  mensaje: 'Hay una captura sin guardar. Si sale ahora se pierde. ¿Salir y descartarla?',
   textoConfirmar: 'Salir y descartar',
   destructiva: true,
 } as const;
