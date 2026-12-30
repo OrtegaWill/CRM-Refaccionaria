@@ -1,0 +1,293 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Administración
+Usuarios
+Autorizaciones
+Bitácora
+Parámetros
+Más opciones
+Parámetros
+Buscar por nombre o código
+Alt+B
+Módulo
+Todos los módulos
+Ver 50 filas
+PARÁMETRO
+DESCRIPCIÓN
+VALOR EFECTIVO
+NIVEL
+ACCIONES
+cat.importacion.impuestos_por_omision
+Claves de impuestos activos del catalogo, separadas por barra vertical, que reciben los conceptos nuevos de una importacion cuya celda impuesto va vacia o sin esa columna. Vacio: ninguno. Solo la usa la importacion.
+—
+Valor por omisión
+Editar
+com.almacen_danados
+Almacen no vendible que recibe lo danado cuando com.danados_destino es noVendible. Se elige por nombre. Sin valor: la recepcion debe indicarlo por linea.
+Sin elegir
+Valor por omisión
+Editar
+com.danados_destino
+Que se hace con lo que llega danado: soloDiferencia lo anota sin mover existencia; noVendible lo entra a un almacen no vendible al mismo costo.
+soloDiferencia
+Valor por omisión
+Editar
+com.tolerancia_documento_proveedor
+Importe, sin impuestos, que puede diferir el subtotal del documento del proveedor de lo recibido o devuelto sin pedir autorizacion (RP-COM-05). Cero: toda diferencia pide autorizacion.
+0
+Valor por omisión
+Editar
+com.tolerancia_recepcion
+Porcentaje de la cantidad comprada que se puede recibir de mas sin autorizacion (BR-COM-002). Cero: toda pieza de mas pide autorizacion.
+0
+Valor por omisión
+Editar
+core.archivo.tamano_maximo_mb
+Tamano maximo de un archivo cargado, en megabytes.
+10
+Valor por omisión
+Editar
+core.autorizacion.autoautorizacion_permitida
+Permite que quien solicita una excepcion la autorice el mismo (BR-CORE-011). Apagado por omision.
+No
+Valor por omisión
+Editar
+core.autorizacion.vigencia_minutos
+Minutos que vive una solicitud de autorizacion antes de vencer.
+30
+Valor por omisión
+Editar
+core.avisos.dias_leidos
+Dias que se conservan los avisos leidos por todos sus destinatarios, contados desde la ultima lectura. Vacio: solo se purgan los avisos caducados.
+—
+Valor por omisión
+Editar
+crm.recordatorio_dias
+Dias antes de la fecha en que una tarea o una cotizacion esta por vencer.
+1
+Valor por omisión
+Editar
+crm.seguimiento_vencidas_dias
+Dias que una cotizacion vencida sigue en la lista de seguimiento.
+30
+Valor por omisión
+Editar
+crm.tarea_automatica_por_vencer
+Crear una tarea de seguimiento por cada cotizacion por vencer. Apagado por omision.
+No
+Valor por omisión
+Editar
+fin.dias_gracia
+Dias de gracia despues del vencimiento de un documento por cobrar antes de bloquear el credito del cliente (BR-FIN-002). Cero por omision.
+0
+Valor por omisión
+Editar
+fis.ajuste_centavos_maximo
+Diferencia maxima en pesos que el armado puede ajustar para cuadrar con la venta. Vacio: no ajusta.
+—
+Valor por omisión
+Editar
+fis.alerta_cola_horas
+Horas sin timbrar del comprobante mas antiguo de la cola antes de avisar.
+12
+Valor por omisión
+Editar
+fis.certificado_alerta_dias
+Dias antes del vencimiento del certificado de sello en que se avisa.
+60
+Valor por omisión
+Editar
+fis.egreso_forma_pago
+De donde sale la forma de pago del egreso por devolucion (F13): factura = la de la factura. Vacio: no se emite egreso.
+—
+Valor por omisión
+Editar
+fis.egreso_tipo_relacion
+Tipo de relacion del egreso por devolucion con su factura (F13). Vacio: no se emite egreso.
+—
+Valor por omisión
+Editar
+fis.egreso_uso_cfdi
+Uso del CFDI del egreso por devolucion de una factura nominativa (F13). Vacio: no se emite egreso.
+—
+Valor por omisión
+Editar
+fis.facturar_credito
+Permite facturar una venta a credito.
+No
+Valor por omisión
+Editar
+fis.global_automatica
+Emite sola la global al cerrar el periodo.
+No
+Valor por omisión
+Editar
+fis.global_maximo_documentos
+Ventas como maximo en una global; las demas van en otra parte del mismo periodo.
+1000
+Valor por omisión
+Editar
+fis.global_periodicidad
+Periodicidad de la factura global. Vacio: no se emite global.
+—
+Valor por omisión
+Editar
+fis.tolerancia_centavos
+Diferencia maxima en centavos entre el total que calcula el proveedor y el del armado, por comprobante.
+1
+Valor por omisión
+Editar
+inv.negativo_permitido
+Permite una salida sin existencia disponible, con autorizacion de quien tenga inv.negativo.autorizar (BR-INV-006). Apagado por omision.
+No
+Valor por omisión
+Editar
+inv.red.minutos_atraso
+Minutos desde el corte a partir de los cuales la existencia de otra sucursal se marca como atrasada. Vacio: siempre vigente, con su fecha.
+—
+Valor por omisión
+Editar
+pos.tolerancia_diferencia
+Importe de diferencia que el corte perdona por forma de pago antes de pedir autorizacion (BR-POS-003). Sin valor del negocio rige 0.
+0
+Valor por omisión
+Editar
+rep.antiguedad.rangos
+Rangos de dias de vencido de la antiguedad de saldos, separados por coma (1-30,31-60,61+). Vacio: el reporte no se emite.
+—
+Valor por omisión
+Editar
+rep.exportacion_horas
+Horas que se conserva el archivo de una exportacion terminada.
+72
+Valor por omisión
+Editar
+rep.filas_en_linea
+Filas maximas de un reporte que se entrega en linea; mas se exporta.
+5000
+Valor por omisión
+Editar
+rep.filas_maximas_hoja
+Filas maximas de una exportacion a hoja de calculo.
+200000
+Valor por omisión
+Editar
+rep.filas_maximas_pdf
+Filas maximas de una exportacion a PDF.
+5000
+Valor por omisión
+Editar
+rep.periodo_maximo_dias
+Dias maximos del periodo de un reporte en linea.
+93
+Valor por omisión
+Editar
+rep.periodo_maximo_exportacion_dias
+Dias maximos del periodo de una exportacion.
+1100
+Valor por omisión
+Editar
+syn.emergencia.minutos_sin_latido
+Minutos que la sucursal debe llevar sin llamar al central para poder abrir el modo emergencia. Vacio: la emergencia no se puede abrir.
+—
+Valor por omisión
+Editar
+syn.version.confirmar_si_cambian_pct
+Porcentaje de precios que cambian por encima del cual una version del central espera confirmacion en la sucursal. Vacio: se activa sin pedirla.
+—
+Valor por omisión
+Editar
+tal.almacen_surtido
+Almacen del que se reservan y surten las refacciones del taller. Vacio por omision: se usa el almacen de venta.
+Sin elegir
+Valor por omisión
+Editar
+tal.autorizacion_exigir_firma
+Si la autorizacion presencial del cliente exige el archivo de su firma.
+Sí
+Valor por omisión
+Editar
+tal.autorizacion_medios
+Medios por los que el cliente autoriza un presupuesto, separados por coma (presencial, telefono, mensaje).
+presencial,telefono,mensaje
+Valor por omisión
+Editar
+tal.calidad_revision_independiente
+Si quien libera el control de calidad no puede tener tramos de trabajo en la orden (BR-TAL-018). Encendido por omision.
+Sí
+Valor por omisión
+Editar
+tal.concepto_diagnostico
+Concepto del cargo por diagnostico. Vacio por omision.
+—
+Valor por omisión
+Editar
+tal.concepto_mano_obra_libre
+Concepto generico de la mano de obra libre. Vacio por omision: sin el no hay mano de obra libre.
+—
+Valor por omisión
+Editar
+tal.diagnostico_cobrar_al_rechazar
+Si se cobra el diagnostico cuando el cliente rechaza todo el presupuesto. Apagado por omision.
+No
+Valor por omisión
+Editar
+tal.garantia_mano_obra_dias
+Dias de garantia que se proponen para la mano de obra al entregar (el dia final cuenta). Vacio por omision: no se propone nada.
+—
+Valor por omisión
+Editar
+tal.garantia_mano_obra_uso
+Uso (kilometros u horas) de garantia que se propone para la mano de obra, sumado a la lectura de salida. Vacio por omision.
+—
+Valor por omisión
+Editar
+tal.garantia_refaccion_dias
+Dias de garantia que se proponen para las refacciones al entregar (el dia final cuenta). Vacio por omision: no se propone nada.
+—
+Valor por omisión
+Editar
+tal.garantia_refaccion_uso
+Uso (kilometros u horas) de garantia que se propone para las refacciones, sumado a la lectura de salida. Vacio por omision.
+—
+Valor por omisión
+Editar
+tal.presupuesto_vigencia_dias
+Dias que vale un presupuesto enviado, contando hoy como el primero (1 a 365). Vacio por omision: sin el no se envia ningun presupuesto.
+—
+Valor por omisión
+Editar
+ven.almacen_no_vendible
+Almacen no vendible a donde regresa una pieza devuelta como no vendible cuando la linea no indica uno. Se elige por nombre. Vacio por omision.
+Sin elegir
+Valor por omisión
+Editar
+ven.almacen_venta
+Almacen del que sale la venta de mostrador cuando la linea no indica uno. Se elige por nombre. Vacio por omision.
+Almacén principal (PRINCIPAL)
+Sucursal
+Editar
+Página 1 de 2 · 55 parámetros
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Alt B Buscar parámetro
