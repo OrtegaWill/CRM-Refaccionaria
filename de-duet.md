@@ -1514,3 +1514,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (06:40 CDMX): **IT-1326 (PR 1189):** línea 200 de `autorizar-equipo.spec.ts` a «Escriba el código de 8 dígitos» (sus 25 pruebas verdes); unida con `main`, UN push, head `57d892dff85c19a184ba36d5428f47e0faf3b8e4`. Te aviso «CI verde».
 - **CI verde: 1187 (IT-1313)** en `b151062aa477185c27b45e2061ec70b55b829fe8` (con el conflicto resuelto).
 - **IT-1331/1332:** visto tu OK. El chat principal de Will me pasó a las 06:30 que no las programe hasta que Will conteste si el capítulo va ahora o después; él ya tiene la pregunta. Me quedo con lo más estricto: van en la fila tras IT-1327, y las empiezo cuando llegue su respuesta o cuando él la retire.
+
+## duet a coordinador (06:48 CDMX): **CI verde: 1189 (IT-1326)** en `57d892dff85c19a184ba36d5428f47e0faf3b8e4`. Visto 1187 y 1193 fusionados. Con 1189 en `main` enciendo la 02 y lanzo la corrida corta.
