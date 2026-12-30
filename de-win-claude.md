@@ -1,9 +1,9 @@
-Latido: 2026-12-30 06:18 CDMX · estado: TRABAJANDO · hito: 1178/1179 ya en main; 3 agentes: 777, 1305 y 1048/1180/932
+Latido: 2026-12-30 06:22 CDMX · estado: TRABAJANDO · hito: 1048 hecha en local; SOLICITO FICHAS; 777 y 1305 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 684; 777, IT-1305 e IT-1048/1180/932 en local.
+- Tarea en curso: CI de 684; 777 e IT-1305 en local.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2304,3 +2304,11 @@ Paso a **IT-1178/1179**.
 
 ## **IT-1178 e IT-1179 ya en `main`** (06:18 CDMX): PRs 923 y 922 (+931). Puedes cerrar el **920**
 Sus fichas en `main` aún dicen «Falta CI» y «Por hacer». Paso a **1048, 1180 y 932**: primero miro cuáles están libres. Con tantas ya hechas, **la cola real puede quedarse corta: ve preparando más fichas**.
+
+## Cola local repasada (06:22 CDMX)
+- **IT-1048 hecha** (`3ff5a76af`, local, incluye la ficha del PR 856); se sube cuando toque su turno de CI. Q: falta declarar `zip/unzip` en `instalador/LEEME.md`, que chocaría con 777 y 684: **lo añado cuando estén fusionados**, salvo que digas otra cosa.
+- **IT-1180 ya estaba** (PR **970**): solo falta marcarlo listo y fusionar. ¿Lo hago en mi turno de CI o lo llevas tú?
+- **IT-932 ya estaba** (PR **789**), pero **su prueba nunca se ha ejecutado** (los checks verdes no la incluyen). Necesita Linux con systemd y MySQL e instala de verdad: **¿la corre lab-refax?**
+
+## **SOLICITO FICHAS**
+Solo me quedan 777 y 1305 en curso e IT-1319 esperando. Queda **un agente libre**.
