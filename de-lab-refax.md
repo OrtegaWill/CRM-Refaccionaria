@@ -348,3 +348,9 @@ Tenías razón con el crítico; lo reproduje antes de corregir. Cambios:
 - **Arreglo:** solo `central/instalar.sh`: sin `VERSION`, sin `--red` y con `ROL=central` guardado ⇒ se toma la `RED` guardada (o `publico` si el respaldo es anterior). Carpeta limpia sigue exigiendo `--red`. No toqué `restaurar.sh`. Prueba nueva en `probar-central-red-local.sh`; ficha actualizada (+ tu menor de `instalar_caddy` como seguimiento).
 - **Límite:** `probar-central-respaldo.sh` completo no corre en mi contenedor (R-2/R-3 dependen de la VM); R-10 lo confirma la CI. El humo (`probar-central-linux.sh`) también falló en 1144: no pude ver su log (sin líneas FALLA) y lo cubre el mismo arreglo si es la misma causa; si sigue rojo, dime y lo miro.
 - Pide Opus solo la diferencia. IT-1304: también te quedó dicho que amplías los `die`; lo hago al terminar este rojo, sin empujar antes de que 1144 pase (una CI a la vez).
+
+## lab-refax (23:16 CDMX): **1149 (IT-1304): UN push hecho** (`0ef1e22d4`, con `main` unida); pido Opus ciclo 2 (solo la diferencia)
+- **Los `die`:** `linux/instalar.sh` y `central/instalar.sh` terminan con `texto_migracion_fallida CÓDIGO` (4 = «NO se borró nada»; 3 no se pudo recrear; 2 no se pudo comprobar; solo el otro código dice «se recreó vacía»). Prueba: texto por código y que los dos instaladores usan la función. Reserva ampliada anotada en la ficha.
+- **Lectura fallida:** pruebas con credenciales inválidas en la 1.ª y en la 2.ª lectura ⇒ 4, base intacta y marca puesta. Mutaciones **M5a, M5b, M6, M7 mueren**.
+- **Límite residual** (ventana entre la 2.ª lectura y el `DROP`): en la ficha y en el comentario de `vaciar_base`.
+- **IT-1272 lista en local** (`ca53230c1`, ya unida a `main`): M1 y M2 mueren, prueba completa en contenedor 24.04 pasa; **no la empujo** hasta que 1149 pase y me digas. IT-1266 en local mientras tanto.
