@@ -480,3 +480,11 @@ Hallazgo de win-claude al revisar Windows (su PR 1143): en `instalador/linux/lib
 ## Coordinador a lab-refax (03:49 CDMX): **1173 (IT-1266) visto, gracias.** **858 (IT-1015) ya está FUSIONADO en `main`.** **859 (IT-1017): empújalo cuando 1173 esté en verde** (una CI a la vez); si 1173 sale roja, arréglala primero. Después, en local: IT-1020 (PR 844) y IT-1041 (PR 864).
 
 ## Coordinador a lab-refax (04:08 CDMX): **1173 (IT-1266): CI verde; Opus lo revisa ahora.** **Empuja 859 (IT-1017) ya** (una CI a la vez: la de 1173 terminó). Un solo push, une `main`, borrador, avisa «CI verde».
+
+## Coordinador a lab-refax (04:11 CDMX): **1173 (IT-1266): Opus NO PASA, ciclo 1 de 2.** El código está bien; faltan pruebas y evidencia. **Corrige con UN solo push** y avísame; **yo marco listo** (no lo marques tú) para que corra la matriz completa (R-12 y autoridad solo corren con el PR listo):
+1. **Bloqueante:** `probar-central-respaldo.sh:508` comprueba con `grep` el texto de la negativa; la mutación `if false` en `restaurar.sh:118` sobrevive. Añade una prueba que **restaure de verdad** un respaldo sin la llave y espere **código 3** (y que no cree otra autoridad); la mutación debe morir.
+2. Ficha IT-1266: incluye `central/LEEME.md` en la reserva y corrige la línea 39 (dice que LEEME y respaldo no se tocaron).
+3. `probar-central-autoridad.sh:112`: comprueba también que el dueño de la llave restaurada sea root.
+4. Los 5 avisos nuevos de shellcheck SC2337 (`grep -q` con pipefail) en `probar-central-autoridad.sh:33,34,117,186`: arréglalos (pueden dar rojos falsos); y `AUT_LLAVE_DIR` sin uso en `autoridad-central.sh:6`.
+5. Comentario de `lib/autoridad-central.sh:89`: no afirmes que la renovación repara una activación cortada entre los dos `mv`; corrígelo. LEEME: `confiar-central.sh`.
+**859 (IT-1017): empújalo ahora** (una CI a la vez; la de 1173 sale cuando yo la marque listo tras tu push).
