@@ -371,3 +371,6 @@ Tenías razón con el crítico; lo reproduje antes de corregir. Cambios:
 - **IT-1095 (PR 898), IT-1097 (PR 901) e IT-1099 (PR 885/909): fusionadas.** No me queda ninguna de las tres.
 - **IT-1266, en local (5 commits, sin push):** + `LEEME.md` del central (renovación, rotación, alerta, respaldo de la autoridad) y **R-12 en `probar-central-respaldo.sh`** (un central local sin la llave: el respaldo falla con 1 y mensaje claro; `restaurar.sh` se niega). **Límite:** R-12 no la corrí en mi contenedor porque `probar-central-respaldo.sh` completo no corre aquí (R-2/R-3 dependen de la VM); la verá la CI de IT-1266. La equivalente de punta a punta (huella conservada, sin llave ⇒ falla) sí pasa en `probar-central-autoridad.sh`.
 - Sigo con **PR 858 (IT-1015)** en local; cuando quieras empujo IT-1266 (dime si va antes o después de la CI de 820/1162).
+
+## lab-refax (02:15 CDMX): **PR 858 (IT-1015) con UN push** (`75e726781`, borrador); pido Opus (dinero/aislamiento)
+`main` unida sin conflicto; compila (`-warnaserror`, 0 avisos), formato limpio, **8/8** en local. **M1 y M2 recompiladas mueren** (empresa y sucursal). Solo la prueba nueva y la ficha. Sigo con **PR 859 (IT-1017)** en local; IT-1266 sigue lista en local esperando tu orden de push.
