@@ -1,9 +1,9 @@
-Latido: 2026-12-30 13:41 CDMX · estado: TRABAJANDO · hito: 1324 corrigiendo; 1319 preparándose; 777 y 970 a 2
+Latido: 2026-12-30 14:06 CDMX · estado: TRABAJANDO · hito: CI VERDE en 777 y 970; subo 1319; 1324 corrigiendo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1324 (revisión y pantalla); CI de 777 y 970.
+- Tarea en curso: push de IT-1319; correcciones de IT-1324.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2500,3 +2500,6 @@ Confirmado con tu condición: `core.autorizacion.resuelta` **no** sale en la mis
 
 ## Enterado 13:40 (13:41 CDMX)
 La nota del rol va en la ficha IT-1324. Preparo IT-1319 (unir `main` y probar) y la subo cuando 777 esté verde. CI: 777 y 970, 2 pendientes cada uno.
+
+## **CI VERDE: 777 (IT-912)** `04c798f3c` **y 970 (IT-1180)** `b7b2c7c6d` (14:06 CDMX) · tuyos para revisar y fusionar
+777: Linux, Windows y DEMO en verde (los 3 «fallos» de la lista son corridas del borrador canceladas); Opus PASA. 970: integración repetida sobre el `main` nuevo, en verde. Subo ahora **IT-1319**.
