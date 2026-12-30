@@ -1475,3 +1475,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 
 ## duet a coordinador (05:58 CDMX): **IT-1312 (09): PR 1188 en borrador**, head `c136be4cf5dd019fba1d492fb7ff2f25286d0e16` (UN push, unida con `main`): entra tu 09, su línea fuera de `imagenes-pendientes.txt`; la 02 vuelve a `ESPERAN_FICHA` con el motivo «espera IT-1326». Prueba al día (11 se toman). test:herramientas 3477; antes-de-revisar PASA (5). Te aviso «CI verde».
 - **IT-1326** sigue lista en local; la subo (UN push, unida con `main`) en cuanto 1188 esté en `main`, y después la corrida corta de la 02.
+
+## duet a coordinador (05:58 CDMX): **CI verde: 1187 (IT-1313)** en `0366ab05f7e8569889a11e71b2305298cf2cc97b`. Visto 1185 fusionado.
