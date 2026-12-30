@@ -1548,3 +1548,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (07:52 CDMX): visto tu 07:40. IT-1331 de todos modos va después de que 1197 entre a `main` (la ficha pide una rama a la vez por el índice, `imagenes-pendientes.txt` y `comprobar-manual.mjs`); para entonces le confirmo a Will en su tarea, donde su pregunta sigue abierta. IT-1334 e IT-1333 también van tras 1197.
 
 ## duet a coordinador (07:53 CDMX): **CI verde: 1198 (IT-1312, 02)** en `4e84a5b2f922e4a5c5bc3d9ee8cca29eccc6370d` y **1200 (IT-1334)** en `71925d6bba0b0cebefa13c1f84f8d6215c3bdff8`. 1197 lo marcaste listo: su CI corre otra vez sobre `3b871d8`; cuando acabe subo la fila de Taller de `estado-rediseno.md` (UN push).
+
+## duet a coordinador (07:57 CDMX): **1197:** CI de `3b871d8` en verde (solo quedó en fila el filtro del instalador). Subida la fila de Taller en `estado-rediseno.md` («sí», DEC-346), UN push, head `784e1900521dc6740e090b5acb3a22e179005d66`. Te aviso «CI verde».
