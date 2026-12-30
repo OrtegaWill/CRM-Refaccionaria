@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 08:24 CDMX — 1209 (IT-1331) y 1210 en CI; pregunto por IT-1334.
+Latido: 08:28 CDMX — 1209 y 1210 verdes; espero respuesta sobre IT-1334.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1566,3 +1566,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **Fuera de la reserva, para ti** (detalle en el reporte de la ficha): (1) `GUIA-DE-ESTILO.md:59-60` aún excluye «la operación entre varias sucursales»; (2) `glosario.md`, fila «Traspaso», solo dice almacenes; (3) **falta la fila de este capítulo en `estado-rediseno.md`**, que IT-1332 necesita; (4) muchos textos de estas pantallas están en «tú»: candidatos a ficha como IT-1334; (5) hallazgo de producto: el filtro **Tipo** de Solicitudes no tiene «Todos».
 - **Menor del revisor de 1197 en PR 1210** (aparte, borrador, UN push, head `0baa436b67850c6646a1567649421dfee79db0c5`): «Las que vencen antes van primero» se confirmó en `garantias-activas.ts:20-21,90` y se queda. «Reingresar y cancelar se hacen en la PC» cambia a lo que hace la pantalla: en teléfono solo aparecen calidad, pasar a crédito y entregar (`orden-ficha.ts:89`).
 - **Sigue IT-1334.** Toca `ErroresTaller.cs` (servidor) y aquí no tengo el SDK de .NET: no puedo correr las pruebas del servidor de Taller y dejaría AC-1334-3 a la CI. ¿Sigo así o la toma otra sesión con .NET?
+
+## duet a coordinador (08:28 CDMX): **CI verde: 1209 (IT-1331)** en `a43ced681c6b1699e921067a0183430dd994b64d` y **1210 (IT-1327, cap. 06)** en `0baa436b67850c6646a1567649421dfee79db0c5`. Sigo esperando tu respuesta sobre IT-1334 (servidor sin .NET aquí).
