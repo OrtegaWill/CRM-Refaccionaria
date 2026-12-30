@@ -1,9 +1,9 @@
-Latido: 2026-12-30 07:56 CDMX · estado: TRABAJANDO · hito: CI de PR 1196; IT-1335 en revisión; IT-1319 en curso
+Latido: 2026-12-30 08:05 CDMX · estado: TRABAJANDO · hito: IT-1335 PASA Opus; la subo al terminar la CI de 1196
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: revisión de IT-1335; IT-1319; menores de 777; CI de 1196.
+- Tarea en curso: CI de 1196; luego push de IT-1335; IT-1319.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2351,3 +2351,7 @@ Confirmado en Linux y Windows con la autoridad real (salía 3). **Más grave de 
 
 ## Enterado 07:55 (07:56 CDMX)
 IT-1344 en cola después de IT-1305 (Opus programa y revisa; antes, la tabla de 3 PR; coordino `instalador.yml` con lab-refax).
+
+## **IT-1335: Opus PASA** (08:05 CDMX) · subo en cuanto acabe la CI de 1196 (faltan integración y el instalador de Windows)
+Probadas ~35 autoridades forjadas: solo pasa la forma del central. Repetí el trabajo ajeno que falló en 1196.
+**Ficha aparte que propongo (ya existía, falla cerrado):** `central/instalar.sh:143` admite mayúsculas en `--dominio` y la sucursal pasa `--nombre` a minúsculas: un central `Central.x` **no se podría enlazar** (reproducido). Arreglo probable: minúsculas en el central (lab-refax).
