@@ -1,0 +1,92 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+jefetaller1
+Inicio
+Existen­cias
+Catálogo
+Clientes
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Taller
+Tablero
+Órdenes
+Técnicos y bahías
+Más opciones
+Orden S1S-000003
+En control de calidad
+
+Distribuidora de Abarrotes La Huerta · ECO-501 · Camión de reparto blanco con caja seca
+
+Ver el expediente de la unidad
+
+Garantías activas
+
+La unidad no tiene garantías activas.
+
+Asignar
+Control de calidad
+Cerrar la orden
+Control de calidad
+Cerrar revisión
+Revisión de salida del taller
+
+Frenado sin ruido (obligatorio)
+
+Sí
+No
+Nota de «Frenado sin ruido»
+
+Apriete de las ruedas (obligatorio)
+
+Bien
+Regular
+Mal
+Nota de «Apriete de las ruedas»
+Pruebas
+Prueba 1: qué se probó
+Correcta
+Incorrecta
+No aplica
+Medición (opcional)
+Nota de la prueba (opcional)
+Quitar prueba 1
+Agregar prueba
+Observaciones (opcional)
+Pasa
+Regresar a trabajo
+Fotografías del control de calidad
+Agregar fotografías
+Todavía no hay fotografías. Puede continuar sin ellas y agregarlas después.
+Recepción
+Diagnóstico
+Presupuesto
+Trabajo
+Entrega
+Bitácora
+Motivo de ingreso
+Rechinido al frenar y frenado largo
+Síntomas
+El pedal se va al fondo con la unidad cargada
+Recibida
+30/12/26, 12:29 p.m.
+Lectura de uso
+128650 kilometros
+Combustible
+3/4
+Condiciones
+Raspón en la defensa trasera
+Aceptó
+Rebeca Montaño Ruelas · 30/12/26, 12:29 p.m.
+Lista de verificación
+Luces delanteras y traseras: si
+Estado de las llantas: regular
+Nivel de aceite del motor: bien
+Golpes o raspones a la vista: Raspón en la defensa trasera
+Pertenencias y daños
+Pertenencia: Gato hidráulico y cruceta en la cabina
+Descargar comprobante de recepción
+Ctrl K Comandos

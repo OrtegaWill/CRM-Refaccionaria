@@ -1,0 +1,40 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+almacenista1
+Inicio
+Existen­cias
+Compras
+Catálogo
+Taller
+Reportes
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Seguimiento de traspasos a sucursal
+Más opciones
+Seguimiento de traspasos a sucursal
+Estado
+Enviado
+Ver 50 filas
+FOLIO
+ORIGEN → DESTINO
+ESTADO
+PRODUCTOS
+ENVIADO EL
+
+No hay traspasos a sucursal con ese estado
+
+Aquí se envía lo autorizado y se cierra lo enviado, con la diferencia que haya.
+
+Actualizar
+Página 1 de 1 · 0 traspasos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos

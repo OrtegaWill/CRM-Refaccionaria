@@ -1,0 +1,44 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+mecanico1
+Inicio
+Existen­cias
+Catálogo
+Taller
+Taller
+Órdenes
+Más opciones
+Orden S1S-000003
+En diagnóstico
+
+Distribuidora de Abarrotes La Huerta · ECO-501 · Camión de reparto blanco con caja seca
+
+Recepción
+Diagnóstico
+Trabajo
+Bitácora
+Hallazgo nuevo
+Qué se encontró
+Baja
+Media
+Alta
+Necesario
+Recomendación
+Guardar hallazgo
+Cancelar
+Hallazgo 1
+Gravedad baja
+Recomendación
+
+Llantas delanteras con desgaste disparejo
+
+Fotografías
+Editar
+Descartar
+Sin fotografías guardadas.
+Fotografías del hallazgo
+Agregar fotografías
+Todavía no hay fotografías. Puede continuar sin ellas y agregarlas después.
+Ctrl K Comandos
