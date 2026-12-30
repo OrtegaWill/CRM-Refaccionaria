@@ -7,6 +7,7 @@
 | Estado | **Aprobada para construir sin PAC** el 2026-12-03 por el dueño del producto (DEC-167): iteraciones A a G y P1 a P3 de §6.1, contra el simulador. No se enciende con un cliente hasta la iteración H, los valores del contador y la certificación |
 | Depende de | SPEC-VEN-001, SPEC-VEN-003, SPEC-TER-001, SPEC-CAT-001 |
 | Decisiones | ADR-013. DEC-167: la construcción ya no espera el PAC (DP-15); el encendido, sí. DEC-204 (D-07): rechazo por fecha después de un envío incierto, pendiente de construir |
+| Enmienda SC-1348-FIS (2026-12-30, DEC-349; **propuesta**, ficha IT-1348) | Contrato C7 (FIS implementa el puerto `IFacturacionDeVentas` de `Finanzas.Contratos`; sustituye al C6 propuesto), factura por `Total − D` de una venta sin facturar con descuento por liquidación, reparto entre conceptos y revalidación antes de timbrar. Puntos 9, 10 y 11 de §6.1, contratos y `revisar`. Sin cambio de BR-FIS-002 ni FR-FIS-004 y sin facturación parcial |
 
 ## 1. Objetivo
 
@@ -220,7 +221,7 @@ Base `/api/v1/fis`. Permisos propios: los tres de `permisos.md` §3.3 y tres **n
   - `fis.certificado.por_vencer`: `{ codigo, mensaje, vigenteHasta, dias }`, uno por cada certificado `activo` de la empresa que sigue vigente y vence dentro del umbral. `dias` son los días completos que faltan. El umbral es `fis.certificado_alerta_dias`, nunca menor que 30 (si el valor no es entero, 30). **El aviso es continuo:** desde que el certificado entra en el umbral sale en cada revisión hasta que se renueva o vence; no hay cortes en 30, 15 y 7 días. Ya vencido no es aviso de por vencer: pasa al faltante `certificado` de `/preparacion`.
   - La tarea `fis.avisoDeCola` (mismo revisor que `fis.avisoDeGlobal`) revisa todas las sucursales con lugar de expedición y deja en la bitácora de tareas un resumen con el código y `comprobantes` o `dias` por aviso, o «sin avisos».
 - **`PUT /receptores/{terceroId}`**: `{ rfc, nombre, regimenFiscal, codigoPostal, usoHabitual?, correo?, version? }` → 200 con lo guardado y `version`. Valida el formato del RFC con el patrón de `tdCFDI.xsd` (S2), su longitud según el tipo de persona, que régimen, código postal y uso existan y estén vigentes en el catálogo, y que el uso admita ese régimen y tipo de persona según las columnas del catálogo. El nombre se guarda como viene en la constancia, recortado y en mayúsculas: **no se le agrega ni se le quita el régimen de capital**. El RFC genérico se rechaza aquí. Que el nombre y el código postal coincidan con el SAT solo lo sabe el timbrado.
-- **`POST /comprobantes/revisar`**: `{ documentoId, receptorTerceroId?, usoCfdi?, formaPago? }` → `{ puedeFacturar, impedimentos: [ { codigo, mensaje, lineas? } ], receptor, usoCfdi, formaPago, metodoPago, conceptos: [ … ], subtotal, descuento, impuestos, total, totalDocumento, ajuste, version }`. No guarda nada.
+- **`POST /comprobantes/revisar`**: `{ documentoId, receptorTerceroId?, usoCfdi?, formaPago? }` → `{ puedeFacturar, impedimentos: [ { codigo, mensaje, lineas? } ], receptor, usoCfdi, formaPago, metodoPago, conceptos: [ … ], subtotal, descuento, impuestos, total, totalDocumento, ajuste, version }`. No guarda nada. *SC-1348-FIS:* agrega `descuentoPorLiquidacion` (el `D` vigente) e `importeAFacturar` (`Total − D`, calculado por FIS, no editable); `total` y `totalDocumento` no cambian de significado.
 - **`POST /comprobantes`**: `{ comprobanteId, documentoId, receptorTerceroId?, usoCfdi, formaPago?, versionDocumento, versionReceptor }`. `receptorTerceroId` solo se admite si el cliente del documento es el «público en general» (F15). `formaPago` solo si FIS no la puede deducir o hay empate (punto 11).
   - **201** con `Location` y el comprobante en `pendiente`. **No espera al PAC.**
   - **200** `{ yaExistia: true, comprobante }` si el documento ya está amparado y el receptor es el mismo, con cualquier clave o `comprobanteId` (AC-FIS-01).
@@ -266,6 +267,8 @@ Base `/api/v1/fis`. Permisos propios: los tres de `permisos.md` §3.3 y tres **n
 | C3 | Instalador y configuración | Archivo `secretos/datos-protegidos.clave` (32 bytes al azar) y la clave de configuración `Plataforma:Secretos:ArchivoDeLlave` | Llave maestra fuera de la base (punto 14). Entra en el respaldo cifrado, como los demás secretos |
 | C4 | CORE | Servicio de correo saliente configurable por empresa | Solo para el envío de facturas (F17). No bloquea nada |
 | C5 | `Finanzas.Contratos` | Lectura de abonos aplicados a un documento de venta, con fecha, forma e importe | **Solo si F3 decide el complemento de pago.** Agrega FIS → FIN opcional en `arquitectura-modular.md` §4 |
+| C6 | — | **Sustituido por C7** (DEC-349). Era una lectura `IDescuentosDeLiquidacion` de FIN que FIS consultaba al facturar (propuesta de IT-1348, nunca aprobada ni programada) | Historial en `docs/iteraciones/IT-1348.md` |
+| C7 | `Finanzas.Contratos`, lo implementa FIS (SC-1348-FIS) | `IFacturacionDeVentas` **nuevo**: (1) consultar por venta `estado` (`sin_facturar`, `pendiente`, `facturada`, `cancelada_concluida`, `sustituida`), referencia opaca al comprobante, UUID cuando exista, inclusión en global timbrada, estado de cancelación, sustituto vigente, `admiteDescuento`, `motivo` y conceptos y cantidades cuando estén disponibles; (2) registrar y revertir el descuento por liquidación en una tabla de FIS, en la transacción de FIN | FIN consulta a FIS sin leer sus tablas ni conocer términos fiscales; mismo patrón que C2. Arista FIS → FIN opcional. Sin implementación, FIN trata toda venta como sin facturar. Detalle: IT-1348 §5 |
 
 ```csharp
 // C1 · Ventas.Contratos. Solo lectura, sin sesión (empresa y sucursal son datos, como en AlcanceDeReporte).
@@ -307,6 +310,8 @@ En los dos, los importes son los guardados: los seis decimales de `ven_documento
 | `Terceros.Contratos.IIdentificadoresGenericos` | `EsGenerico` es verdadero para `XAXX010101000` y `XEXX010101000` (S8, regla 2.7.1.23). Con esto TER deja de tratarlos como duplicados |
 | `Terceros.Contratos.ISeccionHistorialTercero` | Sección «Facturas» con `fis.comprobante.consultar` |
 | `Core.Contratos.IProcesosAbiertos` | Punto 3 |
+
+**Implementa (SC-1348-FIS):** C7, `Finanzas.Contratos.IFacturacionDeVentas`. El registro del descuento **rechaza** la venta ya facturada (`fis.documento.ya_facturado`), en global timbrada (`fis.documento.en_factura_global`), con solicitud pendiente o sustituida, y el descuento ≥ importe elegible (`fis.descuento.excede_total`). Una cancelación solo devuelve la elegibilidad cuando está concluida, sin sustituto vigente y con la venta comercialmente válida; la notificación no basta.
 
 **Ofrece:** `Fiscal.Contratos.IEstadoFiscal.ObtenerAsync(empresaId, documentoIds)` → por documento, `{ amparado, comprobanteId, tipo, estado, uuid? }`. VEN y POS **no** lo consumen: la pantalla pide `GET /fis/documentos/{id}` si FIS está habilitado.
 
@@ -412,9 +417,11 @@ Los textos se limpian según el esquema (espacios y caracteres no admitidos) y *
 
 **Documento con devoluciones antes de facturarse (F6):** se factura completo y se emite un egreso por cada devolución ya registrada, igual que si hubiera ocurrido después. Si está devuelto por completo, `fis.documento.devuelto_por_completo`.
 
+**Venta con descuento por liquidación antes de facturarse (SC-1348-FIS; DEC-347 y DEC-349):** se factura por `importeAFacturar = Total − D`, con `D` el descuento vigente registrado en FIS por C7 (importe con impuesto). Reparto, **ratificado por el contador el 2026-12-30**: `D` se reparte proporcional al total con impuesto de cada línea (`D_k` truncado a centavos; sobrante a la línea de mayor total y, en empate, a la de menor identificador; `Σ D_k = D`); base nueva `(t_k − D_k)/(1 + tasa_k)` a seis decimales e impuestos recalculados; exentos y no objeto conservan su clasificación; una línea con impuesto por cuota sin regla validada bloquea con `fis.impuesto.cuota_sin_regla`. Ejemplo: 11,600.00 con `D` = 1,160.00 sale por 10,440.00 (no 10,254.40). `fis_comprobante_documento.total` guarda lo facturado. **Revalidación:** la solicitud y la cola vuelven a leer, bajo el mismo bloqueo, la elegibilidad y la vigencia del descuento inmediatamente antes de timbrar; una consulta previa no autoriza. Una venta ya facturada no cambia; la sustitución de un CFDI no incorpora descuentos posteriores. La facturación sigue siendo por documento (BR-FIS-002): esto **no** introduce facturación parcial. Detalle y casos: IT-1348.
+
 #### 10. Impuestos, redondeo y cuadre
 
-**FIS no recalcula la venta.** Toma `Base`, `Impuestos[].Monto` y `Descuento.Monto` guardados por VEN a seis decimales, y los totales a centavos del documento.
+**FIS no recalcula la venta**, **salvo** el reparto del descuento por liquidación del punto 9 (SC-1348-FIS): baja la base de cada línea, recalcula sus impuestos y sube su descuento. Fuera de eso, toma `Base`, `Impuestos[].Monto` y `Descuento.Monto` guardados por VEN a seis decimales, y los totales a centavos del documento.
 
 **Devoluciones (DEC-179):** el reparto del centavo es el de SPEC-VEN-003 §5.1, y una línea devuelta puede valer 0.00. Si una nota de crédito en 0.00 es válida queda pendiente del contador; hasta entonces no se da por supuesto.
 
@@ -540,7 +547,7 @@ El esquema se comprueba con los `.xsd` oficiales incrustados en el ensamblado, s
 | De contado, sin cobrar o a medias | `fis.documento.pendiente_de_cobro`: primero se cobra (F4) | Decisión pendiente |
 
 - La mayor parte se mide sumando por forma los pagos de C2 más `ImporteSaldoFavor` y `ImporteAnticipos` de C1, cada uno con su correspondencia en `fis_forma_pago` [CONT] (F10).
-- **Venta a crédito:** con `fis.facturar_credito = false` responde `fis.documento.credito_no_habilitado`. No entra sola a la global: aparece en «ventas sin comprobante» (F3, F9). **No se habilita `PPD` sin tener resuelto quién emite los complementos**, porque cada abono crearía una obligación que el sistema no cumple.
+- **Venta a crédito:** con `fis.facturar_credito = false` responde `fis.documento.credito_no_habilitado`. No entra sola a la global: aparece en «ventas sin comprobante» (F3, F9). **No se habilita `PPD` sin tener resuelto quién emite los complementos**, porque cada abono crearía una obligación que el sistema no cumple. DEC-349 lo mantiene: PPD sigue deshabilitado hasta P-11 y una venta a crédito liquidada con descuento no se factura mientras el parámetro esté apagado (riesgo anotado). La global sigue excluyendo las ventas a crédito (`SeleccionDeGlobal.cs:134-136`); aun así, una venta amparada por una global timbrada no admite descuento (C7).
 - El modelo ya admite el complemento: otro `tipo` de comprobante, sus relaciones y C5. Se especifica aparte si F3 lo confirma.
 
 #### 12. Factura global

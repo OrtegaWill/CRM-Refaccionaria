@@ -82,6 +82,8 @@ Cambios respecto de la Fase 1: `TAL → AUT` deja de ser obligatoria (la unidad 
 | POS | FIN | Opcional | Cobro de abonos | Documento por cobrar, abono | La caja no cobra abonos |
 | FIS | VEN | Obligatoria | Se factura un documento de venta | Documento, líneas, impuestos, cliente | No aplica |
 | FIS | TER | Obligatoria (transitiva) | Datos fiscales del receptor | Identificador fiscal | No aplica |
+| FIS | FIN | Opcional (contrato C7; DEC-349, propuesta en IT-1348) | FIN debe saber si una venta ya está facturada antes de dar el descuento por liquidación, y FIS debe conocer ese descuento para facturar por `Total − D`. FIS **implementa** el puerto `IFacturacionDeVentas` que declara `Finanzas.Contratos` (patrón de C2); sustituye al C6 propuesto | Estado de facturación por venta (neutro, referencia opaca); registro y reversa del descuento | Sin FIS no hay comprobantes: FIN trata toda venta como sin facturar |
+| FIN | FIS | Ninguna en compilación (§2 regla 4) | En ejecución **FIN consulta a FIS** por C7, a través del puerto que FIN declara; FIN no referencia `Fiscal.*` ni lee tablas `fis_*` | — | — |
 | INV | CAT | Obligatoria | Los movimientos son de productos | Producto, unidad | No aplica |
 | COM | TER | Obligatoria | Toda compra tiene proveedor | Proveedor, condiciones | No aplica |
 | COM | INV | Obligatoria para productos | La recepción genera entradas | Solicitud de entrada, costo | Compras solo de servicios y gastos |
