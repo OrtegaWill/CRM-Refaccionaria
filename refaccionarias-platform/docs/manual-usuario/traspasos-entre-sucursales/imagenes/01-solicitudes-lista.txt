@@ -1,0 +1,43 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+almacenista1
+Inicio
+Existen­cias
+Compras
+Catálogo
+Taller
+Reportes
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Solicitudes a sucursales
+Más opciones
+Solicitudes a otras sucursales
+Nueva solicitud
+Tipo
+Enviadas (las que pedimos)
+Estado
+Todos
+Ver 50 filas
+FOLIO
+SE PIDE A LA SUCURSAL
+ESTADO
+PRODUCTOS
+SOLICITADA EL
+
+No hay solicitudes con ese filtro
+
+Una solicitud pide mercancía a otra sucursal de la empresa; no mueve existencias hasta que el traspaso se envía.
+
+Actualizar
+Página 1 de 1 · 0 solicitudes
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos

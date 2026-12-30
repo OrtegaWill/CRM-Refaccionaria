@@ -1,0 +1,63 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+asesor1
+Inicio
+Venta
+Ventas
+Existen­cias
+Catálogo
+Clientes
+Segui­mien­to
+Taller
+Reportes
+Taller
+Tablero
+Órdenes
+Más opciones
+Expediente de la unidad
+Ver las órdenes
+
+ECO-501 · Camión de reparto blanco con caja seca · Propietario actual: Distribuidora de Abarrotes La Huerta · Última lectura: 128,662 kilometros
+
+Garantías
+Juego de balatas traseras para camión
+Activa
+· Refacción · Orden S1S-000003 · hasta el 29/01/2027
+Cambio de balatas traseras y ajuste de frenos
+Activa
+· Mano de obra · Orden S1S-000003 · hasta el 30/03/2027
+Recomendaciones pendientes
+Llantas delanteras con desgaste disparejo
+Gravedad baja
+· 30/12/26, 12:29 p.m. · Orden
+S1S-000003
+Historial de órdenes
+
+S1S-000003
+30/12/26, 12:29 p.m.
+Entregada
+
+Distribuidora de Abarrotes La Huerta
+
+Ingresó por: Rechinido al frenar y frenado largo
+
+Lectura: 128,650 kilometros
+
+Trabajos:
+
+MO-FRN-01 · Cambio de balatas traseras y ajuste de frenos · 1 · Realizada
+
+Refacciones usadas:
+
+BAL-7710 · Juego de balatas traseras para camión · 2
+
+Total autorizado: $3,750.00
+
+Página 1 de 1 · 1 órdenes
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
