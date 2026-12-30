@@ -16,8 +16,8 @@ import { PaletaServicio } from '../paleta/paleta.servicio';
     @if (esInicio) {
       <ui-estado-vacio
         variante="sin-datos"
-        titulo="Elige una sección del menú"
-        descripcion="Usa el menú de la izquierda o la paleta de comandos para empezar."
+        titulo="Elija una sección del menú"
+        descripcion="Use el menú de la izquierda o la paleta de comandos para empezar."
       >
         <button uiBoton accion type="button" (click)="paleta.abrir()">
           Abrir la paleta de comandos

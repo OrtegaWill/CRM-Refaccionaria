@@ -54,7 +54,7 @@ import { CampoFecha } from '../administracion/compartido/campo-fecha';
       </header>
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para ver los indicadores">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para ver los indicadores">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {

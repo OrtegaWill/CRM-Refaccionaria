@@ -42,7 +42,7 @@ const SEVERIDAD: Record<string, { tono: TonoInsignia; texto: string }> = {
       </div>
       @if (quedanCriticos()) {
         <ui-aviso tono="advertencia" data-criticos titulo="Quedan avisos críticos">
-          Los avisos críticos no se marcan todos a la vez: ábrelos o márcalos uno por uno.
+          Los avisos críticos no se marcan todos a la vez: ábralos o márquelos uno por uno.
         </ui-aviso>
       }
       @if (error(); as e) {
@@ -54,7 +54,7 @@ const SEVERIDAD: Record<string, { tono: TonoInsignia; texto: string }> = {
       @if (cargando() && avisos().length === 0) {
         <p data-cargando role="status">Cargando avisos…</p>
       } @else if (avisos().length === 0 && !error()) {
-        <p data-vacio role="status">No tienes avisos.</p>
+        <p data-vacio role="status">No tiene avisos.</p>
       }
       <ul class="lista" aria-label="Lista de avisos">
         @for (a of avisos(); track a.id) {

@@ -19,6 +19,7 @@ internal static class RutasDeConfiguracionYBorradores
 {
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
+        var limiteChico = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
         grupo.MapGet("/listas-verificacion", ListarAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
         grupo.MapGet("/listas-verificacion/{id:guid}", ObtenerAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
@@ -28,7 +29,7 @@ internal static class RutasDeConfiguracionYBorradores
         grupo.MapPut("/campos-recepcion/{tipoUnidadId:guid}", GuardarCamposAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente().WithMetadata(limite);
         grupo.MapGet("/recepciones-borrador", ListarBorradoresAsync).ConPermiso(PermisosDeTaller.OrdenAbrir).LecturaHistorica();
         grupo.MapPut("/recepciones-borrador/{id:guid}", GuardarBorradorAsync).ConPermiso(PermisosDeTaller.OrdenAbrir).Idempotente().WithMetadata(limite);
-        grupo.MapDelete("/recepciones-borrador/{id:guid}", BorrarBorradorAsync).ConPermiso(PermisosDeTaller.OrdenAbrir).Idempotente();
+        grupo.MapDelete("/recepciones-borrador/{id:guid}", BorrarBorradorAsync).ConPermiso(PermisosDeTaller.OrdenAbrir).Idempotente().WithMetadata(limiteChico);
     }
 
     private static async Task<IResult> ListarAsync(HttpContext http, AdministrarListas caso, CancellationToken ct)
@@ -73,7 +74,11 @@ internal static class RutasDeConfiguracionYBorradores
         return resultado.EsCorrecto ? RespuestasApi.Json(resultado.Valor) : RutasDeOrdenes.Falla(http, resultado.Error!);
     }
 
-    private static async Task<IResult> CamposAsync(Guid tipoUnidadId, AdministrarListas caso, CancellationToken ct) => RespuestasApi.Json(await caso.CamposAsync(tipoUnidadId, ct));
+    private static async Task<IResult> CamposAsync(Guid tipoUnidadId, HttpContext http, AdministrarListas caso, CancellationToken ct)
+    {
+        var campos = await caso.CamposAsync(tipoUnidadId, ct);
+        return campos is null ? RespuestasApi.ErrorDeRegla(http, ErroresTaller.NoExiste("El tipo de unidad")) : RespuestasApi.Json(campos);
+    }
 
     private static async Task<IResult> GuardarCamposAsync(Guid tipoUnidadId, HttpContext http, IConexionOperacion operacion, AdministrarListas caso, CancellationToken ct)
     {

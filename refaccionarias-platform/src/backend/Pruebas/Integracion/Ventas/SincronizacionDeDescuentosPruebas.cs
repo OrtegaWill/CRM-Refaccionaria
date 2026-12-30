@@ -36,6 +36,14 @@ public sealed class SincronizacionDeDescuentosPruebas(MySqlDesechable mysql) : P
     private static string Fila(string id, string empresa, string tipo, string nombre, string concepto, string categoria, string minima, string porcentaje, string desde, string hasta, int activa) =>
         $"({Id(id)}, {Id(empresa)}, '{tipo}', '{nombre}', {concepto}, {categoria}, {minima}, {porcentaje}, '{desde}', {hasta}, {activa}, '2026-01-01 00:00:00.000')";
 
+    /// <summary>
+    /// El concepto real que las reglas de producto referencian con llave (NFR-INT-04). Solo este insert evita las llaves propias de <c>cat_concepto</c> (unidad de
+    /// medida y sucursal de alta), como ya lo hacen otras pruebas de main (<c>TipoConceptoPruebas</c>, <c>SincronizacionDePrecioDeSucursalPruebas</c>); la llave
+    /// <c>ven_regla_descuento.concepto_id</c> sí se comprueba.
+    /// </summary>
+    private static Task ConceptoAsync(EscenarioDeSesion e) =>
+        e.EjecutarAsync($"SET foreign_key_checks = 0; INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, unidad_medida_id, maneja_existencias, creado_en, alta_sucursal_id) VALUES ({Id(Concepto)}, {Id(E1)}, 'producto', 'ZZ826', 'Concepto ficticio', UUID_TO_BIN(UUID()), 1, NOW(3), UUID_TO_BIN(UUID())); SET foreign_key_checks = 1");
+
     /// <summary>Las reglas del central: una de volumen, una de producto, una de categoría cerrada e inactiva, y una de otra empresa.</summary>
     private static string ReglasDelCentral() =>
         "INSERT INTO ven_regla_descuento (id, empresa_id, tipo, nombre, concepto_id, categoria_id, cantidad_minima, porcentaje, vigente_desde, vigente_hasta, activa, creado_en) VALUES "
@@ -80,6 +88,7 @@ public sealed class SincronizacionDeDescuentosPruebas(MySqlDesechable mysql) : P
     public async Task AC_SYN_VEN_01_el_central_exporta_las_reglas_de_su_empresa_en_forma_canonica()
     {
         using var a = await EscenarioAsync();
+        await ConceptoAsync(a);
         await a.EjecutarAsync(ReglasDelCentral());
 
         var bloque = await ExportarAsync(a);
@@ -104,6 +113,8 @@ public sealed class SincronizacionDeDescuentosPruebas(MySqlDesechable mysql) : P
     {
         using var a = await EscenarioAsync();
         using var b = await EscenarioAsync();
+        await ConceptoAsync(b);
+        await ConceptoAsync(a);
         await a.EjecutarAsync(ReglasDelCentral());
         var bloque = await ExportarAsync(a);
 
@@ -137,6 +148,7 @@ public sealed class SincronizacionDeDescuentosPruebas(MySqlDesechable mysql) : P
     {
         using var a = await EscenarioAsync();
         using var b = await EscenarioAsync();
+        await ConceptoAsync(a);
         await a.EjecutarAsync(ReglasDelCentral());
         var bloque = await ExportarAsync(a);
 
@@ -144,6 +156,7 @@ public sealed class SincronizacionDeDescuentosPruebas(MySqlDesechable mysql) : P
         Assert.Contains($"ven.version.otra_empresa: {R1}", await ValidarAsync(b, ajena));
 
         // Un id que en la sucursal es de otra empresa no se toca aunque el bloque lo traiga con la empresa propia.
+        await ConceptoAsync(b);
         await b.EjecutarAsync(ReglasDelCentral().Replace(Id(R1), Id("00000000-0000-7000-8000-0000527000aa"), StringComparison.Ordinal)
             .Replace(Id(R2), Id("00000000-0000-7000-8000-0000527000bb"), StringComparison.Ordinal).Replace(Id(R3), Id("00000000-0000-7000-8000-0000527000cc"), StringComparison.Ordinal));
         var conAjena = Cambiado(bloque, r => r["reglasDescuento"]!.AsArray().Add(JsonNode.Parse(Regla(r, R1).ToJsonString().Replace(R1, RAjena, StringComparison.Ordinal))));
@@ -306,6 +319,7 @@ public sealed class SincronizacionDeDescuentosPruebas(MySqlDesechable mysql) : P
     public async Task AC_SYN_VEN_06_cada_seccion_ignora_el_bloque_de_la_otra_y_el_central_la_registra_despues_de_cat()
     {
         using var a = await EscenarioAsync();
+        await ConceptoAsync(a);
         await a.EjecutarAsync(ReglasDelCentral());
         var deVen = await ExportarAsync(a);
         var deCat = await a.EnOperacionAsync(s => s.GetServices<ISeccionDeVersion>().OfType<SeccionDeVersionDeCatalogo>().Single().ExportarAsync(EscenarioDeSesion.EmpresaId, CancellationToken.None));

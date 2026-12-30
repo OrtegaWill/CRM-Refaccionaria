@@ -104,7 +104,7 @@ export class DireccionFormulario {
     if (this.ocupado()) return;
     this.error.set(null);
     const tipo = this.tipo();
-    this.errorTipo.set(tipo ? null : 'Elige el tipo de dirección.');
+    this.errorTipo.set(tipo ? null : 'Elija el tipo de dirección.');
     if (!tipo) return;
     const cuerpo: DatosDeDireccion = {
       tipo,

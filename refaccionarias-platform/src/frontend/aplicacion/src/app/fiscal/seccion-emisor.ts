@@ -180,10 +180,10 @@ export class SeccionEmisor {
     const regimenFiscal = this.regimen().trim();
     const ambiente = this.ambiente();
     this.errores.set({
-      rfc: rfc ? null : 'Escribe el RFC.',
-      nombre: nombre ? null : 'Escribe el nombre o la razón social.',
-      regimenFiscal: regimenFiscal ? null : 'Elige el régimen fiscal.',
-      ambiente: ambiente ? null : 'Elige el ambiente.',
+      rfc: rfc ? null : 'Escriba el RFC.',
+      nombre: nombre ? null : 'Escriba el nombre o la razón social.',
+      regimenFiscal: regimenFiscal ? null : 'Elija el régimen fiscal.',
+      ambiente: ambiente ? null : 'Elija el ambiente.',
     });
     if (!rfc || !nombre || !regimenFiscal || !ambiente) return;
     const actual = this.emisor();
@@ -214,8 +214,8 @@ export class SeccionEmisor {
     const codigoPostal = this.codigoPostal().trim();
     const zonaHoraria = this.zonaHoraria().trim();
     this.errores.set({
-      codigoPostal: codigoPostal ? null : 'Escribe el código postal.',
-      zonaHoraria: zonaHoraria ? null : 'Escribe la zona horaria.',
+      codigoPostal: codigoPostal ? null : 'Escriba el código postal.',
+      zonaHoraria: zonaHoraria ? null : 'Escriba la zona horaria.',
     });
     if (!codigoPostal || !zonaHoraria) return;
     const actual = this.sucursal();

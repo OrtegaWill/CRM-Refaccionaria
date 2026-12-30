@@ -47,7 +47,7 @@ describe('Pantalla de bloqueo con intentos restantes (IT-016, criterio 6)', () =
       m.ctl.expectOne(VERIFICAR).flush({ intentosRestantes: n }, { status: 401, statusText: 'x' });
       await asentar(m.f);
       const texto = m.el.querySelector('ui-aviso')?.textContent ?? '';
-      expect(texto).toContain(n === 1 ? 'Te queda 1 intento' : `Te quedan ${n} intentos`);
+      expect(texto).toContain(n === 1 ? 'Le queda 1 intento' : `Le quedan ${n} intentos`);
       expect(m.el.querySelector('[data-cuenta-bloqueada]')).toBeNull();
       expect(m.el.querySelector('input')?.value).toBe('');
     },
@@ -60,7 +60,7 @@ describe('Pantalla de bloqueo con intentos restantes (IT-016, criterio 6)', () =
     await asentar(m.f);
     const aviso = m.el.querySelector('[data-cuenta-bloqueada]');
     expect(aviso?.textContent).toContain('Cuenta bloqueada');
-    expect(aviso?.textContent).toContain('Avisa al administrador');
+    expect(aviso?.textContent).toContain('Avise al administrador');
     expect(await violacionesAxe(m.el)).toEqual([]);
   });
 

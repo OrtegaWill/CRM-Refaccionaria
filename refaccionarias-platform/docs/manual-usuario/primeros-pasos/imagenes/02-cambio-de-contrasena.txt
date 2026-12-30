@@ -1,0 +1,48 @@
+En línea
+Respaldo sin dato
+Comandos
+Ctrl K
+encargado1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Buenos días
+Lo que pide atención hoy
+
+Revisando…
+
+Accesos rápidos
+Nueva venta
+Ventas del día
+Caja
+Existencias
+Taller
+Buscar cualquier cosa
+Ctrl+K
+Mis pendientes
+
+Cargando pendientes…
+
+Ctrl K Comandos
+Cambie su contraseña
+
+Es su primer acceso o un administrador pidió el cambio. Antes de trabajar, elija una contraseña nueva.
+
+Contraseña actual
+Contraseña nueva
+
+De 4 a 8 caracteres, sin su nombre de acceso y que no sea una contraseña común.
+
+Repita la contraseña nueva
+Cambiar contraseña
+Cerrar sesión

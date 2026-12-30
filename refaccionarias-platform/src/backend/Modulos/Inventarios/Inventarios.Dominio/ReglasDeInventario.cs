@@ -34,6 +34,20 @@ public static class TiposDeMovimiento
 
     /// <summary>+1 entrada, −1 salida; nulo para <c>ajuste_conteo</c>, cuyo sentido lo da el signo de la diferencia.</summary>
     public static int? SentidoDe(string tipo) => Entradas.Contains(tipo) ? 1 : Salidas.Contains(tipo) ? -1 : null;
+
+    /// <summary>
+    /// Pares permitidos original → compensación (BR-INV-001, IT-960), de los que usan hoy COM (<c>salida_ajuste</c> y devolución a proveedor), VEN (<c>entrada_devolucion_cliente</c>)
+    /// y TAL (<c>entrada_devolucion_taller</c>). Un original que no está aquí (apertura, traspaso, merma, ajustes) no se compensa por este contrato.
+    /// </summary>
+    public static IReadOnlyDictionary<string, IReadOnlySet<string>> CompensacionesPermitidas { get; } = new Dictionary<string, IReadOnlySet<string>>
+    {
+        [EntradaCompra] = new HashSet<string> { SalidaDevolucionProveedor, SalidaAjuste },
+        [SalidaVenta] = new HashSet<string> { EntradaDevolucionCliente },
+        [SalidaConsumoOrden] = new HashSet<string> { EntradaDevolucionTaller },
+    };
+
+    public static bool CompensaA(string tipoOriginal, string tipoCompensacion) =>
+        CompensacionesPermitidas.TryGetValue(tipoOriginal, out var permitidos) && permitidos.Contains(tipoCompensacion);
 }
 
 /// <summary>Tipos de origen que INV mismo produce (el resto los pone quien llama, con la forma <c>modulo.entidad</c>).</summary>

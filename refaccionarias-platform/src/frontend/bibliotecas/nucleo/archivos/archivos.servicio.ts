@@ -22,7 +22,7 @@ export const TAMANO_MAXIMO_DE_ARCHIVO = 10 * 1024 * 1024;
 export const MENSAJE_SOLO_IMAGENES = 'Solo se permiten imágenes JPG o PNG.';
 
 export const MENSAJE_TIPO_NO_PERMITIDO = 'Solo se permiten imágenes JPG o PNG y documentos PDF.';
-export const MENSAJE_ARCHIVO_GRANDE = 'El archivo pesa más de 10 MB. Elige uno más pequeño.';
+export const MENSAJE_ARCHIVO_GRANDE = 'El archivo pesa más de 10 MB. Elija uno más pequeño.';
 export const MENSAJE_ARCHIVO_VACIO = 'El archivo está vacío.';
 
 /** Por qué un archivo no se puede subir, o `null` si cumple las reglas del cliente. */

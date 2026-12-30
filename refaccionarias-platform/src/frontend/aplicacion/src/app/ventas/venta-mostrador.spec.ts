@@ -1,10 +1,10 @@
 import { usarPestana } from '@nucleo/comun/diario-de-envios';
-import { anotarCobro } from '@nucleo/pos';
+import { anotarCobro, MENSAJES_POS } from '@nucleo/pos';
 import { TestBed } from '@angular/core/testing';
 import { AtajosServicio, PRESENTADOR_DE_AUTORIZACION, SesionServicio } from '@nucleo';
 import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
 import { esUuidV7 } from '@nucleo/comun/identificadores';
-import { BUSCADOR_DE_MOSTRADOR } from '@nucleo/ventas';
+import { BUSCADOR_DE_MOSTRADOR, MENSAJES_ANTICIPO, MENSAJES_DEVOLUCION } from '@nucleo/ventas';
 import type { BuscadorDeMostrador } from '@nucleo/ventas';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
@@ -34,6 +34,7 @@ import {
   responderFormas,
 } from '../../pruebas/ven';
 import { CarritoDeVenta } from './carrito';
+import { TEXTO_OTRA_PESTANA } from './devolucion-panel';
 import { VentaMostrador } from './venta-mostrador';
 
 async function montar(
@@ -757,7 +758,7 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
           consulta: `${VEN}/documentos/doc-284`,
           sonda: `${POS}/ventas`,
           si: 'El cobro anterior sí quedó registrado (folio A-000284). No se cobró de nuevo.',
-          no: 'El cobro anterior no quedó registrado. Captura la venta de nuevo.',
+          no: 'El cobro anterior no quedó registrado. Capture la venta de nuevo.',
           ultima: 'Última venta: folio A-000284',
         },
         {
@@ -766,7 +767,7 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
           consulta: `${VEN}/documentos/doc-284`,
           sonda: `${VEN}/documentos`,
           si: 'La venta que quedó pendiente de cobro sí se registró (folio A-000284). No se repitió.',
-          no: 'La venta que se iba a dejar pendiente de cobro no quedó registrada. Captura la venta de nuevo.',
+          no: 'La venta que se iba a dejar pendiente de cobro no quedó registrada. Capture la venta de nuevo.',
           ultima: 'Documento pendiente de cobro: folio A-000284',
         },
         {
@@ -775,7 +776,7 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
           consulta: `${VEN}/documentos/doc-284`,
           sonda: `${VEN}/documentos`,
           si: 'La venta a crédito anterior sí quedó registrada (folio A-000284). No se repitió.',
-          no: 'La venta a crédito anterior no quedó registrada. Captura la venta de nuevo.',
+          no: 'La venta a crédito anterior no quedó registrada. Capture la venta de nuevo.',
           ultima: 'Venta a crédito: folio A-000284',
         },
         {
@@ -784,7 +785,7 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
           consulta: `${POS}/pagos/pg-284`,
           sonda: `${POS}/cobros`,
           si: 'El cobro anterior de un documento sí quedó registrado. No se cobró de nuevo.',
-          no: 'El cobro anterior de un documento no quedó registrado. Cóbralo de nuevo desde Pendientes.',
+          no: 'El cobro anterior de un documento no quedó registrado. Cóbrelo de nuevo desde Pendientes.',
           ultima: 'Cobro de un documento registrado.',
         },
         {
@@ -793,7 +794,7 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
           consulta: `${POS}/pagos/pg-284`,
           sonda: `${POS}/reembolsos`,
           si: 'La reversa de abono anterior sí quedó registrada. No se devolvió el dinero otra vez.',
-          no: 'La reversa de abono anterior no quedó registrada. Repítela en Crédito, Abonos.',
+          no: 'La reversa de abono anterior no quedó registrada. Repítala en Crédito, Abonos.',
           ultima: null,
         },
       ];
@@ -1061,6 +1062,42 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     m.ctl.expectNone(`${POS}/ventas`);
   });
 
+  // IT-1244, AC-INV-06: el valor del 422 llega al diálogo desde la pantalla completa.
+  for (const negativoPermitido of [false, true]) {
+    for (const camino of ['cobro', 'pendiente'] as const) {
+      it(`AC-1244-3: ${camino} con negativoPermitido ${negativoPermitido} en el 422`, async () => {
+        const m = await montar();
+        await escanear(m, 'COD-001');
+        if (camino === 'cobro') {
+          await abrirCobro(m);
+          await enviarCobro(m);
+        } else {
+          (m.el.querySelector('[data-pendiente]') as HTMLButtonElement).click();
+          await asentar(m.f);
+        }
+        const q = m.ctl.expectOne(camino === 'cobro' ? `${POS}/ventas` : `${VEN}/documentos`);
+        const lineaId = q.request.body.lineas[0].lineaId;
+        q.flush(
+          {
+            codigo: 'BR-VEN-003',
+            lineas: [{ lineaId, conceptoId: 'c-1', solicitada: 1, disponible: 0 }],
+            negativoPermitido,
+          },
+          { status: 422, statusText: 'x' },
+        );
+        await asentar(m.f);
+        const valores = [
+          ...capa().querySelectorAll<HTMLInputElement>('app-dialogo-faltantes input[type="radio"]'),
+        ].map((r) => r.value);
+        expect(valores).toEqual(
+          negativoPermitido
+            ? ['venderDisponible', 'quitar', 'autorizarNegativo']
+            : ['venderDisponible', 'quitar'],
+        );
+      });
+    }
+  }
+
   it('dejar pendiente de cobro: POST /ven/documentos con el mismo cuerpo y sin pagos; el documento queda a la vista', async () => {
     const m = await montar();
     await escanear(m, 'COD-001');
@@ -1100,7 +1137,7 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
         expect(espera.disabled).toBe(true);
         const motivo = m.el.querySelector(`#${espera.getAttribute('aria-describedby')}`);
         expect(motivo?.textContent).toContain(
-          'En espera: Corrige las cantidades marcadas antes de continuar.',
+          'En espera: Corrija las cantidades marcadas antes de continuar.',
         );
         for (const tecla of ['F9', 'F8']) pulsar(tecla);
         pulsar('g', document.body, { altKey: true });
@@ -1503,7 +1540,7 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
       ctl.expectOne(`${POS}/turnos/actual`).flush({}, { status: 500, statusText: 'x' });
       await asentar(f);
       const aviso = (f.nativeElement as HTMLElement).querySelector('[data-error-turno]');
-      expect(aviso?.textContent).toContain('No se pudo comprobar tu turno');
+      expect(aviso?.textContent).toContain('No se pudo comprobar su turno');
       (aviso?.querySelector('button') as HTMLButtonElement).click();
       await asentar(f);
       ctl.expectOne(`${POS}/turnos/actual`).flush(TURNO_ABIERTO);
@@ -1555,7 +1592,7 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
 
   it('sin permiso de vender lo dice y no ofrece la búsqueda', async () => {
     const m = await montar(['inv.existencia.consultar']);
-    expect(m.el.textContent).toContain('No tienes permiso para vender');
+    expect(m.el.textContent).toContain('No tiene permiso para vender');
     expect(m.el.querySelector('ui-busqueda')).toBeNull();
   });
 
@@ -1570,7 +1607,7 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     await asentar(f);
     const el = f.nativeElement as HTMLElement;
     expect(el.querySelector('[data-aviso-turno]')?.textContent).toContain(
-      'No tienes un turno abierto',
+      'No tiene un turno abierto',
     );
   });
 
@@ -1609,7 +1646,7 @@ describe('Venta de mostrador sin marca de pestaña (IT-109)', () => {
     try {
       const m = await montar();
       await conCincoProductos(m);
-      expect(m.el.querySelector('[data-sin-pestana]')?.textContent).toContain('Libera espacio');
+      expect(m.el.querySelector('[data-sin-pestana]')?.textContent).toContain('Libere espacio');
       expect((m.el.querySelector('[data-cobrar]') as HTMLButtonElement).disabled).toBe(true);
       pulsar('F9');
       await asentar(m.f);
@@ -1696,5 +1733,27 @@ describe('IT-756 · la fila marcada de los resultados sigue al concepto, no a la
     pulsar('Enter', campoDeBusqueda(m));
     await asentar(m.f);
     expect(ticket()).toEqual([]);
+  });
+});
+
+describe('IT-1289: textos de caja y devoluciones en usted (literales)', () => {
+  it('los mensajes de POS, anticipos y devoluciones hablan de usted', () => {
+    expect(MENSAJES_POS['pos.turno.no_abierto']).toBe('No tiene un turno abierto.');
+    expect(MENSAJES_POS['pos.cobro.excede_saldo']).toBe(
+      'Lo que cobra es más de lo que falta por pagar.',
+    );
+    expect(MENSAJES_ANTICIPO['BR-POS-001']).toBe('No tiene un turno abierto. Ábralo en Caja.');
+    expect(MENSAJES_DEVOLUCION['pos.reembolso.excede_efectivo']).toBe(
+      'No hay efectivo suficiente en su caja para este reembolso. Pida a un supervisor que registre una entrada de caja y repita.',
+    );
+    expect(MENSAJES_DEVOLUCION['ven.devolucion.reembolso_distinto']).toBe(
+      'Lo reembolsado no es lo que el servidor calculó. Se vuelve a calcular; revise y repita.',
+    );
+    expect(MENSAJES_DEVOLUCION['pos.reembolso.orden_no_valido']).toBe(
+      'Los reembolsos siguen el orden en que se cobró, cada pago hasta lo que pagó. Se vuelve a calcular; revise y repita.',
+    );
+    expect(TEXTO_OTRA_PESTANA).toBe(
+      'Termine o resuelva eso allá antes de capturar algo nuevo de este documento: si no, el dinero podría devolverse dos veces.',
+    );
   });
 });

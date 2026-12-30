@@ -1,0 +1,247 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Administración
+Usuarios
+Autorizaciones
+Bitácora
+Roles
+Más opciones
+Roles
+Nuevo rol
+Alt N
+Ver 50 filas
+NOMBRE
+ORIGEN
+ACCIONES
+Administrador de empresa
+Semilla (plataforma)
+Ver
+Administrador de empresa
+De la empresa
+Abrir
+Administrador de empresa de Sucursal Centro
+De la empresa
+Abrir
+Administrativo
+Semilla (plataforma)
+Ver
+Almacenista
+Semilla (plataforma)
+Ver
+Almacenista de Sucursal Centro
+De la empresa
+Abrir
+Asesor de mostrador con descuento
+De la empresa
+Abrir
+Asesor de servicio
+Semilla (plataforma)
+Ver
+Cajero
+Semilla (plataforma)
+Ver
+Cajero de Sucursal Centro
+De la empresa
+Abrir
+Comprador
+Semilla (plataforma)
+Ver
+Comprador de Sucursal Centro
+De la empresa
+Abrir
+Dirección (consulta)
+Semilla (plataforma)
+Ver
+Gerente de sucursal
+Semilla (plataforma)
+Ver
+Jefe de taller
+Semilla (plataforma)
+Ver
+Mecánico
+Semilla (plataforma)
+Ver
+Supervisor
+Semilla (plataforma)
+Ver
+Vendedor
+Semilla (plataforma)
+Ver
+Vendedor de Sucursal Centro
+De la empresa
+Abrir
+Página 1 de 1 · 19 roles
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Alt N Nuevo rol
+Rol Asesor de mostrador con descuento
+Nombre del rol
+aut
+Cargar, activar y descartar versiones del catálogo de compatibilidad (aut.catalogo.importar)
+Revisar aplicaciones y administrar referencias cruzadas, vínculos y números alternos (aut.compatibilidad.revisar)
+cat
+Consultar y escribir el costo de referencia y consultar el margen mínimo (cat.costo.consultar)
+Administrar listas de precios y precios (cat.precio.administrar)
+Autorizar un precio por debajo del costo (cat.precio.autorizar)
+Consultar listas de precios y precios (cat.precio.consultar)
+Poner o cancelar el precio de su sucursal dentro de la política de la empresa (cat.precio_sucursal.administrar)
+Administrar conceptos, clasificaciones e importaciones del catálogo (cat.producto.administrar)
+Dar de alta en mostrador una pieza que queda por revisar (cat.producto.alta_urgente)
+Consultar el catálogo de conceptos y sus clasificaciones (cat.producto.consultar)
+com
+Confirmar órdenes de compra hasta el límite del rol y autorizar las que lo pasan (com.compra.autorizar)
+Registrar y consultar compras y productos por proveedor (com.compra.registrar)
+Registrar devoluciones a proveedor (com.devolucion.registrar)
+Autorizar la diferencia del documento del proveedor contra lo recibido o devuelto (com.documento_proveedor.autorizar_diferencia)
+Registrar, consultar y cancelar el documento del proveedor (factura y nota de crédito) (com.documento_proveedor.registrar)
+Autorizar recibir de más y corregir una recepción (com.recepcion.autorizar)
+Recibir mercancía contra una compra (com.recepcion.registrar)
+Registrar y consultar requisiciones de compra (com.requisicion.registrar)
+core
+Consultar la bitácora (core.bitacora.consultar)
+Administrar series de folios (core.folio.administrar)
+Habilitar y deshabilitar módulos (core.modulo.habilitar)
+Editar parámetros y catálogos generales (core.parametro.editar)
+Consultar el estado del respaldo (core.respaldo.consultar)
+Administrar roles y sus permisos (core.rol.administrar)
+Administrar empresas y sucursales (core.sucursal.administrar)
+Administrar usuarios y sus asignaciones de rol (core.usuario.administrar)
+crm
+Ver las tareas de toda la sucursal y los indicadores de seguimiento (crm.actividad.consultar_todas)
+Registrar interacciones y trabajar las tareas propias de seguimiento (crm.actividad.registrar)
+Configurar las etapas del embudo de oportunidades (crm.etapa.administrar)
+Crear y trabajar oportunidades de venta: avanzar, ganar y perder (crm.oportunidad.administrar)
+fin
+Autorizar el descuento por liquidación del adeudo total de un cliente (fin.abono.autorizar_descuento)
+Autorizar la reversa de un abono (fin.abono.autorizar_reversa)
+Registrar abonos, consultarlos y ver saldos a favor (fin.abono.registrar)
+Administrar líneas de crédito, ver documentos por cobrar y estados de cuenta (fin.credito.administrar)
+Autorizar una venta a crédito sin disponible o con saldo vencido, hasta el límite del rol (fin.credito.autorizar_excedente)
+Administrar documentos por pagar, programar y registrar pagos a proveedores (fin.cxp.administrar)
+Autorizar la reversa de un pago a proveedor (fin.cxp.autorizar_reversa)
+Consultar documentos por pagar y estados de cuenta de proveedores (fin.cxp.consultar)
+Autorizar la reversa de saldos iniciales (fin.saldo_inicial.autorizar_reversa)
+Cargar saldos iniciales de cartera, consultarlos y pedir su reversa (fin.saldo_inicial.cargar)
+fis
+Administrar las claves del SAT por concepto y categoría y las correspondencias de unidades, impuestos y formas de pago (fis.clave.administrar)
+Consultar y descargar comprobantes fiscales (fis.comprobante.consultar)
+Administrar el emisor, el certificado de sello y las credenciales del proveedor (fis.emisor.administrar)
+Cancelar o sustituir una factura, hasta el límite por importe del rol (fis.factura.cancelar)
+Facturar una venta y capturar los datos fiscales del receptor (fis.factura.emitir)
+Emitir la factura global del periodo (fis.global.emitir)
+inv
+Autorizar ajustes, mermas y diferencias de conteo, hasta el límite del rol (inv.ajuste.autorizar)
+Solicitar ajustes y mermas (inv.ajuste.solicitar)
+Abrir, capturar, cerrar y cancelar conteos físicos (inv.conteo.ejecutar)
+Consultar existencias, kardex, reservas, almacenes, negativos, resurtido y productos sin movimiento (inv.existencia.consultar)
+Ver la cantidad exacta que otras sucursales dicen tener (sin él, solo «hay» o «no hay») (inv.existencia.consultar_red_cantidad)
+Registrar movimientos manuales y existencias de apertura; fijar mínimos y máximos (inv.movimiento.registrar)
+Autorizar una salida sin existencia disponible (inv.negativo.autorizar)
+Liberar una reserva a mano (inv.reserva.liberar)
+Verificar saldos a mano y recalcularlos desde su origen (inv.saldo.recalcular)
+Autorizar o rechazar traspasos entre almacenes (inv.traspaso.autorizar)
+Recibir y cerrar traspasos entre almacenes (inv.traspaso.recibir)
+Solicitar y enviar traspasos entre almacenes (inv.traspaso.solicitar)
+pos
+Cobrar documentos, registrar reembolsos y reimprimir comprobantes (pos.cobro.registrar)
+Autorizar la diferencia de un corte y ver el efectivo esperado de un turno abierto (pos.corte.autorizar_diferencia)
+Hacer arqueos y el corte del turno (pos.corte.realizar)
+Autorizar y registrar retiros y salidas de efectivo de la caja (pos.movimiento.autorizar_retiro)
+Registrar entradas, salidas y retiros de caja (pos.movimiento.registrar)
+Abrir un turno de caja y ver las cajas de la sucursal (pos.turno.abrir)
+Reabrir el último turno cerrado de una caja (pos.turno.reabrir)
+rep
+Consultar los reportes de caja y cartera de la sucursal (rep.caja.consultar)
+Consultar los reportes de caja propios (solo los turnos del usuario) (rep.caja.consultar_propios)
+Consultar los reportes de compras (rep.compras.consultar)
+Consultar los indicadores de CRM (rep.crm.consultar)
+Ver las exportaciones de reportes de toda la empresa (solo la lista, sin descargar) (rep.exportaciones.administrar)
+Consultar los reportes de inventario (rep.inventario.consultar)
+Consultar los reportes de márgenes (rep.margen.consultar)
+Consultar por pagar y la antigüedad de saldos (rep.pagar.consultar)
+Consultar los indicadores del taller (rep.taller.consultar)
+Consultar los reportes de ventas de la sucursal (rep.ventas.consultar)
+Consultar los reportes de ventas propias (solo las del usuario) (rep.ventas.consultar_propias)
+syn
+Administrar las PC autorizadas de la sucursal (syn.dispositivo.administrar)
+Abrir y cerrar el modo emergencia de la sucursal y dar de alta credenciales de emergencia (syn.emergencia.activar)
+Operar en modo emergencia contra el central (syn.emergencia.operar)
+Administrar el enlace de las sucursales con el central (syn.enlace.administrar)
+Consultar el estado de sincronización de las sucursales (syn.estado.consultar)
+Resolver los eventos en revisión del central (syn.revision.resolver)
+Confirmar o rechazar en la sucursal una versión del central que espera confirmación (syn.version.confirmar)
+Publicar versiones del central a las sucursales (syn.version.publicar)
+tal
+Iniciar, pausar y terminar actividades de trabajo (tal.actividad.registrar)
+Administrar técnicos, bahías, asignaciones, listas de verificación y campos obligatorios (tal.asignacion.administrar)
+Registrar el resultado del control de calidad (tal.calidad.liberar)
+Agendar, mover y cancelar citas del taller (tal.cita.administrar)
+Autorizar un consumo de refacciones que no se cobra (tal.consumo_no_cobrado.autorizar)
+Registrar hallazgos del diagnóstico (tal.diagnostico.registrar)
+Autorizar la entrega de una unidad sin pago completo (tal.entrega.sin_pago.autorizar)
+Registrar garantías de trabajos entregados (tal.garantia.registrar)
+Ver precios, descuentos, impuestos y totales de las órdenes (tal.importe.consultar)
+Autorizar mano de obra bajo el precio mínimo, hasta el límite del rol (tal.mano_obra.precio_bajo_minimo.autorizar)
+Abrir órdenes de servicio, capturar la recepción, la aceptación y las fotografías de ingreso (tal.orden.abrir)
+Autorizar la cancelación que pidió otra persona (tal.orden.cancelacion.autorizar)
+Cancelar una orden; con límite 0 pide autorización (tal.orden.cancelar)
+Cerrar técnicamente la orden (tal.orden.cerrar)
+Leer órdenes de servicio; sin consultar_todas, solo las asignadas (tal.orden.consultar)
+Leer todas las órdenes de la sucursal, el tablero y el expediente de la unidad (tal.orden.consultar_todas)
+Entregar la unidad al cliente (tal.orden.entregar)
+Elaborar y enviar presupuestos y sus líneas (tal.presupuesto.elaborar)
+Registrar la autorización o el rechazo del cliente (tal.presupuesto.registrar_autorizacion)
+Registrar la devolución de refacciones al almacén (tal.refaccion.devolver)
+Entregar refacciones al técnico (tal.refaccion.entregar)
+Solicitar el surtido de refacciones de una orden (tal.refaccion.solicitar)
+ter
+Bloquear y desbloquear terceros (ter.tercero.bloquear)
+Ver y editar las condiciones comerciales de un tercero (ter.tercero.condiciones)
+Consultar terceros, contactos, direcciones y unidades (ter.tercero.consultar)
+Dar de alta terceros y buscar duplicados (ter.tercero.crear)
+Editar terceros, roles, contactos y direcciones (ter.tercero.editar)
+Editar solo los contactos y direcciones de un tercero (ter.tercero.editar_contacto)
+Importar clientes y proveedores (ter.tercero.importar)
+Inactivar y reactivar terceros (ter.tercero.inactivar)
+Administrar las unidades de los clientes (ter.unidad.administrar)
+ven
+Autorizar la devolución de un anticipo (ven.anticipo.autorizar)
+Recibir, aplicar y solicitar la devolución de anticipos (ven.anticipo.recibir)
+Autorizar la cancelación de una venta (ven.cancelacion.autorizar)
+Ver las cotizaciones de todos los vendedores de la sucursal (ven.cotizacion.consultar_todas)
+Crear, corregir y cerrar cotizaciones; calcular precios para cotizar (ven.cotizacion.crear)
+Autorizar un descuento a mano sobre el límite de otra persona (ven.descuento.autorizar)
+Dar un descuento a mano, hasta el límite del rol (ven.descuento.manual)
+Autorizar una devolución de venta (ven.devolucion.autorizar)
+Autorizar una devolución fuera del plazo (ven.devolucion.autorizar_fuera_de_plazo)
+Registrar devoluciones de venta (ven.devolucion.registrar)
+Autorizar una venta bajo el margen mínimo (ven.margen.autorizar)
+Autorizar un precio a mano sobre el límite de otra persona (en porcentaje) (ven.precio.autorizar)
+Cambiar un precio a mano, hasta el límite del rol (ven.precio.modificar)
+Solicitar la cancelación de una venta (ven.venta.cancelar)
+Calcular y confirmar ventas, aplicar saldo a favor y recuperar ventas en espera (ven.venta.crear)
+Cancelar
+Guardar cambios
+Copiar este rol
+Nombre de la copia
+Crear copia

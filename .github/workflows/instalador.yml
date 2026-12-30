@@ -4,7 +4,7 @@ name: instalador
 # Linux y de Windows con el servidor real y los instala de verdad (instalación limpia, reinstalación idempotente, HTTPS con la
 # autoridad local, confianza de la PC, actualización con respaldo y restauración si la migración falla) y prueba el respaldo
 # programado cifrado y su restauración en un equipo limpio (IT-025).
-# Linux corre siempre; Windows corre solo cuando el pull request no es borrador (DEC-109), con Windows PowerShell 5.1 y PowerShell 7.
+# Linux corre siempre, en ubuntu-latest y en ubuntu-24.04 (IT-1258); Windows corre solo cuando el pull request no es borrador (DEC-109), con Windows PowerShell 5.1 y PowerShell 7.
 # liberacion.yml lo llama (workflow_call) con la versión de la etiqueta: arma y prueba esos mismos paquetes, sin caché de npm.
 # Las acciones van fijadas por el SHA completo de su versión estable, con la versión en un comentario (como en backend.yml).
 
@@ -46,7 +46,9 @@ permissions:
 concurrency:
   # Una liberación va en su propio grupo y no se cancela: a mano desde main no choca con la corrida del empuje a main.
   group: instalador-${{ inputs.version && 'liberacion-' || '' }}${{ github.ref }}
-  cancel-in-progress: ${{ !inputs.version }}
+  # IT-1249: un push a main no cancela la corrida en curso (queda una sola pendiente); la programada y la manual, que
+  # comparten grupo, sí la cancelan.
+  cancel-in-progress: ${{ !(inputs.version || github.event_name == 'push') }}
 
 env:
   DOTNET_NOLOGO: true
@@ -105,8 +107,18 @@ jobs:
           find "$INSTALADOR" -name '*.sh' -print0 | xargs -0 shellcheck --severity=warning --exclude=SC1091,SC2034,SC2086,SC2155
       - name: Cortafuegos con ufw, firewalld y ss simulados (IT-496, IT-504)
         run: timeout 120 "$INSTALADOR/pruebas/probar-cortafuegos-linux.sh"
+      - name: desinstalar quita de hosts solo su línea (IT-1296)
+        run: timeout 120 "$INSTALADOR/pruebas/probar-desinstalar-hosts-linux.sh"
+      - name: Enlace de libaio, casos y guiones (IT-1269)
+        run: timeout 60 "$INSTALADOR/pruebas/probar-libaio-linux.sh" && timeout 60 "$INSTALADOR/pruebas/probar-bibliotecas-linux.sh"
+      - name: Enlace de libaio en un Ubuntu 24.04 limpio (IT-1269, AC-1269-8)
+        run: |
+          timeout 300 docker run --rm -v "$PWD/refaccionarias-platform/instalador:/inst:ro" ubuntu:24.04 bash -c \
+            'apt-get update -qq && apt-get install -y -qq libaio1t64 libnuma1 > /dev/null && /inst/pruebas/probar-libaio-linux.sh --sistema'
       - name: Clave pública de versiones del central (IT-516)
         run: timeout 120 "$INSTALADOR/pruebas/probar-clave-versiones-linux.sh"
+      - name: Humo después de instalar, con simulaciones (IT-931, IT-1126)
+        run: timeout 300 "$INSTALADOR/pruebas/probar-humo-linux.sh"
       - name: Catálogos del SAT versionados (huella contra ORIGEN.md, AC-454-1 y AC-454-2)
         run: "$INSTALADOR/pruebas/probar-empaquetado-catalogos.sh"
       - name: PowerShell (el analizador lee cada guion sin ejecutarlo)
@@ -168,6 +180,8 @@ jobs:
             n=$((n + 1))
           done
           [ "$n" = 2 ] || { echo "Se esperaban 2 paquetes con catálogos, hay $n" >&2; exit 1; }
+      - name: Secretos en los paquetes de sucursal desempacados, con canario (IT-1195; gitleaks fijado por digest)
+        run: bash "$INSTALADOR/pruebas/probar-secretos-paquete.sh" "$RUNNER_TEMP/paquetes"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: paquetes
@@ -175,16 +189,24 @@ jobs:
           retention-days: 3
 
   linux:
-    name: "Linux: instalar, reinstalar, actualizar, respaldar (MySQL ${{ matrix.mysql }})"
+    name: "Linux: instalar, reinstalar, actualizar, respaldar (MySQL ${{ matrix.mysql }}${{ matrix.so == 'ubuntu-24.04' && ', Ubuntu 24.04' || '' }})"
     needs: paquetes
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.so }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         mysql: [instalar, existente]
+        so: [ubuntu-latest, ubuntu-24.04]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Versión de Ubuntu del ejecutor (IT-1258)
+        env:
+          SO: ${{ matrix.so }}
+        run: |
+          . /etc/os-release
+          echo "UBUNTU_VERSION_ID=$VERSION_ID"; getconf GNU_LIBC_VERSION; mysql --version || true
+          [ "$SO" != ubuntu-24.04 ] || [ "$VERSION_ID" = 24.04 ] || { echo "::error::Se pidió $SO y el ejecutor es $VERSION_ID"; exit 1; }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: paquetes
@@ -193,8 +215,9 @@ jobs:
         if: matrix.mysql == 'instalar'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libaio1t64 libnuma1
-          # MySQL busca libaio.so.1; en Ubuntu 24.04 el paquete la trae como libaio.so.1t64.
-          [ -e /usr/lib/x86_64-linux-gnu/libaio.so.1 ] || sudo ln -s libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1
+          # IT-1269: el enlace libaio.so.1 lo crea el instalador; aquí se comprueba que la máquina empieza sin él.
+          l=/usr/lib/x86_64-linux-gnu/libaio.so.1
+          if [ -e "$l" ] || [ -L "$l" ]; then echo "::error::$l ya existe antes de instalar"; exit 1; fi
       - name: MySQL 8.4 que ya existe (contenedor de la prueba)
         if: matrix.mysql == 'existente'
         run: |
@@ -203,6 +226,7 @@ jobs:
           echo "PLATAFORMA_MYSQL_ADMIN_CONTRASENA=$clave" >> "$GITHUB_ENV"
           echo "PRUEBA_MYSQL_ADMIN_USUARIO=root" >> "$GITHUB_ENV"
           echo "PRUEBA_MYSQL_HOST_USUARIO=%" >> "$GITHUB_ENV"
+          bash docs/herramientas/descargar-imagen.sh mysql:8.4
           docker run -d --name mysql-existente -e MYSQL_ROOT_PASSWORD="$clave" -p 127.0.0.1:3307:3306 mysql:8.4
           # La imagen arranca un servidor temporal para inicializarse y luego lo reinicia: se espera a ver el definitivo por la red.
           for i in $(seq 1 60); do mysql -h 127.0.0.1 -P 3307 -uroot -p"$clave" -e 'SELECT 1' > /dev/null 2>&1 && break; sleep 3; done
@@ -215,6 +239,11 @@ jobs:
         run: |
           paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-*-linux-x64.tar.gz)"
           sudo timeout 900 "$INSTALADOR/pruebas/probar-restablecer-linux.sh" --real "$paquete" --puerto 8446 --mysql-puerto 3395
+      - name: El instalador creó el enlace de libaio (IT-1269, AC-1269-9)
+        if: matrix.mysql == 'instalar'
+        run: |
+          destino="$(readlink /usr/lib/x86_64-linux-gnu/libaio.so.1 || true)"; echo "libaio.so.1 -> $destino"
+          [ "$destino" = libaio.so.1t64 ] || { echo "::error::El instalador no creó libaio.so.1 -> libaio.so.1t64"; exit 1; }
       - name: Prueba de punta a punta
         env:
           MODO: ${{ matrix.mysql }}
@@ -229,6 +258,13 @@ jobs:
           paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-*-linux-x64.tar.gz)"
           if [ "$MODO" = existente ]; then adicional=(--mysql-anfitrion 127.0.0.1 --mysql-puerto 3307); else adicional=(--mysql-puerto 3399); fi
           sudo --preserve-env=PLATAFORMA_MYSQL_ADMIN_CONTRASENA,PRUEBA_MYSQL_ADMIN_USUARIO,PRUEBA_MYSQL_HOST_USUARIO "$INSTALADOR/pruebas/probar-respaldo-linux.sh" --paquete "$paquete" --mysql "$MODO" --puerto 8444 "${adicional[@]}"
+      - name: Confianza en el central, solo para el enlace (IT-1265)
+        env:
+          MODO: ${{ matrix.mysql }}
+        run: |
+          paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-*-linux-x64.tar.gz)"
+          if [ "$MODO" = existente ]; then adicional=(--mysql-anfitrion 127.0.0.1 --mysql-puerto 3307); else adicional=(--mysql-puerto 3393); fi
+          sudo --preserve-env=PLATAFORMA_MYSQL_ADMIN_CONTRASENA,PRUEBA_MYSQL_ADMIN_USUARIO,PRUEBA_MYSQL_HOST_USUARIO timeout 1200 "$INSTALADOR/pruebas/probar-confiar-central-linux.sh" --paquete "$paquete" --mysql "$MODO" --puerto 8448 "${adicional[@]}"
       - name: Limpieza
         if: always()
         run: docker rm -f mysql-existente 2> /dev/null || true
@@ -263,6 +299,24 @@ jobs:
         if: matrix.shell == 'powershell'
         shell: powershell
         run: '& "$env:INSTALADOR\pruebas\probar-clave-versiones-windows.ps1"'
+      - name: Autorizar equipo (IT-849, Windows PowerShell 5.1)
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: '& "$env:INSTALADOR\pruebas\probar-autorizar-equipo-windows.ps1"'
+      - name: Autorizar equipo (IT-849, PowerShell 7)
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: '& "$env:INSTALADOR\pruebas\probar-autorizar-equipo-windows.ps1"'
+      - name: Humo después de instalar, con simulaciones (IT-1126, Windows PowerShell 5.1)
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        timeout-minutes: 5
+        run: '& "$env:INSTALADOR\pruebas\probar-humo-windows.ps1"'
+      - name: Humo después de instalar, con simulaciones (IT-1126, PowerShell 7)
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        timeout-minutes: 5
+        run: '& "$env:INSTALADOR\pruebas\probar-humo-windows.ps1"'
       - name: Restablecer a limpia, negativas (IT-487, Windows PowerShell 5.1)
         if: matrix.shell == 'powershell'
         shell: powershell
@@ -295,6 +349,20 @@ jobs:
         run: |
           $paquete = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
           & "$env:INSTALADOR\pruebas\probar-respaldo-windows.ps1" -Paquete $paquete -RaizDestinos "$env:RUNNER_TEMP\respaldos" -Puerto 8444 -MysqlPuerto 3398
+      - name: Confianza en el central, solo para el enlace, como LocalService (IT-1265, Windows PowerShell 5.1)
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        timeout-minutes: 25
+        run: |
+          $paquete = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
+          & "$env:INSTALADOR\pruebas\probar-confiar-central-windows.ps1" -Paquete $paquete -RaizDestinos "$env:RUNNER_TEMP\respaldos" -Puerto 8448 -MysqlPuerto 3393
+      - name: Confianza en el central, solo para el enlace, como LocalService (IT-1265, PowerShell 7)
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        timeout-minutes: 25
+        run: |
+          $paquete = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
+          & "$env:INSTALADOR\pruebas\probar-confiar-central-windows.ps1" -Paquete $paquete -RaizDestinos "$env:RUNNER_TEMP\respaldos" -Puerto 8448 -MysqlPuerto 3393
 
   # IT-488 (DEC-257, DEC-258): regenera el paquete DEMO con lo nuevo (generador + MySQL de trabajo con Docker), mide tiempo y tamaños y valida con ese paquete
   # los modos 1, 2 y 3, el SAT roto (salida 4 y reintento) y restablecer a limpia. Solo a mano o de noche (workflow_dispatch): no corre en cada pull request.

@@ -81,7 +81,7 @@ const TODAS_LAS_FUENTES = 'todos';
       </header>
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para ver el seguimiento">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para ver el seguimiento">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {

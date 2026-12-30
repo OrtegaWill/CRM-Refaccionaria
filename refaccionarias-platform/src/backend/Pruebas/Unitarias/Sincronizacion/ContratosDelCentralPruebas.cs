@@ -89,7 +89,11 @@ public sealed class ContratosDelCentralPruebas
             Assert.DoesNotContain("ServerCertificateCustomValidationCallback", texto, StringComparison.Ordinal);
             Assert.DoesNotContain("RemoteCertificateValidationCallback", texto, StringComparison.Ordinal);
             Assert.DoesNotContain("DangerousAcceptAnyServerCertificateValidator", texto, StringComparison.Ordinal);
-            Assert.DoesNotContain("SslOptions", texto, StringComparison.Ordinal);
+            Assert.DoesNotContain("VerificationFlags", texto, StringComparison.Ordinal);
+            Assert.DoesNotContain("AllowUnknownCertificateAuthority", texto, StringComparison.Ordinal);
+            Assert.DoesNotContain("VerificationTime", texto, StringComparison.Ordinal);
+            // La única opción TLS permitida: acota en qué autoridades se confía, no salta la validación (IT-1265).
+            Assert.DoesNotContain("SslOptions", texto.Replace("SslOptions.CertificateChainPolicy", "", StringComparison.Ordinal), StringComparison.Ordinal);
         }
     }
 

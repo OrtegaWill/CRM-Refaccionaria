@@ -75,7 +75,7 @@ describe('Margen mínimo (IT-029 C6; SPEC-CAT-001 §5.1 y §9, FR-CAT-011)', () 
     f.detectChanges();
     await asentar(f);
     const el = f.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('No tienes permiso');
+    expect(el.textContent).toContain('No tiene permiso');
     expect(boton(el, 'Fijar un margen')).toBeNull();
     expect(el.textContent).not.toContain('%');
     ctl.expectNone((r) => r.url.includes('margenes-minimos'));
@@ -116,7 +116,7 @@ describe('Margen mínimo (IT-029 C6; SPEC-CAT-001 §5.1 y §9, FR-CAT-011)', () 
     f.detectChanges();
     await asentar(f);
     const el = f.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('No tienes permiso');
+    expect(el.textContent).toContain('No tiene permiso');
     expect(boton(el, 'Fijar un margen')).toBeNull();
     ctl.expectNone((r) => r.url.includes('margenes-minimos'));
   });
@@ -127,7 +127,7 @@ describe('Margen mínimo (IT-029 C6; SPEC-CAT-001 §5.1 y §9, FR-CAT-011)', () 
     await asentar(m.f);
     boton(panel(), 'Fijar margen')?.click();
     await asentar(m.f);
-    expect(panel().textContent).toContain('Elige la categoría');
+    expect(panel().textContent).toContain('Elija la categoría');
     expect(panel().textContent).toContain('de 0 a menos de 100');
     m.ctl.expectNone(M);
     const c = componenteDe<{ categoriaId: { set(v: string): void } }>(

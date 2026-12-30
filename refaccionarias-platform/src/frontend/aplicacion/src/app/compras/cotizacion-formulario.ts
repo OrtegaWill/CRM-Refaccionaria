@@ -67,7 +67,7 @@ type Respuesta = ResultadoApi<Cotizacion>;
     >
       @if (!puedeCapturar()) {
         <ui-aviso tono="advertencia" data-sin-costo>
-          Para capturar una cotización necesitas los permisos de compras y de consultar costos: el
+          Para capturar una cotización necesita los permisos de compras y de consultar costos: el
           costo de cada producto es parte de la cotización.
         </ui-aviso>
       } @else {
@@ -80,7 +80,7 @@ type Respuesta = ResultadoApi<Cotizacion>;
             titulo="No sabemos si la cotización quedó registrada"
             data-por-confirmar
           >
-            No se recibió respuesta. No la captures de nuevo: reintenta con los mismos datos.
+            No se recibió respuesta. No la capture de nuevo: reintente con los mismos datos.
             <button
               uiBoton
               type="button"
@@ -134,7 +134,7 @@ type Respuesta = ResultadoApi<Cotizacion>;
           @if (requisicionId() !== null) {
             <ui-selector
               etiqueta="Línea de la requisición"
-              marcador="Elige la línea"
+              marcador="Elija la línea"
               [opciones]="opcionesDeLinea()"
               [(valor)]="requisicionLineaId"
             />
@@ -142,7 +142,7 @@ type Respuesta = ResultadoApi<Cotizacion>;
             <app-selector-concepto etiqueta="Producto" [(valor)]="concepto" />
           } @else {
             <ui-aviso tono="advertencia" data-sin-catalogo>
-              Para elegir productos necesitas el permiso de consultar el catálogo.
+              Para elegir productos necesita el permiso de consultar el catálogo.
             </ui-aviso>
           }
           <ui-campo
@@ -265,7 +265,7 @@ export class CotizacionFormulario {
       confirmar(this.superposicion, {
         titulo: 'Cotización sin confirmar',
         mensaje:
-          'La cotización pudo quedar registrada. Si cierras, revisa la lista antes de capturarla otra vez.',
+          'La cotización pudo quedar registrada. Si cierra, revise la lista antes de capturarla otra vez.',
         textoConfirmar: 'Cerrar sin confirmar',
       }),
     sinRespuesta: () => this.envio.porConfirmar(),
@@ -358,7 +358,7 @@ export class CotizacionFormulario {
     const id = lineaReq ? lineaReq.conceptoId : this.concepto();
     const n = aCantidad(this.cantidadTexto());
     const c = aCosto(this.costoTexto());
-    if (!id) this.errorLineas.set('Elige el producto.');
+    if (!id) this.errorLineas.set('Elija el producto.');
     if (n === null || !esMayor(n, 0)) {
       this.errorCantidad.set(
         errorDeCantidad(this.cantidadTexto(), 'La cantidad debe ser mayor que cero.'),
@@ -367,7 +367,7 @@ export class CotizacionFormulario {
     // El costo va de cero en adelante (SPEC-COM-002 §5.2).
     if (c === null) {
       this.errorCosto.set(
-        errorDeCantidad(this.costoTexto(), 'Escribe el costo con punto decimal (puede ser cero).'),
+        errorDeCantidad(this.costoTexto(), 'Escriba el costo con punto decimal (puede ser cero).'),
       );
     }
     if (!id || n === null || !esMayor(n, 0) || c === null) return;
@@ -426,20 +426,20 @@ export class CotizacionFormulario {
     const vigente = this.vigente().trim();
     const plazoTexto = this.plazoTexto().trim();
     const plazo = plazoTexto ? aEntero(plazoTexto) : null;
-    this.errorProveedor.set(proveedor ? null : 'Elige el proveedor.');
-    this.errorFecha.set(fecha && esFecha(fecha) ? null : 'Escribe la fecha como AAAA-MM-DD.');
+    this.errorProveedor.set(proveedor ? null : 'Elija el proveedor.');
+    this.errorFecha.set(fecha && esFecha(fecha) ? null : 'Escriba la fecha como AAAA-MM-DD.');
     this.errorVigente.set(
-      !vigente || esFecha(vigente) ? null : 'Escribe la fecha como AAAA-MM-DD.',
+      !vigente || esFecha(vigente) ? null : 'Escriba la fecha como AAAA-MM-DD.',
     );
     this.errorPlazo.set(
-      plazoTexto && plazo === null ? 'Escribe un número entero de días, desde cero.' : null,
+      plazoTexto && plazo === null ? 'Escriba un número entero de días, desde cero.' : null,
     );
     this.errorLineas.set(
       this.hayProductoElegido()
-        ? 'Hay un producto elegido sin agregar: agrégalo o quítalo antes de registrar.'
+        ? 'Hay un producto elegido sin agregar: agréguelo o quítelo antes de registrar.'
         : this.lineas().length
           ? null
-          : 'Agrega al menos un producto.',
+          : 'Agregue al menos un producto.',
     );
     if (
       !proveedor ||
@@ -480,7 +480,7 @@ export class CotizacionFormulario {
     if (!e) return;
     if (this.operacion.soltada() || this.ref.cerrada) {
       if (this.operacion.soltada() && e.destino === 'aplicado')
-        this.notificaciones.mostrar('La cotización que cerraste sí quedó registrada.');
+        this.notificaciones.mostrar('La cotización que usted cerró sí quedó registrada.');
       return;
     }
     if (e.destino === 'por-confirmar') return;

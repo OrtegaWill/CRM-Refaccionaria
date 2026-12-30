@@ -118,7 +118,7 @@ describe('Solicitudes en red (IT-462; SPEC-INV-003 §5.1, US-INV-020)', () => {
 
   it('sin permiso de traspaso no pide la lista y lo dice; sin solicitar no hay botón de alta', async () => {
     const m = await montar(['inv.existencia.consultar']);
-    expect(m.el.textContent).toContain('No tienes permiso para ver solicitudes entre sucursales');
+    expect(m.el.textContent).toContain('No tiene permiso para ver solicitudes entre sucursales');
   });
 
   it('sin inv.traspaso.solicitar no hay botón de alta', async () => {

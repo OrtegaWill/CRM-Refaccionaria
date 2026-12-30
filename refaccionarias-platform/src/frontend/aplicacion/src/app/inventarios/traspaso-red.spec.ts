@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { NotificacionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -99,7 +100,7 @@ describe('Traspasos a sucursal (IT-462; SPEC-INV-003 §5.1, US-INV-020)', () => 
 
   it('sin permiso lo dice', async () => {
     const s = await montar(['inv.existencia.consultar']);
-    expect(s.el.textContent).toContain('No tienes permiso para ver traspasos');
+    expect(s.el.textContent).toContain('No tiene permiso para ver traspasos');
   });
 
   it('crear desde cero: cuerpo exacto con sucursalDestinoId, líneas y clave de idempotencia', async () => {
@@ -138,7 +139,7 @@ describe('Traspasos a sucursal (IT-462; SPEC-INV-003 §5.1, US-INV-020)', () => 
     expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
     q.flush({ codigo: 'inv.traspaso.sucursal_no_valida' }, { status: 422, statusText: 'x' });
     await m.esperar();
-    expect(panel().textContent).toContain('otra sucursal activa de tu empresa');
+    expect(panel().textContent).toContain('otra sucursal activa de su empresa');
   });
 
   it('sin destino ni líneas no envía y lo dice', async () => {
@@ -148,8 +149,8 @@ describe('Traspasos a sucursal (IT-462; SPEC-INV-003 §5.1, US-INV-020)', () => 
     (panel().querySelector('button[type="submit"]') as HTMLButtonElement).click();
     await m.esperar();
     m.ctl.expectNone(`${INV}/traspasos`);
-    expect(panel().textContent).toContain('Elige la sucursal de destino');
-    expect(panel().textContent).toContain('Agrega al menos un producto');
+    expect(panel().textContent).toContain('Elija la sucursal de destino');
+    expect(panel().textContent).toContain('Agregue al menos un producto');
   });
 
   it('autorizar manda solo la versión y no muestra costos ni recibir/cerrar', async () => {
@@ -234,19 +235,102 @@ describe('Traspasos a sucursal (IT-462; SPEC-INV-003 §5.1, US-INV-020)', () => 
     });
   });
 
-  it('vista de impresión: muestra la hoja y llama a imprimir', async () => {
+  // IT-1248 (AC-7, AC-8, AC-10): «Imprimir» arma su propia hoja de envío en Tamaño Carta y ya no imprime la pantalla.
+  const ENVIADO = {
+    ...TRASPASO,
+    estado: 'enviado',
+    enviadoEn: '2026-12-01T10:00:00-06:00',
+    enviadoPor: { id: 'u-2', nombre: 'Usuario de prueba dos' },
+    lineas: [{ ...L1, cantidadSolicitada: 4, cantidadEnviada: 3 }],
+  };
+
+  async function vistaDeImpresion() {
+    const m = await montar();
+    await abrir(m, ENVIADO);
+    (panel().querySelector('[data-vista]') as HTMLButtonElement).click();
+    await m.esperar();
+    return m;
+  }
+
+  it('vista de impresión: muestra la hoja, pasa axe y se opera con teclado', async () => {
+    await vistaDeImpresion();
+    expect(panel().querySelector('[data-vista-impresion]')?.textContent).toContain(
+      'use «Imprimir» y entregue la hoja',
+    );
+    const imprimir = panel().querySelector('[data-imprimir]') as HTMLButtonElement;
+    expect(imprimir.tagName).toBe('BUTTON');
+    expect(imprimir.disabled).toBe(false);
+    expect(imprimir.getAttribute('tabindex')).not.toBe('-1');
+    imprimir.focus();
+    expect(document.activeElement).toBe(imprimir);
+    expect(await violacionesAxe(panel())).toEqual([]);
+  });
+
+  it('imprimir arma la hoja de envío en Tamaño Carta y no imprime la pantalla', async () => {
+    const m = await vistaDeImpresion();
+    const pantalla = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    const marcos = vi.spyOn(document, 'createElement');
+    (panel().querySelector('[data-imprimir]') as HTMLButtonElement).click();
+    await m.esperar();
+    const marco = marcos.mock.results
+      .map((r) => r.value)
+      .find((e) => e instanceof HTMLIFrameElement) as HTMLIFrameElement | undefined;
+    marcos.mockRestore();
+    expect(pantalla).not.toHaveBeenCalled();
+    pantalla.mockRestore();
+    const doc = marco?.contentDocument;
+    expect(doc?.querySelector('style')?.textContent ?? '').toContain(
+      '@page{size:letter;margin:12mm}',
+    );
+    const texto = doc?.body.textContent ?? '';
+    expect(texto).toContain('Hoja de envío');
+    expect(texto).toContain('TR-0001');
+    expect(texto).toContain('Enviado');
+    expect(texto).toContain('Almacén de prueba uno');
+    expect(texto).toContain('Sucursal Ficticia Sur');
+    const celdas = Array.from(doc?.querySelectorAll('tbody td') ?? []).map((c) => c.textContent);
+    expect(celdas).toEqual(['COD-001', 'Concepto de prueba uno', '3']);
+    expect(texto).not.toMatch(/costo|margen|\$/i);
+    m.ctl.expectNone((r) => r.method !== 'GET');
+  });
+
+  it('la hoja de envío escapa el texto', async () => {
     const m = await montar();
     await abrir(m, {
-      ...TRASPASO,
-      estado: 'enviado',
-      enviadoEn: '2026-12-01T10:00:00-06:00',
-      lineas: [{ ...L1, cantidadEnviada: 4 }],
+      ...ENVIADO,
+      motivo: '<img src=x>',
+      lineas: [{ ...L1, nombre: '<b>Concepto</b>', cantidadEnviada: 1 }],
     });
     (panel().querySelector('[data-vista]') as HTMLButtonElement).click();
     await m.esperar();
-    expect(panel().querySelector('[data-vista-impresion]')).not.toBeNull();
-    const imprimir = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+    const marcos = vi.spyOn(document, 'createElement');
     (panel().querySelector('[data-imprimir]') as HTMLButtonElement).click();
-    expect(imprimir).toHaveBeenCalledTimes(1);
+    await m.esperar();
+    const marco = marcos.mock.results
+      .map((r) => r.value)
+      .find((e) => e instanceof HTMLIFrameElement) as HTMLIFrameElement | undefined;
+    marcos.mockRestore();
+    const cuerpo = marco?.contentDocument?.body;
+    expect(cuerpo?.querySelector('img')).toBeNull();
+    expect(cuerpo?.querySelector('tbody b')).toBeNull();
+    expect(cuerpo?.textContent).toContain('<b>Concepto</b>');
+  });
+
+  it('una falla al imprimir muestra el aviso y no toca el traspaso', async () => {
+    const m = await vistaDeImpresion();
+    const mostrar = vi.spyOn(TestBed.inject(NotificacionServicio), 'mostrar');
+    const original = document.createElement.bind(document);
+    const marcos = vi
+      .spyOn(document, 'createElement')
+      .mockImplementation((t: string, o?: ElementCreationOptions) => {
+        if (t === 'iframe') throw new Error('sin marco');
+        return original(t, o);
+      });
+    (panel().querySelector('[data-imprimir]') as HTMLButtonElement).click();
+    marcos.mockRestore();
+    await m.esperar();
+    expect(mostrar).toHaveBeenCalledWith('No se pudo abrir la impresión. El traspaso no cambió.');
+    expect(panel().querySelector('[data-datos]')?.textContent).toContain('TR-0001');
+    m.ctl.expectNone((r) => r.method !== 'GET');
   });
 });

@@ -1,0 +1,35 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Catálogo
+Conceptos
+Partes por vehículo
+Listas de precios
+Importación
+Más opciones
+Partes por vehículo
+Vehículo
+Marca
+Modelo
+Año
+Motor
+Elija el motor
+Ctrl K Comandos
+Diésel 13 L 450 hp
+Diésel 15 L 500 hp

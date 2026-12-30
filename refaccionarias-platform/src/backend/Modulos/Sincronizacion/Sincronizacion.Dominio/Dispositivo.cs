@@ -42,6 +42,15 @@ public sealed class Dispositivo : EntidadDeSincronizacion
     /// <summary>JWK canónico de la clave pública; nulo mientras la PC no se activa.</summary>
     public string? ClavePublica { get; private set; }
 
+    /// <summary>SHA-256 del certificado del equipo (ADR-018), 32 bytes; nulo para una PC del método anterior (clave en el navegador).</summary>
+    public byte[]? Huella { get; private set; }
+
+    /// <summary>Dónde vive la llave privada del equipo; nulo si no hay huella.</summary>
+    public ProteccionDeLlave? Proteccion { get; private set; }
+
+    /// <summary>La PC se identifica por la huella de su certificado y no por la clave del navegador.</summary>
+    public bool UsaHuella => Huella is not null;
+
     public string? NombreDeclarado { get; private set; }
 
     public string? Navegador { get; private set; }
@@ -86,6 +95,44 @@ public sealed class Dispositivo : EntidadDeSincronizacion
         }
 
         ClavePublica = clave.Jwk;
+        NombreDeclarado = Recortar(descripcion.Nombre);
+        Navegador = Recortar(descripcion.Navegador);
+        Sistema = Recortar(descripcion.Sistema);
+        Estado = EstadoDePc.Activa;
+        ActivadaEn = ahora;
+        MarcarCambiada(ahora, origen);
+        return Resultado.Correcto();
+    }
+
+    /// <summary>
+    /// «Autorizar de nuevo» (ADR-018, decisiones 2 y 7): desde <c>pendiente</c>, <c>activa</c> o <c>revocada</c> deja la PC <c>activa</c> con la
+    /// huella nueva (la anterior queda en la bitácora). Conserva id, nombre, tipo, empresa y sucursal, y también la clave pública del método
+    /// anterior (DEC-315, P3 opción A). Una <c>suspendida</c> primero se reactiva o se revoca.
+    /// </summary>
+    public Resultado AutorizarConHuella(
+        HuellaDeEquipo huella, ProteccionDeLlave proteccion, DescripcionDePc descripcion, DateTimeOffset ahora, OrigenDelCambio origen)
+    {
+        ArgumentNullException.ThrowIfNull(huella);
+        ArgumentNullException.ThrowIfNull(descripcion);
+        if (Estado == EstadoDePc.Suspendida)
+        {
+            return Resultado.Fallo(ErroresSincronizacion.TransicionInvalida("autorizar de nuevo", NombreDeEstado(Estado)));
+        }
+
+        // Una PC solo guarda 'tpm', 'software' o 'enclave' (Mac, IT-861): 'archivo' es de los teléfonos y tabletas (IT-854) y un valor fuera de la lista no es un tipo de protección.
+        if (!Enum.IsDefined(proteccion) || (proteccion == ProteccionDeLlave.Archivo && Tipo is not ("movil" or "tableta")))
+        {
+            return Resultado.Fallo(ErroresSincronizacion.DatosInvalidos([new DetalleError("proteccion", "Una PC solo admite protección tpm, software o enclave.")]));
+        }
+
+        // Misma huella y misma protección en una PC activa: no hay nada que cambiar (ni ActivadaEn ni la versión).
+        if (Estado == EstadoDePc.Activa && Proteccion == proteccion && Huella is not null && huella.Equals(HuellaDeEquipo.Crear(Huella)))
+        {
+            return Resultado.Correcto();
+        }
+
+        Huella = huella.Bytes;
+        Proteccion = proteccion;
         NombreDeclarado = Recortar(descripcion.Nombre);
         Navegador = Recortar(descripcion.Navegador);
         Sistema = Recortar(descripcion.Sistema);
@@ -141,6 +188,46 @@ public sealed class Dispositivo : EntidadDeSincronizacion
         MarcarCambiada(ahora, origen);
         return Resultado.Correcto();
     }
+
+    /// <summary>
+    /// Edita nombre y tipo de una PC pendiente, activa o suspendida (IT-845; SPEC-SYN-001 §5, «Editar»): mismas reglas de texto que <see cref="Registrar"/>.
+    /// Un dato nulo no se toca. Una revocada no se edita. Una ya autorizada no cambia de tipo (IT-1118). Sin cambios reales no cambia nada (ni la versión); con cambios, la versión sube una vez.
+    /// No toca la autorización (huella, protección, estado).
+    /// </summary>
+    public Resultado Editar(string? nombre, string? tipo, DateTimeOffset ahora, OrigenDelCambio origen)
+    {
+        if (Estado == EstadoDePc.Revocada)
+        {
+            return Resultado.Fallo(ErroresSincronizacion.TransicionInvalida("editar", NombreDeEstado(Estado)));
+        }
+
+        var errores = new List<DetalleError>();
+        var limpioNombre = nombre is null ? Nombre : Texto("nombre", nombre, LongitudNombre, errores);
+        var limpioTipo = tipo is null ? Tipo : Texto("tipo", tipo, 20, errores);
+        if (errores.Count > 0)
+        {
+            return Resultado.Fallo(ErroresSincronizacion.DatosInvalidos(errores));
+        }
+
+        if (string.Equals(limpioNombre, Nombre, StringComparison.Ordinal) && string.Equals(limpioTipo, Tipo, StringComparison.Ordinal))
+        {
+            return Resultado.Correcto();
+        }
+
+        // IT-1118 (D1): autorizado = ActivadaEn con valor; desde ahí el tipo no cambia, tampoco entre tipos de PC.
+        if (ActivadaEn is not null && !string.Equals(limpioTipo, Tipo, StringComparison.Ordinal))
+        {
+            return Resultado.Fallo(ErroresSincronizacion.TipoFijo());
+        }
+
+        Nombre = limpioNombre;
+        Tipo = limpioTipo;
+        MarcarCambiada(ahora, origen);
+        return Resultado.Correcto();
+    }
+
+    /// <summary>Cambia solo el tipo (IT-845); ver <see cref="Editar"/>.</summary>
+    public Resultado CambiarTipo(string? tipo, DateTimeOffset ahora, OrigenDelCambio origen) => Editar(null, tipo ?? string.Empty, ahora, origen);
 
     /// <summary>La versión que el cliente leyó debe ser la actual.</summary>
     public bool EsVersion(int version) => Version == version;

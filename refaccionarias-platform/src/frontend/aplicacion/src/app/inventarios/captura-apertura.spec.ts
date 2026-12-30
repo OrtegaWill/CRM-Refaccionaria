@@ -131,9 +131,9 @@ describe('Existencia inicial capturada a mano (IT-080; SPEC-INV-001 §5.1, DEC-1
     m.ctl.expectNone(`${INV}/aperturas`);
     const linea = (n: number) => $(m, `[data-linea="${n}"]`).textContent ?? '';
     expect(linea(1)).toContain('punto decimal');
-    expect(linea(2)).toContain('Escribe el código');
+    expect(linea(2)).toContain('Escriba el código');
     expect(linea(2)).toContain('mayor que cero');
-    expect(linea(2)).toContain('Escribe el costo unitario');
+    expect(linea(2)).toContain('Escriba el costo unitario');
   });
 
   it('sin líneas no hay qué simular', async () => {
