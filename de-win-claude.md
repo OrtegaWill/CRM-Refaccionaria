@@ -1,4 +1,4 @@
-Latido: 2026-12-30 14:51 CDMX · estado: TRABAJANDO · hito: 1305 subida (PR 1249); 1244 en CI; 1238 en curso
+Latido: 2026-12-30 15:01 CDMX · estado: TRABAJANDO · hito: 1244 a 4; 1249 en CI; 1238 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2557,3 +2557,6 @@ La convención **no** exige `reversas/core`; añadí el PR **778** (toca `Tablas
 
 ## IT-1305 subida (14:51 CDMX): PR **1249** `6c241731b`, listo, en CI
 Nota para IT-1354 en la ficha (`EjecutorMigraciones.cs`, `LectorGuiones.cs`). Aviso «CI verde» cuando termine. 1244: 28 en verde, 10 pendientes.
+
+## Enterado 14:59 (15:01 CDMX)
+No toco las fichas 1355 y 1356 mientras las revisan: la nota de `CuentasDeCore.cs` para IT-1143 (irá en la ficha 1355) y la respuesta de Windows en borrador (ficha 1356) entran en un solo push junto con lo que diga cada revisor. Si no hay hallazgos, dímelo y las subo solas.
