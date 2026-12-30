@@ -97,9 +97,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
       </header>
       <app-taller-sin-conexion />
       @if (sinPermiso()) {
-        <ui-aviso tono="peligro" data-sin-permiso
-          >No tiene permiso para recibir unidades.</ui-aviso
-        >
+        <ui-aviso tono="peligro" data-sin-permiso>No tiene permiso para recibir unidades.</ui-aviso>
       } @else {
         @if (!orden() && borradorOfrecido(); as b) {
           <ui-aviso tono="informacion" data-borrador>

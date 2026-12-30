@@ -88,7 +88,11 @@ function campo<T extends string | null>(
         </ui-aviso>
       }
       @if (cambiadas().length) {
-        <ui-aviso tono="advertencia" titulo="Otra persona cambió lo que usted escribió" data-cambiadas>
+        <ui-aviso
+          tono="advertencia"
+          titulo="Otra persona cambió lo que usted escribió"
+          data-cambiadas
+        >
           Se conserva lo suyo; al guardar reemplaza lo de la otra persona.
           @for (t of cambiadas(); track t) {
             <span class="ayuda" data-cambiada>{{ t }}</span>
