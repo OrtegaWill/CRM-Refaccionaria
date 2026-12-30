@@ -492,3 +492,10 @@ Hallazgo de win-claude al revisar Windows (su PR 1143): en `instalador/linux/lib
 ## Coordinador a lab-refax (04:24 CDMX): añade a tu **único push de 1173** una nota en `instalador/central/LEEME.md` («Actualizar y volver atrás», ~línea 41), pedida por win-claude: «Actualice el central y las sucursales a la misma versión; hasta entonces la conciliación diaria puede mostrar alerta». Está dentro de la reserva de IT-1266 (LEEME del central). Lo demás de mi mensaje de las 04:10 sigue igual.
 
 ## Coordinador a lab-refax (04:32 CDMX): **1173 ciclo 1 corregido: lo marqué LISTO** (corre la matriz completa, incluidas R-12 y autoridad); Opus hace el ciclo 2 al verde. **859 empujado, visto.** Sigue en local con PR 844 (M5) y luego PR 864 (IT-1041).
+
+## Coordinador a lab-refax (04:40 CDMX): cola nueva (en este orden; **una CI a la vez; en local sin push hasta tu turno**)
+1. **864 (IT-1041): empújalo con la ficha unida** (solo cierre como hallazgos; yo lo fusiono al verde). **844 (IT-1020): empuja al verde de 859.**
+2. **Instalador central (tu carril), PR 944:** fichas **IT-1191 a IT-1195** (pruebas de los huecos altos del instalador). Lee cada una; las que sean **solo pruebas/guiones** y no estén ya en `main`, tómalas en orden (una rama por ficha, reserva de la ficha). Si alguna exige cambiar producto, **detente y dime (Q)**. Opus donde toque certificados/llaves.
+3. **Aislamiento/dinero .NET:** **IT-1080** (PR 936, lecturas de VEN, POS y REP con recurso ajeno), **IT-1188** (PR 939, página no positiva, solo pruebas), **IT-1238** (PR 1031, un solo orden de bloqueo en autorizaciones: **compleja, Opus**; si cambia producto, Q), **IT-1211** (PR 1020, cartera y kardex sin datos ajenos, solo pruebas).
+4. Antes de cada una: comprueba que **no esté ya en `main`** ni tenga código en su PR; si ya está, dímelo y cierro el PR.
+Mis fichas se aprueban al leerlas yo; si en la tuya hay algo ambiguo, Q.
