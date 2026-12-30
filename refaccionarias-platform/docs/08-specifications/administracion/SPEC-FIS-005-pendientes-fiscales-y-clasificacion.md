@@ -35,7 +35,7 @@ Que cada venta tenga, desde su confirmación, una clasificación fiscal de la op
 
 ## 4. Entidades y modelo de datos — PROPUESTA
 
-**VEN (aditivo, neutro).** `ven_documento.comprobante_a_nombre TINYINT(1) NOT NULL DEFAULT 0`: «el comprador pidió comprobante a su nombre». Es un hecho de la venta, sin términos fiscales, que VEN no interpreta ni valida (regla dura 2). Se fija al confirmar y no se edita después (BR-VEN-007); su cambio posterior es de FIS (§6.3). Hoy no existe ningún campo parecido en VEN (búsqueda en `Modulos/Ventas` y `database/migrations/ven`, 2026-12-30).
+**VEN (aditivo, neutro).** `ven_documento.comprobante_a_nombre TINYINT(1) NOT NULL DEFAULT 0`: «el comprador pidió comprobante a su nombre». Es un hecho de la venta, sin términos fiscales, que VEN no interpreta ni valida (regla dura 2). Se fija al confirmar y no se edita después (el documento confirmado no se edita: SPEC-VEN-001 y SPEC-VEN-003); su cambio posterior es de FIS (§6.3). Hoy no existe ningún campo parecido en VEN (búsqueda en `Modulos/Ventas` y `database/migrations/ven`, 2026-12-30).
 
 **FIS.** `fis_operacion` (**S**): `documento_venta_id` (única), `clasificacion VARCHAR(24)` (`nominativa`, `publico_general`, `pendiente_informacion`), `origen VARCHAR(16)` (`venta`, `datos_completados`, `paso_a_publico`), `motivo VARCHAR(300) NULL`, columnas de cambio y `version`. `fis_operacion_cambio` (solo inserción): clasificación anterior y nueva, quién, cuándo, motivo y autorización. Sin borrado.
 
@@ -64,6 +64,7 @@ No se deriva del RFC del catálogo por sí solo (DEC-353 punto 1). FIS la regist
 - 409 `fis.operacion.no_pendiente`: la operación no está `pendiente_informacion`.
 - 422 `fis.operacion.datos_incompletos`: al completar, los datos del receptor siguen sin validar.
 - 422 `fis.operacion.motivo_requerido`.
+- 409 `fis.operacion.con_comprobante`: la operación ya tiene un CFDI vivo o cobros incorporados; el camino es la regularización (DEC-355).
 - Aviso `fis.pendientes.informacion`: «N venta(s) pidieron factura y no tienen datos fiscales.»
 
 ### 5.5 Eventos

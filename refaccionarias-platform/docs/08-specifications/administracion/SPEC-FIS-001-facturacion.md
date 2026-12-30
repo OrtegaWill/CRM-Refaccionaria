@@ -1184,7 +1184,7 @@ Faltan en `catalogo-api.md`, `catalogo-tablas.md` y `permisos.md` hasta aprobars
 **Permisos y estado (DEC-356 punto 3).**
 - `fis.regularizacion.preparar` y `fis.regularizacion.autorizar` quedan **aprobados** y separados, con bitácora de FIS y de CORE.
 - **Quien preparó una regularización no la autoriza** (BR-CORE-004). *Propuesta del coordinador:* 422 `fis.regularizacion.autoriza_quien_prepara`, sin escribir nada.
-- El estado «en regularización» por importe queda **aprobado**. Las ventas «retenidas» de la global afectada siguen como **propuesta**: el orden de los pasos es pendiente del contador (pregunta 39).
+- El estado «en regularización» por importe queda **aprobado**. Las ventas «retenidas» de la global afectada ya están en la pregunta 39, aprobada por Ortega tal como está; lo pendiente del contador es el **orden de los pasos**.
 - Las dos filas de `permisos.md` §3.3 se agregan con la ficha IT-1359, como ya decía su alcance.
 
 **Descuento por liquidación en la nominativa facturada completa (DEC-356 punto 6).**
