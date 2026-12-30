@@ -15,6 +15,9 @@ Para consultar: existencias. <!-- permiso: inv.existencia.consultar --> Para cre
 ## Pasos
 
 1. Entre a **Existencias**, pestaña **Almacenes** (`/existencias/almacenes`).
+
+   ![Lista de almacenes](imagenes/12-almacenes-lista.png)
+
 2. Seleccione **Nuevo almacén**. Escriba **Clave** y **Nombre** y elija el **Tipo**: **Vendible** o **No vendible (dañados y devoluciones)**.
 3. Seleccione **Crear almacén**.
 4. Para cambiarlo, seleccione **Editar**. Puede cambiar el nombre, el tipo y la casilla **Activo**. Seleccione **Guardar cambios**.

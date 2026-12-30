@@ -17,6 +17,9 @@ Quien puede consultar existencias. <!-- permiso: inv.existencia.consultar -->
 1. Entre a **Existencias**, pestaña **Negativos pendientes** (`/existencias/negativos`).
 2. Elija **Pendientes**, **Regularizados** o **Todos**, y el **Almacén** si lo necesita.
 3. Revise **Cantidad**, **Regularizada**, **Estado**, **Creado**, **Regularizado el** y **Autorización**.
+
+   ![Lista de negativos pendientes](imagenes/04-negativos-lista.png)
+
 4. Un negativo se regulariza solo con la siguiente entrada del producto en ese almacén; no hay un botón para hacerlo. Reciba la mercancía pendiente o corrija la existencia con un ajuste o un conteo.
 
 ## Si algo sale mal
