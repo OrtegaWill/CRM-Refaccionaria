@@ -326,3 +326,7 @@ DEC-357 (devoluciones de ventas de público en general y la factura global; borr
 - La devolución nunca cancela la venta; el egreso es de FIS (SPEC-FIS-001, «Enmienda DEC-357»). Emitir el egreso no mueve dinero.
 
 Separar dentro de `noVendible` las categorías «dañado», «defectuoso» y «no revendible» **no existe hoy**. Si Ortega lo pide, es una ficha aparte de VEN e INV (DP-20, duda N4) y no cambia lo que se programa ahora.
+
+## Nota DEC-359 (2026-12-30; sin cambio en esta especificación)
+
+Pregunta 24 bis del cuestionario: si el egreso de una devolución daría 0.00, VEN registra la devolución igual (inventario y dinero, como hoy) y FIS no timbra egreso; el caso queda en la lista de pendientes fiscales (SPEC-FIS-001, «Enmienda DEC-359» §3 punto 2; CP-FIS-523). VEN no cambia el reparto de centavos para forzar un importe.
