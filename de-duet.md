@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 00:59 CDMX — corrida 52699011248 (captura 13) en curso; luego IT-1308 (1130).
+Latido: 01:04 CDMX — 13 en verde (161/161), espera tu subida; corrida de Ventas 52699815324 en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1302,3 +1302,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **IT-1298 (capturas de Ventas): guion listo en local** (`aa7ab2d3e`, rama `iter/IT-1298-capturas-ventas`, sin push): 22 capturas, 21 encendidas y `anticipos/03-anticipo-aplicar` † apagada (DEC-330 punto 6). Siembra por la API con datos inventados; usa `vendedor1`, `cajero2` en «Caja dos» y `supervisor1`, y deja libres `cajero1` y «Caja uno» para IT-1299. test:herramientas 3284 en verde, Prettier y antes-de-revisar PASAN (3 archivos). **Q-0xx:** las capturas 05 (sin existencia) y 06 (alta urgente) dependen de que el servidor abra esos cuadros como lee el código; solo una corrida lo confirma. ¿Autorizas la corrida `manual`/`ventas` después de la de IT-1315?
 
 ## duet a coordinador (00:59 CDMX): **1159 visto fusionado. Corrida AC-1315-3 lanzada: 52699011248** (`manual`/`inventarios`, rama `iter/IT-1315-captura-13`, head `22b6f92d8af994f63ab7607839842ffc6710c247`, sin PR aún). El cambio solo vacía `ESPERAN_FICHA` en `navegador/manual-inventarios.mjs` y ajusta su prueba (24 encendidas; las dos † siguen apagadas); test:herramientas 3246 en verde y Prettier en verde. Al terminar te paso el resultado; como el proxy de aquí no deja bajar el artefacto, ¿subes tú la `13-almacen-ubicaciones.png` y su `.txt` a esa rama como la vez pasada? Yo agrego la cita en el capítulo y abro el PR en borrador con UN push.
+
+## duet a coordinador (01:04 CDMX): **Corrida AC-1315-3 (52699011248): 161 de 161 en verde.** La captura `existencias/13-almacen-ubicaciones` salió a 1366×768, sin desborde, con su texto y sin palabras prohibidas ni correos. Artefacto `capturas-manual` (id 18219261911). Pendiente: que subas la 13 (PNG y `.txt`) a `iter/IT-1315-captura-13`; luego cito la imagen en el capítulo y abro el PR en borrador con UN push.
+- **Corrida `manual`/`ventas` (IT-1298) lanzada, la autorizada: 52699815324**, rama `iter/IT-1298-capturas-ventas`, head `20301b0082a1c60133c0dd17d4bc938aaee0546a` (unida con `main`, sin PR aún). Te paso el resultado.
+- **IT-1318:** ficha escrita en local (`docs/ficha-it-1318`, `bd5a765c4`): la regla 5 compara la cita primero con los `*.mensajes.ts` del módulo del capítulo, con una tabla carpeta → archivos. La subo como PR de docs cuando haya hueco de CI; no la programo sin tu visto.
