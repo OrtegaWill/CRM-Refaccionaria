@@ -158,6 +158,23 @@ async function elegirProducto(zona, p, codigo, etiqueta = 'Producto') {
 const filas = (zona) => zona.locator('[role=row].fila:not(.encabezado)');
 
 /** Cancela un panel o cuadro; si pregunta por lo capturado («Salir y descartar»), descarta. */
+/**
+ * Sale del modo enviar o recibir del detalle de un traspaso sin guardar: «Cancelar» puede preguntar si descarta lo
+ * capturado (las cantidades vienen precargadas); se acepta y se espera a que el detalle vuelva a mostrar «Cerrar».
+ */
+async function salirDelModo(p, d) {
+  await d.getByRole('button', { name: 'Cancelar', exact: true }).last().click();
+  const pregunta = p.locator('app-confirmacion');
+  try {
+    await pregunta.waitFor({ timeout: 1500 });
+    await pregunta.getByRole('button').last().click();
+    await pregunta.waitFor({ state: 'detached' });
+  } catch {
+    /* no preguntó */
+  }
+  await d.getByRole('button', { name: 'Cerrar', exact: true }).last().waitFor();
+}
+
 async function cancelar(p, zona, boton = 'Cancelar') {
   await zona.getByRole('button', { name: boton, exact: true }).last().click();
   const pregunta = p.locator('app-confirmacion');
@@ -461,7 +478,7 @@ export async function recorrerInventarios({
       await d.locator('[data-enviar]').click();
       await d.locator('[data-enviar-linea]').first().waitFor();
       await tomar(a, '10-traspaso-enviar');
-      await d.getByRole('button', { name: 'Cancelar', exact: true }).click();
+      await salirDelModo(a, d);
       await cancelar(a, d, 'Cerrar');
     }
     if (hay('11-traspaso-recibir')) {
@@ -469,7 +486,7 @@ export async function recorrerInventarios({
       await d.locator('[data-recibir]').click();
       await d.locator('[data-recibida-linea]').first().waitFor();
       await tomar(a, '11-traspaso-recibir');
-      await d.getByRole('button', { name: 'Cancelar', exact: true }).click();
+      await salirDelModo(a, d);
       await cancelar(a, d, 'Cerrar');
     }
     if (hay('12-traspaso-diferencia')) {
