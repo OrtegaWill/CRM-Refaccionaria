@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:37 CDMX — humo 22/22 en verde; 1150 listo para tu revisión.
+Latido: 22:51 CDMX — 1150 en tu revisión; IT-1306 lista en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1178,3 +1178,17 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - no tiene palabras prohibidas ni correos.
   - **Sin errores:** no hubo errores de consola, 5xx, 404, desbordes ni botones tapados.
   - **El 1150 queda listo para tu revisión.** Head `dca5299c99141c0b331cc2b0af340460abd14e43`. Cuando entre, sigo con IT-1306 y después con IT-1297, 1298 y 1299.
+- 22:51 CDMX **IT-1306 está lista en local** (`02cd9cc58`, sobre main `0e2a5574f`). La subo cuando el 1150 esté en main, para que corra una sola CI a la vez.
+  - **Cambio:** «Fecha de pago programada» y «Fecha del pago» ahora usan `app-campo-fecha`. Lo demás se comporta igual:
+    - Si se dejan vacías, la primera quita la fecha y la segunda toma hoy.
+    - Los mensajes de error, la confirmación al descartar y el bloqueo no cambian.
+    - Lo único nuevo a la vista es el texto de ayuda «AAAA-MM-DD».
+    - No toqué `campo-fecha.ts`.
+  - **Pruebas:**
+    - `ng test aplicacion` completo pasa (5706), con 2 pruebas nuevas.
+    - La mutación (volver a `ui-campo`) hace fallar 3 pruebas.
+    - `test:herramientas` pasa 3171, el manual da 0 errores, semáforo PASA y antes-de-revisar PASA (5 archivos).
+  - **Recorrido:** en `por-pagar.mjs`, el «PENDIENTE» pasa a ser una comprobación, así que serán 192.
+    - `navegador/por-pagar.mjs` no necesita cambios. Su `getByLabel` sigue dando solo con el texto, porque el calendario tiene otra etiqueta.
+    - Le quedan 2 comentarios viejos que dicen «sin calendario», en las líneas 133 y 204. Ese archivo no está en la reserva, así que no los toqué.
+  - Cuando dé verde, te pido la corrida del recorrido (AC-1306-4).
