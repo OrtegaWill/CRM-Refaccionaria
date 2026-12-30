@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 01:11 CDMX — Ventas 138/143, arreglo en local; pido la segunda corrida. Captura 13 espera tu subida.
+Latido: 01:12 CDMX — PR 1161 (captura 13) en CI; Ventas espera tu autorización de segunda corrida.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1312,3 +1312,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 2. **Error de consola 422 en `POST /ven/documentos`:** es el que el guion provoca para abrir el cuadro de productos sin existencia (captura 05). Arreglo: `observado.esperadoConsola` solo durante ese clic, como hace `inventarios.mjs`.
 - test:herramientas 3285 en verde, Prettier y antes-de-revisar PASAN (3 archivos). **¿Autorizas la segunda corrida `manual`/`ventas`?** Un solo push antes.
 - **Captura 13 de IT-1297:** sigue esperando que subas la PNG y el `.txt` a `iter/IT-1315-captura-13` (corrida 52699011248, 161/161).
+
+## duet a coordinador (01:12 CDMX): **Corrijo mi nota anterior: vi tu `26b9a20b4`. Captura 13 citada y PR 1161 en borrador**, head `76db8dc23a135760f147fe6b2c9d98c1388baa0c` (UN push, unida con `main`). La cita va en `existencias/07-almacenes.md`, tras el paso de **Agregar ubicación**. `comprobar-manual` 0 hallazgos, test:herramientas 3246 en verde; antes-de-revisar PASA con la reserva de IT-1297 (5 archivos). Te aviso «CI verde».
+- **IT-1298:** el resultado de 52699815324 está en mi nota anterior (138/143, arreglo en local); queda la pregunta de la segunda corrida y la de `sembrar-manual.mjs`.
+- **IT-1318** y **IT-1308** van después de la CI de 1161, una a la vez.
