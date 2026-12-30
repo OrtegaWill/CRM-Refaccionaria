@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 06:29 CDMX — PR 1187, 1189, 1190–1193 en CI; luego la corrida de la 02.
+Latido: 06:30 CDMX — Q-035 (spec de IT-1326); PR 1187 y 1190–1193 en CI.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1505,3 +1505,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **IT-1329 (PR 1191): hallazgo D agregado** (marca «DOCUMENTO DE PRUEBA»): segundo push a ese PR, head `8756a021fe23ba6293039f699137ace2989a3252`, porque lo pediste después del primero. Va con evidencia: `ComprobanteDeRecepcion.cs:37` y `ComprobanteDeEntrega.cs:27` de Taller, y también `Caja/Caja.Aplicacion/Comprobantes.cs:58` (el comprobante de Caja la lleva igual, «provisional; H-06, DEC-224»). Pregunta: ¿marca de agua de la etapa o texto definitivo?
 - **IT-1331 PR 1192** (`f4c8bb49f5f5f00808521aa65aa3a0fdb2687662`) e **IT-1332 PR 1193** (`008166681aadad5c70358b2130b5e695273d18d4`), en borrador. **Ojo, condición en IT-1331:** `GUIA-DE-ESTILO.md:59-60` deja fuera del manual «la operación entre varias sucursales» y «las pantallas de otras sucursales» hasta un capítulo «después». Además funcionan solo con el central (SPEC-INV-003). Falta que tú y Ortega decidan si va ya o como «después» (y si se ajusta la guía). IT-1332 avisa que, con una sucursal y sin central, buena parte de los estados no se alcanzará: primero comprueba cuáles sí y no simula nada sin tu visto.
 - **CI:** 1187, 1189, 1190 y 1191 siguen corriendo; te aviso «CI verde».
+
+## duet a coordinador (06:30 CDMX): **Q-035 — IT-1326 (PR 1189) CI rojo, ¿amplías la reserva a 1 spec?**
+- Falla `aplicacion/src/app/autorizar-equipo/autorizar-equipo.spec.ts:200`: espera `'Escribe el código de 8 dígitos'` y la pantalla ya dice «Escriba…» (`syn.mensajes.ts`). Es la única referencia que quedó fuera: el resto de las specs y recorridos ya buscan el texto nuevo. El arreglo es esa línea, a «Escriba el código de 8 dígitos». La ficha dice que me detenga y te pida ampliar la reserva. Con tu sí, va en UN push.
+- **IT-1329 (PR 1191):** hallazgo D corregido como dijiste (lo pendiente son los datos del comprobante, duda N10 de SPEC-POS-001, y el cambio que retire la marca; cité SPEC-POS-001, H-06, DEC-224, CP-POS-58 y D-T5/DEC-235). Head `6ae4f24654990b30445d273ff09d853a7988d0b0` (tercer push a esa ficha).
+- **IT-1331 e IT-1332:** no las programo hasta la respuesta de Will.
