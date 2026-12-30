@@ -17,6 +17,7 @@ import {
   DEVOLUCION,
   DIAS_VENCIDA,
   PREFIJO_TERMINAL_DEL_RECORRIDO,
+  SQL_CATALOGOS_SIN_MARCA,
   TEXTOS,
   USO,
   comprobar,
@@ -415,11 +416,22 @@ const ENTORNO = {
 /** El `sql` de mentira: fecha atrás la vigencia de la cotización que nombra la sentencia. */
 const sqlQueFecha = (api) =>
   vi.fn((sentencia) => {
+    if (SQL_CATALOGOS_SIN_MARCA.includes(sentencia)) return [];
     const [, dia] = /vigente_hasta = '([0-9-]+)'/.exec(sentencia);
     const [, id] = /UUID_TO_BIN\('([^']+)'\)/.exec(sentencia);
     api.cotizaciones.get(id).vigenteHasta = dia;
     return [];
   });
+
+describe('catálogos de la migración sin «(valor de prueba)»', () => {
+  it('renombra formas de pago y monedas quitando solo la marca', () => {
+    expect(SQL_CATALOGOS_SIN_MARCA).toHaveLength(2);
+    expect(SQL_CATALOGOS_SIN_MARCA[0]).toMatch(/^UPDATE core_forma_pago SET descripcion = /);
+    expect(SQL_CATALOGOS_SIN_MARCA[1]).toMatch(/^UPDATE core_moneda SET descripcion = /);
+    for (const q of SQL_CATALOGOS_SIN_MARCA)
+      expect(q).toMatch(/WHERE descripcion LIKE '%\(valor de prueba\)%'$/);
+  });
+});
 
 describe('preparar', () => {
   it('se niega fuera del entorno desechable sin llamar a la API', async () => {
@@ -441,6 +453,8 @@ describe('preparar', () => {
     const sql = sqlQueFecha(api);
     const x = await preparar(api.c, s, { estado: ENTORNO, sql });
     expect(verificarEstados(x.estados)).toEqual([]);
+    // Antes de sembrar, las formas de pago y monedas de la migración pierden «(valor de prueba)» (corrida 52699815324).
+    expect(sql.mock.calls.slice(0, 2).map((a) => a[0])).toEqual([...SQL_CATALOGOS_SIN_MARCA]);
     // El turno es de cajero2 en «Caja dos»: cajero1 y «Caja uno» quedan libres para el capítulo de Caja.
     const turno = api.llamadas.find((l) => l.ruta === '/pos/turnos');
     expect(turno).toMatchObject({ token: 'token-cajero2', cuerpo: { cajaId: s.cajas.C2 } });
@@ -479,9 +493,11 @@ describe('preparar', () => {
         etiqueta: plan.clientes[CLIENTE.enEspera].nombre,
       }),
     ]);
-    // La cotización vencida: una sola sentencia, solo para ella, con la fecha de hace unos días.
-    expect(sql).toHaveBeenCalledTimes(1);
-    expect(sql.mock.calls[0][0]).toContain(`'${diaDeLaSucursal(-DIAS_VENCIDA)}'`);
+    // La cotización vencida: una sola sentencia más, solo para ella, con la fecha de hace unos días.
+    expect(sql).toHaveBeenCalledTimes(SQL_CATALOGOS_SIN_MARCA.length + 1);
+    expect(sql.mock.calls[SQL_CATALOGOS_SIN_MARCA.length][0]).toContain(
+      `'${diaDeLaSucursal(-DIAS_VENCIDA)}'`,
+    );
     expect(x.estados.cotizacionVencida.vigenteHasta < HOY).toBe(true);
     expect(x.estados.cotizacionVigente.vigenteHasta >= HOY).toBe(true);
     // El anticipo: recibido en el turno y aplicado en parte al documento pendiente de su cliente.

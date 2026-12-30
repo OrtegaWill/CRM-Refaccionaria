@@ -209,7 +209,7 @@ export async function recorrerVentas({
   lib,
   capturas = capturasHabilitadas(),
 }) {
-  const { entrar, irA, paso } = lib;
+  const { entrar, irA, paso, observado } = lib;
   const habilitadas = new Map(capturas.map((x) => [x.nombre, x]));
   datos.habilitadas = [...habilitadas.keys()];
   datos.capturadas = [];
@@ -292,10 +292,17 @@ export async function recorrerVentas({
       .filter({ hasText: P.sinExistencia.codigo })
       .filter({ hasText: 'Faltan' })
       .waitFor();
-    // «pendiente» confirma la venta: el servidor la rechaza por la existencia (BR-VEN-003) y se abre el cuadro; nada se registra.
-    await mostrador(v).locator('[data-pendiente]').click();
+    // «pendiente» confirma la venta: el servidor la rechaza por la existencia (BR-VEN-003) con un 422 y se abre el cuadro;
+    // nada se registra. Ese 422 es el que el guion provoca, así que no cuenta como error de consola.
+    if (observado) observado.esperadoConsola = /\b422 \(Unprocessable/;
+    try {
+      await mostrador(v).locator('[data-pendiente]').click();
+      const d0 = v.locator('app-dialogo-faltantes');
+      await d0.locator('[data-faltante]').first().waitFor();
+    } finally {
+      if (observado) observado.esperadoConsola = null;
+    }
     const d = v.locator('app-dialogo-faltantes');
-    await d.locator('[data-faltante]').first().waitFor();
     await tomar(v, '05-venta-sin-existencia');
     await d.getByRole('button', { name: 'Cancelar', exact: true }).click();
     await d.waitFor({ state: 'detached' });

@@ -241,8 +241,22 @@ async function conAutorizaciones(c, admin, ruta, token, cuerpo, esperados) {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/**
+ * Los catálogos que siembra la migración `core/0005` llevan «(valor de prueba)» en el nombre (formas de pago y monedas). La
+ * devolución, el reembolso y la cancelación muestran la forma de pago, así que la captura los vería: se renombran aquí, en el
+ * entorno desechable, con el nombre llano (DEC-345). Primera corrida 52699815324: «de prueba» en las capturas 02, 03 y 04 de
+ * devoluciones.
+ */
+export const SQL_CATALOGOS_SIN_MARCA = Object.freeze([
+  "UPDATE core_forma_pago SET descripcion = TRIM(REPLACE(descripcion, '(valor de prueba)', '')) " +
+    "WHERE descripcion LIKE '%(valor de prueba)%'",
+  "UPDATE core_moneda SET descripcion = TRIM(REPLACE(descripcion, '(valor de prueba)', '')) " +
+    "WHERE descripcion LIKE '%(valor de prueba)%'",
+]);
+
 export async function preparar(c, s, { estado, plan = planDeSiembra(), sql = sqlDelEntorno } = {}) {
   exigirEntornoDesechable(estado);
+  for (const q of SQL_CATALOGOS_SIN_MARCA) sql(q);
   const t = s.admin;
   const producto = (i) => {
     const p = s.productos[plan.productos[i].codigo];
