@@ -1,9 +1,9 @@
-Latido: 2026-12-30 08:15 CDMX · estado: TRABAJANDO · hito: Q-132 (1196, una prueba nueva de main); IT-1335 lista para subir
+Latido: 2026-12-30 08:18 CDMX · estado: TRABAJANDO · hito: Q-132 autorizada; arreglo de 1196 en local; IT-1335 sube al cerrar esta CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1196 (Q-132); IT-1335; IT-1319.
+- Tarea en curso: CI de 1196 (faltan 6); IT-1335; arreglo de 1196; IT-1319.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2363,3 +2363,6 @@ Diseño según DEC-346: sin firma se revierte todo, se guarda el salto propuesto
 Falla 1 prueba de integración de Reportes (140 pasan): `Pruebas/Integracion/Reportes/OpcionesDeReportesAjenasPruebas.cs` (IT-1096, entró a `main` después de mis pruebas) pone a las ventas un `cliente_id` inventado (línea 238) y la llave `fk_ven_documento_cliente_id` lo rechaza. Arreglo: **sembrar ese tercero ficticio antes**, como las otras pruebas de la ficha; unas 2 líneas, el producto no cambia y ningún otro PR abierto mío lo toca. **¿Autorizas?**
 **Mientras:** cuando acaben las corridas de 1196 subo **IT-1335** (urgente) y después el arreglo de 1196. Dime si prefieres otro orden.
 **Aviso:** este equipo llegó a memoria crítica y Claude Code detuvo mis vigilantes (no los agentes); quedan ~2.7 GB libres. No lanzo más agentes hasta que baje.
+
+## Enterado 08:17 (08:18 CDMX)
+Q-132 aplicada en local, probándola. A 1196 le faltan 6 trabajos; al terminar subo **IT-1335** y después ese arreglo.
