@@ -1,0 +1,19 @@
+-- sustituye: d3a221f0625a660de4e42f49da53049714f75406d732bfaa37b7bfb73ac72d45
+-- Adjunto de 0004_llaves_foraneas.sql (IT-1305, NFR-INT-04). Si ese guion esta pendiente, el ejecutor corre este archivo en su lugar y anota el guion original, con su huella.
+-- Deja el mismo esquema, en la sucursal y en el central. Antes se buscan las filas sin su registro padre en las relaciones declaradas abajo: si hay alguna, no se ejecuta nada.
+-- Se puede repetir: hay un bloque por tabla, y solo agrega el indice y la llave si la llave no existe ya con esa misma definicion. Cada ALTER es atomico.
+
+-- huerfanas: rep_exportacion.solo_usuario_id -> core_usuario.id
+
+SET @guion = IF((
+  SELECT COUNT(*) FROM information_schema.key_column_usage k
+  JOIN information_schema.referential_constraints r ON r.constraint_schema = k.constraint_schema AND r.table_name = k.table_name AND r.constraint_name = k.constraint_name
+  WHERE k.table_schema = DATABASE() AND k.referenced_table_schema = DATABASE() AND k.table_name = 'rep_exportacion' AND r.delete_rule = 'RESTRICT' AND r.update_rule = 'RESTRICT'
+    AND (k.constraint_name, k.column_name, k.referenced_table_name, k.referenced_column_name) IN (('fk_rep_exportacion_solo_usuario_id', 'solo_usuario_id', 'core_usuario', 'id'))) = 1,
+  'DO 0',
+  'ALTER TABLE rep_exportacion
+    ADD INDEX ix_rep_exportacion_solo_usuario_id (solo_usuario_id),
+    ADD CONSTRAINT fk_rep_exportacion_solo_usuario_id FOREIGN KEY (solo_usuario_id) REFERENCES core_usuario (id) ON DELETE RESTRICT ON UPDATE RESTRICT');
+PREPARE sentencia FROM @guion;
+EXECUTE sentencia;
+DEALLOCATE PREPARE sentencia;
