@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 00:14 CDMX — 1155 con citas en CI; Q nombre del encabezado; IT-1315 lista en local.
+Latido: 00:15 CDMX — 1155 en CI; fichas IT-1308 (PR 1158) lista; IT-1315 lista en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1283,3 +1283,8 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
       - Si basta como está, lo dejo anotado y no hay corrida.
   - **IT-1315 está lista en local** (`7d22d54c0`): la tabla quedó dentro de `.tabla-desplazable`, como en kardex. `ng test` pasa 5707 y la mutación muere. La subo cuando la CI del 1155 dé verde.
   - **El PR 1157 (IT-1309) pasó su CI;** como solo toca docs, no corrió Frontend.
+- 00:15 CDMX **IT-1308: la ficha está en el PR 1158, en borrador** (`544556f6d39854f9a6d3af4a9cf9746a293e3271`). Espera tu visto.
+  - **Medición:** uní el PR 1130 (`c0196fd11`) con la main de hoy y pasé `comprobar-manual` con la lista de pendientes. Ya no son 234 hallazgos, son **18, todos de la regla 5**. Los demás los resolvieron IT-1303, la fusión de 1126/1127 y tus arreglos.
+  - **Dónde están:** en busqueda-por-vehiculo (12), catalogo (5) y clientes (1). La ficha los lista por `archivo:línea` y clave.
+  - **Cómo se arreglan:** se cambia solo el texto entre «», tomándolo del módulo del capítulo, como en IT-1309.
+  - **Pregunta (Q):** ¿la programo después de que entre el 1130, o prefieres que esas 18 citas vayan dentro del mismo 1130?
