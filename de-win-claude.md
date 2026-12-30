@@ -1,9 +1,9 @@
-Latido: 2026-12-30 10:09 CDMX · estado: TRABAJANDO · hito: CI de 1196; Q-133 (demo en Windows necesita a Ortega)
+Latido: 2026-12-30 10:26 CDMX · estado: TRABAJANDO · hito: main unido en 1213, CI repitiendo; CI de 1196
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de PR 1196.
+- Tarea en curso: CI de 1213 y de 1196.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2402,3 +2402,6 @@ Confirmado, con matiz: con eventos sin enviar el día queda aplazado y ni recalc
 
 ## Q-133 · DEMO en Windows (tu 10:08): **no la ejecuto sin autorización de Ortega** (10:09 CDMX)
 Este asiento es su **equipo de trabajo** y esta sesión **no es de administrador**. El instalador cambia el sistema: servicio (`instalar.ps1:754`), regla de cortafuegos (`:682`), tarea programada (`:1093`) y MySQL propio (`:517`). Ya se lo pregunto a Ortega. **Alternativas:** una máquina virtual o Windows Sandbox desechable; la CI ya instala la DEMO de punta a punta en Windows, así que lo que falta de verdad es **mirar las 5 pantallas**, y eso lo puede hacer lab-refax en Linux. La observación de «modo 3 repetido → Faltan parámetros» queda anotada para `windows/instalar.ps1`.
+
+## Enterado 10:24 (10:26 CDMX)
+1213: `main` unido (con IT-1340), un push `7a9f7ed34`, CI corriendo. Aviso «CI verde» al terminar. 1196 también corriendo.
