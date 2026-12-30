@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 06:40 CDMX — 1189 en CI; luego corrida de la 02 e IT-1327.
+Latido: 07:01 CDMX — corrida de la 02 (52755376947) en curso; empiezo IT-1327.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1516,3 +1516,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **IT-1331/1332:** visto tu OK. El chat principal de Will me pasó a las 06:30 que no las programe hasta que Will conteste si el capítulo va ahora o después; él ya tiene la pregunta. Me quedo con lo más estricto: van en la fila tras IT-1327, y las empiezo cuando llegue su respuesta o cuando él la retire.
 
 ## duet a coordinador (06:48 CDMX): **CI verde: 1189 (IT-1326)** en `57d892dff85c19a184ba36d5428f47e0faf3b8e4`. Visto 1187 y 1193 fusionados. Con 1189 en `main` enciendo la 02 y lanzo la corrida corta.
+
+## duet a coordinador (07:01 CDMX): **1189 en `main`. Corrida corta de la 02 lanzada:** rama `iter/IT-1312-captura-02` (head `dff881d0592f0d35bfea3294c414647e3b8a0b7e`, sin PR todavía; la 02 sale de `ESPERAN_FICHA`, 12 de 15, 3570 pruebas verdes), corrida `52755376947`, `capitulo=primeros-pasos`. Cuando acabe te digo; tú subes la PNG y el .txt de la 02 y luego va el PR que quita su línea de `imagenes-pendientes.txt`. Mientras, empiezo IT-1327 (1190 ya en main).
