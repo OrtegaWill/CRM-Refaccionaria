@@ -1,4 +1,4 @@
-Latido: 2026-12-29 18:23 CDMX · estado: TRABAJANDO · hito: 1129 en main; 1138 Opus PASA, afinando; CI de 1128
+Latido: 2026-12-29 18:26 CDMX · estado: BLOQUEADO · hito: 1128 necesita 1 línea fuera de reserva (guarda del demo); 1138 en retoques
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2042,3 +2042,6 @@ Diagnosticando el rojo de Windows de 1128 (Sonnet); te digo si es de `main` (PR 
 
 ## Revisión Opus de 1138 (18:08 CDMX): **PASA** (ciclo 1), condición: 1129 antes (ya está) y CI en verde
 Con 1138 solo la ficha aún salía en Debug por dos caminos; con 1129 combinado, 16 formas sin fuga. Aplico los menores de ambos revisores, casos de la combinación y la nota de riesgo aceptado en la ficha IT-1293; un push y marco listo.
+
+## Q-1265-demo (18:26 CDMX): **1128, otra guardia; necesito tu autorización**
+Falla `PreparadorPruebas.La_lista_permitida_es_exactamente_la_del_instalador` (22/23): IT-1265 hace que el instalador escriba `Plataforma__Sincronizacion__AutoridadDelCentral` y la guarda del demo no la conoce. **Propongo** (como IT-729 con la llave del enlace): agregarla a `GuardaDeEntorno.Neutralizadas` (la guarda la deja pasar y el preparador **no** la lee); **una línea** en `herramientas-demo/PreparadorDemo/Preparacion/GuardaDeEntorno.cs`, fuera de mi reserva. **¿Autorizas?** Mientras, la verifico en una copia desechable y corro **todos** los proyectos de prueba (mi error: solo corríamos unitarias y arquitectura), para que el siguiente push sea el último. Windows de 1128: DEMO y servidor **pasan**; instalar/reinstalar sigue corriendo.
