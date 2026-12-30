@@ -129,7 +129,9 @@ export async function recorrer({ navegador, siembra: s }) {
     R.programacion = {
       envioConImposible: intentos,
       errorImposible:
-        limpio(await det.innerText()).match(/Escribe una fecha real[^.]*\./)?.[0] ?? '',
+        limpio(await det.innerText()).match(/Escrib[ae] una fecha real[^.]*\./)?.[0] ?? '',
+      // Falla de producto pendiente (al coordinador): la fecha programada se escribe sin calendario. Se anota, no se arregla.
+      calendarioEnDetalle: await det.locator('input[data-calendario]').count(),
     };
     await foto(p, 'PP2-fecha-imposible');
     await campo.fill(s.fechaProgramada);
@@ -199,6 +201,8 @@ export async function recorrer({ navegador, siembra: s }) {
     'C. Un pago mayor que lo que se debe: la pantalla y el servidor lo rechazan',
     async () => {
       const f = await abrirPago();
+      // Falla de producto pendiente (al coordinador): «Fecha del pago» se escribe sin calendario. Se anota, no se arregla.
+      R.calendarioEnPago = await f.locator('input[data-calendario]').count();
       await f.getByLabel('Importe del pago (pesos, con punto decimal)').fill(s.montos.excedido);
       // 1) Repartido a mano más que el saldo: lo frena la pantalla y no sale nada.
       const reparto = f.getByLabel(new RegExp(`^A ${d2.folio} `));
