@@ -327,7 +327,7 @@ fi
 # ---------------------------------------------------------------- 12. humo del central
 docker cp "$AQUI/humo-central.sh" "$CT:/root/humo-central.sh" || parar "paso 12: no se copió humo-central.sh"
 OPC_HUMO=(); [ "$COMBINACION" != C1 ] || OPC_HUMO=(--cacert /root/raiz.crt)
-SALIDA_HUMO="$(ce bash /root/humo-central.sh --dominio "$NOMBRE_CENTRAL" ${OPC_HUMO[*]} --carpeta "$CARPETA_C" --nombre-servicio plataforma-central 2>&1)"; RC_HUMO=$?
+SALIDA_HUMO="$(ce bash /root/humo-central.sh --dominio "$NOMBRE_CENTRAL" "${OPC_HUMO[@]}" --carpeta "$CARPETA_C" --nombre-servicio plataforma-central 2>&1)"; RC_HUMO=$?
 if [ "$RC_HUMO" = 0 ] && ! grep -q '^FALLA' <<< "$SALIDA_HUMO"; then pasa "12 humo-central.sh en red local sale 0, sin líneas FALLA"
 else echo "$SALIDA_HUMO" >&2; falla "12 humo-central.sh debía salir 0 sin líneas FALLA (salió $RC_HUMO)"; fi
 
