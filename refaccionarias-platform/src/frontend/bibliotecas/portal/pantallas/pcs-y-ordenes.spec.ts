@@ -314,7 +314,7 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
     await m.listo();
     releer(m);
     await m.listo();
-    expect(m.aviso()?.textContent).toContain('Ya no existe o no está a tu alcance.');
+    expect(m.aviso()?.textContent).toContain('Ya no existe o no está a su alcance.');
     expect(m.foco()).toBe(m.aviso());
 
     await m.pulsar(m.nombrado('Suspender la PC Caja uno'));

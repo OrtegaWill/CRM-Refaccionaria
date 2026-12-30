@@ -196,7 +196,7 @@ describe('Portal: pantalla de existencia en red (IT-744; SPEC-SYN-003 §6 y §7.
       .expectOne((p) => p.url.startsWith(EXI))
       .flush({ codigo: 'core.permiso.denegado', mensaje: 'x' }, { status: 403, statusText: 'x' });
     await m.listo();
-    expect(m.raiz().textContent).toContain('No tienes permiso para consultar existencias');
+    expect(m.raiz().textContent).toContain('No tiene permiso para consultar existencias');
     expect(m.q('[data-reintentar]')).toBeNull();
     await m.buscar();
     m.ctl.expectOne((p) => p.url.startsWith(EXI)).error(new ProgressEvent('error'));

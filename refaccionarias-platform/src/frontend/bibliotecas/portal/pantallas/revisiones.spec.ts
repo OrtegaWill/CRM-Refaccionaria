@@ -219,7 +219,7 @@ describe('Portal: cola de revisión (IT-665; SPEC-SYN-003 §6; SPEC-SYN-002 §8.
     await m.listo();
     m.lista().flush({ elementos: [revision('r-1')] });
     await m.listo();
-    expect(m.aviso()).toContain('No tienes permiso para esta acción.');
+    expect(m.aviso()).toContain('No tiene permiso para esta acción.');
 
     await m.pulsar('Confirmar reintento');
     m.ctl.expectOne(`${LISTA}/r-1/reintentar`).error(new ProgressEvent('error'));

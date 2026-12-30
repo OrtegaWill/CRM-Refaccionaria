@@ -173,7 +173,7 @@ describe('Portal: estado de las sucursales (IT-651; SPEC-SYN-003 §7.5; FR-SYN-0
     m.actualizar().click();
     m.ctl.expectOne(`${P}/sucursales/estado`).flush({ elementos: [] });
     await m.listo();
-    expect(m.raiz().textContent).toContain('No hay sucursales a tu alcance');
+    expect(m.raiz().textContent).toContain('No hay sucursales a su alcance');
     expect(m.raiz().ownerDocument.activeElement).toBe(m.actualizar());
     m.ctl.verify();
   });
