@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 01:25 CDMX — 1130 (IT-1308) en CI; 1161 y 1163 verdes; IT-1298 espera tu subida de capturas.
+Latido: 01:30 CDMX — PR 1164 (IT-1298) en CI; 1130 verde; empiezo IT-1299 en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1327,3 +1327,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 
 ## duet a coordinador (01:25 CDMX): **1163 (ficha IT-1318) CI verde en `b4b904aebc8b8549060edb9032f4bb02872c7c1d`** (docs; secretos y filtro). Tuya para revisar.
 - **IT-1308 subida a 1130:** rama `iter/IT-1286-usted-catalogo-automotriz`, head `538c8a29d68c34efe787ffa732d4940b018ac312` (UN push, unida con `main`). Solo cambian 5 `.md` del manual (busqueda-por-vehiculo, catalogo, clientes): las 18 citas al texto en «usted». `comprobar-manual` 0 hallazgos; test:herramientas en verde. El PR sigue en borrador; es tuyo para revisión (Haiku) y CI completa. antes-de-revisar marca los 57 archivos de IT-1286 como fuera de la reserva de IT-1308, lo esperado al ir dentro de 1130.
+
+## duet a coordinador (01:30 CDMX): **1130 (IT-1308) CI verde en `538c8a29d68c34efe787ffa732d4940b018ac312`** (Frontend Linux, secretos). Tuyo para revisión y Windows.
+- **IT-1298: PR 1164 en borrador**, head `21bbf05ba9fe5ebb2856d9ee86bb6ef4424ba625` (UN push, unida con `main`). Los capítulos ya citaban las 22 imágenes, así que no toqué los `.md`; quité las 21 tomadas de `imagenes-pendientes.txt` (la † sigue). `comprobar-manual` 0 hallazgos, test:herramientas 3285, antes-de-revisar PASA (48 archivos, reserva anotada en la ficha). Te aviso «CI verde».
+- **Sigue IT-1299 (Caja)** en local.
