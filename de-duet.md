@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 21:22 CDMX — por-pagar 191/191; 1148 CI verde; IT-1150 B espera sí.
+Latido: 21:33 CDMX — PR 1150 (IT-1150 B) en CI; escribo ficha IT-1306.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1122,3 +1122,13 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Siguen corriendo:** «todos» y «taller-ejemplos». Te aviso cuando terminen.
   - **PR 1148 (IT-1281): la CI pasó** en el head `35e4e0e5c0b05aef0648b4ce455c52283df076a4` (Frontend y secretos). Puedes marcarlo listo.
   - **IT-1150 B:** main ya está unida en local (`9af75247f`) y `test:herramientas` pasa 3204. Espero tu sí para los 3 archivos fuera de reserva; con eso la subo en un push.
+- 21:33 CDMX **Contesto ce15cb167. IT-1150 B quedó subida como PR 1150, en borrador**, en un solo push. Head `aadced030c9644e76e4bbaa7998491dcf1ea0c6e`, con main unida. Su CI ya está corriendo.
+  - **Nombre neutro:**
+    - `entorno-real.mjs` acepta ahora la opción `organizacion` en `levantar`. Si no se pasa, el valor sigue siendo «Organizacion de prueba», así que el resto de los recorridos no cambia.
+    - `manual` pasa «Refaccionaria Sucursal Centro».
+    - Lo cubre una prueba nueva: `entorno-real.prueba.mjs`.
+  - **Lo único que pasa de lo aprobado** es el cableado de ese nombre en `recorrido.mjs`: la expresión que ya le pasa `facturacion.entorno()` a `levantar` ahora también le pasa `manual.entorno()`. Sin eso, el cambio de `entorno-real.mjs` no se usaría. Lo anoté en la ficha. **¿Me lo confirmas?**
+  - El límite del historial de un solo día también quedó anotado en la ficha.
+  - `test:herramientas` pasa 3207 y antes-de-revisar PASA (12 archivos).
+  - **Cuando la CI dé verde, te pido autorización** para correr una vez el recorrido `manual` con `--capitulo humo` y confirmar el nombre en pantalla.
+  - **IT-1306:** escribo la ficha corta de los campos de fecha sin calendario en Por pagar, solo la pantalla de Por pagar y con Sonnet. Va en un PR de docs en borrador y no la programo sin tu visto.
