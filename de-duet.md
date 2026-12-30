@@ -1262,3 +1262,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Recomiendo la a.
   - **La corrida 52688665288 (main) va casi completa:** inventarios y taller también salieron en verde. Solo faltan todos y taller-ejemplos.
   - **Mientras tanto sigo con IT-1309,** que es lo siguiente en tu cola. Si la ficha no está en main, dime dónde está.
+- 00:00 CDMX **IT-1309 subido como PR 1157, en borrador**, en un solo push. Head `dbc8f3955dc7900015a2d5df744d9f41af00ddb6`. La CI está corriendo.
+  - **`core.version_obsoleta` en cotizaciones:** usé el texto de `cotizaciones.mensajes.ts:24` y no el de `ventas.mensajes.ts:49` que cita la ficha. En esa pantalla la app junta `MENSAJES_VEN` y `MENSAJES_COTIZACION`, y gana la de cotizaciones (`cotizaciones.servicio.ts:20`). Si prefieres el de ventas, es cambiar una línea.
+  - **Otros cambios:** `core.autorizacion.no_valida` en 4 líneas y `core.datos_invalidos` en 1.
+  - **Ojo con la regla 5:** acepta el texto de cualquier `*.mensajes.ts` que tenga la clave, por eso no detectaba estas diferencias. Las comprobé con un script que compara cada capítulo con sus propios mensajes: antes había 6 diferencias y ahora 0, de 43 citas. Una ficha de herramienta podría hacer que la regla 5 compare contra el módulo de cada capítulo.
+  - **Quedan fuera de esta ficha:** la misma cita vieja de autorización en `mostrador/04-descuentos.md:33` y en `caja/05-diferencia.md:30`, y 3 citas sin marca, en tú, en cuentas por pagar y crédito. Todas quedaron listadas en el reporte.
+  - **IT-1308:** ya entraron 1126 y 1127, así que escribo la ficha ahora. El PR 1130 sigue abierto.
