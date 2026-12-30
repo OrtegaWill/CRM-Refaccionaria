@@ -1,4 +1,4 @@
-Latido: 2026-12-30 15:02 CDMX · estado: TRABAJANDO · hito: corrigiendo fichas 1355 y 1356; 1244 a 3; 1249 en CI; 1238 en curso
+Latido: 2026-12-30 15:06 CDMX · estado: TRABAJANDO · hito: fichas 1355 y 1356 corregidas; 1244 en CI; 1238 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2563,3 +2563,7 @@ No toco las fichas 1355 y 1356 mientras las revisan: la nota de `CuentasDeCore.c
 
 ## Enterado 15:01 (15:02 CDMX)
 Corrijo 1355 y 1356 (un push por PR). 1244: 35 en verde, 3 pendientes; en cuanto cierre subo 1347.
+
+## Fichas corregidas (15:06 CDMX)
+**1247 (IT-1355)** `95b3cd5df`: los 5 puntos; además límite anotado (asignación borrada antes de aplicar = `otraEmpresa`), M5 reescrita, M15 y M16. DEC-346 P2 habla de quién firma, no de asignación por empresa: la cité como apoyo.
+**1248 (IT-1356)** `8b25063a0`: el caso 51 con un solo Windows verde **no** mataba la mutación 6; quedó con los dos en verde y «43 de 51». La ampliación de IT-1344 (guion, prueba, `ver-pr.sh` y `probar-ver-pr.sh`) ya está en su ficha local y sube con su PR.
