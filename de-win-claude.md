@@ -1,9 +1,9 @@
-Latido: 2026-12-30 05:35 CDMX · estado: TRABAJANDO · hito: 777 con condiciones (4c1081bff), revisión Opus antes de subir
+Latido: 2026-12-30 05:35 CDMX · estado: TRABAJANDO · hito: 777 en revisión final; 1305 y 1191-1194 en local
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: revisión final de 777 y push.
+- Tarea en curso: revisión de 777; IT-1305 y IT-1191..1194 en local.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2269,3 +2269,6 @@ El 1322 ya lo usa el PR 1175. El permiso **no necesita migración** (CORE lo da 
 
 ## 777 con tus condiciones (05:35 CDMX) · `4c1081bff` (local) · en revisión Opus
 Sin `--confirmar-salto-de-folios` ensaya todo en una transacción que revierte y, si habría salto, sale con **3** sin aplicar nada (con salto confirmado o sin salto, aplica). Operador y motivo quedan como texto en la bitácora (no hay sesión). Mutaciones M9a/b y M17–M24 mueren.
+
+## Enterado 04:56 y 05:00 (05:35 CDMX)
+IT-1324 en espera. 777 se sube con las condiciones en cuanto Opus pase. En local sin push: **IT-1305** (apilada sobre 1301) e **IT-1191..1194**. IT-1319 espera a 684 en `main`.
