@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 13:56 CDMX · estado: TRABAJANDO · hito: IT-1267 ciclo 1 de Opus: corrijo serie/dias de la renovacion, bit de ejecucion, guias, 3 mutaciones; UN push
+Latido: 2026-12-30 14:38 CDMX · estado: TRABAJANDO · hito: IT-1267 ciclo 1 de Opus corregido en local (mutaciones mueren, guias, bit +x); investigo un fallo intermitente del paso 9 (primer latido tarde) antes del push
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
