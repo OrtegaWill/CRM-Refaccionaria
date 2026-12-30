@@ -16,6 +16,9 @@ Para ver la última verificación: consultar existencias. <!-- permiso: inv.exis
 
 1. Entre a **Existencias**, pestaña **Verificación de saldos** (`/existencias/verificacion`).
 2. Seleccione **Verificar ahora**. Aparece «Verificación terminada».
+
+   ![Verificación de saldos](imagenes/14-verificacion-saldos.png)
+
 3. Si hay diferencias, cada línea muestra **Existencia**, **Reservado** y **En tránsito**, con el estado **Con diferencia** o **Ya coincide**.
 4. Marque las líneas y seleccione **Recalcular marcadas**.
 5. Revise el antes y el después, escriba el **Motivo** (hasta 200 caracteres) y seleccione **Recalcular**. No se edita ningún movimiento, reserva ni traspaso: solo cambia el saldo guardado.

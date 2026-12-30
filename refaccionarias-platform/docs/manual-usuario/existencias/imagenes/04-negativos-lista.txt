@@ -1,0 +1,55 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Negativos pendientes
+Más opciones
+Negativos pendientes
+Pendientes
+Regularizados
+Todos
+Almacén
+Todos los almacenes
+Ver 50 filas
+PRODUCTO
+ALMACÉN
+CANTIDAD
+REGULARIZADA
+ESTADO
+CREADO
+REGULARIZADO EL
+AUTORIZACIÓN
+BRN-1022 · Amortiguador de eje delantero ojo-perno 500 mm Brintor
+PRINCIPAL · Almacén principal
+3
+0
+Pendiente
+2026-12-29 23:55
+Autorizado
+Página 1 de 1 · 1 negativos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
