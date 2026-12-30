@@ -196,7 +196,7 @@ describe('IT-102 SPEC-VEN-003 §5.1: aplicar anticipo antes de cobrar', () => {
     expect(el.querySelector('[data-sin-pestana]')).toBeNull();
     await (f.componentInstance as unknown as { consultar(): Promise<void> }).consultar();
     await asentar(f);
-    expect(el.querySelector('[data-sin-pestana]')?.textContent).toContain('Libera espacio');
+    expect(el.querySelector('[data-sin-pestana]')?.textContent).toContain('Libere espacio');
   });
 
   it('BR-VEN-012 (IT-110): con solo la lista fallida habla de la lista, y el saldo releído se ve', async () => {
