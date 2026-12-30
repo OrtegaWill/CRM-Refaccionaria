@@ -102,7 +102,7 @@ Menú **Caja**, pestaña **Cajas**: `/caja/cajas`.
 |---|---|---|---|---|
 | **Nueva caja** | Alta. | Para una caja nueva. | **Administrar empresas y sucursales** <!-- permiso: core.sucursal.administrar --> | «No tienes permiso para administrar las cajas» |
 | **Editar** | Cambia nombre, PC o estado. | Para corregir. | Igual <!-- permiso: core.sucursal.administrar --> | «La caja tiene un turno abierto: no se puede cambiar ni desactivar.» <!-- error: pos.caja.con_turno_abierto --> |
-| **Guardar**, **Cancelar** | Guarda o cierra. | En el formulario. | Igual <!-- permiso: core.sucursal.administrar --> | «Revisa los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> |
+| **Guardar**, **Cancelar** | Guarda o cierra. | En el formulario. | Igual <!-- permiso: core.sucursal.administrar --> | «Revise los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> |
 
 ### Campos y filtros
 

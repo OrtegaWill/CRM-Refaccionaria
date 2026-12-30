@@ -161,7 +161,7 @@ Si una unidad cambió de dueño, ya no aparece en la lista de unidades del clien
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
 | «Escribe el nombre.» | Falta el nombre | Captúrelo |
-| «Revisa los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> | Algún dato no cumple; en el alta rápida, falta el teléfono | Revise los campos; en el alta rápida escriba nombre y teléfono |
+| «Revise los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> | Algún dato no cumple; en el alta rápida, falta el teléfono | Revise los campos; en el alta rápida escriba nombre y teléfono |
 | «Ya hay una ficha parecida. Revise las coincidencias.» <!-- error: ter.tercero.posible_duplicado --> | Puede ser la misma persona | Use la ficha existente o confirme que es otra |
 | «Ya existe un tercero con ese identificador fiscal. Use la ficha existente.» <!-- error: ter.tercero.identificador_fiscal_repetido --> | El identificador fiscal ya está en otra ficha | Abra la ficha que existe |
 | «La clasificación elegida no existe o está inactiva.» <!-- error: ter.tercero.clasificacion_no_valida --> | La clasificación se desactivó | Elija otra |
