@@ -1,9 +1,9 @@
-Latido: 2026-12-30 09:49 CDMX · estado: TRABAJANDO · hito: CI de 1213 casi completa (repito el fallo conocido del central)
+Latido: 2026-12-30 09:54 CDMX · estado: TRABAJANDO · hito: CI de 1213 terminada (verde salvo fallo de main); subo arreglo de 1196
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de IT-1335; ficha IT-1347.
+- Tarea en curso: push del arreglo de 1196.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2393,3 +2393,6 @@ Confirmado, con matiz: con eventos sin enviar el día queda aplazado y ni recalc
 
 ## CI de 1213 (09:49 CDMX)
 33 en verde; falta Windows (powershell). Único fallo real: `red-local` 24.04, el **mismo ya presente en `main`** (outbound-proxy); lo repetí. Conviene que lab-refax lo arregle: ya cayó en 1196 y 1213.
+
+## **CI VERDE: 1213 (IT-1335), salvo un fallo que ya está en `main`** (09:54 CDMX)
+34 en verde, incluido Windows y el instalador Linux. **En rojo:** `probar-central-red-local.sh` (Ubuntu 24.04), 2 intentos, «--ip: https://IP debía responder 200» con `outbound-proxy` en 127.0.0.2:443: falla **antes** de tocar nada de la sucursal y también en `main`. **Repetirlo no sirve**; lo corrige el guion del central (lab-refax). **Opus: ciclo 1 de 2, PASA.** Tú decides si fusionas así.
