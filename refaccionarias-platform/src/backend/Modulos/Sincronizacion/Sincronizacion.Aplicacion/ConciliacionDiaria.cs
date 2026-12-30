@@ -145,7 +145,8 @@ public static class CalculoDeConciliacion
 /// Conciliación diaria, lado de la sucursal (SPEC-SYN-002 §8.10): envía los totales del día local cerrado de cada <see cref="IExportadorDeLineaBase"/>
 /// (<c>TotalesAsync(sucursal, día, día)</c>). El día lo da la zona de la sucursal (<see cref="IZonaDeLaSucursal"/>: la de la sucursal o, si no la hay,
 /// la de la empresa). No concilia con eventos sin enviar ni con una línea base sin resolver: los totales no pueden coincidir todavía. Lo que el central
-/// marcó <c>repetir</c> se manda otra vez en la siguiente vuelta, y un día en <c>alerta</c>, a las 24 horas de su último intento (SC-039).
+/// marcó <c>repetir</c> se manda otra vez en la siguiente vuelta, y un día en <c>alerta</c>, a las 24 horas de su último intento (SC-039). Cada vuelta
+/// manda primero ayer y como máximo <c>MaximoDeDiasPorVuelta</c> días, y se corta si el central no está disponible (IT-1347).
 /// </summary>
 public sealed class ConciliarDelDia(LlamadasDelEnlace llamadas, IEnumerable<IExportadorDeLineaBase> exportadores, IZonaDeLaSucursal zona)
 {
@@ -154,9 +155,14 @@ public sealed class ConciliarDelDia(LlamadasDelEnlace llamadas, IEnumerable<IExp
     /// <summary>Lo que se espera para repetir un día en alerta: la tarea pasa cada pocos minutos y sin esto lo reenviaría en cada vuelta.</summary>
     private static readonly TimeSpan EsperaDelDiaEnAlerta = TimeSpan.FromHours(24);
 
+    /// <summary>Tope técnico de días que se intentan en una vuelta (IT-1347); el resto sale en las vueltas siguientes.</summary>
+    private const int MaximoDeDiasPorVuelta = 7;
+
     /// <summary>
     /// El día local cerrado (el de ayer en la zona de la sucursal), los marcados <c>repetir</c> y los que están en <c>alerta</c> desde hace 24 horas o más.
     /// El último intento es el del día, no el de cada módulo: la fila de un módulo que ya no existe no se actualiza y repetiría el día en cada vuelta.
+    /// Ayer se envía primero, porque solo se agrega mientras es ayer; después los demás, del más antiguo al más nuevo, hasta el máximo por vuelta. La
+    /// primera falla por central no disponible termina la vuelta; la falla propia de un día no. Los resultados salen en orden de día.
     /// </summary>
     public async Task<IReadOnlyList<ResultadoDeConciliacion>> EjecutarDelDiaCerradoAsync(CancellationToken cancelacion)
     {
@@ -174,49 +180,62 @@ public sealed class ConciliarDelDia(LlamadasDelEnlace llamadas, IEnumerable<IExp
                 ("@s", enlace.SucursalId), ("@e", enlace.EmpresaId), ("@limite", llamadas.Reloj.Ahora - EsperaDelDiaEnAlerta))),
             cancelacion)).Valor.ToList();
         var ayer = hoy.AddDays(-1);
-        if (!dias.Contains(ayer))
+        var tocaAyer = dias.Remove(ayer);
+        if (!tocaAyer)
         {
             var yaHecho = (await llamadas.Operacion.EjecutarAsync(
                 async ct => Resultado.Correcto(await new ComandosSql(llamadas.Operacion).ContarAsync(
                     "SELECT COUNT(*) FROM syn_conciliacion WHERE sucursal_id = @s AND dia = @d", ct, ("@s", enlace.SucursalId), ("@d", ayer.ToDateTime(TimeOnly.MinValue)))),
                 cancelacion)).Valor > 0;
-            if (!yaHecho)
-            {
-                dias.Add(ayer);
-            }
+            tocaAyer = !yaHecho;
+        }
+
+        if (tocaAyer)
+        {
+            dias.Insert(0, ayer);
         }
 
         var resultados = new List<ResultadoDeConciliacion>();
-        foreach (var dia in dias)
+        foreach (var dia in dias.Take(MaximoDeDiasPorVuelta))
         {
-            resultados.Add(await EjecutarAsync(dia, cancelacion));
+            var (resultado, centralNoDisponible) = await IntentarAsync(dia, cancelacion);
+            resultados.Add(resultado);
+            if (centralNoDisponible)
+            {
+                break;
+            }
         }
 
-        return resultados;
+        return [.. resultados.OrderBy(r => r.Dia)];
     }
 
-    public async Task<ResultadoDeConciliacion> EjecutarAsync(DateOnly dia, CancellationToken cancelacion)
+    public async Task<ResultadoDeConciliacion> EjecutarAsync(DateOnly dia, CancellationToken cancelacion) => (await IntentarAsync(dia, cancelacion)).Resultado;
+
+    /// <summary>
+    /// Concilia un día. <c>CentralNoDisponible</c> (sin respuesta, tiempo agotado, 429, 502, 503 o 504) distingue la falla que no es de ese día.
+    /// </summary>
+    private async Task<(ResultadoDeConciliacion Resultado, bool CentralNoDisponible)> IntentarAsync(DateOnly dia, CancellationToken cancelacion)
     {
         if (await llamadas.LeerAsync(cancelacion) is not { } enlace)
         {
-            return new ResultadoDeConciliacion(VueltaDeConciliacion.SinEnlace, dia);
+            return (new ResultadoDeConciliacion(VueltaDeConciliacion.SinEnlace, dia), false);
         }
 
         if (enlace.Estado != "enlazado")
         {
-            return new ResultadoDeConciliacion(VueltaDeConciliacion.Suspendida, dia);
+            return (new ResultadoDeConciliacion(VueltaDeConciliacion.Suspendida, dia), false);
         }
 
         var lista = exportadores.OrderBy(e => e.Modulo, StringComparer.Ordinal).ToList();
         if (lista.Count == 0)
         {
-            return new ResultadoDeConciliacion(VueltaDeConciliacion.SinModulos, dia);
+            return (new ResultadoDeConciliacion(VueltaDeConciliacion.SinModulos, dia), false);
         }
 
         var sinEnviar = await llamadas.EventosSinEnviarAsync(enlace.SucursalId, cancelacion);
         if (sinEnviar > 0 || await llamadas.HayLineaBaseSinResolverAsync(enlace.SucursalId, cancelacion))
         {
-            return new ResultadoDeConciliacion(VueltaDeConciliacion.Aplazada, dia);
+            return (new ResultadoDeConciliacion(VueltaDeConciliacion.Aplazada, dia), false);
         }
 
         try
@@ -227,37 +246,36 @@ public sealed class ConciliarDelDia(LlamadasDelEnlace llamadas, IEnumerable<IExp
             var respuesta = await llamadas.LlamarAsync(enlace, "conciliaciones", cuerpo, cancelacion);
             if (respuesta is null)
             {
-                return new ResultadoDeConciliacion(VueltaDeConciliacion.Suspendida, dia);
+                return (new ResultadoDeConciliacion(VueltaDeConciliacion.Suspendida, dia), false);
             }
 
             if (respuesta.Estado == 403 && await llamadas.AnotarEstadoAsync(enlace, respuesta.Codigo, cancelacion))
             {
-                return new ResultadoDeConciliacion(VueltaDeConciliacion.Suspendida, dia);
+                return (new ResultadoDeConciliacion(VueltaDeConciliacion.Suspendida, dia), false);
             }
 
             if (respuesta.Estado != 200)
             {
                 await llamadas.FallaAsync(enlace, respuesta.Estado is 429 or 503 ? respuesta.ReintentarTras : null, cancelacion);
-                return new ResultadoDeConciliacion(VueltaDeConciliacion.Falla, dia);
+                return (new ResultadoDeConciliacion(VueltaDeConciliacion.Falla, dia), respuesta.Estado is 429 or 502 or 503 or 504);
             }
 
             var cuerpoCentral = JsonElement.Parse(respuesta.Cuerpo);
             var estado = cuerpoCentral.GetProperty("estado").GetString()!;
             var diferencias = cuerpoCentral.GetProperty("diferencias").GetArrayLength();
             await GuardarAsync(enlace, dia, totales, estado, cuerpoCentral.GetProperty("diferencias").GetRawText(), cancelacion);
-            return new ResultadoDeConciliacion(
-                estado switch
-                {
-                    EstadosDeConciliacion.Cuadra => VueltaDeConciliacion.Cuadra,
-                    EstadosDeConciliacion.Alerta => VueltaDeConciliacion.Alerta,
-                    _ => VueltaDeConciliacion.Repetir,
-                },
-                dia, diferencias);
+            var vuelta = estado switch
+            {
+                EstadosDeConciliacion.Cuadra => VueltaDeConciliacion.Cuadra,
+                EstadosDeConciliacion.Alerta => VueltaDeConciliacion.Alerta,
+                _ => VueltaDeConciliacion.Repetir,
+            };
+            return (new ResultadoDeConciliacion(vuelta, dia, diferencias), false);
         }
         catch (Exception ex) when (ex is CentralNoDisponibleException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
         {
             await llamadas.FallaAsync(enlace, null, cancelacion);
-            return new ResultadoDeConciliacion(VueltaDeConciliacion.Falla, dia);
+            return (new ResultadoDeConciliacion(VueltaDeConciliacion.Falla, dia), ex is CentralNoDisponibleException or TaskCanceledException);
         }
     }
 
