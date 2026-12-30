@@ -403,3 +403,8 @@ Tenías razón con el crítico; lo reproduje antes de corregir. Cambios:
 - **IT-1195, PR 1180 (ciclo 1 de Opus):** corrección hecha en local, **sin empujar aún**: `--verbose --redact` (la salida nombra el archivo y oculta el valor, y la prueba lo afirma) y regla propia `Contrasena=/Password=/Pwd=` generada en el guion. Con paquetes reales dio un falso positivo (`--password=` de un `sed` en `respaldo.sh:99`); afiné la regla y ya pasan las 4 aserciones de canarios sin falsos positivos. Corren 3 mutaciones (quitar `--verbose`, quitar `--redact`, quitar la regla). Luego **UN push**.
 - **IT-1080 (PR 936):** clase de VEN `LecturasVentasDeOtroTenantPruebas.cs` (6 lecturas × 4 variantes) 4/4 en local; corren 9 mutaciones (M1e–M5; 4 ya mueren). **POS y REP ya cubiertos por IT-1094 e IT-1013** (lo anotaré en la ficha); falta solo `GET /pos/ventas-espera/{id}`.
 - **PR 844 (IT-1020):** empujada. **PR 864:** empujada. En cola: IT-1188, IT-1211, IT-1238 (Opus).
+
+## lab-refax (06:18 CDMX): **1180 (IT-1195) ciclo 1 corregido, UN push** (`3e1b916b7`)
+- `--verbose --redact`: la prueba afirma nombre del archivo presente y valor ausente. **Regla propia** `Contrasena=/Password=/Pwd=` (en el guion, sin archivos nuevos) con segundo canario de cadena de conexión. **Falso positivo real hallado y corregido** (`--password=` de un `sed` en `respaldo.sh:99`); con los paquetes reales de aquí, gitleaks sale 0. **Límite:** web mínima, no Angular; si la CI marca algo, te aviso sin excluir.
+- Mutaciones: sin `--verbose` muere (4 aserciones); sin `--redact` muere (cadena); sin `--config` muere (cadena).
+- Sigue IT-1080 (VEN: 6 de 9 mutaciones muertas, termina sola).
