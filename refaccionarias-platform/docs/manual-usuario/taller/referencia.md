@@ -111,7 +111,7 @@ Los botones de acción de la orden aparecen solo cuando el estado y su permiso l
 | **Cobro complementario** | Lleva al cobro complementario en **Entrega**. | Con consumo sin cobrar. | El mismo | «Se pide cobrar más de lo consumido y no cobrado. Revise las cantidades.» |
 | **Pasar a crédito** | Lleva a **Entrega**. | Orden lista para entrega con saldo. | **Entregar la unidad al cliente** <!-- permiso: tal.orden.entregar --> | «El cliente no tiene línea de crédito.» |
 | **Entregar la unidad** | Lleva a **Entrega**. | Orden lista para entrega. | El mismo | «La unidad ya se había entregado.» |
-| **Reingresar** | Abre **Reingresar una pieza**. | Orden lista para entrega, entregada o cancelada. | **Registrar la devolución de refacciones al almacén** <!-- permiso: tal.refaccion.devolver --> | «Primero registra la devolución en ventas.» |
+| **Reingresar** | Abre **Reingresar una pieza**. | Orden lista para entrega, entregada o cancelada. | **Registrar la devolución de refacciones al almacén** <!-- permiso: tal.refaccion.devolver --> | «Primero registre la devolución en ventas.» |
 | **Cancelar la orden** | Abre la cancelación. | Orden que no se trabajará. | **Cancelar una orden; con límite 0 pide autorización** <!-- permiso: tal.orden.cancelar --> | «Hay refacciones entregadas sin devolver ni clasificar: la orden no se cancela (BR-TAL-017).» |
 | **Clasificar consumo** | Abre **Refacciones que no regresan**. | Antes de cancelar, con piezas entregadas. | El mismo | «No se clasifica más de lo que se consumió (BR-TAL-021).» |
 | **Ver el expediente de la unidad** | Abre el expediente. | Para ver la historia de la unidad. | **Leer todas las órdenes de la sucursal, el tablero y el expediente de la unidad** <!-- permiso: tal.orden.consultar_todas --> | «No tiene permiso para ver el expediente.» |
@@ -236,7 +236,7 @@ Se abren desde los botones de acción. Sus campos y pasos están en [Asignar té
 | **Pasa** | Registra que la orden pasó. | Todo correcto. | El mismo | «Quien revisa no puede haber trabajado en la orden (BR-TAL-018). La revisión la registra otra persona.» |
 | **Regresar a trabajo**, **Agregar retrabajo**, **Quitar retrabajo**, **Confirmar regreso a trabajo** | Regresan la orden a trabajo con sus retrabajos. | Algo por corregir. | El mismo | «Agregue al menos un retrabajo.» |
 | **Cerrar revisión** | Cierra la revisión; con datos capturados pregunta con **Cerrar y descartar**. | Al terminar o desistir. | Ninguno | — |
-| **Reingresar** | Regresa al almacén una pieza después del cierre. | Pieza que vuelve. | **Registrar la devolución de refacciones al almacén** <!-- permiso: tal.refaccion.devolver --> | «Primero registra la devolución en ventas.» |
+| **Reingresar** | Regresa al almacén una pieza después del cierre. | Pieza que vuelve. | **Registrar la devolución de refacciones al almacén** <!-- permiso: tal.refaccion.devolver --> | «Primero registre la devolución en ventas.» |
 | **Cancelar la orden**, **No cancelar** | Cancelan la orden o salen. | Orden que no se trabajará. | **Cancelar una orden; con límite 0 pide autorización** <!-- permiso: tal.orden.cancelar --> | «La orden tiene anticipos con saldo: devuélvalos en caja antes de cancelar.» |
 | **Clasificar lo que no regresa**, **Clasificar** | Clasifican piezas entregadas que no regresan. | Antes de cancelar. | El mismo | «Clasifique al menos una refacción.» |
 

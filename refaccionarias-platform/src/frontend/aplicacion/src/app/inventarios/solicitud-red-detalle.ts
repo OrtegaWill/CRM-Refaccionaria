@@ -83,7 +83,7 @@ type ResultadoDeSolicitud = Awaited<ReturnType<InventariosServicio['cancelarSoli
       </table>
       @if (porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
-          No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo.
+          No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo.
           <button
             uiBoton
             type="button"
@@ -218,7 +218,7 @@ export class SolicitudRedDetalle {
       this.error.set(
         conMensajeDeConflicto(
           r.error,
-          'Otra persona cambió esta solicitud mientras trabajabas. Cierra esta ventana: la lista se vuelve a leer y verás lo nuevo.',
+          'Otra persona cambió esta solicitud mientras usted trabajaba. Cierre esta ventana: la lista se vuelve a leer y verá lo nuevo.',
         ),
       );
       return;

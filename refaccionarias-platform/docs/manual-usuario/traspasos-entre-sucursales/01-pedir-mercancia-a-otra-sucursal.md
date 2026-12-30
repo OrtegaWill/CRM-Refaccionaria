@@ -39,17 +39,17 @@ El encargado o el almacenista de la sucursal que necesita la mercancía la pide;
 7. Para no agregar el producto que eligió, seleccione **Quitar el producto elegido**. Para quitar uno de la tabla, seleccione **Quitar** en su renglón.
 8. Seleccione **Enviar solicitud**. Aparece «Solicitud {folio} enviada», el panel se cierra y la solicitud queda **Solicitada** en la lista.
 
-La solicitud llega a la otra sucursal por el central. Ahí aparece en el **Tipo** **Recibidas (me las pidieron)**. Cuando la otra sucursal crea el traspaso, su solicitud pasa a **Atendida**; si la rechaza, a **Rechazada**, con el **Motivo del rechazo**.
+La solicitud llega a la otra sucursal por el central. Ahí aparece en el **Tipo** **Recibidas (nos las pidieron)**. Cuando la otra sucursal crea el traspaso, su solicitud pasa a **Atendida**; si la rechaza, a **Rechazada**, con el **Motivo del rechazo**.
 
 ### Cancelar una solicitud que hizo
 
-1. En la lista, con **Tipo** en **Enviadas (las que pedí)**, seleccione el folio de la solicitud u oprima **Enter** en su renglón. Se abre **Solicitud {folio}**.
+1. En la lista, con **Tipo** en **Enviadas (las que pedimos)**, seleccione el folio de la solicitud u oprima **Enter** en su renglón. Se abre **Solicitud {folio}**.
 2. Mientras esté **Solicitada**, seleccione **Cancelar solicitud**.
 3. Aparece **Cancelar solicitud** con el texto «La otra sucursal ya no verá esta solicitud como pendiente.» Escriba el **Motivo**, que es obligatorio (el botón se habilita al escribirlo), y seleccione **Confirmar cancelación**. Aparece «Solicitud cancelada».
 
 ### Atender o rechazar una solicitud que le hicieron
 
-1. En la lista, en **Tipo**, elija **Recibidas (me las pidieron)**. La columna dice **Pide la sucursal**.
+1. En la lista, en **Tipo**, elija **Recibidas (nos las pidieron)**. La columna dice **Pide la sucursal**.
 2. Seleccione el folio. En el detalle se ven la sucursal que pide, el **Almacén que recibirá**, el **Motivo** y los productos con su cantidad.
 
    ![Detalle de una solicitud recibida con Crear traspaso](imagenes/03-solicitud-recibida.png)
@@ -61,20 +61,20 @@ La solicitud llega a la otra sucursal por el central. Ahí aparece en el **Tipo*
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Elige la sucursal a la que se pide.» | No eligió la sucursal. | Elíjala en **Pedir a la sucursal**. |
-| «Elige el almacén que recibirá.» | No eligió el almacén. | Elíjalo en **Almacén que recibirá**. |
-| «Agrega al menos un producto.» | La solicitud no tiene productos. | Agregue al menos uno. |
-| «Elige el producto.» | Escribió la cantidad sin elegir producto. | Elija el producto. |
+| «Elija la sucursal a la que se pide.» | No eligió la sucursal. | Elíjala en **Pedir a la sucursal**. |
+| «Elija el almacén que recibirá.» | No eligió el almacén. | Elíjalo en **Almacén que recibirá**. |
+| «Agregue al menos un producto.» | La solicitud no tiene productos. | Agregue al menos uno. |
+| «Elija el producto.» | Escribió la cantidad sin elegir producto. | Elija el producto. |
 | «La cantidad debe ser mayor que cero.» | La cantidad está vacía, es cero o no es un número. | Escriba una cantidad mayor que cero. Si escribió una coma, el mensaje pide el punto decimal. |
 | «Un producto aparece dos veces en la solicitud.» | Ese producto ya está en la tabla. | Quite uno de los dos renglones. |
-| «Hay un producto elegido sin agregar: agrégalo o quítalo antes de enviar.» | Eligió un producto y no lo agregó. | Seleccione **Agregar producto** o **Quitar el producto elegido**. |
-| «No se pudo agregar el producto. Inténtalo de nuevo.» | No se pudo leer el producto. | Vuelva a seleccionar **Agregar producto**. |
-| «Para elegir productos necesitas el permiso de consultar el catálogo.» | Su rol no puede buscar productos. | Pida a quien administra la sucursal que revise su rol. |
+| «Hay un producto elegido sin agregar: agréguelo o quítelo antes de enviar.» | Eligió un producto y no lo agregó. | Seleccione **Agregar producto** o **Quitar el producto elegido**. |
+| «No se pudo agregar el producto. Inténtelo de nuevo.» | No se pudo leer el producto. | Vuelva a seleccionar **Agregar producto**. |
+| «Para elegir productos necesita el permiso de consultar el catálogo.» | Su rol no puede buscar productos. | Pida a quien administra la sucursal que revise su rol. |
 | «No hay otras sucursales.» | La empresa no tiene otra sucursal activa. | No se puede pedir a otra sucursal. |
-| «No sabemos si la solicitud quedó registrada. Reintenta: se vuelve a enviar exactamente lo mismo.» | Se envió la solicitud y no llegó la respuesta. | Seleccione **Reintentar**. No la capture de nuevo: no se duplica. |
-| «Esa solicitud ya estaba registrada y no se duplicó. Revísala en la lista.» | El reintento encontró la solicitud ya registrada. | Búsquela en la lista. |
-| «La sucursal elegida no es válida: debe ser otra sucursal activa de tu empresa.» <!-- error: inv.traspaso.sucursal_no_valida --> | La sucursal ya no está activa o es la suya. | Elija otra. |
-| «Otra persona cambió esta solicitud mientras trabajabas. Cierra esta ventana: la lista se vuelve a leer y verás lo nuevo.» | Alguien más la canceló, la rechazó o la atendió. | Seleccione **Cerrar** y revise la solicitud en la lista. |
+| «No sabemos si la solicitud quedó registrada. Reintente: se vuelve a enviar exactamente lo mismo.» | Se envió la solicitud y no llegó la respuesta. | Seleccione **Reintentar**. No la capture de nuevo: no se duplica. |
+| «Esa solicitud ya estaba registrada y no se duplicó. Revísela en la lista.» | El reintento encontró la solicitud ya registrada. | Búsquela en la lista. |
+| «La sucursal elegida no es válida: debe ser otra sucursal activa de su empresa.» <!-- error: inv.traspaso.sucursal_no_valida --> | La sucursal ya no está activa o es la suya. | Elija otra. |
+| «Otra persona cambió esta solicitud mientras usted trabajaba. Cierre esta ventana: la lista se vuelve a leer y verá lo nuevo.» | Alguien más la canceló, la rechazó o la atendió. | Seleccione **Cerrar** y revise la solicitud en la lista. |
 
 Si intenta cerrar el panel con productos capturados, aparece **Captura sin guardar**: «Hay una captura sin guardar. Si sales ahora se pierde. ¿Salir y descartarla?» **Salir y descartar** cierra sin guardar.
 

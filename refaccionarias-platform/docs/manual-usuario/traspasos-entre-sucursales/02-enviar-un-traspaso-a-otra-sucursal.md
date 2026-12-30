@@ -66,17 +66,17 @@ Al enviar, la mercancía sale del almacén con el costo que tenía en su sucursa
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Elige el almacén de origen.» | Falta el almacén de origen. | Elíjalo. |
-| «Elige la sucursal de destino.» | Falta la sucursal de destino. | Elíjala. |
-| «Agrega al menos un producto.» | El traspaso no tiene productos. | Agregue al menos uno. |
-| «Hay un producto elegido sin agregar: agrégalo o quítalo antes de solicitar.» | Eligió un producto y no lo agregó. | Seleccione **Agregar producto** o **Quitar el producto elegido**. |
+| «Elija el almacén de origen.» | Falta el almacén de origen. | Elíjalo. |
+| «Elija la sucursal de destino.» | Falta la sucursal de destino. | Elíjala. |
+| «Agregue al menos un producto.» | El traspaso no tiene productos. | Agregue al menos uno. |
+| «Hay un producto elegido sin agregar: agréguelo o quítelo antes de solicitar.» | Eligió un producto y no lo agregó. | Seleccione **Agregar producto** o **Quitar el producto elegido**. |
 | «Un producto aparece dos veces en el traspaso.» <!-- error: inv.traspaso.concepto_repetido --> | Ese producto ya está en la tabla. | Quite uno de los dos renglones. |
 | «La cantidad a enviar es mayor que el disponible en el almacén de origen.» <!-- error: inv.traspaso.cantidad_mayor_disponible --> | Al enviar, no alcanza el disponible del almacén de origen. | Envíe menos desde **Seguimiento de traspasos a sucursal** o espere a tener la mercancía. |
-| «La sucursal elegida no es válida: debe ser otra sucursal activa de tu empresa.» <!-- error: inv.traspaso.sucursal_no_valida --> | La sucursal de destino no sirve. | Elija otra. |
+| «La sucursal elegida no es válida: debe ser otra sucursal activa de su empresa.» <!-- error: inv.traspaso.sucursal_no_valida --> | La sucursal de destino no sirve. | Elija otra. |
 | «Ese traspaso ya estaba registrado y no se duplicó. Revísalo en la lista: si lo que capturaste es distinto, haz una solicitud nueva.» <!-- error: inv.traspaso.ya_registrado --> | El reintento encontró el traspaso ya registrado. | Búsquelo en la lista. |
 | «Esta acción no es válida en el estado actual del traspaso.» <!-- error: inv.traspaso.transicion_invalida --> | El traspaso ya cambió de estado. | Cierre el detalle y vuelva a abrirlo. |
-| «Otra persona cambió este traspaso mientras trabajabas. Ya se volvió a leer: revisa lo que ves y confirma de nuevo.» | Alguien más lo autorizó, lo rechazó o lo envió. | Revise el detalle, que ya se actualizó. |
-| «No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo. Mientras no se confirme no se puede autorizar ni enviar.» | Se autorizó, rechazó o envió y no llegó la respuesta. | Seleccione **Reintentar**. |
+| «Otra persona cambió este traspaso mientras usted trabajaba. Ya se volvió a leer: revise lo que ve y confirme de nuevo.» | Alguien más lo autorizó, lo rechazó o lo envió. | Revise el detalle, que ya se actualizó. |
+| «No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo. Mientras no se confirme no se puede autorizar ni enviar.» | Se autorizó, rechazó o envió y no llegó la respuesta. | Seleccione **Reintentar**. |
 | «No se pudo abrir la impresión. El traspaso no cambió.» | El navegador no abrió la impresión. | Vuelva a seleccionar **Imprimir**. El traspaso queda igual. |
 
 Si al crear el traspaso no llega la respuesta, el panel ofrece **Reintentar con los mismos datos** y **Consultar si ya se registró**, igual que en el traspaso entre almacenes: vea la [referencia de Traspasos](../conteos-y-ajustes/referencia.md#traspasos).
