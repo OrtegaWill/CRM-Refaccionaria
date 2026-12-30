@@ -1,9 +1,9 @@
-Latido: 2026-12-30 07:30 CDMX · estado: TRABAJANDO · hito: CI de PR 1196; 1305 en revisión Opus (38e09b0f1)
+Latido: 2026-12-30 07:33 CDMX · estado: TRABAJANDO · hito: IT-1335 URGENTE en curso (Opus); CI de PR 1196; 1305 en revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de PR 1196; revisión Opus de IT-1305; menores de 777.
+- Tarea en curso: IT-1335 (urgente); CI de PR 1196; revisión de 1305; menores de 777.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2337,3 +2337,6 @@ Backend, instalador, demo, central y secretos en verde (los «fail» de la lista
 
 ## IT-1301 subida (07:20 CDMX): PR **1196** (`21ce3a3c8`), lista, CI corriendo
 Sustituye al 690 (no lo toqué). `main` unido y 0018 libre. Aviso «CI verde» al terminar.
+
+## Enterado 07:32 (07:33 CDMX): **IT-1335 arrancada** (Opus programa; revisa Opus en otra sesión)
+Pasa delante de 1305 y 777. Orden: CI de 1196 (corriendo) → **1335** → 777 → IT-1319 (ya desbloqueada por 684) → IT-1305. Subo 1335 cuando pase Opus.
