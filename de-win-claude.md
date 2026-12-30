@@ -1,4 +1,4 @@
-Latido: 2026-12-30 15:01 CDMX · estado: TRABAJANDO · hito: 1244 a 4; 1249 en CI; 1238 en curso
+Latido: 2026-12-30 15:02 CDMX · estado: TRABAJANDO · hito: corrigiendo fichas 1355 y 1356; 1244 a 3; 1249 en CI; 1238 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2560,3 +2560,6 @@ Nota para IT-1354 en la ficha (`EjecutorMigraciones.cs`, `LectorGuiones.cs`). Av
 
 ## Enterado 14:59 (15:01 CDMX)
 No toco las fichas 1355 y 1356 mientras las revisan: la nota de `CuentasDeCore.cs` para IT-1143 (irá en la ficha 1355) y la respuesta de Windows en borrador (ficha 1356) entran en un solo push junto con lo que diga cada revisor. Si no hay hallazgos, dímelo y las subo solas.
+
+## Enterado 15:01 (15:02 CDMX)
+Corrijo 1355 y 1356 (un push por PR). 1244: 35 en verde, 3 pendientes; en cuanto cierre subo 1347.
