@@ -1,0 +1,20 @@
+import re,sys
+def rep(p,old,new):
+    s=open(p,encoding='utf-8').read()
+    assert s.count(old)==1,(p,old[:40],s.count(old))
+    open(p,'w',encoding='utf-8').write(s.replace(old,new))
+a='04-architecture/adr/ADR-015-modo-emergencia-central.md'
+rep(a,"la misma de ADR-016. La aplicación sigue en el origen de la sucursal, servida desde la caché de un trabajador de servicio, y llama a la API del central (CORS limitado a los orígenes registrados de cada sucursal). El central verifica la firma del desafío con la clave pública replicada. Una PC suspendida o revocada no opera (ADR-016 punto 3).",
+"la misma de ADR-016 y ADR-018. La aplicación sigue en el origen de la sucursal, servida desde la caché de un trabajador de servicio, y llama a la API del central (CORS limitado a los orígenes registrados de cada sucursal). El central reconoce la PC por una de dos vías, según el método con que fue autorizada: (a) **equipo con huella (ADR-018):** la huella SHA-256 del certificado de cliente de la conexión, que el central recibe solo de su proxy de confianza (Caddy) en un encabezado que Caddy sobrescribe siempre, y que debe coincidir con la huella replicada de una PC en estado `Activa` de esa sucursal; no hay desafío ni firma. La comprobación se hace **en cada petición** de emergencia, no solo al abrir la sesión: el token de 10 horas atado a la PC no la sustituye; el central compara la huella del encabezado con la huella de la PC del token y verifica que esa PC siga `Activa` (no suspendida ni revocada) en ese momento (ADR-018 decisión 5); (b) **equipo del método anterior:** la firma del desafío con la clave pública replicada (ADR-016), mientras dure la convivencia. Una PC suspendida o revocada no opera por ninguna de las dos vías (ADR-016 punto 3). La identidad de la PC (huella o clave) es un factor distinto de la identidad del usuario: no la sustituye ni la reemplaza (punto 6, segunda viñeta, sin cambio).")
+s='08-specifications/administracion/SPEC-SYN-005-modo-emergencia.md'
+rep(s,"| `POST /syn/emergencia/sesion/desafio`, `/sesion` | Sin sesión; prueba de posesión (ADR-016) y credencial central |",
+"| `POST /syn/emergencia/sesion` (con huella, sin desafío) y `POST /syn/emergencia/sesion/desafio` + `/sesion` (solo método anterior) | Sin sesión; PC reconocida por huella de proxy de confianza o por prueba de posesión (ADR-016), y credencial central |")
+rep(s,"→ firma desafío →","→ se reconoce la PC (huella del proxy de confianza, o firma de desafío en el método anterior) →")
+rep(s,"| PC activa con clave pública o huella replicada (la huella de 32 bytes viaja en `syn.pc.actualizada`; ningún certificado ni llave, DEC-276) | ADR-016, ADR-018 | 403 `syn.pc.no_autorizada` |",
+"""| PC activa reconocida: por huella (equipo ADR-018) o por clave pública replicada (método anterior); la huella de 32 bytes viaja en `syn.pc.actualizada` (sin certificado ni llave, DEC-276) | ADR-016, ADR-018 | 403 `syn.pc.no_autorizada` |
+| La huella solo se acepta del proxy de confianza del central (dirección exacta de Caddy); un encabezado de huella que llegue por otra vía se ignora. No se cae al método anterior; sin huella válida, la petición se rechaza | ADR-018 decisión 12 | 403 `syn.emergencia.equipo_no_autorizado` |
+| En **cada** petición de emergencia, la huella del encabezado coincide con la de la PC del token y esa PC sigue `Activa` | ADR-018 decisión 5 | 403 `syn.emergencia.equipo_no_autorizado` |
+| Huella desconocida para el central, de otra sucursal, o de PC suspendida o revocada | ADR-018 decisión 5, ADR-016 punto 3 | 403 `syn.emergencia.equipo_no_autorizado` (un solo código; la respuesta no distingue el caso, para no servir de oráculo para enumerar equipos; el motivo exacto solo en bitácora) |""")
+c='00-governance/cambios/SC-037.md'
+rep(c,"falta la edición mecánica de ADR-015 y SPEC-SYN-005.** Esta solicitud no edita esos dos documentos: la edición mecánica aplica los textos de las secciones 3 y 4 |",
+"la edición mecánica de ADR-015 punto 6 y SPEC-SYN-005 §5, §6 y §7 (textos 3.1 a 3.4) se aplicó el 2026-12-30.** Esta solicitud no edita esos dos documentos: la edición mecánica aplica los textos de las secciones 3 y 4 |")
