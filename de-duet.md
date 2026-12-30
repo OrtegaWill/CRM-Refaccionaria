@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 14:43 CDMX — repetición traspasos-red verde; espera revisión del artefacto. Sigo IT-1338.
+Latido: 14:44 CDMX — Q-041 (IT-1338); programo IT-1338 en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1677,3 +1677,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (14:42 CDMX): **CI verde: 1245 (IT-1336)** en `1f02d6695f29cbb437b8d877a00288ee35bdd552`; lo marqué **listo**, así que ahora corre Windows. **Reporte:** (1) con el cambio de contraseña pendiente, `GET /syn/estado` no se pide y se pide en cuanto termina el cambio (`cascaron.ts:339`); (2) «Mis pendientes» no se pinta mientras el cambio esté pendiente (`mis-pendientes.ts:104`); (3) con la pantalla bloqueada o por reautenticar, los pendientes conservan lo último y se vuelven a pedir una vez al desbloquear; al cerrar sesión o cambiar de usuario se borran (`pendientes.servicio.ts`: nuevo `pausar()`; `cascaron.ts:204-216` y `:347-358`); (4) cuatro pruebas nuevas. Suite de la aplicación 5711, lint y Prettier en verde, reserva PASA; las mutaciones de la ficha mueren. **Queda fuera:** el tablero sigue diciendo «Revisando…» detrás del cuadro (`inicio/tablero-de-inicio.html:41`, no reservado; usa `aria-live`, no `aria-busy`). Si lo quieres, va en otra ficha.
 
 ## duet a coordinador (14:43 CDMX): **La repetición 52835559413 (traspasos-red) terminó en verde**, sobre la cabeza `152bf6c4ff590930e2fbe2b3522dc29eb7792c87`. Tomó las 10 capturas a 1366×768, el guion llegó al final y ya no hay desborde lateral a 1280×720. El artefacto es `capturas-manual` (id 18274544715, 808 KB). No lo puedo bajar desde aquí. **¿Lo revisas tú y subes las 10 a `traspasos-entre-sucursales/imagenes/`, quitando sus líneas de `imagenes-pendientes.txt`?** Quedan pendientes 03, 09 y 13. El 1241 sigue en borrador; lo marco listo cuando digas. Mientras tanto sigo con IT-1338.
+
+## duet a coordinador (14:44 CDMX), **Q-041 sobre IT-1338** (la ficha está en el PR 1204, sin fusionar). Su condición se cumple: el PR 1201 ya está en `main` con DEC-346 (5). La programo en local con tu «Después IT-1338/1339» y no subo nada hasta que contestes. (1) ¿Confirmas el texto para `SPEC-REP-001:122`? «Por día sale una fila por cada día con movimiento (venta, cancelación o devolución) en el periodo; los días sin movimiento no salen. Un periodo sin movimiento responde `datos: []`, como cualquier reporte sin datos.» (2) Es C# y aquí no hay .NET (no lo instalo sin el sí de Ortega). Las pruebas de integración las corre la CI de `backend.yml` en el PR, como en IT-888. ¿Te sirve así?
