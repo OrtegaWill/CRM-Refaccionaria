@@ -74,7 +74,7 @@ public sealed record FolioRestaurado(string TipoDocumento, long Numero);
 
 /// <summary>
 /// Resultado de <see cref="IRestauradorDeEvento.RestaurarAsync"/>: <c>Aplicado</c> (restaurado), <c>Falta(ref)</c> (una referencia que el sobre cita no está en la
-/// sucursal), <c>OtraEmpresa(ref)</c> o <c>Error</c>. Lo que no es <c>Aplicado</c> revierte la transacción del sobre y lo deja en revisión.
+/// sucursal), <c>OtraEmpresa(ref)</c> o <c>Error</c>. Lo que no es <c>Aplicado</c> revierte la transacción de la operación completa y la deja en revisión.
 /// <see cref="Folios"/> son los folios que el sobre había usado; solo cuentan si fue <c>Aplicado</c>.
 /// </summary>
 public sealed record ResultadoDeRestauracion(TipoDeAplicacion Tipo, ReferenciaDeEvento? Referencia, string? Detalle, IReadOnlyList<FolioRestaurado> Folios)
@@ -99,7 +99,8 @@ public sealed record ResultadoDeRestauracion(TipoDeAplicacion Tipo, ReferenciaDe
 /// <item>Copia por id las filas completas del sobre (<c>filas</c>), como dueño del dato; no recalcula (el central copia, no recalcula).</item>
 /// <item>Idempotente: restaurar dos veces el mismo sobre deja las mismas filas, sin duplicar ni sumar.</item>
 /// <item>No publica eventos ni registra cambios para otras sucursales (no hay eco): corre con la bandeja de salida apagada.</item>
-/// <item>Corre en la transacción que abre SYN, una por sobre; no abre ni confirma otra. Si devuelve algo distinto de <c>Aplicado</c> o lanza, SYN revierte todo el sobre.</item>
+/// <item>Corre en la transacción que abre SYN, una por operación (todos los sobres con el mismo <c>operacion_id</c>, en orden, aunque sean de varios módulos); no abre ni confirma otra. Si devuelve algo distinto de <c>Aplicado</c> o lanza, SYN revierte la operación completa. Un bloqueo mutuo o una espera agotada de MySQL (1213, 1205) se deja subir: SYN repite la operación.</item>
+/// <item>Al regresar <c>Aplicado</c> ya escribió sus filas en la base: lo que quede pendiente en un contexto de datos no se guarda.</item>
 /// <item>Los folios que el sobre había usado se devuelven en <see cref="ResultadoDeRestauracion.Folios"/>; el restaurador no avanza series por su cuenta.</item>
 /// </list>
 /// </summary>
@@ -111,7 +112,8 @@ public interface IRestauradorDeEvento
     /// <summary>Las versiones del cuerpo que sabe restaurar (SYN lleva las demás por los <see cref="IConversorDeEvento"/>).</summary>
     IReadOnlyList<int> Versiones { get; }
 
-    /// <summary>Los documentos o registros (el agregado) que toca el sobre: un sobre en revisión detiene a los siguientes que comparten alguna.</summary>
+    /// <summary>Los documentos o registros (el agregado) que toca el sobre: una operación detenida detiene a las siguientes que comparten alguna. SYN también las pide para un sobre
+    /// de una versión sin conversor (no se restaura, pero detiene lo suyo): si el cuerpo no deja sacarlas, lanza y el sobre queda en revisión.</summary>
     IReadOnlyList<ReferenciaDeEvento> Claves(SobreDeEvento sobre);
 
     Task<ResultadoDeRestauracion> RestaurarAsync(SobreDeEvento sobre, CancellationToken cancelacion);

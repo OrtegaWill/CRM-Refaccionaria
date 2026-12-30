@@ -1,5 +1,7 @@
 using System.Data;
 using System.Data.Common;
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
@@ -23,31 +25,44 @@ public enum FinDeAplicacionDeRecuperacion
     Ocupada,
 }
 
-/// <summary>Un sobre que no se pudo restaurar: su tipo y el motivo (un código, nunca un mensaje de excepción ni datos del negocio).</summary>
+/// <summary>
+/// Un sobre que no se pudo restaurar: su tipo y el motivo (un código, nunca un mensaje de excepción ni datos del negocio). Los demás sobres de su operación, que se
+/// revirtieron con él, van con <see cref="AplicacionDeLaRecuperacion.MotivoOperacion"/>.
+/// </summary>
 public sealed record SobreEnRevision(Guid Id, string Tipo, int Epoca, long Secuencia, string Motivo);
 
+/// <summary>Sobres de un tipo que no se restaura a propósito: cuántos hay y la razón (<c>fiscal</c>, <c>nucleo</c> o <c>informativo</c>).</summary>
+public sealed record SobresNoRestaurados(string Tipo, int Cuantos, string Razon);
+
 /// <summary>
-/// Resultado de <c>aplicar-recuperacion</c>. <see cref="Detenidos"/> son los que no se intentaron por compartir agregado con uno en revisión;
-/// <see cref="FoliosSaltados"/> cuenta los folios que el salto dejó sin usar en todas las series.
+/// Resultado de <c>aplicar-recuperacion</c>, contado en sobres. <see cref="Detenidos"/> son los de operaciones que no se intentaron por compartir agregado con una
+/// detenida antes; <see cref="FoliosSaltados"/> son los folios sin usar que quedan registrados en las series que esta corrida movió. <see cref="NoRestaurados"/>, por tipo, no cuenta como revisión ni cambia cómo terminó.
 /// </summary>
 public sealed record ResultadoDeAplicacionDeRecuperacion(
-    FinDeAplicacionDeRecuperacion Fin, int Aplicados, int Detenidos, long FoliosSaltados, IReadOnlyList<SobreEnRevision> EnRevision);
+    FinDeAplicacionDeRecuperacion Fin, int Aplicados, int Detenidos, long FoliosSaltados, IReadOnlyList<SobreEnRevision> EnRevision,
+    IReadOnlyList<SobresNoRestaurados> NoRestaurados);
+
+/// <summary>Un rango de folios, con los dos extremos incluidos.</summary>
+internal sealed record RangoDeFolios(long Desde, long Hasta);
 
 /// <summary>
 /// En la sucursal: aplica lo que <c>recuperar-del-central</c> guardó en <c>syn_bandeja_entrada</c> (SPEC-SYN-002 §8.9 y su enmienda DEC-304; IT-912, R6).
-/// Toma los sobres <c>recibido</c> (y los que quedaron <c>enRevision</c>, que se reintentan) de épocas anteriores a la vigente, en orden (época, secuencia),
-/// y a cada uno lo restaura el <see cref="IRestauradorDeEvento"/> de su tipo en UNA transacción propia: o quedan todas sus filas y su marca <c>aplicado</c>
-/// o ninguna. La bandeja de salida va apagada mientras corre (<see cref="AplicacionEnCurso"/>): nada de lo restaurado sale hacia el central.
-/// Sin restaurador, versión sin conversor, referencia que falta o error: el sobre se revierte, queda <c>enRevision</c> con su motivo y se sigue, pero un sobre
-/// en revisión detiene a los siguientes que comparten alguna clave (agregado); los de otros agregados se aplican.
-/// Folios (DEC-308): lo que el sobre había usado avanza la serie a ese número más <see cref="SaltoDeFolios"/> en la misma transacción
-/// (<see cref="IFolios.AvanzarHastaAsync"/> nunca retrocede), así la serie termina en el máximo recuperado más el salto aunque la aplicación se haga en varias
-/// corridas; los folios saltados quedan en la bitácora (<c>enlace</c>/<c>folios_saltados_restauracion</c>) y el total en <c>enlace</c>/<c>recuperacion_aplicada</c>.
-/// El salto es constante: el mecanismo de parámetros de CORE no lo admite por empresa sin migración (decisión menor A de la ficha).
+/// Toma los sobres <c>recibido</c> (y los que quedaron <c>enRevision</c>, que se reintentan) de épocas anteriores a la vigente, en orden (época, secuencia).
+/// La unidad es la operación, como en el central (<see cref="AplicarPendientes"/>): todos los sobres con el mismo <c>operacion_id</c> (sin él, cada sobre) se restauran
+/// en UNA transacción, con el <see cref="IRestauradorDeEvento"/> de cada tipo: o quedan todas sus filas, sus series y sus marcas <c>aplicado</c>, o nada. Cada operación
+/// corre en un alcance propio, con la bandeja de salida apagada (<see cref="AplicacionEnCurso"/>): nada de lo restaurado sale hacia el central y lo que un restaurador
+/// fallido dejó en memoria no llega a la siguiente. Un bloqueo mutuo o una espera agotada de MySQL repite la operación completa (<see cref="ReintentoDeOperacion"/>).
+/// Sin restaurador, versión sin conversor, referencia que falta, sobre dañado o error: la operación se revierte, queda <c>enRevision</c> con su motivo y se sigue. Una
+/// operación detenida detiene a las siguientes que comparten alguna clave (agregado), y estas a las suyas; las de otros agregados se aplican.
+/// Lo fiscal (DEC-310), lo del núcleo y los tipos informativos (DEC-299) no se restauran a propósito mientras no tengan restaurador: se avisan por tipo, no detienen a su
+/// operación ni cuentan como revisión, y siguen <c>recibido</c> para cuando lo haya. Cualquier otro tipo sin restaurador sí es una revisión.
+/// Folios (DEC-308): lo que la operación había usado avanza la serie a ese número más <see cref="SaltoDeFolios"/> (<see cref="IFolios.AvanzarHastaAsync"/> nunca
+/// retrocede), y en la misma transacción se escribe el asiento <c>enlace</c>/<c>folios_saltados_restauracion</c>. Ese asiento trae la lista completa y vigente de los
+/// folios no usados de la serie (<c>rangos</c>) y sustituye al anterior: un folio que se creía sin usar y aparece en una operación posterior sale de la lista. Vale el de
+/// mayor <c>maximoRecuperado</c>. El salto es constante: el mecanismo de parámetros de CORE no lo admite por empresa sin migración (decisión menor A de la ficha).
+/// Orden de bloqueos: candado de la recuperación → sobres de la operación → filas de los módulos → series, por tipo de documento → bitácora.
 /// </summary>
-public sealed class AplicacionDeLaRecuperacion(
-    IConexionOperacion operacion, ICandadoPorClave candado, IReloj reloj, IFolios folios, AplicacionEnCurso aplicacion,
-    IEnumerable<IRestauradorDeEvento> restauradores, IEnumerable<IConversorDeEvento> conversores)
+public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICandadoPorClave candado, IServiceScopeFactory alcances, IReloj reloj)
 {
     public const string Candado = "syn.aplicacion_recuperacion";
 
@@ -67,276 +82,405 @@ public sealed class AplicacionDeLaRecuperacion(
     public const string MotivoError = "error";
     public const string MotivoSerie = "serie";
 
+    /// <summary>El sobre estaba bien, pero otro de su operación no se pudo restaurar.</summary>
+    public const string MotivoOperacion = "operacion";
+
+    public const string RazonFiscal = "fiscal";
+    public const string RazonNucleo = "nucleo";
+    public const string RazonInformativo = "informativo";
+
+    private const string NombreDeLaOperacion = "syn.aplicacion_recuperacion";
+
     private const int TopeDeConversiones = 100;
 
-    private const string ColumnasDeEvento =
-        "id, tipo, version_tipo, organizacion_id, empresa_id, sucursal_id, dispositivo_id, usuario_id, operacion_id, epoca, secuencia, ocurrio_en, CAST(cuerpo AS CHAR)";
+    /// <summary>Los informativos de DEC-299, los del código: la configuración no puede callar un tipo que sí debería restaurarse.</summary>
+    private static readonly HashSet<string> Informativos = [.. new OpcionesDeAplicacion().TiposInformativos];
+
+    private static readonly string[] Pendientes = [ReglasDeAplicacion.Recibido, ReglasDeAplicacion.EnRevision];
 
     private sealed record Enlace(Guid Id, Guid OrganizacionId, Guid EmpresaId, Guid SucursalId, int Epoca);
 
-    private sealed record Desenlace(string Motivo, string? Detalle);
+    /// <summary>Por qué no se restauró la operación: el sobre que lo causó, el código y un detalle sin datos del negocio.</summary>
+    private sealed record Desenlace(SobreDeEvento Sobre, string Motivo, string? Detalle);
 
-    private sealed record Intento(bool Aplicado, bool Detenido, Desenlace? Desenlace, SobreDeEvento? Sobre, IReadOnlyList<ReferenciaDeEvento> Claves);
+    private sealed record Preparado(SobreDeEvento Sobre, IRestauradorDeEvento? Restaurador, IReadOnlyList<ReferenciaDeEvento> Claves, Desenlace? Desenlace);
+
+    /// <summary>Cómo quedó un intento: aplicada (sin desenlace ni detención), en revisión (con desenlace) o detenida detrás de otra.</summary>
+    private sealed record Intento(IReadOnlyList<SobreDeEvento> Sobres, HashSet<ReferenciaDeEvento> Claves, bool Detenida, Desenlace? Desenlace, Dictionary<string, IReadOnlyList<RangoDeFolios>> Saltados,
+        IReadOnlyList<SobreDeEvento> NoRestaurados)
+    {
+        public static Intento Vacio { get; } = new([], [], false, null, [], []);
+    }
 
     public async Task<ResultadoDeAplicacionDeRecuperacion> EjecutarAsync(CancellationToken cancelacion)
     {
         var sql = new ComandosSql(operacion);
-        var enlace = (await operacion.EjecutarAsync(
-            async ct => Resultado.Correcto(await sql.PrimeroAsync(
-                "SELECT id, organizacion_id, empresa_id, sucursal_id, epoca FROM syn_enlace WHERE vigente = 1",
-                l => new Enlace(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetGuid(3), l.GetInt32(4)), ct)),
-            cancelacion)).Valor;
+        var enlace = await sql.PrimeroAsync(
+            "SELECT id, organizacion_id, empresa_id, sucursal_id, epoca FROM syn_enlace WHERE vigente = 1",
+            l => new Enlace(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetGuid(3), l.GetInt32(4)), cancelacion);
         if (enlace is null)
         {
-            return new ResultadoDeAplicacionDeRecuperacion(FinDeAplicacionDeRecuperacion.SinEnlace, 0, 0, 0, []);
+            return new ResultadoDeAplicacionDeRecuperacion(FinDeAplicacionDeRecuperacion.SinEnlace, 0, 0, 0, [], []);
         }
 
         return await candado.EnExclusivaAsync(
             Candado, enlace.SucursalId.ToString(), ct => AplicarAsync(sql, enlace, ct),
-            new ResultadoDeAplicacionDeRecuperacion(FinDeAplicacionDeRecuperacion.Ocupada, 0, 0, 0, []), cancelacion);
+            new ResultadoDeAplicacionDeRecuperacion(FinDeAplicacionDeRecuperacion.Ocupada, 0, 0, 0, [], []), cancelacion);
     }
 
     private async Task<ResultadoDeAplicacionDeRecuperacion> AplicarAsync(ComandosSql sql, Enlace enlace, CancellationToken cancelacion)
     {
-        var ids = (await operacion.EjecutarAsync(
-            async ct => Resultado.Correcto(await sql.ListarAsync(
-                "SELECT id FROM syn_bandeja_entrada WHERE sucursal_id = @s AND empresa_id = @e AND epoca < @vigente AND estado IN (@recibido, @revision) ORDER BY epoca, secuencia",
-                l => l.GetGuid(0), ct, ("@s", enlace.SucursalId), ("@e", enlace.EmpresaId), ("@vigente", enlace.Epoca),
-                ("@recibido", ReglasDeAplicacion.Recibido), ("@revision", ReglasDeAplicacion.EnRevision))),
-            cancelacion)).Valor;
+        // El lugar de una operación es el de su primer sobre en orden (época, secuencia): Distinct conserva la primera aparición.
+        var operaciones = (await sql.ListarAsync(
+            "SELECT COALESCE(operacion_id, id) FROM syn_bandeja_entrada WHERE sucursal_id = @s AND empresa_id = @e AND epoca < @vigente AND estado IN (@recibido, @revision) ORDER BY epoca, secuencia",
+            l => l.GetGuid(0), cancelacion, ("@s", enlace.SucursalId), ("@e", enlace.EmpresaId), ("@vigente", enlace.Epoca),
+            ("@recibido", ReglasDeAplicacion.Recibido), ("@revision", ReglasDeAplicacion.EnRevision))).Distinct().ToList();
 
         var bloqueadas = new HashSet<ReferenciaDeEvento>();
         var enRevision = new List<SobreEnRevision>();
-        var maximos = new Dictionary<string, long>(StringComparer.Ordinal);
+        var saltados = new Dictionary<string, IReadOnlyList<RangoDeFolios>>(StringComparer.Ordinal);
+        var omitidos = new List<SobreDeEvento>();
         int aplicados = 0, detenidos = 0;
-
-        // Lo restaurado no vuelve a salir (§7.2: sin eco). La marca vive en el alcance de este comando.
-        aplicacion.Activa = true;
-        try
+        foreach (var clave in operaciones)
         {
-            foreach (var id in ids)
+            var intento = await IntentarAsync(enlace, clave, bloqueadas, cancelacion);
+            omitidos.AddRange(intento.NoRestaurados);
+            if (intento.Detenida)
             {
-                var intento = await IntentarAsync(sql, enlace, id, bloqueadas, maximos, cancelacion);
-                if (intento.Aplicado)
+                // También detiene a las que vienen detrás: lo suyo no se aplicó (§8.3 punto 5, como en el central).
+                bloqueadas.UnionWith(intento.Claves);
+                detenidos += intento.Sobres.Count;
+            }
+            else if (intento.Desenlace is { } d)
+            {
+                bloqueadas.UnionWith(intento.Claves);
+                await MarcarEnRevisionAsync(sql, enlace, clave, intento.Sobres, d, cancelacion);
+                enRevision.AddRange(intento.Sobres.Select(s => new SobreEnRevision(s.Id, s.Tipo, s.Epoca, s.Secuencia, s.Id == d.Sobre.Id ? d.Motivo : MotivoOperacion)));
+            }
+            else
+            {
+                aplicados += intento.Sobres.Count;
+                foreach (var (tipo, rangos) in intento.Saltados)
                 {
-                    aplicados++;
-                }
-                else if (intento.Detenido)
-                {
-                    detenidos++;
-                }
-                else if (intento.Desenlace is { } d && intento.Sobre is { } sobre)
-                {
-                    bloqueadas.UnionWith(intento.Claves);
-                    await MarcarEnRevisionAsync(sql, enlace, sobre, d, cancelacion);
-                    enRevision.Add(new SobreEnRevision(sobre.Id, sobre.Tipo, sobre.Epoca, sobre.Secuencia, d.Motivo));
+                    saltados[tipo] = rangos;
                 }
             }
         }
-        finally
+
+        var folios = saltados.Values.SelectMany(r => r).Sum(r => r.Hasta - r.Desde + 1);
+        if (operaciones.Count > 0)
         {
-            aplicacion.Activa = false;
+            await RegistrarAsync(enlace, aplicados, detenidos, enRevision.Count, folios, omitidos.Count, cancelacion);
         }
 
-        var saltados = ids.Count == 0 ? 0 : await RegistrarAsync(enlace, maximos, aplicados, detenidos, enRevision.Count, cancelacion);
         return new ResultadoDeAplicacionDeRecuperacion(
-            enRevision.Count + detenidos > 0 ? FinDeAplicacionDeRecuperacion.ConRevision : FinDeAplicacionDeRecuperacion.Limpia, aplicados, detenidos, saltados, enRevision);
+            enRevision.Count + detenidos > 0 ? FinDeAplicacionDeRecuperacion.ConRevision : FinDeAplicacionDeRecuperacion.Limpia, aplicados, detenidos, folios, enRevision,
+            [.. omitidos.GroupBy(s => s.Tipo, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => new SobresNoRestaurados(g.Key, g.Count(), RazonDeNoRestaurar(g.Key)!))]);
     }
 
-    /// <summary>Un sobre, en una transacción: restaura, avanza las series y lo marca aplicado; si algo falla, se revierte completo y regresa su desenlace.</summary>
-    private async Task<Intento> IntentarAsync(
-        ComandosSql sql, Enlace enlace, Guid id, HashSet<ReferenciaDeEvento> bloqueadas, Dictionary<string, long> maximos, CancellationToken cancelacion)
+    /// <summary>
+    /// Una operación, en una transacción y en un alcance propio: restaura todos sus sobres, avanza las series con su asiento y los marca aplicados; si algo falla, se
+    /// revierte completa y regresa por qué.
+    /// </summary>
+    private async Task<Intento> IntentarAsync(Enlace enlace, Guid clave, HashSet<ReferenciaDeEvento> bloqueadas, CancellationToken cancelacion)
     {
-        Intento intento = new(false, false, null, null, []);
-        Dictionary<string, long> propios = [];
-        _ = await operacion.EjecutarAsync(
-            async ct =>
-            {
-                intento = new Intento(false, false, null, null, []);
-                propios.Clear();
-                var leidos = await sql.ListarAsync(
-                    $"SELECT {ColumnasDeEvento} FROM syn_bandeja_entrada WHERE id = @id AND sucursal_id = @s AND estado IN (@recibido, @revision) FOR UPDATE",
-                    l => new SobreDeEvento(
-                        l.GetGuid(0), l.GetString(1), l.GetInt32(2), l.GetGuid(3), l.GetGuid(4), l.GetGuid(5), l.IsDBNull(6) ? null : l.GetGuid(6),
-                        l.IsDBNull(7) ? null : l.GetGuid(7), l.IsDBNull(8) ? l.GetGuid(0) : l.GetGuid(8), l.GetInt32(9), l.GetInt64(10),
-                        new DateTimeOffset(DateTime.SpecifyKind(l.GetDateTime(11), DateTimeKind.Utc)), l.GetString(12)),
-                    ct, ("@id", id), ("@s", enlace.SucursalId), ("@recibido", ReglasDeAplicacion.Recibido), ("@revision", ReglasDeAplicacion.EnRevision));
-                var sobre = leidos.Count > 0 ? leidos[0] : null;
-                if (sobre is null)
-                {
-                    return Resultado.Correcto();
-                }
+        await using var alcance = alcances.CreateAsyncScope();
+        var proveedor = alcance.ServiceProvider;
 
-                if (sobre.OrganizacionId != enlace.OrganizacionId || sobre.EmpresaId != enlace.EmpresaId || sobre.SucursalId != enlace.SucursalId)
+        // Lo restaurado no vuelve a salir (§7.2: sin eco).
+        proveedor.GetRequiredService<AplicacionEnCurso>().Activa = true;
+        var conexion = proveedor.GetRequiredService<IConexionOperacion>();
+        var folios = proveedor.GetRequiredService<IFolios>();
+        List<IRestauradorDeEvento> restauradores = [.. proveedor.GetServices<IRestauradorDeEvento>()];
+        List<IConversorDeEvento> conversores = [.. proveedor.GetServices<IConversorDeEvento>()];
+        var sql = new ComandosSql(conexion);
+        var intento = Intento.Vacio;
+        _ = await ReintentoDeOperacion.EjecutarAsync(
+            conexion, NombreDeLaOperacion,
+            (_, c) => conexion.EjecutarAsync(
+                async ct =>
                 {
-                    intento = new Intento(false, false, new Desenlace(MotivoOtraEmpresa, null), sobre, []);
-                    return Resultado.Fallo(ErroresSincronizacion.OperacionDetenida());
-                }
-
-                var (preparado, restaurador, motivo) = Preparar(sobre);
-                if (preparado is null || restaurador is null)
-                {
-                    intento = new Intento(false, false, new Desenlace(motivo!, null), sobre, []);
-                    return Resultado.Fallo(ErroresSincronizacion.OperacionDetenida());
-                }
-
-                var claves = restaurador.Claves(preparado);
-                if (claves.Any(bloqueadas.Contains))
-                {
-                    intento = new Intento(false, true, null, sobre, claves);
-                    return Resultado.Correcto();
-                }
-
-                if (TopeDeFilas.Excede(preparado.Datos) is not null)
-                {
-                    intento = new Intento(false, false, new Desenlace(MotivoError, TopeDeFilas.Codigo), sobre, claves);
-                    return Resultado.Fallo(ErroresSincronizacion.OperacionDetenida());
-                }
-
-                ResultadoDeRestauracion resultado;
-                try
-                {
-                    resultado = await restaurador.RestaurarAsync(preparado, ct);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException && !ErroresDeBloqueo.Es(ex) && operacion.Conexion.State == ConnectionState.Open && ex is not DbException { IsTransient: true })
-                {
-                    // El detalle es el tipo de la excepción, no su mensaje: podría citar datos del negocio o la cadena de conexión.
-                    resultado = ResultadoDeRestauracion.Error(ex.GetType().Name);
-                }
-
-                if (resultado.Tipo != TipoDeAplicacion.Aplicado)
-                {
-                    var m = resultado.Tipo switch { TipoDeAplicacion.Falta => MotivoFalta, TipoDeAplicacion.OtraEmpresa => MotivoOtraEmpresa, _ => MotivoError };
-                    intento = new Intento(false, false, new Desenlace(m, resultado.Referencia is { } r ? r.Tipo : resultado.Detalle), sobre, claves);
-                    return Resultado.Fallo(ErroresSincronizacion.OperacionDetenida());
-                }
-
-                foreach (var f in resultado.Folios)
-                {
-                    propios[f.TipoDocumento] = Math.Max(propios.GetValueOrDefault(f.TipoDocumento), f.Numero);
-                }
-
-                foreach (var (tipo, maximo) in propios)
-                {
-                    var avance = await folios.AvanzarHastaAsync(sobre.SucursalId, tipo, maximo + SaltoDeFolios, ct);
-                    if (!avance.EsCorrecto)
+                    intento = Intento.Vacio;
+                    var todos = await AplicarPendientes.LeerEventosAsync(sql, enlace.SucursalId, clave, Pendientes, true, ct);
+                    var omitidos = todos.Where(s => EsDelEnlace(enlace, s) && RazonDeNoRestaurar(s.Tipo) is not null && !restauradores.Exists(r => r.Tipos.Contains(s.Tipo, StringComparer.Ordinal))).ToList();
+                    var sobres = todos.Except(omitidos).ToList();
+                    intento = intento with { NoRestaurados = omitidos };
+                    if (sobres.Count == 0)
                     {
-                        intento = new Intento(false, false, new Desenlace(MotivoSerie, tipo), sobre, claves);
+                        return Resultado.Correcto();
+                    }
+
+                    // Todo se prepara antes de escribir: las claves de la operación son las de todos sus sobres, también si uno no se puede restaurar.
+                    var preparados = sobres.Select(s => Preparar(enlace, s, restauradores, conversores)).ToList();
+                    HashSet<ReferenciaDeEvento> claves = [.. preparados.SelectMany(p => p.Claves)];
+                    intento = new Intento(sobres, claves, claves.Overlaps(bloqueadas), null, new(StringComparer.Ordinal), omitidos);
+                    if (intento.Detenida)
+                    {
+                        return Resultado.Correcto();
+                    }
+
+                    var desenlace = preparados.Select(p => p.Desenlace).FirstOrDefault(d => d is not null);
+                    var maximos = new SortedDictionary<string, (long Numero, SobreDeEvento Sobre)>(StringComparer.Ordinal);
+                    foreach (var preparado in preparados)
+                    {
+                        desenlace ??= await RestaurarAsync(conexion, preparado, maximos, ct);
+                    }
+
+                    foreach (var (tipo, maximo) in maximos)
+                    {
+                        desenlace ??= await AvanzarSerieAsync(conexion, sql, folios, enlace, tipo, maximo.Numero, maximo.Sobre, intento.Saltados, ct);
+                    }
+
+                    if (desenlace is not null)
+                    {
+                        intento = intento with { Desenlace = desenlace };
                         return Resultado.Fallo(ErroresSincronizacion.OperacionDetenida());
                     }
-                }
 
-                _ = await sql.EjecutarAsync(
-                    "UPDATE syn_bandeja_entrada SET estado = @aplicado, aplicado_en = @ahora WHERE id = @id AND sucursal_id = @s",
-                    ct, ("@aplicado", ReglasDeAplicacion.Aplicado), ("@ahora", reloj.Ahora), ("@id", id), ("@s", enlace.SucursalId));
-                intento = new Intento(true, false, null, sobre, claves);
-                return Resultado.Correcto();
-            },
-            cancelacion);
+                    foreach (var sobre in sobres)
+                    {
+                        _ = await sql.EjecutarAsync(
+                            "UPDATE syn_bandeja_entrada SET estado = @aplicado, aplicado_en = @ahora WHERE id = @id AND sucursal_id = @s",
+                            ct, ("@aplicado", ReglasDeAplicacion.Aplicado), ("@ahora", reloj.Ahora), ("@id", sobre.Id), ("@s", enlace.SucursalId));
+                    }
 
-        if (intento.Aplicado)
-        {
-            foreach (var (tipo, maximo) in propios)
-            {
-                maximos[tipo] = Math.Max(maximos.GetValueOrDefault(tipo), maximo);
-            }
-        }
-
+                    return Resultado.Correcto();
+                },
+                c),
+            null, cancelacion);
         return intento;
     }
 
-    /// <summary>El sobre en una versión que su restaurador sabe restaurar, o el motivo por el que no se puede.</summary>
-    private (SobreDeEvento? Sobre, IRestauradorDeEvento? Restaurador, string? Motivo) Preparar(SobreDeEvento sobre)
+    private static bool EsDelEnlace(Enlace enlace, SobreDeEvento sobre) =>
+        sobre.OrganizacionId == enlace.OrganizacionId && sobre.EmpresaId == enlace.EmpresaId && sobre.SucursalId == enlace.SucursalId;
+
+    /// <summary>Por qué un tipo sin restaurador no se restaura a propósito; nulo si debería tenerlo.</summary>
+    private static string? RazonDeNoRestaurar(string tipo) =>
+        tipo.StartsWith("fis.", StringComparison.Ordinal) ? RazonFiscal
+        : tipo.StartsWith("core.", StringComparison.Ordinal) ? RazonNucleo
+        : Informativos.Contains(tipo) ? RazonInformativo
+        : null;
+
+    /// <summary>
+    /// El sobre en una versión que su restaurador sabe restaurar, con sus claves, o el motivo por el que no se puede. Un cuerpo dañado hace fallar al conversor o a las
+    /// claves: es un error de este sobre, no de la corrida. Sin conversor de versión, las claves se piden igual con el cuerpo que hay, para detener lo que venga detrás.
+    /// </summary>
+    private static Preparado Preparar(Enlace enlace, SobreDeEvento sobre, List<IRestauradorDeEvento> restauradores, List<IConversorDeEvento> conversores)
     {
+        if (!EsDelEnlace(enlace, sobre))
+        {
+            return new Preparado(sobre, null, [], new Desenlace(sobre, MotivoOtraEmpresa, null));
+        }
+
         var restaurador = restauradores.FirstOrDefault(r => r.Tipos.Contains(sobre.Tipo, StringComparer.Ordinal));
         if (restaurador is null)
         {
-            return (null, null, MotivoSinRestaurador);
+            return new Preparado(sobre, null, [], new Desenlace(sobre, MotivoSinRestaurador, null));
         }
 
         var actual = sobre;
-        for (var paso = 0; !restaurador.Versiones.Contains(actual.Version); paso++)
+        Desenlace? desenlace = null;
+        try
         {
-            var conversor = conversores.FirstOrDefault(c => c.Tipo == actual.Tipo && c.DeVersion == actual.Version);
-            if (conversor is null || paso >= TopeDeConversiones)
+            for (var paso = 0; !restaurador.Versiones.Contains(actual.Version); paso++)
             {
-                return (null, restaurador, MotivoVersion);
+                var conversor = conversores.FirstOrDefault(c => c.Tipo == actual.Tipo && c.DeVersion == actual.Version);
+                if (conversor is null || paso >= TopeDeConversiones)
+                {
+                    desenlace = new Desenlace(sobre, MotivoVersion, null);
+                    break;
+                }
+
+                actual = actual with { Version = actual.Version + 1, Datos = conversor.Convertir(actual.Datos) };
             }
 
-            actual = actual with { Version = actual.Version + 1, Datos = conversor.Convertir(actual.Datos) };
+            desenlace ??= TopeDeFilas.Excede(actual.Datos) is null ? null : new Desenlace(sobre, MotivoError, TopeDeFilas.Codigo);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            desenlace = new Desenlace(sobre, MotivoError, ex.GetType().Name);
         }
 
-        return (actual, restaurador, null);
+        IReadOnlyList<ReferenciaDeEvento> claves = [];
+        try
+        {
+            claves = [.. restaurador.Claves(actual)];
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            desenlace ??= new Desenlace(sobre, MotivoError, ex.GetType().Name);
+        }
+
+        return new Preparado(actual, restaurador, claves, desenlace);
     }
 
-    /// <summary>El sobre fallido queda <c>enRevision</c> (su transacción ya se revirtió) y se anota por qué, sin datos del negocio.</summary>
-    private async Task MarcarEnRevisionAsync(ComandosSql sql, Enlace enlace, SobreDeEvento sobre, Desenlace desenlace, CancellationToken cancelacion) =>
-        _ = await operacion.EjecutarAsync(
+    /// <summary>Restaura un sobre dentro de la transacción de su operación y anota los folios que había usado. Nulo si se restauró.</summary>
+    private static async Task<Desenlace?> RestaurarAsync(
+        IConexionOperacion conexion, Preparado preparado, SortedDictionary<string, (long Numero, SobreDeEvento Sobre)> maximos, CancellationToken ct)
+    {
+        var sobre = preparado.Sobre;
+        ResultadoDeRestauracion resultado;
+        try
+        {
+            resultado = await preparado.Restaurador!.RestaurarAsync(sobre, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && !ErroresDeBloqueo.Es(ex) && conexion.Conexion.State == ConnectionState.Open && ex is not DbException { IsTransient: true })
+        {
+            // El detalle es el tipo de la excepción, no su mensaje: podría citar datos del negocio o la cadena de conexión.
+            resultado = ResultadoDeRestauracion.Error(ex.GetType().Name);
+        }
+
+        if (resultado.Tipo != TipoDeAplicacion.Aplicado)
+        {
+            var motivo = resultado.Tipo switch { TipoDeAplicacion.Falta => MotivoFalta, TipoDeAplicacion.OtraEmpresa => MotivoOtraEmpresa, _ => MotivoError };
+            return new Desenlace(sobre, motivo, resultado.Referencia is { } r ? r.Tipo : resultado.Detalle);
+        }
+
+        foreach (var f in resultado.Folios)
+        {
+            if (string.IsNullOrWhiteSpace(f.TipoDocumento) || f.Numero is < 1 or > long.MaxValue - SaltoDeFolios - 1)
+            {
+                return new Desenlace(sobre, MotivoSerie, null);
+            }
+
+            if (!maximos.TryGetValue(f.TipoDocumento, out var anterior) || f.Numero > anterior.Numero)
+            {
+                maximos[f.TipoDocumento] = (f.Numero, sobre);
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Avanza la serie al máximo de la operación más el salto y, si cambia lo que se sabe sin usar, escribe su asiento en la misma transacción (DEC-308).</summary>
+    private async Task<Desenlace?> AvanzarSerieAsync(
+        IConexionOperacion conexion, ComandosSql sql, IFolios folios, Enlace enlace, string tipo, long maximo, SobreDeEvento sobre,
+        Dictionary<string, IReadOnlyList<RangoDeFolios>> saltados, CancellationToken ct)
+    {
+        // Con 0 no avanza nada: bloquea la serie y devuelve su siguiente vigente (lo que ya se vendió queda por debajo).
+        var antes = await folios.AvanzarHastaAsync(enlace.SucursalId, tipo, 0, ct);
+        var despues = antes.EsCorrecto ? await folios.AvanzarHastaAsync(enlace.SucursalId, tipo, maximo + SaltoDeFolios, ct) : antes;
+        if (!despues.EsCorrecto)
+        {
+            return new Desenlace(sobre, MotivoSerie, tipo);
+        }
+
+        var previos = await LeerSaltadosAsync(sql, enlace, tipo, ct);
+        var vigentes = Saltados(previos, antes.Valor, despues.Valor, maximo);
+        if (vigentes.SequenceEqual(previos))
+        {
+            return null;
+        }
+
+        saltados[tipo] = vigentes;
+        await EscritorDeBitacora.EscribirAsync(
+            conexion, ReglasDelEnlace.EntidadDeBitacora, enlace.Id, AccionDeFoliosSaltados, null,
+            EscritorDeBitacora.Serializar(new Dictionary<string, object?>
+            {
+                ["tipoDocumento"] = tipo,
+                ["maximoRecuperado"] = maximo,
+                ["rangos"] = vigentes.Select(r => new Dictionary<string, object?> { ["desde"] = r.Desde, ["hasta"] = r.Hasta }).ToList(),
+                ["sustituyeAlAnterior"] = previos.Count > 0,
+                ["motivo"] = "no usados por restauración",
+            }),
+            null, null, null, ct, enlace.EmpresaId, enlace.SucursalId, reloj.Ahora);
+        return null;
+    }
+
+    /// <summary>
+    /// Los folios sin usar que quedan en la serie: de los que se tenían, los mayores que el máximo recuperado (hasta ahí hubo folios emitidos, aunque no todos se hayan
+    /// recuperado), más los que este avance brincó. Lo que la sucursal vendió después de restaurar está por debajo de <paramref name="antes"/> y no entra.
+    /// </summary>
+    private static List<RangoDeFolios> Saltados(IReadOnlyList<RangoDeFolios> previos, long antes, long despues, long maximo)
+    {
+        var rangos = previos.Where(r => r.Hasta > maximo).Select(r => r with { Desde = Math.Max(r.Desde, maximo + 1) }).ToList();
+        var desde = Math.Max(antes, maximo + 1);
+        if (despues <= desde)
+        {
+            return rangos;
+        }
+
+        if (rangos.Count > 0 && rangos[^1].Hasta == desde - 1)
+        {
+            rangos[^1] = rangos[^1] with { Hasta = despues - 1 };
+        }
+        else
+        {
+            rangos.Add(new RangoDeFolios(desde, despues - 1));
+        }
+
+        return rangos;
+    }
+
+    /// <summary>
+    /// Los rangos del asiento vigente de la serie. Es el de mayor máximo recuperado, no el de fecha más reciente: solo se escribe otro cuando el máximo crece, y así no
+    /// depende del reloj del servidor.
+    /// </summary>
+    private static async Task<IReadOnlyList<RangoDeFolios>> LeerSaltadosAsync(ComandosSql sql, Enlace enlace, string tipo, CancellationToken ct)
+    {
+        var json = await sql.PrimeroAsync(
+            "SELECT CAST(JSON_EXTRACT(valores_nuevos, '$.rangos') AS CHAR) FROM core_bitacora WHERE entidad = @entidad AND accion = @accion AND sucursal_id = @s "
+            + "AND JSON_UNQUOTE(JSON_EXTRACT(valores_nuevos, '$.tipoDocumento')) = @tipo ORDER BY CAST(JSON_EXTRACT(valores_nuevos, '$.maximoRecuperado') AS SIGNED) DESC LIMIT 1",
+            l => l.GetString(0), ct, ("@entidad", ReglasDelEnlace.EntidadDeBitacora), ("@accion", AccionDeFoliosSaltados), ("@s", enlace.SucursalId), ("@tipo", tipo));
+        return json is null
+            ? []
+            : [.. JsonElement.Parse(json).EnumerateArray().Select(r => new RangoDeFolios(r.GetProperty("desde").GetInt64(), r.GetProperty("hasta").GetInt64()))];
+    }
+
+    /// <summary>Todos los sobres de la operación quedan <c>enRevision</c> (su transacción ya se revirtió) y se anota por qué, sin datos del negocio.</summary>
+    private Task MarcarEnRevisionAsync(ComandosSql sql, Enlace enlace, Guid clave, IReadOnlyList<SobreDeEvento> sobres, Desenlace desenlace, CancellationToken cancelacion) =>
+        EscribirAsync(
             async ct =>
             {
-                _ = await sql.EjecutarAsync(
-                    "UPDATE syn_bandeja_entrada SET estado = @revision WHERE id = @id AND sucursal_id = @s AND estado IN (@recibido, @revision)",
-                    ct, ("@revision", ReglasDeAplicacion.EnRevision), ("@id", sobre.Id), ("@s", enlace.SucursalId), ("@recibido", ReglasDeAplicacion.Recibido));
+                foreach (var sobre in sobres)
+                {
+                    _ = await sql.EjecutarAsync(
+                        "UPDATE syn_bandeja_entrada SET estado = @revision WHERE id = @id AND sucursal_id = @s AND estado IN (@recibido, @revision)",
+                        ct, ("@revision", ReglasDeAplicacion.EnRevision), ("@id", sobre.Id), ("@s", enlace.SucursalId), ("@recibido", ReglasDeAplicacion.Recibido));
+                }
+
                 await EscritorDeBitacora.EscribirAsync(
                     operacion, ReglasDelEnlace.EntidadDeBitacora, enlace.Id, AccionDeRevision, null,
                     EscritorDeBitacora.Serializar(new Dictionary<string, object?>
                     {
-                        ["sobreId"] = sobre.Id,
-                        ["tipo"] = sobre.Tipo,
-                        ["epoca"] = sobre.Epoca,
-                        ["secuencia"] = sobre.Secuencia,
+                        ["operacionId"] = clave,
+                        ["sobres"] = sobres.Count,
+                        ["sobreId"] = desenlace.Sobre.Id,
+                        ["tipo"] = desenlace.Sobre.Tipo,
+                        ["epoca"] = desenlace.Sobre.Epoca,
+                        ["secuencia"] = desenlace.Sobre.Secuencia,
                         ["motivo"] = desenlace.Motivo,
                         ["detalle"] = desenlace.Detalle,
                     }),
                     null, null, null, ct, enlace.EmpresaId, enlace.SucursalId, reloj.Ahora);
-                return Resultado.Correcto();
             },
             cancelacion);
 
-    /// <summary>Bitácora de la corrida: un asiento por serie con los folios saltados y el total aplicado. Devuelve cuántos folios se saltaron.</summary>
-    private async Task<long> RegistrarAsync(Enlace enlace, Dictionary<string, long> maximos, int aplicados, int detenidos, int enRevision, CancellationToken cancelacion)
-    {
-        long saltados = 0;
-        _ = await operacion.EjecutarAsync(
-            async ct =>
-            {
-                saltados = 0;
-                foreach (var (tipo, maximo) in maximos.OrderBy(m => m.Key, StringComparer.Ordinal))
+    /// <summary>Bitácora de la corrida: los totales. Los folios saltados ya quedaron con cada avance de su serie.</summary>
+    private Task RegistrarAsync(Enlace enlace, int aplicados, int detenidos, int enRevision, long foliosSaltados, int noRestaurados, CancellationToken cancelacion) =>
+        EscribirAsync(
+            ct => EscritorDeBitacora.EscribirAsync(
+                operacion, ReglasDelEnlace.EntidadDeBitacora, enlace.Id, AccionDeBitacora, null,
+                EscritorDeBitacora.Serializar(new Dictionary<string, object?>
                 {
-                    // Sin avanzar nada: con destino 1 devuelve el siguiente vigente de la serie.
-                    var siguiente = (await folios.AvanzarHastaAsync(enlace.SucursalId, tipo, 0, ct)).Valor;
-                    var hasta = siguiente - 1;
-                    if (hasta <= maximo)
-                    {
-                        continue;
-                    }
-
-                    saltados += hasta - maximo;
-                    await EscritorDeBitacora.EscribirAsync(
-                        operacion, ReglasDelEnlace.EntidadDeBitacora, enlace.Id, AccionDeFoliosSaltados, null,
-                        EscritorDeBitacora.Serializar(new Dictionary<string, object?>
-                        {
-                            ["tipoDocumento"] = tipo,
-                            ["desde"] = maximo + 1,
-                            ["hasta"] = hasta,
-                            ["motivo"] = "no usados por restauración",
-                        }),
-                        null, null, null, ct, enlace.EmpresaId, enlace.SucursalId, reloj.Ahora);
-                }
-
-                await EscritorDeBitacora.EscribirAsync(
-                    operacion, ReglasDelEnlace.EntidadDeBitacora, enlace.Id, AccionDeBitacora, null,
-                    EscritorDeBitacora.Serializar(new Dictionary<string, object?>
-                    {
-                        ["aplicados"] = aplicados,
-                        ["enRevision"] = enRevision,
-                        ["detenidos"] = detenidos,
-                        ["foliosSaltados"] = saltados,
-                    }),
-                    null, null, null, ct, enlace.EmpresaId, enlace.SucursalId, reloj.Ahora);
-                return Resultado.Correcto();
-            },
+                    ["aplicados"] = aplicados,
+                    ["enRevision"] = enRevision,
+                    ["detenidos"] = detenidos,
+                    ["foliosSaltados"] = foliosSaltados,
+                    ["noRestauradosAProposito"] = noRestaurados,
+                }),
+                null, null, null, ct, enlace.EmpresaId, enlace.SucursalId, reloj.Ahora),
             cancelacion);
-        return saltados;
-    }
+
+    private async Task EscribirAsync(Func<CancellationToken, Task> trabajo, CancellationToken cancelacion) =>
+        _ = await ReintentoDeOperacion.EjecutarAsync(
+            operacion, NombreDeLaOperacion,
+            (_, c) => operacion.EjecutarAsync(
+                async ct =>
+                {
+                    await trabajo(ct);
+                    return Resultado.Correcto();
+                },
+                c),
+            null, cancelacion);
 }

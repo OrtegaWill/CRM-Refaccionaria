@@ -171,6 +171,10 @@ public static class ComandosDelServidor
             await errores.WriteLineAsync("El servidor no está bien configurado: " + string.Join(" | ", ex.Problemas));
             return Rechazado;
         }
+        catch (Exception ex) when (comando == AplicarRecuperacion && ex is not OperationCanceledException)
+        {
+            return await RecuperacionInterrumpidaAsync(ex, errores);
+        }
 
         await using var alcance = anfitrion.Services.CreateAsyncScope();
         var registro = alcance.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(CategoriaDeRegistro);
@@ -584,14 +588,35 @@ public static class ComandosDelServidor
     }
 
     /// <summary>
-    /// <c>aplicar-recuperacion</c> (SPEC-SYN-002 §8.9 y DEC-304; IT-912, R6): aplica en orden lo que <c>recuperar-del-central</c> guardó, un sobre por transacción y sin
+    /// <c>aplicar-recuperacion</c> (SPEC-SYN-002 §8.9 y DEC-304; IT-912, R6): aplica en orden lo que <c>recuperar-del-central</c> guardó, una operación por transacción y sin
     /// enviar nada al central. Sale con 0 si todo quedó aplicado (o no había nada) y con 1 si algún sobre quedó en revisión o detenido detrás de uno. Los mensajes llevan
     /// solo cuentas, tipos de evento y códigos de motivo: ni cadena de conexión, ni pila, ni texto de excepciones.
     /// </summary>
     private static async Task<int> EjecutarAplicacionDeRecuperacionAsync(
         IServiceProvider servicios, TextWriter salida, TextWriter errores, ILogger registro, CancellationToken cancelacion)
     {
-        var r = await servicios.GetRequiredService<AplicacionDeLaRecuperacion>().EjecutarAsync(cancelacion);
+        ResultadoDeAplicacionDeRecuperacion r;
+        try
+        {
+            r = await servicios.GetRequiredService<AplicacionDeLaRecuperacion>().EjecutarAsync(cancelacion);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return await RecuperacionInterrumpidaAsync(ex, errores);
+        }
+
+        // Aviso, no error: no cambia el código de salida.
+        foreach (var n in r.NoRestaurados)
+        {
+            var razon = n.Razon switch
+            {
+                AplicacionDeLaRecuperacion.RazonFiscal => "lo fiscal está fuera de la restauración, DEC-310",
+                AplicacionDeLaRecuperacion.RazonInformativo => "evento informativo, DEC-299",
+                _ => "evento del núcleo",
+            };
+            await salida.WriteLineAsync($"AVISO: no restaurados a propósito: {n.Cuantos} sobres {n.Tipo} ({razon}).");
+        }
+
         switch (r.Fin)
         {
             case FinDeAplicacionDeRecuperacion.SinEnlace:
@@ -617,6 +642,14 @@ public static class ComandosDelServidor
 
                 return Rechazado;
         }
+    }
+
+    /// <summary>Una falla que cortó <c>aplicar-recuperacion</c> (la base caída, un bloqueo que no cedió): solo el tipo de la excepción, nunca su texto ni la pila.</summary>
+    private static async Task<int> RecuperacionInterrumpidaAsync(Exception ex, TextWriter errores)
+    {
+        await errores.WriteLineAsync(
+            $"La aplicación de la recuperación se interrumpió ({ex.GetType().Name}). Lo ya aplicado se queda y lo demás sigue pendiente; repita el comando.");
+        return Rechazado;
     }
 
     private static bool EpocaValida(string? texto) =>
