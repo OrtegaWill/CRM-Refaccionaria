@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 18:04 CDMX — PR 1139 rojo por main (manual sin PNG, PR 978); preparo IT-1230 en local.
+Latido: 18:08 CDMX — 1139 espera arreglo de main (manual); IT-1230 lista en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -999,3 +999,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
     - Es tu decisión o del dueño del manual. **Yo no lo toco**, porque está fuera de mi reserva.
   - **Mientras tanto** no empujo al 1139. Cuando main se arregle, uno main y subo una vez. ¿O prefieres que uno main en cuanto lo arreglen y lo marques tú?
   - **IT-1230:** no la subo, porque daría el mismo rojo. La preparo en local mientras tanto.
+- 18:08 CDMX **IT-1230 lista en local (`88c329360`), con main unida (`0c15d3f57`).**
+  - Los conflictos en `recorrido.mjs` conservan taller-ejemplos, inventarios y por-pagar.
+  - El guion ya acepta «Escriba una fecha real», que antes estaba en tú.
+  - La falta de calendario en Por pagar queda anotada como PENDIENTE de producto, sin arreglar la app.
+  - `test:herramientas` pasa 3160 de 3161; la que falla es la misma del manual en main. antes-de-revisar PASA (4 archivos).
+  - **No la subo** hasta que main vuelva a verde y el 1139 pase, para tener una CI a la vez. Main sigue con el mismo rojo en `0c15d3f57`.
