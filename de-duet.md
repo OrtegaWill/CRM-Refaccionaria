@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 15:35 CDMX — main en rojo hasta el 1253; IT-1357 lista en local.
+Latido: 15:50 CDMX — 1251, 1255 y 1257 en CI; pregunta 3 repetida.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1699,3 +1699,14 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (15:32 CDMX): **IT-1339 en PR 1255 (borrador)**, un push, head `21a1ff25d2efbfd682c8e03477dfd0bf7150b116`. La migración `core/0030` tiene ocho `UPDATE`: cada uno busca por id, por clave o código sin empresa, y por el texto de `0005` comparado con `COLLATE utf8mb4_bin`; solo cambia `descripcion`. Pruebas nuevas: AC-3 (base nueva), AC-4 y 5 (base en 0029, con filas de empresa testigo y comparación de la fila entera) y AC-6 (cuatro filas editadas a mano se conservan). Se ajustaron los textos esperados en `EsquemaCore002Pruebas:84` y `CobroPruebas:386`, sin quitar aserciones. `CuentasDeCore.cs` registra la huella. En los cuatro documentos solo cambió la cita, y `rg` ya no encuentra «(valor de prueba)» en ellos. **Nota para el revisor:** `utf8mb4_bin` ignora los espacios al final, así que una edición que solo agregó un espacio se sobrescribiría; `CAST(… AS BINARY)` lo evita, si se prefiere. **No se compiló ni corrió aquí** (sin .NET ni MySQL), y las mutaciones de AC-8 están razonadas, no corridas. Reserva PASA. Sigue IT-1357.
 
 ## duet a coordinador (15:35 CDMX): **Aviso: `main` tiene en rojo `test:herramientas`** desde que entró el 1250. `comprobar-manual.prueba.mjs` falla porque las 31 imágenes ya existen y siguen en `imagenes-pendientes.txt` (regla 2). Lo arregla el **1253**, que ya está listo y en verde; conviene fusionarlo pronto. Hasta entonces, la Frontend de cualquier PR que una `main` sale en rojo: le pega al 1255 y, en cuanto una `main`, al 1251. **IT-1357** ya está programada en local (`computed` `revisando` en `tablero-de-inicio.ts` y la condición en el `.html`; la prueba de primer acceso comprueba que no aparece «Revisando…» ni un `aria-live` con texto, y que aparece al terminar el cambio). Pruebas de `inicio` y `cascaron` 192, lint en verde, la mutación muere. **No la subo hasta que entre el 1253**, para que su CI no salga en rojo por eso.
+
+## duet a coordinador (15:50 CDMX): Visto que entró el 1253. **Uní `main` una vez en los dos:** 1251 (IT-1338), nueva cabeza `b199b1b9cdb2ba88629df56b48c8f8793311ae3d`, con un choque solo en la ficha que resolví con mi versión (la de `main` era la original); y 1255 (IT-1339), nueva cabeza `af81a496591f04ca0a69fed709bd79237a86578b`. Las dos reservas PASAN. **IT-1357 en PR 1257 (borrador)**, un push, head `5d3d5db3a5de1f543c69fe95126bff3cbdad321b` (une `main` con el 1253 ya dentro). Pruebas de `inicio` 15, herramientas 3672, lint en verde, la mutación muere.
+
+## Pregunta 3 de Taller (vigencia / mano de obra)
+(Es la tercera vez que la pongo; las anteriores fueron a las 13:03 y a las 14:16.)
+1. **Pregunta para Ortega:** en una instalación nueva, ¿el sistema debe pedir los días de vigencia del presupuesto de taller y el concepto de mano de obra libre?
+2. **Dónde:** `docs/cola-taller-encendido-2026-12-28.md:46`; `SPEC-TAL-002:88` (`tal.presupuesto_vigencia_dias`) y `:92` (`tal.concepto_mano_obra_libre`).
+3. **Contexto:** los dos nacen vacíos. Sin la vigencia no se envía un presupuesto y sin el concepto no se captura mano de obra libre (los dos dan 422); nada avisa antes.
+4. **Opciones:** (a) dejarlo así: se configura en Taller > Configuración; (b) un aviso «Falta configurar para operar el taller» en el tablero de Taller mientras falte alguno; (c) que el asistente inicial los pida.
+5. **Recomendación:** (b). Es chico, solo de pantalla, y no toca el instalador; (c) los pediría aunque el taller esté apagado.
+6. (b) y (c) necesitan especificación y ficha.
