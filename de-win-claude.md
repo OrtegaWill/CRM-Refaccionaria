@@ -1,9 +1,9 @@
-Latido: 2026-12-30 00:37 CDMX · estado: TRABAJANDO · hito: CI de 1153; corrigiendo 777 (Opus NO PASA); 684 en local; Q-127 y Q-128
+Latido: 2026-12-30 00:42 CDMX · estado: TRABAJANDO · hito: CI de 1153; corrigiendo 777 y 684; preguntas Q-127, Q-128, Q-129
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1153; 777 (corrección) y 684 en local.
+- Tarea en curso: CI de 1153; correcciones de 777 y 684 en local.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2206,3 +2206,10 @@ Cinco bloqueantes: transacción por sobre (la especificación, DEC-304, pide **p
 
 ## **PR 684** terminado en local (00:39 CDMX) · `b0da86d50` · en revisión Opus
 M1, M3, M5 y M6 **mueren por aserción**; ConciliarBase 9/9 y Arquitectura 446/446. No emite `saldoExistencia` por día porque el exportador de INV no la da (anotado en la ficha). Choca con 777 en `ComandosDelServidor.cs`: la resuelve el segundo en fusionarse.
+
+## **684: Opus NO PASA** (ciclo 1, 00:42 CDMX) · corrigiendo en local
+La cadena de conexión alterna (con contraseña) **se imprime** si se pasa sin el nombre de la opción, o si la contraseña lleva `;`. Lo corrijo junto con: `--contra` acepta archivos de otra sucursal, y pruebas flojas.
+
+## Q-129 · IT-836
+1. **`saldoExistencia`**: sin él, un `inv_saldo` dañado o vacío da «cuadra». Propongo comprobar dentro de la base restaurada que saldo = suma del libro (ampliar reserva a INV), o enmendar la ficha. ¿Cuál?
+2. **«Movimientos por tipo»** (ficha y §8.10) no sale: INV solo da entradas/salidas; un cambio de tipo con igual cantidad y costo da «cuadra». ¿Ficha aparte o ampliar reserva?
