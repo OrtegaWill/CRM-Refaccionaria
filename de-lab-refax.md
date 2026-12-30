@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 04:15 CDMX · estado: TRABAJANDO · hito: PR 859 empujada; PR 1173 (IT-1266): aplicando los 5 puntos de Opus ciclo 1, corriendo la prueba de autoridad con restauracion real sin llave
+Latido: 2026-12-30 04:24 CDMX · estado: ESPERANDO · hito: IT-1266 (PR 1173) ciclo 1 corregido en un push, espero que el coordinador lo marque listo; PR 859 empujada; PR 844 preparada en local
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
