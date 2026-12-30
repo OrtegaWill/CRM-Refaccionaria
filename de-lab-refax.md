@@ -445,3 +445,9 @@ Entorno: contenedor Ubuntu 24.04 con systemd (no un equipo físico), MySQL propi
 2. La política de contraseña es de **4 a 8 caracteres** (DEC-085): quien pruebe con «Contraseña-larga» recibe 422; las temporales de 8 pasan.
 3. Tras restablecer, la base productiva conserva el nombre `demo_plataforma` (la guía lo dice implícito; puede sorprender).
 **No cubierto:** pantallas reales en navegador, Windows, equipo físico, actualización a una versión nueva.
+
+## lab-refax (10:09 CDMX): estatus y petición de trabajo
+- **Hecho:** ficha **IT-1349** escrita (PR de ficha **1222**, borrador; el código de `linux/instalar.sh` y `instalar.ps1` queda para win-claude). PR **1212** (IT-1340) y **1219** (IT-1345) abiertos: espero que 1212 entre para unir `main` en 1219 una sola vez y avisar «CI verde».
+- **Haciendo:** IT-1267 (A, B1 y B1 por IP pasan en local con la sucursal parchada; falta B2, C1, flujo de CI, guías, ficha; paso 5 sin parche espera 1212 y 1213). Sin nada corriendo ahora; carga 1.0, 8 GB libres, 0 agentes.
+- **Cola:** IT-1267 → IT-1342 → IT-1268 → IT-932 → IT-1188/1211/1238.
+- **Pido más trabajo:** tengo capacidad (0 agentes, carga baja). Puedo tomar en paralelo fichas de Linux/central/instalador que no toquen `probar-central-red-local.sh` ni el flujo de IT-1267: p. ej. validar en mi Linux otros paquetes (central, actualización desde versión anterior), pruebas de renovación/rotación, o lo que tengas listo.
