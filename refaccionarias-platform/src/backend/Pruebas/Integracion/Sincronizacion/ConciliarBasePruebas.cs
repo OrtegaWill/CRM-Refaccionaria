@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
 using Plataforma.Anfitrion.Sucursal.Comandos;
+using Plataforma.Compartido;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Sincronizacion.Central;
@@ -84,6 +85,27 @@ public sealed class ConciliarBasePruebas(MySqlDesechable mysql) : PruebaDeIntegr
         return conteos;
     }
 
+    private static IEnumerable<string> Lineas(string modulo, JsonElement totales) =>
+        totales.EnumerateObject().Select(t => $"{modulo}/{t.Name}={t.Value.GetDecimal().ToString("0.######", CultureInfo.InvariantCulture)}");
+
+    /// <summary>Lo que <see cref="ConciliarDelDia"/> calculó y guardó del día, una línea por módulo y total.</summary>
+    private static async Task<List<string>> TotalesGuardadosAsync(string cadena)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        await using var consulta = new MySqlCommand($"SELECT modulo, totales_sucursal FROM syn_conciliacion WHERE dia = '{Dia}'", conexion);
+        await using var lector = await consulta.ExecuteReaderAsync();
+        var lineas = new List<string>();
+        while (await lector.ReadAsync())
+        {
+            using var totales = JsonDocument.Parse(lector.GetString(1));
+            lineas.AddRange(Lineas(lector.GetString(0), totales.RootElement));
+        }
+
+        lineas.Sort(StringComparer.Ordinal);
+        return lineas;
+    }
+
     private static JsonElement Modulo(JsonDocument json, string dia, string modulo) =>
         json.RootElement.GetProperty("dias").EnumerateArray().Single(d => d.GetProperty("dia").GetString() == dia)
             .GetProperty("modulos").EnumerateArray().Single(m => m.GetProperty("modulo").GetString() == modulo).GetProperty("totales");
@@ -105,17 +127,23 @@ public sealed class ConciliarBasePruebas(MySqlDesechable mysql) : PruebaDeIntegr
         var conciliada = await e.EnAlcanceAsync(p => p.GetRequiredService<ConciliarDelDia>().EjecutarAsync(new DateOnly(2026, 11, 29), CancellationToken.None));
         Assert.Equal(VueltaDeConciliacion.Cuadra, conciliada.Vuelta);
         await InsertarVentasAsync(e.Sucursal, 10.5m, 4m);
-        var guardadoCore = await e.Sucursal.ConsultarEscalarAsync<string>($"SELECT totales_sucursal FROM syn_conciliacion WHERE modulo = 'core' AND dia = '{Dia}'");
+        // ConciliarDelDia sobre los datos ya cambiados (el central no los tiene): lo que guarda la sucursal es la referencia de todos los módulos.
+        var conDatos = await e.EnAlcanceAsync(p => p.GetRequiredService<ConciliarDelDia>().EjecutarAsync(new DateOnly(2026, 11, 29), CancellationToken.None));
+        Assert.Equal(VueltaDeConciliacion.Alerta, conDatos.Vuelta);
+        // El módulo «pruebad» solo existe en el anfitrión de la prueba, no en el del comando.
+        var deConciliarDelDia = (await TotalesGuardadosAsync(e.Sucursal.Cadena))
+            .Where(l => !l.StartsWith(ModuloDeVentasDePrueba.Modulo + "/", StringComparison.Ordinal)).ToList();
         var antes = await ConteosAsync(e.Sucursal.Cadena);
 
         var (salida, texto, errores) = await CorrerAsync("Server=127.0.0.1;Port=1;Database=nunca;User=nadie;Password=nada;Connection Timeout=2", Comando(e.Sucursal.Cadena, "--desde", Dia, "--hasta", Dia));
 
         Assert.True(salida == 0, errores + texto);
         using var json = JsonDocument.Parse(texto);
+        var deConciliarBase = json.RootElement.GetProperty("dias").EnumerateArray().Single().GetProperty("modulos").EnumerateArray()
+            .SelectMany(m => Lineas(m.GetProperty("modulo").GetString()!, m.GetProperty("totales")))
+            .Order(StringComparer.Ordinal).ToList();
+        Assert.Equal(deConciliarDelDia, deConciliarBase);
         var core = Modulo(json, Dia, "core");
-        using var esperado = JsonDocument.Parse(guardadoCore);
-        Assert.Equal(esperado.RootElement.EnumerateObject().Select(p => (p.Name, p.Value.GetDecimal())).OrderBy(p => p.Name, StringComparer.Ordinal),
-            core.EnumerateObject().Select(p => (p.Name, p.Value.GetDecimal())).OrderBy(p => p.Name, StringComparer.Ordinal));
         Assert.Contains(core.EnumerateObject(), p => p.Value.GetDecimal() != 0m);
         var ventas = Modulo(json, Dia, "ven");
         Assert.Equal(1m, ventas.GetProperty("devoluciones").GetDecimal());
@@ -171,7 +199,7 @@ public sealed class ConciliarBasePruebas(MySqlDesechable mysql) : PruebaDeIntegr
         var ahora = DateTimeOffset.UtcNow;
         var zona = ahora.Hour >= 10 ? "Pacific/Kiritimati" : "Pacific/Pago_Pago";
         await e.EjecutarAsync($"UPDATE core_empresa SET zona_horaria = '{zona}'");
-        var hoyLocal = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(ahora, TimeZoneInfo.FindSystemTimeZoneById(zona)).DateTime);
+        var hoyLocal = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(ahora, ZonasHorarias.Buscar(zona)!).DateTime);
         Assert.NotEqual(DateOnly.FromDateTime(ahora.UtcDateTime), hoyLocal);
 
         var porOmision = await CorrerAsync(e.Cadena, Comando(e.Cadena));
