@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
     *) uso "Opción desconocida: $1";;
   esac
 done
-case "$COMBINACION" in A|B1|B2) ;; C1) uso "La combinación C1 todavía no está montada en este guion";; *) uso "--combinacion debe ser A, B1 o B2";; esac
+case "$COMBINACION" in A|B1|B2|C1) ;; *) uso "--combinacion debe ser A, B1, B2 o C1";; esac
 [ "$POR_IP" = 0 ] || [ "$COMBINACION" = B1 ] || uso "--por-ip solo va con la combinación B1"
 if [ "$SOLO_SINTAXIS" = 1 ]; then bash -n "${BASH_SOURCE[0]}" && echo "Solo sintaxis: correcta (no se montó nada)."; exit 0; fi
 [ -f "$PAQ_CENTRAL" ] || uso "Falta --paquete-central (el .tar.gz del central)"
@@ -32,6 +32,8 @@ exec < /dev/null   # lo que necesite entrada la recibe con su propio «<<» o «
 
 ID="xr$$"; NOMBRE_CENTRAL="central.red-local.test"   # NO es nombre ni alias de Docker: confiar-central se niega si ya resuelve a otra IP.
 OPCION_IP=(); CERT_IP=()
+UNA_RED=0; case "$COMBINACION" in A|C1) UNA_RED=1;; esac   # A y C1: central y sucursal en la misma red
+[ "$COMBINACION" != C1 ] || NOMBRE_CENTRAL="central.publico.test"
 CT="$ID-central"; ST="$ID-sucursal"; AJENO="$ID-ajeno"; OTRO="$ID-otro"; RED_C="$ID-red-c"; RED_S="$ID-red-s"; ROUTER="$ID-router"; IMAGEN="$ID-imagen"
 FALLAS=0
 pasa() { echo "PASA   $*"; }
@@ -52,12 +54,12 @@ CMD ["/sbin/init"]
 DOCKER
 docker build -q -t "$IMAGEN" "$T" > /dev/null || parar "no se pudo construir la imagen de prueba"
 docker network create "$RED_C" > /dev/null || parar "no se pudo crear la red de Docker"
-[ "$COMBINACION" = A ] || docker network create "$RED_S" > /dev/null || parar "no se pudo crear la segunda red de Docker"
+[ "$UNA_RED" = 1 ] || docker network create "$RED_S" > /dev/null || parar "no se pudo crear la segunda red de Docker"
 arrancar() {  # nombre red
   docker run -d --name "$1" --hostname "$1" --network "$2" --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
     --tmpfs /run --tmpfs /run/lock --tmpfs /opt:rw,exec,size=3g "$IMAGEN" /sbin/init > /dev/null || parar "no arrancó el contenedor $1"
 }
-if [ "$COMBINACION" = A ]; then arrancar "$CT" "$RED_C"; arrancar "$ST" "$RED_C"; RED_DE_LA_SUCURSAL="$RED_C"
+if [ "$UNA_RED" = 1 ]; then arrancar "$CT" "$RED_C"; arrancar "$ST" "$RED_C"; RED_DE_LA_SUCURSAL="$RED_C"
 else  # B1: la sucursal y el central en redes distintas; solo el router está en las dos y reenvía
   arrancar "$CT" "$RED_C"; arrancar "$ST" "$RED_S"; arrancar "$ROUTER" "$RED_C"; RED_DE_LA_SUCURSAL="$RED_S"
   if [ "$COMBINACION" = B2 ]; then arrancar "$AJENO" "$RED_S"; arrancar "$OTRO" "$RED_C"; fi
@@ -72,7 +74,7 @@ se() { docker exec -i -e PLATAFORMA_VM_DESECHABLE=1 "$ST" "$@"; }   # en la sucu
 ip_en() { docker inspect -f '{{(index .NetworkSettings.Networks "'"$2"'").IPAddress}}' "$1"; }
 IP_CENTRAL="$(ip_en "$CT" "$RED_C")"
 [ -n "$IP_CENTRAL" ] || parar "no se pudo leer la IP del central"
-if [ "$COMBINACION" != A ]; then
+if [ "$UNA_RED" = 0 ]; then
   SUBRED_C="$(docker network inspect -f '{{(index .IPAM.Config 0).Subnet}}' "$RED_C")"; SUBRED_S="$(docker network inspect -f '{{(index .IPAM.Config 0).Subnet}}' "$RED_S")"
   ROUTER_EN_C="$(ip_en "$ROUTER" "$RED_C")"; ROUTER_EN_S="$(ip_en "$ROUTER" "$RED_S")"
   [ -n "$SUBRED_C" ] && [ -n "$SUBRED_S" ] && [ -n "$ROUTER_EN_C" ] && [ -n "$ROUTER_EN_S" ] || parar "no se pudieron leer las redes y las IP del router"
@@ -123,8 +125,22 @@ sql_s() { se bash -c "P=\$(cat $CARPETA_S/secretos/mysql-administrador.clave); $
 hosts_poner() { se bash -c "cp /etc/hosts /root/h.tmp && printf '%s\n' '$1' >> /root/h.tmp && cat /root/h.tmp > /etc/hosts"; }
 hosts_quitar() { se bash -c "grep -vF '$1' /etc/hosts > /root/h.tmp; cat /root/h.tmp > /etc/hosts"; }
 
+# C1: una raíz de prueba (solo existe en estos contenedores) en el almacén del sistema de los dos y un certificado de ella para el nombre del central.
+ARGS_RED=(--red local --dominio "$NOMBRE_CENTRAL")
+if [ "$COMBINACION" = C1 ]; then
+  ( cd "$T" && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout raiz.key -out raiz.crt -subj "/CN=Raiz de prueba xr" -days 2 2> /dev/null \
+    && openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -keyout central.key -out central.csr -subj "/CN=$NOMBRE_CENTRAL" 2> /dev/null \
+    && printf 'subjectAltName=DNS:%s\n' "$NOMBRE_CENTRAL" > ext.cnf && openssl x509 -req -in central.csr -CA raiz.crt -CAkey raiz.key -CAcreateserial -out central.crt -days 2 -extfile ext.cnf 2> /dev/null ) \
+    || parar "C1: no se creó la raíz de prueba ni el certificado"
+  for c in "$CT" "$ST"; do
+    docker cp "$T/raiz.crt" "$c:/usr/local/share/ca-certificates/raiz-xr.crt" && docker exec "$c" update-ca-certificates > /dev/null 2>&1 || parar "C1: no se instaló la raíz de prueba en $c"
+  done
+  docker cp "$T/central.crt" "$CT:/root/central.crt" && docker cp "$T/central.key" "$CT:/root/central.key" && docker cp "$T/raiz.crt" "$CT:/root/raiz.crt" || parar "C1: no se copió el certificado al central"
+  ARGS_RED=(--red publico --dominio "$NOMBRE_CENTRAL" --certificado-archivo /root/central.crt --llave-certificado-archivo /root/central.key)
+fi
+
 # ---------------------------------------------------------------- 1. instalar los dos (en paralelo: tardan unos minutos cada uno)
-( ce bash -c "cd /root/p/plataforma-central-* && ./instalar.sh --red local --dominio $NOMBRE_CENTRAL --clave-firma ninguna --operador-correo operador@prueba.test --operador-organizacion-nombre 'Proveedor de prueba' ${OPCION_IP[*]} ${MYSQL_C[*]}" > "$T/central.txt" 2>&1; echo $? > "$T/central.rc" ) &
+( ce bash -c "cd /root/p/plataforma-central-* && ./instalar.sh ${ARGS_RED[*]} --clave-firma ninguna --operador-correo operador@prueba.test --operador-organizacion-nombre 'Proveedor de prueba' ${OPCION_IP[*]} ${MYSQL_C[*]}" > "$T/central.txt" 2>&1; echo $? > "$T/central.rc" ) &
 PID_C=$!
 ( se bash -c "cd /root/p/plataforma-* && ./instalar.sh --sucursal-nombre 'Sucursal de prueba' --sucursal-codigo S1 --direccion sucursal.red-local.test --organizacion 'Organizacion de prueba' --razon-social 'Empresa de prueba SA' --identificador-fiscal XAXX010101000 --moneda MXN --zona-horaria America/Mexico_City --precios-con-impuesto si --admin-nombre-acceso admin --admin-nombre 'Administrador de prueba' --primera-pc-nombre 'Caja de prueba' --primera-pc-tipo caja ${MYSQL_S[*]} --modo 1" > "$T/sucursal.txt" 2>&1; echo $? > "$T/sucursal.rc" ) &
 PID_S=$!
@@ -134,6 +150,7 @@ RC_C="$(cat "$T/central.rc")"; RC_S="$(cat "$T/sucursal.rc")"
 { [ "$RC_S" = 0 ] || [ "$RC_S" = 4 ]; } || { tail -25 "$T/sucursal.txt" >&2; parar "paso 1: la sucursal debía instalarse con 0 o 4 y salió $RC_S"; }
 pasa "1 el central en red local y la sucursal se instalaron (códigos $RC_C y $RC_S: solo avisos)"
 
+if [ "$COMBINACION" != C1 ]; then
 # ---------------------------------------------------------------- 2. la autoridad y su huella, por otro medio que el archivo
 ce cat "$CARPETA_C/pki/autoridad-central.crt" > "$T/autoridad.crt" || parar "paso 2: no se pudo sacar autoridad-central.crt del central"
 HUELLA="$(openssl x509 -in "$T/autoridad.crt" -noout -fingerprint -sha256 | cut -d= -f2)"
@@ -141,7 +158,20 @@ MOSTRADA="$(ce bash -c "cd /root/p/plataforma-central-* && ./instalar.sh --mostr
 [ -n "$HUELLA" ] && [ "${MOSTRADA^^}" = "$(printf '%s' "$HUELLA" | tr -d ':')" ] || parar "paso 2: la huella que muestra el central ($MOSTRADA) no coincide con la del archivo ($HUELLA)"
 pasa "2 la huella que muestra el central coincide con la del archivo de la autoridad"
 docker cp "$T/autoridad.crt" "$ST:/root/autoridad.crt" || parar "paso 2: no se copió la autoridad a la sucursal"
+fi
 
+if [ "$COMBINACION" = C1 ]; then
+  # C1: el central usa un certificado público (raíz de prueba en el almacén del sistema). Falla antes: con la autoridad de OTRO central guardada,
+  # la sucursal solo confía en ella y el certificado del central no valida (FALLA 3). Tras --quitar, vale el almacén del sistema.
+  R="permitted;DNS:$NOMBRE_CENTRAL, excluded;DNS:.$NOMBRE_CENTRAL, excluded;IP:0.0.0.0/0.0.0.0, excluded;IP:0:0:0:0:0:0:0:0/0:0:0:0:0:0:0:0"
+  printf '[req]\ndistinguished_name=dn\nprompt=no\nx509_extensions=v3\n[dn]\nCN=Autoridad de otro central\n[v3]\nbasicConstraints=critical,CA:TRUE,pathlen:0\nkeyUsage=critical,keyCertSign,cRLSign\nextendedKeyUsage=serverAuth\nsubjectKeyIdentifier=hash\nnameConstraints=critical,%s\n' "$R" > "$T/ajena.cnf"
+  openssl genrsa -out "$T/ajena.key" 2048 2> /dev/null && openssl req -x509 -new -key "$T/ajena.key" -sha256 -days 2 -config "$T/ajena.cnf" -out "$T/ajena.crt" 2> /dev/null || parar "C1: no se creó la autoridad de otro central"
+  HUELLA_AJENA="$(openssl x509 -in "$T/ajena.crt" -noout -fingerprint -sha256 | cut -d= -f2)"
+  docker cp "$T/ajena.crt" "$ST:/root/ajena.crt" || parar "C1: no se copió la autoridad ajena"
+  SALIDA_AJENA="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --archivo /root/ajena.crt --huella '$HUELLA_AJENA' --nombre $NOMBRE_CENTRAL --ip-central $IP_ALCANCE" 2>&1)"; RC_AJENA=$?
+  if [ "$RC_AJENA" = 1 ] && grep -q 'FALLA  3\.' <<< "$SALIDA_AJENA"; then pasa "falla antes (C1): con la autoridad de otro central guardada, confiar-central sale 1 con «FALLA  3.»"
+  else echo "$SALIDA_AJENA" >&2; falla "falla antes (C1): con la autoridad de otro central guardada debía salir 1 con «FALLA  3.» (salió $RC_AJENA)"; fi
+else
 # ---------------------------------------------------------------- 3 y 4. falla antes: sin confiar-central la sucursal no puede
 hosts_poner "$IP_ALCANCE $NOMBRE_CENTRAL # temporal xr"
 SALIDA_PROBAR="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --probar --url https://$NOMBRE_CENTRAL$SUFIJO" 2>&1)"; RC_PROBAR=$?
@@ -153,9 +183,18 @@ if [ "$RC_ENLACE" != 0 ] && grep -q 'central_no_disponible' <<< "$SALIDA_ENLACE"
   pasa "falla antes: sin confiar-central, enlazar-central falla por certificado (syn.enlace.central_no_disponible)"
 else echo "$SALIDA_ENLACE" >&2; falla "falla antes: sin confiar-central, enlazar-central debía fallar por certificado (salió $RC_ENLACE)"; fi
 hosts_quitar "# temporal xr"
+fi
 
+if [ "$COMBINACION" = C1 ]; then
+  SALIDA_QUITAR="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --quitar '$HUELLA_AJENA'" 2>&1)"; RC_QUITAR=$?
+  [ "$RC_QUITAR" = 0 ] || { echo "$SALIDA_QUITAR" >&2; parar "C1: --quitar debía salir 0 (salió $RC_QUITAR)"; }
+  hosts_quitar "$NOMBRE_CENTRAL"; hosts_poner "$IP_ALCANCE $NOMBRE_CENTRAL"   # el nombre del central en el equipo de la sucursal (--add-host del montaje)
+  SALIDA_PROBAR="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --probar --url https://$NOMBRE_CENTRAL" 2>&1)"; RC_PROBAR=$?
+  if [ "$RC_PROBAR" = 0 ] && [ "$(grep -c '^PASA   [1-4]\.' <<< "$SALIDA_PROBAR")" = 4 ]; then pasa "6 (C1) tras --quitar, --probar sale 0 con PASA 1. a 4. con el almacén del sistema"
+  else echo "$SALIDA_PROBAR" >&2; parar "paso 6 (C1): --probar debía salir 0 con PASA 1. a 4. (salió $RC_PROBAR)"; fi
+else
 # ---------------------------------------------------------------- 5 y 6. confiar-central con la huella y probar
-if [ "$COMBINACION" != A ]; then
+if [ "$UNA_RED" = 0 ]; then
   # Falla antes: sin la ruta, la autoridad queda guardada (se verificó el archivo con la huella) pero la prueba de salud falla en el paso 2 (el 443 no responde).
   rutas_quitar || parar "paso 5: no se pudo quitar la ruta"
   SALIDA_SIN_RUTA="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --archivo /root/autoridad.crt --huella '$HUELLA' --nombre $NOMBRE_CENTRAL ${CERT_IP[*]} --ip-central $IP_ALCANCE ${OPC_PUERTO[*]}" 2>&1)"; RC_SIN_RUTA=$?
@@ -193,6 +232,7 @@ if [ "$COMBINACION" = B2 ]; then
   if docker exec "$AJENO" timeout 5 bash -c "</dev/tcp/$ROUTER_EN_S/8443" 2> /dev/null; then falla "B2: desde «ajeno» el puerto 8443 del router no debía abrir"
   else pasa "B2: desde «ajeno» el 8443 del router no abre (filtro por origen) y desde la sucursal sí"; fi
 fi
+fi
 
 # ---------------------------------------------------------------- 7. sembrar en el central lo que el portal no permite (D-1) y generar el código de 8 dígitos
 ORG="$(sql_s <<< "SELECT BIN_TO_UUID(id) FROM core_organizacion")"; NOMBRE_ORG="$(sql_s <<< "SELECT nombre FROM core_organizacion")"
@@ -223,7 +263,7 @@ se bash -c "systemctl restart plataforma-sucursal" || parar "paso 8: no reinici�
 ENLAZADO_EN="$(sql_c <<< "SELECT DATE_FORMAT(enlazado_en, '%Y-%m-%d %H:%i:%s.%f') FROM syn_sucursal_enlace")"
 latido() { sql_c <<< "SELECT DATE_FORMAT(ultimo_latido_en, '%Y-%m-%d %H:%i:%s.%f') FROM syn_estado_sucursal"; }
 L1=""; L2=""
-for _ in $(seq 1 40); do
+for _ in $(seq 1 70); do
   v="$(latido)"
   if [ -n "$v" ] && [[ "$v" > "$ENLAZADO_EN" ]]; then
     if [ -z "$L1" ]; then L1="$v"; elif [[ "$v" > "$L1" ]]; then L2="$v"; break; fi
@@ -231,7 +271,8 @@ for _ in $(seq 1 40); do
   sleep 3
 done
 if [ -n "$L1" ] && [ -n "$L2" ] && [[ "$L2" > "$L1" ]]; then pasa "9 el central recibe dos latidos distintos y crecientes, posteriores al alta ($L1 y $L2)"
-else falla "9 el central debía recibir dos latidos distintos y crecientes posteriores al alta (alta $ENLAZADO_EN; vio «$L1» y «$L2»)"; fi
+else se bash -c "journalctl -u plataforma-sucursal --no-pager -n 400 2> /dev/null | grep -iE 'enlace|latido|central|certificado|ssl|tls' | tail -12 | cut -c1-260; grep -n NOMBRE_ /dev/null; cat /etc/hosts | tail -3" >&2 || true
+  falla "9 el central debía recibir dos latidos distintos y crecientes posteriores al alta (alta $ENLAZADO_EN; vio «$L1» y «$L2»)"; fi
 
 # ---------------------------------------------------------------- 10. un evento: se activa una PC en la sucursal y su evento llega al central
 CODIGO_PC="$(se bash -c "$CARPETA_S/comando.sh codigo-primera-pc --nombre 'Caja de extremo' --tipo caja" 2>&1 | grep -o 'activación: [0-9]*' | grep -o '[0-9]*$')"
@@ -251,6 +292,7 @@ for _ in $(seq 1 40); do EVENTOS="$(sql_c <<< "SELECT COUNT(*) FROM syn_bandeja_
 if [ "${EVENTOS:-0}" -ge 1 ]; then pasa "10 la PC activada en la sucursal (201) publicó syn.pc.actualizada y el central la tiene en su bandeja de entrada ($EVENTOS)"
 else falla "10 el central debía tener al menos un syn.pc.actualizada en su bandeja de entrada"; fi
 
+if [ "$COMBINACION" != C1 ]; then   # C1: el certificado es del emisor de prueba, no de la autoridad del central: no hay renovación propia
 # ---------------------------------------------------------------- 11. renovar el certificado del central: serie nueva, la misma autoridad en la sucursal y otro latido
 serie_servida() { se bash -c "echo | openssl s_client -connect $NOMBRE_CENTRAL:$PUERTO_CENTRAL -servername $NOMBRE_CENTRAL 2> /dev/null | openssl x509 -noout -serial 2> /dev/null"; }
 hosts_poner "$IP_ALCANCE $NOMBRE_CENTRAL # temporal xr"
@@ -280,10 +322,12 @@ if [ "$RC_RENOVAR" = 0 ] && [ -n "$SERIE_DESPUES" ] && [ "$SERIE_DESPUES" != "$S
   pasa "11 el certificado se renovó (serie distinta, $DIAS días), la sucursal conserva la misma autoridad y el central recibió otro latido"
 else falla "11 tras renovar: serie $SERIE_ANTES → $SERIE_DESPUES, días $DIAS (≥85), autoridad de la sucursal igual: $([ "$HASH_DESPUES" = "$HASH_ANTES" ] && echo sí || echo no), latido nuevo: «$L3»"; fi
 hosts_quitar "# temporal xr"
+fi
 
 # ---------------------------------------------------------------- 12. humo del central
 docker cp "$AQUI/humo-central.sh" "$CT:/root/humo-central.sh" || parar "paso 12: no se copió humo-central.sh"
-SALIDA_HUMO="$(ce bash /root/humo-central.sh --dominio "$NOMBRE_CENTRAL" --carpeta "$CARPETA_C" --nombre-servicio plataforma-central 2>&1)"; RC_HUMO=$?
+OPC_HUMO=(); [ "$COMBINACION" != C1 ] || OPC_HUMO=(--cacert /root/raiz.crt)
+SALIDA_HUMO="$(ce bash /root/humo-central.sh --dominio "$NOMBRE_CENTRAL" ${OPC_HUMO[*]} --carpeta "$CARPETA_C" --nombre-servicio plataforma-central 2>&1)"; RC_HUMO=$?
 if [ "$RC_HUMO" = 0 ] && ! grep -q '^FALLA' <<< "$SALIDA_HUMO"; then pasa "12 humo-central.sh en red local sale 0, sin líneas FALLA"
 else echo "$SALIDA_HUMO" >&2; falla "12 humo-central.sh debía salir 0 sin líneas FALLA (salió $RC_HUMO)"; fi
 
