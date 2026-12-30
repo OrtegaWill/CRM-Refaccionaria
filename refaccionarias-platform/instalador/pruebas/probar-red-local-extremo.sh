@@ -2,13 +2,13 @@
 # IT-1267 (enmienda de SPEC-INS-002, DEC-342; CA-25 a CA-28): un central REAL y una sucursal REAL, cada uno en su contenedor Ubuntu 24.04 con systemd,
 # recorren de punta a punta el enlace en red local: instalar los dos, confiar en la autoridad del central (con la huella por otro medio que el archivo),
 # enlazar, ver latidos y un evento en el central, renovar el certificado y pasar el humo. Cada combinación de red es un montaje distinto.
-# Uso: probar-red-local-extremo.sh --combinacion A --paquete-central P.tar.gz --paquete-sucursal P.tar.gz [--paquete-mysql F] [--solo-sintaxis]
+# Uso: probar-red-local-extremo.sh --combinacion A|B1 --paquete-central P.tar.gz --paquete-sucursal P.tar.gz [--paquete-mysql F] [--solo-sintaxis]
 # Cambia el equipo (crea contenedores y redes de Docker propios): corre en la VM del ejecutor o en una máquina desechable, y solo limpia lo que creó.
 # Sale 0 si todo pasa, 1 si algo falla y 2 por uso. Cada comprobación imprime «PASA   …» o «FALLA  …». Datos y nombres ficticios.
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 COMBINACION=""; PAQ_CENTRAL=""; PAQ_SUCURSAL=""; PAQ_MYSQL=""; SOLO_SINTAXIS=0
-uso() { echo "$*" >&2; echo "Uso: probar-red-local-extremo.sh --combinacion A --paquete-central P --paquete-sucursal P [--paquete-mysql F] [--solo-sintaxis]" >&2; exit 2; }
+uso() { echo "$*" >&2; echo "Uso: probar-red-local-extremo.sh --combinacion A|B1 --paquete-central P --paquete-sucursal P [--paquete-mysql F] [--solo-sintaxis]" >&2; exit 2; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --combinacion) COMBINACION="${2:-}"; shift 2;;
@@ -19,7 +19,7 @@ while [ $# -gt 0 ]; do
     *) uso "Opción desconocida: $1";;
   esac
 done
-case "$COMBINACION" in A) ;; B1|B2|C1) uso "La combinación $COMBINACION todavía no está montada en este guion";; *) uso "--combinacion debe ser A";; esac
+case "$COMBINACION" in A|B1) ;; B2|C1) uso "La combinación $COMBINACION todavía no está montada en este guion";; *) uso "--combinacion debe ser A o B1";; esac
 if [ "$SOLO_SINTAXIS" = 1 ]; then bash -n "${BASH_SOURCE[0]}" && echo "Solo sintaxis: correcta (no se montó nada)."; exit 0; fi
 [ -f "$PAQ_CENTRAL" ] || uso "Falta --paquete-central (el .tar.gz del central)"
 [ -f "$PAQ_SUCURSAL" ] || uso "Falta --paquete-sucursal (el .tar.gz de la sucursal)"
@@ -28,13 +28,13 @@ command -v docker > /dev/null 2>&1 || uso "Hace falta Docker"
 exec < /dev/null   # lo que necesite entrada la recibe con su propio «<<» o «<<<»; docker exec -i no debe leer del terminal
 
 ID="xr$$"; NOMBRE_CENTRAL="central.red-local.test"   # NO es nombre ni alias de Docker: confiar-central se niega si ya resuelve a otra IP.
-CT="$ID-central"; ST="$ID-sucursal"; RED_DOCKER="$ID-red"; IMAGEN="$ID-imagen"
+CT="$ID-central"; ST="$ID-sucursal"; RED_C="$ID-red-c"; RED_S="$ID-red-s"; ROUTER="$ID-router"; IMAGEN="$ID-imagen"
 FALLAS=0
 pasa() { echo "PASA   $*"; }
 falla() { echo "FALLA  $*" >&2; FALLAS=$((FALLAS + 1)); }
 parar() { echo "FALLA  $*" >&2; exit 1; }   # lo que sigue depende de lo que falló
 T="$(mktemp -d)"
-limpiar() { docker rm -f "$CT" "$ST" > /dev/null 2>&1 || true; docker network rm "$RED_DOCKER" > /dev/null 2>&1 || true; docker rmi -f "$IMAGEN" > /dev/null 2>&1 || true; rm -rf "$T"; }
+limpiar() { docker rm -f "$CT" "$ST" "$ROUTER" > /dev/null 2>&1 || true; docker network rm "$RED_C" "$RED_S" > /dev/null 2>&1 || true; docker rmi -f "$IMAGEN" > /dev/null 2>&1 || true; rm -rf "$T"; }
 trap limpiar EXIT
 
 # ---------------------------------------------------------------- montaje: imagen con systemd, red y dos contenedores
@@ -47,19 +47,35 @@ STOPSIGNAL SIGRTMIN+3
 CMD ["/sbin/init"]
 DOCKER
 docker build -q -t "$IMAGEN" "$T" > /dev/null || parar "no se pudo construir la imagen de prueba"
-docker network create "$RED_DOCKER" > /dev/null || parar "no se pudo crear la red de Docker"
-arrancar() {  # nombre
-  docker run -d --name "$1" --hostname "$1" --network "$RED_DOCKER" --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
+docker network create "$RED_C" > /dev/null || parar "no se pudo crear la red de Docker"
+[ "$COMBINACION" = A ] || docker network create "$RED_S" > /dev/null || parar "no se pudo crear la segunda red de Docker"
+arrancar() {  # nombre red
+  docker run -d --name "$1" --hostname "$1" --network "$2" --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
     --tmpfs /run --tmpfs /run/lock --tmpfs /opt:rw,exec,size=3g "$IMAGEN" /sbin/init > /dev/null || parar "no arrancó el contenedor $1"
 }
-arrancar "$CT"; arrancar "$ST"
+if [ "$COMBINACION" = A ]; then arrancar "$CT" "$RED_C"; arrancar "$ST" "$RED_C"; RED_DE_LA_SUCURSAL="$RED_C"
+else  # B1: la sucursal y el central en redes distintas; solo el router está en las dos y reenvía
+  arrancar "$CT" "$RED_C"; arrancar "$ST" "$RED_S"; arrancar "$ROUTER" "$RED_C"; RED_DE_LA_SUCURSAL="$RED_S"
+  docker network connect "$RED_S" "$ROUTER" || parar "no se conectó el router a la red de la sucursal"
+  docker exec "$ROUTER" sysctl -qw net.ipv4.ip_forward=1 || parar "el router no pudo reenviar paquetes"
+fi
 for c in "$CT" "$ST"; do
   for _ in $(seq 1 60); do [ "$(docker exec "$c" systemctl is-system-running 2> /dev/null)" = running ] || [ "$(docker exec "$c" systemctl is-system-running 2> /dev/null)" = degraded ] && break; sleep 1; done
 done
 ce() { docker exec -i -e PLATAFORMA_VM_DESECHABLE=1 "$CT" "$@"; }   # en el central
 se() { docker exec -i -e PLATAFORMA_VM_DESECHABLE=1 "$ST" "$@"; }   # en la sucursal
-IP_CENTRAL="$(docker inspect -f '{{(index .NetworkSettings.Networks "'"$RED_DOCKER"'").IPAddress}}' "$CT")"
+ip_en() { docker inspect -f '{{(index .NetworkSettings.Networks "'"$2"'").IPAddress}}' "$1"; }
+IP_CENTRAL="$(ip_en "$CT" "$RED_C")"
 [ -n "$IP_CENTRAL" ] || parar "no se pudo leer la IP del central"
+if [ "$COMBINACION" = B1 ]; then
+  SUBRED_C="$(docker network inspect -f '{{(index .IPAM.Config 0).Subnet}}' "$RED_C")"; SUBRED_S="$(docker network inspect -f '{{(index .IPAM.Config 0).Subnet}}' "$RED_S")"
+  ROUTER_EN_C="$(ip_en "$ROUTER" "$RED_C")"; ROUTER_EN_S="$(ip_en "$ROUTER" "$RED_S")"
+  [ -n "$SUBRED_C" ] && [ -n "$SUBRED_S" ] && [ -n "$ROUTER_EN_C" ] && [ -n "$ROUTER_EN_S" ] || parar "no se pudieron leer las redes y las IP del router"
+fi
+# B1: la ruta de ida y la de vuelta pasan por el router. En A no hay nada que poner ni quitar.
+rutas_poner() { [ "$COMBINACION" != B1 ] || { se ip route replace "$SUBRED_C" via "$ROUTER_EN_S" && ce ip route replace "$SUBRED_S" via "$ROUTER_EN_C"; }; }
+rutas_quitar() { [ "$COMBINACION" != B1 ] || { se ip route del "$SUBRED_C" via "$ROUTER_EN_S" && ce ip route del "$SUBRED_S" via "$ROUTER_EN_C"; }; }
+rutas_poner || parar "no se pudieron poner las rutas por el router"
 docker cp "$PAQ_CENTRAL" "$CT:/root/central.tar.gz" && docker cp "$PAQ_SUCURSAL" "$ST:/root/sucursal.tar.gz" || parar "no se copiaron los paquetes"
 ce bash -c 'mkdir /root/p && tar -xzf /root/central.tar.gz -C /root/p' && se bash -c 'mkdir /root/p && tar -xzf /root/sucursal.tar.gz -C /root/p' || parar "no se desempacaron los paquetes"
 MYSQL_C=(); MYSQL_S=(--mysql instalar)
@@ -106,6 +122,15 @@ else echo "$SALIDA_ENLACE" >&2; falla "falla antes: sin confiar-central, enlazar
 hosts_quitar "# temporal xr"
 
 # ---------------------------------------------------------------- 5 y 6. confiar-central con la huella y probar
+if [ "$COMBINACION" = B1 ]; then
+  # Falla antes: sin la ruta, la autoridad queda guardada (se verificó el archivo con la huella) pero la prueba de salud falla en el paso 2 (el 443 no responde).
+  rutas_quitar || parar "paso 5: no se pudo quitar la ruta"
+  SALIDA_SIN_RUTA="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --archivo /root/autoridad.crt --huella '$HUELLA' --nombre $NOMBRE_CENTRAL --ip-central $IP_CENTRAL" 2>&1)"; RC_SIN_RUTA=$?
+  if [ "$RC_SIN_RUTA" = 1 ] && grep -q 'FALLA  2\.' <<< "$SALIDA_SIN_RUTA" && se test -s "$CARPETA_S/pki/autoridad-central.crt"; then
+    pasa "falla antes: sin la ruta por el router, confiar-central sale 1 con «FALLA  2.» y la autoridad queda guardada"
+  else echo "$SALIDA_SIN_RUTA" >&2; falla "falla antes: sin la ruta, confiar-central debía salir 1 con «FALLA  2.» y dejar la autoridad guardada (salió $RC_SIN_RUTA)"; fi
+  rutas_poner || parar "paso 5: no se pudo reponer la ruta"
+fi
 SALIDA_CONFIAR="$(se bash -c "cd /root/p/plataforma-* && ./confiar-central.sh --archivo /root/autoridad.crt --huella '$HUELLA' --nombre $NOMBRE_CENTRAL --ip-central $IP_CENTRAL" 2>&1)"; RC_CONFIAR=$?
 if [ "$RC_CONFIAR" = 0 ] && grep -q 'Listo. Para enlazar' <<< "$SALIDA_CONFIAR"; then pasa "5 confiar-central guarda la autoridad (sale 0 y dice «Listo. Para enlazar»)"
 else echo "$SALIDA_CONFIAR" >&2; parar "paso 5: confiar-central debía salir 0 con «Listo. Para enlazar» (salió $RC_CONFIAR)"; fi
