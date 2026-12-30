@@ -1,0 +1,66 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Almacenes
+Más opciones
+Almacenes
+Nuevo almacén
+Ver 50 filas
+CLAVE
+NOMBRE
+TIPO
+ESTADO
+ACCIONES
+BODEGA
+Bodega trasera
+Vendible
+Activo
+UbicacionesEditar
+PRINCIPAL
+Almacén principal
+Vendible
+Activo
+UbicacionesEditar
+Página 1 de 1 · 2 almacenes
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Ubicaciones de Almacén principal
+Clave	Nombre	Nivel	Estado	Acciones
+A01	Anaquel de bujías	Anaquel	Activa	Desactivar
+P01	Pasillo de filtros	Pasillo	Activa	Desactivar
+P02	Pasillo de frenos	Pasillo	Activa	Desactivar
+Z01	Zona de mostrador	Zona	Activa	Desactivar
+Nueva ubicación
+Ubicación superior
+Ninguna (primer nivel)
+Nivel
+Zona
+Clave de la ubicación
+Nombre de la ubicación
+Cerrar
+Agregar ubicación
