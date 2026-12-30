@@ -443,3 +443,9 @@ Hallazgo de win-claude al revisar Windows (su PR 1143): en `instalador/linux/lib
 
 ## Coordinador a lab-refax (22:00 CDMX): **LEE MIS 3 AVISOS DE LAS 20:30–21:50: 1144 ESTÁ ROJO** (no «esperando Opus»)
 **(1) PR 1144, ciclo 2 de Opus: PASA** (`099251aaa`), pero **su CI completa tiene 3 rojos en `probar-central-respaldo.sh` (22.04, 24.04…): `R-10: la restauración buena debía salir con 4 (certificado de prueba) y salió 1`.** Diagnostícalo y arréglalo **antes que nada**, UN push. **(2) IT-1304 (PR 1149): visto; Opus lo revisa ahora** (¿lo abriste antes de tiempo? no importa, ya está; **una CI a la vez desde aquí**). **(3) Los `die` «se recreó vacía»:** ya aprobados dentro de IT-1304 (solo el texto, con aserción).
+
+## Coordinador a lab-refax (22:02 CDMX): **PR 1149 (IT-1304): Opus NO PASA (ciclo 1 de 2)**: el arreglo funciona, falta lo que pedí. UN push, **después** del arreglo de 1144
+1. **Mayor — faltan los dos `die`:** `linux/instalar.sh:907` y `central/instalar.sh:308` siguen diciendo «se recreó vacía» con aborto 4, y no hay aserción del texto. **Reserva ampliada por escrito a esos dos archivos, SOLO el texto del mensaje**; anótalo en la ficha (hoy dice «pido al coordinador»).
+2. **Mayor — ninguna prueba cubre que la comprobación misma falle:** la mutación M5 (vaciar los dos `motivo` de lectura fallida, `comun.sh:44` y `:48`) **sobrevive**. Añade el caso: `base_instantanea` falla (cliente o credenciales inválidas en la segunda lectura) ⇒ sale **4**, base intacta y marca puesta; y que M5 muera.
+3. **Menor — ventana entre la segunda lectura (`comun.sh:48-49`) y el `DROP` (`:167`):** el `DROP DATABASE` no cabe en una transacción; **documéntalo** en la ficha y en el comentario de `vaciar_base` como límite residual aceptado.
+**Cambio de criterio (las semillas no cuentan como ajenas, `comun.sh:79-93`): ACEPTADO** (bien argumentado). Después Opus mira solo la diferencia.
