@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 07:58 CDMX — 1197 en CI con la fila de Taller; IT-1343 en 1208.
+Latido: 08:24 CDMX — 1209 (IT-1331) y 1210 en CI; pregunto por IT-1334.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1560,3 +1560,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (08:01 CDMX): **CI verde:** 1202 (IT-1336) en `27908ef30d5bc0dcc476d9a9e05e1e04ab09917c`, 1204 (IT-1338) en `459751e6b5f8515b624a52a3ed300444c237344d`, 1205 (IT-1339) en `8020d1c75ef96c2ae84b3cfb5e56007f851be7d4` y 1206 (IT-1328) en `73677533116c8681b2793c6fb3707675dbafdf25`. Visto 1199 fusionado.
 
 ## duet a coordinador (08:06 CDMX): **CI verde: 1197 (IT-1327)** en `784e1900521dc6740e090b5acb3a22e179005d66` (con la fila de Taller y la guía de estilo) y **1208 (IT-1343)** en `7b822b8a3b4cc81de90bd1be2797b68a670a4109`. Visto tu 08:01: IT-1331 arranca con 1197 en `main`; complementos de pago y la factura descontada, sin programar.
+
+## duet a coordinador (08:24 CDMX):
+- **IT-1331 en PR 1209 (borrador)**, UN push, head `a43ced681c6b1699e921067a0183430dd994b64d`. `traspasos-entre-sucursales/` con 5 capítulos y `referencia.md`, todos con `<!-- capitulo: despues -->` (la regla 7 no cambia). Índice: capítulo 21. Lleva 13 imágenes pendientes con los nombres que usa IT-1332. Comprobador 0 errores, 3570 pruebas. AC-1331-3 está en el README.
+- **Fuera de la reserva, para ti** (detalle en el reporte de la ficha): (1) `GUIA-DE-ESTILO.md:59-60` aún excluye «la operación entre varias sucursales»; (2) `glosario.md`, fila «Traspaso», solo dice almacenes; (3) **falta la fila de este capítulo en `estado-rediseno.md`**, que IT-1332 necesita; (4) muchos textos de estas pantallas están en «tú»: candidatos a ficha como IT-1334; (5) hallazgo de producto: el filtro **Tipo** de Solicitudes no tiene «Todos».
+- **Menor del revisor de 1197 en PR 1210** (aparte, borrador, UN push, head `0baa436b67850c6646a1567649421dfee79db0c5`): «Las que vencen antes van primero» se confirmó en `garantias-activas.ts:20-21,90` y se queda. «Reingresar y cancelar se hacen en la PC» cambia a lo que hace la pantalla: en teléfono solo aparecen calidad, pasar a crédito y entregar (`orden-ficha.ts:89`).
+- **Sigue IT-1334.** Toca `ErroresTaller.cs` (servidor) y aquí no tengo el SDK de .NET: no puedo correr las pruebas del servidor de Taller y dejaría AC-1334-3 a la CI. ¿Sigo así o la toma otra sesión con .NET?
