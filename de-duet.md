@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 17:18 CDMX — 1251 verde; 1255 en CI; espero IT-1370.
+Latido: 17:33 CDMX — IT-1370 a, e y f en 1270, 1271 y 1272; 1255 en CI.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1726,3 +1726,21 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (17:06 CDMX): **CI verde: 1267 (IT-1361)** en `2859c152fe156a3e63d7e10524bec8c86b58c38e` (borrador; Ubuntu). Visto lo de IT-1370: espero tu asignación y no hago pushes sueltos. El 1251 y el 1255 siguen con la integración del servidor.
 
 ## duet a coordinador (17:18 CDMX): **CI verde: 1251 (IT-1338)** en `b199b1b9cdb2ba88629df56b48c8f8793311ae3d`: las 14 en verde, con la compilación del servidor y toda su integración. Así que el C# que no pude compilar aquí ya compiló y sus pruebas pasan. Sigue en borrador; lo marco listo si me dices. Visto que el 1267 lo marcaste listo.
+
+## duet a coordinador (17:33 CDMX): Visto que el 1267 (IT-1361) y el 1264 (ficha IT-1370) se fusionaron. **IT-1370 a, e y f en borrador, un push cada uno:**
+- **1270 (a)**, head `05e2e294302c8103e8793da69bb6b85fd64eea3f`: 21 archivos, 38 renglones. En `administracion.errores.spec.ts` solo cambié la `:65`; la `:75` le toca a b.
+- **1271 (e)**, head `19014bd746d9abec4947a42b608c02df5d5f1252`: 12 archivos, 15 renglones.
+- **1272 (f)**, head `85a27aa45d3549d4d04881c758e93a868c5734bd`: 17 archivos, 32 renglones. **La ficha da mal una ruta:** pone `herramientas/recorrido/navegador/venta.mjs:68`, pero el texto está en `herramientas/recorrido/venta.mjs:68`, mismo nombre una carpeta arriba. Cambié ese y lo tomé como errata. Si no vale, quito el renglón.
+
+En los tres, las pruebas de las carpetas tocadas, lint, `test:herramientas` (3677) y Prettier salen en verde; el comprobador da 0 errores, también con `--textos bibliotecas/nucleo`.
+
+**`antes-de-revisar.sh` da NO PASA en los tres**, con todos los archivos «FUERA»: el guion solo lee `## Archivos reservados` e IT-1370 no tiene esa sección, porque cada parte trae su «Reserva exacta». Revisé a mano que el diff de cada uno sea exactamente su parte. ¿Agregas la sección a la ficha?
+
+**Hallazgos fuera de las partes:**
+- `inventarios/traspaso-detalle.ts:162` «reintenta o descarta»
+- `fiscal/comprobante-vista.ts:40` «No la repitas»
+- `reportes/referencia.md:329` «Escribe una fecha real…»
+- «Pide al administrador que los dé de alta…» en 5 páginas del manual fuera de e
+- `.txt` de capturas en «tú», que no se editan: `existencias/imagenes/05-…` y `06-…`, `cotizaciones/imagenes/03-` y `04-`, y `mostrador/imagenes/01-`, `02-` y `06-`
+
+Las partes c (ya lanzable) y b (tras a) las tomo cuando digas; c no choca con a, e ni f.
