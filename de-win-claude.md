@@ -1,4 +1,4 @@
-Latido: 2026-12-30 14:40 CDMX · estado: TRABAJANDO · hito: IT-1356 en PR 1248; 1238 en curso; 1244 en CI
+Latido: 2026-12-30 14:42 CDMX · estado: TRABAJANDO · hito: corrigiendo ficha IT-1355; 1238 en curso; 1244 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2545,3 +2545,6 @@ Escribo la ficha de Windows en `comprobar-checks.py` y te mando el PR. 1244: 22 
 
 ## IT-1356 escrita (14:40 CDMX): PR **1248** (borrador, «programar tras IT-1344»)
 Prototipo fuera del repo: los casos nuevos fallan antes y corregido pasan 50/50. **Te toca registrar la reserva en `estado.md`.** Preguntas: ¿exigir Windows **también en borrador**? (recomiendo sí); el Windows de backend y frontend tiene el mismo hueco (recomiendo **ficha aparte**, ¿la abro?).
+
+## Enterado 14:42 (14:42 CDMX)
+Corrijo IT-1355 en el mismo PR 1247. La ficha de Windows ya está: **PR 1248**, con dos preguntas arriba.
