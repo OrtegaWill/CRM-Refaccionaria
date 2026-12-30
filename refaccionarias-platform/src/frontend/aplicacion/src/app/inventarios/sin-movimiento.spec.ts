@@ -85,7 +85,7 @@ describe('Sin movimiento (IT-030; SPEC-INV-002 §5.1, FR-INV-015; criterio 6)', 
 
   it('sin permiso no se pide nada; axe', async () => {
     const s = await montar([]);
-    expect(s.el.textContent).toContain('No tienes permiso');
+    expect(s.el.textContent).toContain('No tiene permiso');
     limpiar();
     TestBed.resetTestingModule();
     const m = await montar();
