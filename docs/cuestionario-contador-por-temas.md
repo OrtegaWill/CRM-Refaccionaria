@@ -2,7 +2,7 @@
 
 > **Borrador interno: no se envía al contador hasta que Ortega lo apruebe.**
 
-Preparado el 30 de diciembre de 2026 a partir del cuestionario vigente (`docs/cuestionario-contador.md`, versión con DEC-354 a DEC-357) y del registro de decisiones. **No sustituye a ese cuestionario:** reúne las mismas preguntas por tema y agrega en cada una la sugerencia del coordinador. Ningún dato del negocio ni del cliente forma parte de este documento; todos los importes son inventados y los únicos RFC que aparecen son los genéricos públicos del SAT.
+Preparado el 30 de diciembre de 2026 a partir del cuestionario vigente (`docs/cuestionario-contador.md`, versión con DEC-354 a DEC-358) y del registro de decisiones (DEC-245 y DEC-353 a DEC-358). **No sustituye a ese cuestionario:** reúne las mismas preguntas por tema y agrega en cada una la sugerencia del coordinador. Ningún dato del negocio ni del cliente forma parte de este documento; todos los importes son inventados y los únicos RFC que aparecen son los genéricos públicos del SAT.
 
 ## Para qué es y cómo responder
 
@@ -26,6 +26,16 @@ Cada pregunta conserva **su número original** (1 a 41, más 24 bis, 40A y 40B),
 
 **Fuentes que cita el cuestionario:** Anexo 20 del CFDI 4.0 (DOF 13-01-2022); Guía de llenado del CFDI; Guía de llenado del CFDI global; Código Fiscal de la Federación (CFF); Reglamento del CFF (RCFF); Resolución Miscelánea Fiscal 2026 (RMF); Esquema y preguntas frecuentes de cancelación 2026 del SAT. Este documento no copia ni parafrasea su texto: solo las cita por su nombre.
 
+## Puntos que Ortega debe conciliar antes de enviar
+
+Tres preguntas del cuestionario difieren de lo que el contador respondió el 6 de diciembre (DEC-245). En cada una va la **propuesta del coordinador, por aprobar por Ortega**; esta sección se retira al enviar.
+
+| # | Diferencia | Propuesta del coordinador, por aprobar por Ortega |
+|---|---|---|
+| 11 | El cuestionario propone mostrar el descuento; DEC-245 dejó precio neto por concepto | Prevalece DEC-245 (ya respondida por el contador el 6-dic): «resuelta por DEC-245; solo se confirma» |
+| 25 | Tope de 0.02 (DEC-166) frente a tolerancia de $0.01 por comprobante (DEC-245) | Prevalece la más reciente y específica, DEC-245 ($0.01 por comprobante); el 0.02 de DEC-166 queda como antecedente histórico; al contador solo se le pide confirmar $0.01 |
+| 16 | Un concepto por venta o por abono frente a «un concepto por tasa» (DEC-245) | Un concepto por tasa y por abono (DEC-245 y SPEC-FIS-004), a confirmar |
+
 ## Guía de prioridad
 
 **Primero, lo que bloquea la construcción** (sección «Qué bloquea qué» del cuestionario): preguntas **8, 9, 18, 30 y 37 a 41** (incluidas **40A y 40B**). Son 11 preguntas; varias ya tienen decisión de Ortega y solo piden su confirmación.
@@ -35,7 +45,7 @@ Cada pregunta conserva **su número original** (1 a 41, más 24 bis, 40A y 40B),
 | 1 | 9 | Formas de pago | Decisión de Ortega (DEC-354), quedan 3 puntos abiertos |
 | 2 | 30 | Factura global | Decisión de Ortega (DEC-354), quedan 2 puntos abiertos |
 | 3 | 18 | Crédito y complemento | Decisión de Ortega (DEC-356) |
-| 4 | 37, 38, 39, 41 | Regularización | Aprobadas por Ortega el 30-dic; 38 y 41 piden su criterio |
+| 4 | 37, 38, 39, 41 | Regularización | 37 a 39 aprobadas por Ortega el 30-dic; 41, propuesta cerrada por Ortega (DEC-358); 38 pide su criterio |
 | 5 | 40, 40A, 40B | Devoluciones con la global | Decisión de Ortega (DEC-357) |
 | 6 | 8 | Piezas importadas | Contestada por el negocio («no importa») |
 
@@ -184,9 +194,10 @@ Se decide cómo se presenta el descuento, qué pasa con líneas regaladas, los p
 - **Por qué importa:** el ticket muestra el descuento; la factura puede mostrarlo o presentar solo el precio final. Mostrarlo complica el cuadre de centavos (preguntas 24 y 25).
 - **Ejemplo:** pieza de lista 200.00 con 10 %: subtotal 200.00, descuento 20.00, base 180.00, impuesto 28.80, total 208.80. Sin mostrarlo: concepto de 180.00, mismo total.
 - **Antecedente** (DEC-245, 6-dic): su respuesta indicó que el descuento debe reflejarse en el CFDI; Ortega dejó vigente, mientras tanto, el precio neto por concepto con el ticket mostrando el descuento, y pidió confirmarlo con usted.
-- **Sugerencia del coordinador:** mostrar el descuento, como el ticket (lo que plantea el cuestionario). Le pedimos decidir entre las dos opciones, porque el antecedente y la sugerencia difieren.
-- **Qué cambia:** ocultarlo simplifica los cálculos, pero el cliente ya no ve lo que se le dio.
-- **Respuesta:** ☐ De acuerdo, mostrar ☐ Cambios, ocultar (precio neto)
+- **Estado:** resuelta por DEC-245; solo se confirma.
+- **Sugerencia del coordinador** (propuesta del coordinador, por aprobar por Ortega): prevalece DEC-245, ya respondida por usted el 6 de diciembre: el comprobante lleva el **precio neto por concepto** y el ticket muestra el descuento. La propuesta anterior del cuestionario («mostrar el descuento en la factura») queda sustituida.
+- **Qué cambia:** con la confirmación, nada; si prefiere mostrarlo, se cambia la presentación y el cuadre de centavos (preguntas 24 y 25).
+- **Respuesta:** ☐ Confirmo precio neto por concepto ☐ Cambios, mostrar el descuento: __________
 
 ### 12. Línea con 100 % de descuento [ENCENDIDO] · C
 - **Por qué importa:** el estándar exige base mayor que cero en el traslado; una pieza regalada tendría base cero.
@@ -241,11 +252,11 @@ Se decide cada cuánto se emite la global, sus valores fijos, si se parte y qué
 - **Por qué importa:** el sistema usa los valores fijos de la guía de la global: receptor `XAXX010101000`, nombre `PUBLICO EN GENERAL`, código postal igual al de expedición, régimen 616, uso `S01`, tipo ingreso, método `PUE`, exportación `01`; clave `01010101`, unidad `ACT`, descripción `Venta`, cantidad 1 e identificación con el folio de la venta.
 - **Ejemplo:** tres ventas de contado de 116.00, 232.00 y 58.00: base total 350.00, impuesto 56.00, total 406.00; la forma de pago es la del comprobante de 232.00.
 - **Decisión de Ortega ya tomada** (DEC-354/DEC-355, 2026-12-30, aprobada por Ortega, para confirmar por el contador): la forma de pago es la del **comprobante** de mayor importe medido por lo **cobrado** en el periodo; en la global por cobros hay un concepto por abono y tasa; el tope de 1,000 comprobantes por global depende del proveedor y no está confirmado.
-- **Antecedente** (DEC-245, 6-dic): se registró «un concepto por cada tasa de IVA» en la global; le pedimos confirmar cómo se combina con un concepto por venta o por abono.
-- **Sugerencia del coordinador:** partir en orden cronológico y calcular la forma de pago por parte.
+- **Antecedente** (DEC-245, 6-dic): se registró «un concepto por cada tasa de IVA» en la global.
+- **Sugerencia del coordinador:** (propuesta del coordinador, por aprobar por Ortega) **un concepto por tasa y por abono** (DEC-245 y SPEC-FIS-004), a confirmar por usted; partir en orden cronológico y calcular la forma de pago por parte.
 - **Preguntas abiertas:** (1) ¿confirma los valores fijos? (2) ¿se puede partir un periodo, y con qué criterio? (3) si se parte, ¿la forma se calcula por parte o sobre el periodo completo?
 - **Qué cambia:** los valores viven en un solo lugar; si alguno cambia o no se puede partir, se ajusta.
-- **Respuesta:** (1) ☐ De acuerdo ☐ Cambios: ______ · (2) ☐ Sí, criterio: ______ ☐ No · (3) ☐ Por parte ☐ Periodo completo
+- **Respuesta:** (1) ☐ De acuerdo ☐ Cambios: ______ · (2) ☐ Sí, criterio: ______ ☐ No · (3) ☐ Por parte ☐ Periodo completo · Concepto por tasa y por abono: ☐ Confirmo ☐ Cambios: ______
 
 ### 30. Forma de pago de la global con empate o sin pagos [CONSTRUCCIÓN] · C
 - **Por qué importa:** si los dos comprobantes mayores empatan o no se conocen los pagos, hoy ese periodo no se puede emitir.
@@ -319,6 +330,7 @@ Se decide qué pasa cuando un cliente pide factura a su nombre de una venta que 
 - **Ejemplo:** el caso de la pregunta 37, con 6,600.00 todavía por cobrar.
 - **Decisión de Ortega ya tomada** (aprobada por Ortega el 2026-12-30, DEC-356, para confirmar por el contador): la pregunta tal como está; mientras tanto el sistema prepara la propuesta pero no la autoriza.
 - **Sugerencia del coordinador:** **sin sugerencia: se pide su criterio** sobre el tipo de factura nominativa (contado o crédito), qué complementos se emiten y por qué importes; después se valida con el proveedor de timbrado. Requisito fijo: la factura y sus complementos cuadran al centavo con lo cobrado y con el saldo.
+- **Nota (DEC-358):** los pasos de factura a crédito (`PPD`) y complementos por los cobros ya recibidos siguen como propuesta pendiente de usted y de la validación con el proveedor; el sistema queda bloqueado mientras tanto.
 - **Qué cambia:** el tipo de factura nominativa, los complementos y sus importes.
 - **Respuesta:** __________________________________________
 
@@ -333,10 +345,17 @@ Se decide qué pasa cuando un cliente pide factura a su nombre de una venta que 
 ### 41. Relaciones fiscales y efectos de los egresos [CONSTRUCCIÓN] · C
 - **Por qué importa:** cada camino crea relaciones distintas entre la global original, la cancelada, la reexpedida, la nominativa y los egresos.
 - **Ejemplo:** global de marzo cancelada, global de marzo reexpedida, factura nominativa de abril y, en otro caso, un egreso a la global de marzo.
-- **Decisión de Ortega ya tomada** (sugerencia aprobada por Ortega el 2026-12-30, DEC-356, para confirmar por el contador): el egreso en lugar de la cancelación 04 solo con autorización de Ortega y suya; no se programa nada de las relaciones hasta su respuesta.
-- **Sugerencia del coordinador:** registrar todas las relaciones y conservar los comprobantes cancelados con su historial. Sobre en qué casos procede el egreso y qué tipo de relación lleva cada comprobante: **sin sugerencia: se pide su criterio**.
-- **Qué cambia:** las relaciones que se registran y cuándo se ofrece el egreso.
-- **Respuesta:** Casos del egreso: __________ · Relaciones: __________
+- **Decisión de Ortega ya tomada** (DEC-356 y DEC-358, 2026-12-30; **propuesta cerrada por Ortega; el contador la confirma**). Sin timbrado productivo hasta su confirmación y la validación con el SAT y el proveedor:
+  - ningún comprobante se modifica; se conservan XML, folio fiscal, estados, fechas y relaciones de los cancelados; no hay libro contable ni cálculo de declaraciones: Finanzas solo expone datos y eventos;
+  - un egreso nuevo va al comprobante **vigente** donde quedó la operación: a la global reexpedida si siguió en ella (caso A) o a la factura nominativa si salió de la global (caso B); nunca a un folio fiscal cancelado, y el comprobante lo determina el sistema por trazabilidad, no la persona;
+  - **caso C:** un egreso emitido contra la global original antes de cancelarla es una inconsistencia que se regulariza: antes de proponer el motivo 04 el sistema lista los egresos relacionados, y su cancelación y reemisión se agregan como pasos agrupados, con autorización de Ortega y suya (*por validar con usted*);
+  - el motivo de cancelación 04 no es el tipo de relación 04; la relación 04 en la global reexpedida va «cuando corresponda» (*por validar contra el Anexo 20 y el proveedor*); las relaciones 01 y 03 de un egreso a una global, «cuando aplique» (*por validar contra el Apéndice 2 de la Guía de llenado del CFDI global y el proveedor*);
+  - los pasos 6 a 8 (factura a crédito y complementos por cobros anteriores) siguen pendientes de usted y del proveedor (pregunta 38);
+  - el descuento posterior por egreso (relación 01 al comprobante vigente) es el mecanismo de la segunda versión; en la primera, la factura nominativa ya facturada completa no admite descuento por liquidación (DEC-356);
+  - el egreso en lugar de la cancelación 04, solo con autorización de Ortega y suya.
+- **Sugerencia del coordinador:** confirmar la propuesta cerrada tal como está; en los puntos marcados «por validar», indicarnos el tipo de relación y los casos en que procede el egreso.
+- **Qué cambia:** las relaciones que se registran, a qué comprobante va cada egreso y cuándo se ofrece el egreso.
+- **Respuesta:** ☐ Confirmo ☐ Cambios: __________ · Relación 04 en la reexpedida: ______ · Relaciones 01/03 de egreso a global: ______ · Caso C: ☐ De acuerdo ☐ Cambios: ______
 
 ---
 
@@ -348,7 +367,7 @@ Se decide cómo se documenta una devolución: la nota de crédito de una factura
 - **Por qué importa:** el sistema emite un egreso por cada devolución de una venta facturada, con el receptor de la factura y relacionado con su folio fiscal, método `PUE` (Guía de llenado, apéndice 5). Faltan el tipo de relación, el uso y la forma de pago.
 - **Ejemplo:** factura de 232.00 pagada con tarjeta; se devuelve una pieza de 58.00 y se reembolsa en efectivo. ¿La forma del egreso es la de la factura o la del reembolso? ¿Y si la factura no se ha pagado?
 - **Antecedente** (DEC-245, 6-dic): se aceptó la nota de crédito como egreso relacionado con tipo 01 a la factura original.
-- **Sugerencia del coordinador:** relación **01**, la del ejemplo de devolución del SAT (Guía de la global, caso I); uso **G02**, el de ese ejemplo; y la misma forma de la factura, regla general de la Guía de llenado. Para una factura no pagada, la guía admite «condonación» (clave 15). La relación 03 también es válida: elija una y se usará en todas.
+- **Sugerencia del coordinador:** relación **01**, la del ejemplo de devolución del SAT (Guía de la global, caso I); uso **G02**, el de ese ejemplo; y la misma forma de la factura, regla general de la Guía de llenado. Para una factura no pagada, la guía admite «condonación» (clave 15). La relación 03 también es válida: elija una y se usará en todas. Para un egreso relacionado con una **global**, las relaciones 01 y 03 quedan «cuando aplique, por validar» (DEC-358; pregunta 41).
 - **Qué cambia:** solo configuración; sin ella se puede probar pero no encender.
 - **Respuesta:** ☐ De acuerdo ☐ Cambios: Relación ☐ 03 · Forma ☐ del reembolso · Uso: ______ · Factura no pagada: ______
 
@@ -431,10 +450,10 @@ Se decide cómo se calculan los importes, cuánto puede diferir el comprobante d
 ### 25. Tolerancia de centavos entre el ticket y el comprobante [ENCENDIDO] · C
 - **Por qué importa:** la venta redondea una vez el total; el comprobante redondea por separado subtotal, descuento y cada tasa. Con descuentos, varias tasas o cantidades fraccionarias, entre 24 % y 43 % de las ventas simuladas difieren, casi siempre un centavo y nunca más de dos. El total del comprobante siempre es el de la venta: si no coincide, se mueve una fracción de centavo en un solo concepto (primero importe y descuento de una línea con descuento; si no alcanza, la base de una línea, recalculando su impuesto). En más de un millón de ventas simuladas, todas cuadraron dentro de los límites del Anexo 20.
 - **Ejemplo:** dos líneas, 12.35 con 5 % y 21.30 con 10 %, impuesto 16 %. Ticket: 35.85. Comprobante sin ajuste: 33.65 − 2.75 + 4.94 = 35.84. Ajuste: a la segunda línea se le quitan 0.002501 en importe (21.297499) y en descuento (2.127499); los descuentos bajan a 2.74 y el total queda en 35.85.
-- **Antecedente** (DEC-245, 6-dic): se registró una tolerancia de $0.01 por comprobante; DEC-166 fija, para el ajuste de una línea, un máximo de 0.02. Le pedimos confirmar qué tope aplica.
-- **Sugerencia del coordinador:** tope de **0.02** en el ajuste de un solo concepto; sin valor, el sistema no ajusta y no timbra lo que no cuadre.
+- **Antecedente** (DEC-245, 6-dic): se registró una tolerancia de **$0.01 por comprobante**. El tope anterior de 0.02 (DEC-166) queda como antecedente histórico.
+- **Sugerencia del coordinador** (propuesta del coordinador, por aprobar por Ortega): prevalece la más reciente y específica, DEC-245: tolerancia de **$0.01 por comprobante**; solo le pedimos confirmarla. Sin valor, el sistema no ajusta y no timbra lo que no cuadre.
 - **Qué cambia:** si no acepta mover conceptos, hay que elegir otro método (por ejemplo, que la caja acepte el total que resulte); es un cambio mayor.
-- **Respuesta:** ☐ De acuerdo, tope 0.02 ☐ Cambios, otro tope: ____ ☐ No acepto: __________
+- **Respuesta:** ☐ Confirmo $0.01 por comprobante ☐ Cambios, otro tope: ____ ☐ No acepto: __________
 
 ### 26. Reparto de centavos en la global y en las notas de crédito [ENCENDIDO] · C
 - **Por qué importa:** en la global, cada venta es un concepto con los importes a centavos del documento; con varias tasas, los centavos se reparten por el mayor residuo (en empate, la tasa menor primero). En el egreso se parte del importe devuelto de cada línea, a centavos, y se separan base e impuesto a seis decimales; si el total no da, se aplica el ajuste de la pregunta 25.
@@ -508,12 +527,12 @@ Estado: **Abierta** (solo propuesta del coordinador) · **Decisión de Ortega pa
 | 8 | T3 Importación | K | Contestada por el negocio («no importa») |
 | 9 | T4 Formas de pago | K | Decisión de Ortega para confirmar (DEC-354); (a) y (b) sin sugerencia |
 | 10 | T4 Formas de pago | E | Abierta |
-| 11 | T5 Individual | E | Abierta (antecedente DEC-245 distinto) |
+| 11 | T5 Individual | E | Resuelta por DEC-245; solo se confirma (propuesta por aprobar por Ortega) |
 | 12 | T5 Individual | E | Abierta (propuesta, por aprobar) |
 | 13 | T5 Individual | E | Abierta |
 | 14 | T5 Individual | E | Abierta |
 | 15 | T6 Global | E | Abierta |
-| 16 | T6 Global | E | Aprobada por Ortega (DEC-354/355) |
+| 16 | T6 Global | E | Aprobada por Ortega (DEC-354/355); concepto por tasa y por abono, propuesta por aprobar por Ortega |
 | 17 | T8 Regularización | E | Decisión de Ortega para confirmar (DEC-355) |
 | 18 | T7 Crédito | K | Decisión de Ortega para confirmar (DEC-356) |
 | 19 | T7 Crédito | E | Decisión de Ortega para confirmar (DEC-353) |
@@ -523,7 +542,7 @@ Estado: **Abierta** (solo propuesta del coordinador) · **Decisión de Ortega pa
 | 23 | T10 Cancelación | E | Aprobada por Ortega (DEC-354/355) |
 | 24 | T11 Redondeo | E | Abierta |
 | 24 bis | T9 Devoluciones | E | Sin sugerencia |
-| 25 | T11 Redondeo | E | Abierta (antecedente DEC-245 distinto) |
+| 25 | T11 Redondeo | E | DEC-245 ($0.01), solo se confirma (propuesta por aprobar por Ortega) |
 | 26 | T11 Redondeo | E | Abierta |
 | 27 | T12 Certificado | E | Abierta |
 | 28 | T12 Proveedor | E | Decisión de Ortega para confirmar (DEC-189) |
@@ -541,7 +560,7 @@ Estado: **Abierta** (solo propuesta del coordinador) · **Decisión de Ortega pa
 | 40 | T9 Devoluciones | K | Decisión de Ortega para confirmar (DEC-357) |
 | 40A | T9 Devoluciones | K | Decisión de Ortega para confirmar (DEC-357) |
 | 40B | T9 Devoluciones | K | Decisión de Ortega para confirmar (DEC-357); reparto aprobado por Ortega |
-| 41 | T8 Regularización | K | Aprobada por Ortega (DEC-356); casos y relaciones sin sugerencia |
+| 41 | T8 Regularización | K | Propuesta cerrada por Ortega (DEC-358); el contador la confirma; relaciones por validar |
 
 Total: 44 preguntas (1 a 41, más 24 bis, 40A y 40B); 11 bloquean la construcción y 33 solo el encendido.
 
