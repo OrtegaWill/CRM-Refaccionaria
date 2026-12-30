@@ -9,43 +9,10 @@
 # Cada PR de capturas borra de aquí las líneas de las imágenes que trae.
 # Formato: una ruta por línea, relativa a docs/manual-usuario, con «/»; las líneas que empiezan con # son comentarios.
 
-administracion/imagenes/01-usuarios.png
-administracion/imagenes/02-usuario-nuevo.png
-administracion/imagenes/03-roles.png
-administracion/imagenes/04-rol-permisos.png
-administracion/imagenes/05-sucursal.png
 administracion/imagenes/06-pcs.png
 administracion/imagenes/07-pc-codigo-de-alta.png
-administracion/imagenes/08-autorizaciones.png
-administracion/imagenes/09-bitacora.png
 anticipos/imagenes/03-anticipo-aplicar.png
-configuracion/imagenes/01-parametros.png
-configuracion/imagenes/02-motivos.png
-configuracion/imagenes/03-series.png
-configuracion/imagenes/04-modulos.png
 configuracion/imagenes/05-licencia.png
 configuracion/imagenes/06-versiones-en-espera.png
-credito-y-cobranza/imagenes/01-por-cobrar.png
-credito-y-cobranza/imagenes/02-credito-del-cliente.png
-credito-y-cobranza/imagenes/03-abono.png
-credito-y-cobranza/imagenes/04-estado-de-cuenta.png
-credito-y-cobranza/imagenes/05-saldos-a-favor.png
-credito-y-cobranza/imagenes/06-saldos-iniciales.png
-cuentas-por-pagar/imagenes/01-por-pagar.png
-cuentas-por-pagar/imagenes/02-pago-a-proveedor.png
-cuentas-por-pagar/imagenes/03-saldos-a-favor-proveedor.png
-cuentas-por-pagar/imagenes/04-estado-de-cuenta-proveedor.png
-primeros-pasos/imagenes/01-inicio-sesion.png
 primeros-pasos/imagenes/02-cambio-de-contrasena.png
-primeros-pasos/imagenes/03-inicio-tablero.png
-primeros-pasos/imagenes/04-riel-y-encabezado.png
-primeros-pasos/imagenes/05-paleta-de-comandos.png
-primeros-pasos/imagenes/06-avisos.png
-primeros-pasos/imagenes/07-pc-no-autorizada.png
 primeros-pasos/imagenes/08-modulo-no-disponible.png
-primeros-pasos/imagenes/09-pantalla-bloqueada.png
-reportes/imagenes/01-lista-de-reportes.png
-reportes/imagenes/02-reporte-con-filtros.png
-reportes/imagenes/03-reporte-sin-datos.png
-reportes/imagenes/04-exportar.png
-reportes/imagenes/05-mis-exportaciones.png

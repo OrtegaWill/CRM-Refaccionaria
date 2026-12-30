@@ -38,10 +38,10 @@ Si cambia el cliente o las fechas, debe oprimir **Consultar** otra vez.
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Elige primero al cliente: con tu permiso solo se consulta lo de un cliente a la vez.» | No ha elegido cliente | Elíjalo |
-| «Escribe las fechas como AAAA-MM-DD.» | La fecha está mal escrita | Corríjala |
+| «Elija primero al cliente: con su permiso solo se consulta lo de un cliente a la vez.» | No ha elegido cliente | Elíjalo |
+| «Escriba las fechas como AAAA-MM-DD.» | La fecha está mal escrita | Corríjala |
 | ««Desde» no puede ser posterior a «Hasta».» | El periodo está al revés | Cambie las fechas |
-| «No se pudo imprimir. El estado de cuenta sigue aquí: vuelve a intentarlo.» | No salió la impresión | Oprima **Imprimir** otra vez |
+| «No se pudo imprimir. El estado de cuenta sigue aquí: vuelva a intentarlo.» | No salió la impresión | Oprima **Imprimir** otra vez |
 
 ## Relacionado
 

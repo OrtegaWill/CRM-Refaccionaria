@@ -1,0 +1,107 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Crédito
+Por cobrar
+Crédito de clientes
+Por pagar
+Abonos
+Saldos iniciales
+Más opciones
+Saldos iniciales de cartera
+
+Se carga lo que los clientes deben o tienen a favor en el sistema anterior, un renglón por documento. Primero se simula: no se escribe nada hasta que usted aplica, y se aplica todo o nada.
+
+Plantilla
+Descargar plantilla
+
+Solo .csv (UTF-8 o Windows-1252), hasta 5,000 filas y 5 MB por archivo. No lo guarde como libro de Excel (.xlsx).
+
+Columna	Qué lleva
+cliente	Clave externa del cliente, la misma de la importación.
+tipo	«cargo» (lo que debe) o «favor» (saldo a su favor).
+referencia	Folio del documento en el sistema anterior, hasta 40.
+fecha_documento	AAAA-MM-DD, la original. Obligatoria en cargo; vacía en favor.
+vence	AAAA-MM-DD, el vencimiento original. Obligatorio en cargo; vacío en favor.
+saldo	Pendiente a la fecha de corte, mayor que cero, punto decimal, dos decimales.
+observaciones	Opcional, hasta 200. Sin datos fiscales ni personales.
+Fecha de corte (AAAA-MM-DD)
+Archivo de la plantilla (.csv)
+Simular
+Resultado de la simulación
+
+4 filas, 3 correctas, 1 con error, 2 con advertencia. Por cobrar según el archivo: $2,810.50 (2 cargos). A favor: $240.00 (1).
+
+Simulada
+
+Archivo
+saldos-iniciales-sucursal-centro.csv
+Fecha de corte
+2026-12-30
+Filas
+4 en total, 3 correctas, 1 con error, 2 con advertencia
+Por cobrar
+$2,810.50 en 2 cargos
+A favor
+$240.00 en 1 saldos a favor
+Clientes
+2
+Cargó
+Laura Méndez Ortiz · 2026-12-30 05:35
+Resumen por cliente
+Cliente	Clave	Cargos	Por cobrar	Vencido	A favor	Límite	Avisos
+Refaccionaria El Mirador de Tonalá	CLI-2102	1	$960.50	$0.00	$240.00		Sin línea de crédito
+Transportes Sierra Morena del Norte S.A. de C.V.	CLI-2101	1	$1,850.00	$1,850.00	$0.00	$45,000.00	Ya tiene movimientos en este sistema, Con saldo vencido
+Errores por fila
+Fila	Columna	Error
+5	cliente	No hay un cliente de la empresa con esa clave.
+Advertencias (no impiden aplicar)
+Fila	Columna	Advertencia
+2	cliente	El cliente ya tiene movimientos en este sistema: revise que el saldo anterior no los incluya.
+2	vence	El documento ya está vencido.
+3	cliente	El cliente no tiene una línea de crédito activa: puede abonar, pero no comprar a crédito.
+
+Para aplicar, primero simula este archivo con esta fecha de corte, sin errores.
+
+Cargas de saldos iniciales
+Estado de la carga
+Todas
+Desde (AAAA-MM-DD, opcional)
+Hasta (AAAA-MM-DD, opcional)
+Ver 50 filas
+CARGADA
+ARCHIVO
+CORTE
+ESTADO
+POR COBRAR
+A FAVOR
+CARGÓ
+2026-12-30 05:35
+saldos-iniciales-sucursal-centro.csv
+2026-12-30
+Simulada
+$2,810.50
+$240.00
+Laura Méndez Ortiz
+Página 1 de 1 · 1 cargas
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos

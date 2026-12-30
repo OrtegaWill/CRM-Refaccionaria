@@ -50,14 +50,14 @@ Solo se revierte si nadie aplicó nada sobre esos saldos. Los motivos de reversa
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Escribe la fecha de corte como AAAA-MM-DD.» | Fecha mal escrita | Corríjala |
+| «Escriba la fecha de corte como AAAA-MM-DD.» | Fecha mal escrita | Corríjala |
 | «La fecha de corte no puede ser posterior a hoy.» | Fecha futura | Use una de hoy o anterior |
-| «El archivo no es válido: revisa el formato, los encabezados y las columnas.» | No respeta la plantilla | Vuelva a la plantilla |
+| «El archivo no es válido: revise el formato, los encabezados y las columnas.» | No respeta la plantilla | Vuelva a la plantilla |
 | «El archivo es demasiado grande: hasta 5,000 filas y 5 MB. Divídelo en varios.» | Archivo muy grande | Divídalo |
 | «El archivo tiene filas con error. No se escribió ninguna partida.» | Hay errores por fila | Corrija y simule otra vez |
 | «Antes de aplicar hay que simular este archivo.» | No se simuló | Oprima **Simular** |
 | «La simulación ya no sirve para este archivo y esta fecha de corte. Simula otra vez.» | Cambió el archivo o la fecha | Simule otra vez |
-| «Escribe los totales de control del sistema anterior.» | Faltan totales | Escríbalos |
+| «Escriba los totales de control del sistema anterior.» | Faltan totales | Escríbalos |
 | «Los totales de control no coinciden con la suma del archivo. No se escribió nada.» | No cuadra | Revise el archivo y los totales; la pantalla muestra ambos |
 | «No hay un cliente de la empresa con esa clave.» <!-- error: fin.saldo_inicial.cliente_no_encontrado --> | Clave desconocida | Corrija la clave |
 | «La fecha del documento es posterior a la fecha de corte.» <!-- error: fin.saldo_inicial.fecha_posterior_al_corte --> | Fecha mal puesta | Corríjala |
@@ -66,7 +66,7 @@ Solo se revierte si nadie aplicó nada sobre esos saldos. Los motivos de reversa
 | «Esa partida ya está cargada. Para corregirla, reviértala primero.» <!-- error: fin.saldo_inicial.ya_cargado --> | Ya existe | Revierta antes |
 | «Ya se aplicó algo sobre estos saldos. Primero revierte esos abonos o aplicaciones.» | Hay abonos sobre ellos | Revierta lo que la pantalla lista en «Revierte antes» |
 | «Eso ya no se puede revertir: la carga no está aplicada o la partida ya estaba revertida.» | Ya no procede | Revise el estado |
-| «No sabemos si se aplicó. Reintenta: se vuelve a enviar exactamente lo mismo.» | Se perdió la respuesta | Oprima **Reintentar** |
+| «No sabemos si se aplicó. Reintente: se vuelve a enviar exactamente lo mismo.» | Se perdió la respuesta | Oprima **Reintentar** |
 
 ## Relacionado
 
