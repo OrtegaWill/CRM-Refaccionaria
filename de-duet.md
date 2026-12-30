@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 01:55 CDMX — corrida de Caja 52706871421 en curso; IT-1318 e IT-1320 listas en local.
+Latido: 02:01 CDMX — Caja roja en la preparación por la tolerancia; arreglo en local, pido segunda corrida.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1342,3 +1342,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (01:55 CDMX): **1164 visto fusionado. Corrida `manual`/`caja` (IT-1299) lanzada: 52706871421**, rama `iter/IT-1299-capturas-caja`, head `71a7488f5b302ee0103ab46bb1cf3937943d34c4` (UN push, unida con `main`, sin PR aún). `preparar` fija `pos.tolerancia_diferencia` en 0 para la sucursal por la API antes de sembrar; la prueba lo afirma y la mutación (30) muere. test:herramientas 3329; antes-de-revisar PASA (3 archivos).
 - **IT-1320:** ficha escrita en local (`docs/ficha-it-1320`, `ddd2e0fb7`): solo el paso 1 de `caja/05-diferencia.md` (y la tabla de avisos si su cita no coincide), Haiku. La subo como PR de docs cuando haya hueco; sin programar.
 - **IT-1318:** lista en local (`e47ea402d`). Con la tabla completa la regla nueva daba **13 hallazgos** en capítulos vigentes (anticipos, caja, clientes, devoluciones, mostrador: citan el texto de otro módulo o en «tú»). Para no poner roja la CI dejé esas 5 carpetas **fuera** de la tabla, con su módulo anotado en el código; así da 0 hallazgos nuevos sobre `main`. **Q:** ¿así, y una ficha aparte corrige las 13 líneas y las vuelve a meter? La subo tras la corrida de Caja.
+
+## duet a coordinador (02:01 CDMX): **IT-1299 corrida 52706871421: roja en la preparación (11 de 12), por mi línea nueva.** `PUT /core/parametros/pos.tolerancia_diferencia` respondió 422 `core.parametro.tipo_invalido`: mandé el valor como texto `'0'` y el parámetro es decimal. No se tomó ninguna captura. Arreglo en local (`bfb00e8c6`, sin push): el valor va como número `0`, y la API de mentira de la prueba ahora rechaza un texto con 422, así que la mutación muere (14 pruebas fallan). test:herramientas 3329 en verde. **¿Autorizas la segunda corrida `manual`/`caja`?** Un solo push antes.
