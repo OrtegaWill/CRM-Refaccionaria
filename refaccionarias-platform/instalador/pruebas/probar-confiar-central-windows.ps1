@@ -80,7 +80,8 @@ function Leer-Registro([string]$Ruta) {
 }
 function Servir([string]$Certificado, [string]$Ip = '127.0.0.1', [string]$Modo = 'central') {
     $script:Puerto0++; $reg = "$T\servidor-$($script:Puerto0).log"
-    $p = Start-Process -FilePath $python -PassThru -WindowStyle Hidden -ArgumentList @('-I', "`"$T\servidor.py`"", "`"$C\$Certificado.crt`"", "`"$C\$Certificado.key`"", $Ip, $script:Puerto0, $Modo, "`"$reg`"")
+    # -WorkingDirectory: instalar.ps1 deja la sesión dentro de $Carpeta, y un servidor que naciera ahí impediría borrarla al desinstalar.
+    $p = Start-Process -FilePath $python -WorkingDirectory $T -PassThru -WindowStyle Hidden -ArgumentList @('-I', "`"$T\servidor.py`"", "`"$C\$Certificado.crt`"", "`"$C\$Certificado.key`"", $Ip, $script:Puerto0, $Modo, "`"$reg`"")
     [void]$servidores.Add($p)
     for ($i = 0; $i -lt 100; $i++) { if ((Leer-Registro $reg) -match 'LISTO') { return (New-Object psobject -Property @{ Puerto = $script:Puerto0; Registro = $reg }) }; Start-Sleep -Milliseconds 100 }
     Falla "el servidor de prueba no arrancó ($Certificado)"
@@ -335,6 +336,10 @@ try {
     Negado 3 'el nombre ya resuelve a otra IP' 'ya resuelve a otra IP' @('-Archivo', "$C\c-buena.crt", '-Huella', $h, '-Nombre', $central, '-IpCentral', '192.0.2.7')
     Afirmar ((Foto-Almacen) -ceq $almacen) 'CA-16 (d): el almacén de Windows queda igual'
     Write-Host 'RESULTADO: todo pasa'
+} catch {
+    # Se muestra antes de limpiar: los mensajes de la limpieza saldrían primero y taparían este.
+    Write-Host "PRIMER ERROR: $_`n$($_.ScriptStackTrace)"
+    throw
 } finally {
     $ErrorActionPreference = 'Continue'
     Apagar-Servidores

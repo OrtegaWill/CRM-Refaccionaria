@@ -326,12 +326,15 @@ if [ "$MODO" = existente ]; then
   ARGS_MYSQL+=(--mysql-anfitrion "$MYSQL_ANF" --mysql-admin-usuario "$PRUEBA_MYSQL_ADMIN_USUARIO")
   [ -z "${PRUEBA_MYSQL_HOST_USUARIO:-}" ] || ARGS_MYSQL+=(--mysql-host-usuario "$PRUEBA_MYSQL_HOST_USUARIO")
 fi
+sql_admin() {
+  ( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$PRUEBA_MYSQL_ADMIN_USUARIO" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA" > "$T/admin.cnf" )
+  mysql --defaults-extra-file="$T/admin.cnf" -e "$1"; rm -f "$T/admin.cnf"
+}
 borrar_mysql_existente() {
   [ "$MODO" = existente ] || return 0
   local h sql="DROP DATABASE IF EXISTS $BASE;"
   for h in localhost 127.0.0.1 %; do sql="$sql DROP USER IF EXISTS 'plataforma_app'@'$h'; DROP USER IF EXISTS 'plataforma_mig'@'$h';"; done
-  ( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$PRUEBA_MYSQL_ADMIN_USUARIO" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA" > "$T/admin.cnf" )
-  mysql --defaults-extra-file="$T/admin.cnf" -e "$sql"; rm -f "$T/admin.cnf"
+  sql_admin "$sql"
 }
 correr() { "$@" > "$T/salida.txt" 2>&1 < /dev/null || falla "falló: $1 (código $?)"; }
 instalar() { local d="$1"; shift; ( cd "$d" && ./instalar.sh "${ARGS[@]}" "${ARGS_MYSQL[@]}" "$@" ); }
@@ -346,6 +349,10 @@ rechaza() {  # llegó la conexión y el cliente la cortó antes de pedir nada: e
 en_marcha() { local i; for i in $(seq 60); do curl -fsS --cacert "$CARPETA/pki/autoridad-local.crt" --connect-to "::127.0.0.1:$PUERTO" "https://localhost:$PUERTO/api/v1/core/salud" 2> /dev/null | grep -c '"estado":"ok"' > /dev/null && return 0; sleep 1; done; falla "$1: la sucursal no responde"; }
 
 echo "== Instalación real ($MODO)"
+# Con MySQL existente, otra prueba pudo dejar ahí una cuenta con otra contraseña (probar-respaldo-linux.sh deja 'plataforma_app'@'%') y el instalador
+# se niega (IT-093). Se siembra una, para comprobarlo en cualquier orden, y se limpia antes de instalar.
+[ "$MODO" != existente ] || sql_admin "CREATE USER IF NOT EXISTS 'plataforma_app'@'${PRUEBA_MYSQL_HOST_USUARIO:-localhost}' IDENTIFIED BY '$(openssl rand -hex 16)'"
+borrar_mysql_existente
 correr instalar "$V1" --modo 1 --respaldo-destino "$T/disco"
 CLAVE="$(grep -A1 'CLAVE DE RECUPERACIÓN' "$T/salida.txt" | tail -1 | tr -d ' -' | tr 'A-F' 'a-f')"
 [[ "$CLAVE" =~ ^[0-9a-f]{64}$ ]] || falla "el instalador no mostró la clave de recuperación"
