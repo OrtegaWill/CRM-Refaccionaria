@@ -8,7 +8,7 @@
 | Depende de | SPEC-FIS-001 (§6.1 puntos 5, 7, 9, 10, 11, 12 y 13), SPEC-FIS-002, SPEC-FIN-001 (§5.1, §15 y §15.13), IT-1348 (en actualización), especificación de **pendientes fiscales y clasificación de la operación** (DEC-353 punto 13 d, **sin escribir**) |
 | Decisiones | DEC-353 (puntos 0, 1, 3, 5, 6, 8, 9, 10, 12, 13 b y c, 14, 15); DEC-245 (B5, B6, B7); DEC-349 (puntos 3 y 4); DEC-347; DEC-142; DEC-110; DEC-295; DEC-310; DEC-311 |
 
-> **Qué es firme y qué no.** Es **criterio confirmado por el contador** (DEC-353 punto 0 y 3): el emisor es Persona Física con Actividades Empresariales y Profesionales, tributa por flujo de efectivo, y en la venta a crédito con el público en general la global de cada periodo refleja **solo los importes efectivamente cobrados** en ese periodo, sin complementos de pago (regla 2.7.1.21 de la RMF 2026, tal como la cita DEC-353; aquí no se parafrasea el texto legal). Es **decisión de Ortega**: la clasificación por operación (DEC-353 punto 1), BR-FIS-001 acotada, BR-FIS-002 enmendada, el descuento solo sobre lo pendiente (DEC-353 punto 8). Todo lo demás —el algoritmo de distribución, el redondeo, los centavos residuales, la conciliación, la forma del concepto, el tratamiento de las reversas y de los cobros tardíos— es **PROPUESTA — pendiente de validación del contador antes del timbrado productivo**. Ningún criterio fiscal se agregó por cuenta propia. Repositorio público: ejemplos con importes inventados, sin RFC ni nombres reales (el RFC genérico `XAXX010101000` es el del SAT).
+> **Qué es firme y qué no.** Es **criterio confirmado por el contador** (DEC-353 punto 0 y 3): el emisor es Persona Física con Actividades Empresariales y Profesionales, tributa por flujo de efectivo, y en la venta a crédito con el público en general la global de cada periodo refleja **solo los importes efectivamente cobrados** en ese periodo, sin complementos de pago (regla 2.7.1.21 de la RMF 2026, tal como la cita DEC-353; aquí no se parafrasea el texto legal). Es **decisión de Ortega**: la clasificación por operación (DEC-353 punto 1), BR-FIS-001 acotada, BR-FIS-002 enmendada, el descuento solo sobre lo pendiente (DEC-353 punto 8). Todo lo demás —el algoritmo de distribución, el redondeo, los centavos residuales, la conciliación, la forma del concepto, el tratamiento de las reversas y de los cobros tardíos— es **PROPUESTA — pendiente de validación del contador antes del timbrado productivo**. Ningún criterio fiscal se agregó por cuenta propia. **DEC-353 (13 a) pide contemplar agrupar pagos por receptor y la sustitución del complemento; SPEC-FIS-003 propone `por_abono` sin sustitución para la primera versión, a decidir por Ortega** (esta especificación no depende de esa elección). Repositorio público: ejemplos con importes inventados, sin RFC ni nombres reales (el RFC genérico `XAXX010101000` es el del SAT).
 
 ## 1. Objetivo
 
@@ -45,7 +45,7 @@ Que una venta a crédito de **público en general** se registre completa con su 
 | Requisitos | FR-FIS-004 (global), FR-FIS-010 (crédito); DEC-353 punto 13 b y c |
 | Reglas | BR-FIS-001 (acotada), BR-FIS-002 (enmendada), BR-FIS-003, BR-FIS-004, BR-FIS-005; BR-CAT-006; BR-CORE-001 a 004; BR-FIN-003 |
 | Historias | US-FIS-004 (global); historias nuevas por escribir con la ficha |
-| Criterios de aceptación | CP-FIS-400 a 437 (§10) |
+| Criterios de aceptación | CP-FIS-400 a 437 (§10; 406 a 409 y 438 en adelante sin usar) |
 
 ## 4. Entidades y modelo de datos
 
@@ -58,7 +58,7 @@ Migración propuesta **`fis/00NN_aplicaciones_de_abono`** (el número lo asigna 
 | `fis_aplicacion` | `tipo VARCHAR(12)` (`abono`, `reversa`, `al_vender`); `origen_id BINARY(16)` (el `abonoId`, o el `documentoVentaId` en `al_vender`); `abono_folio VARCHAR(40) NULL`; `documento_venta_id` (llave a `ven_documento`); `compensa_a_id NULL` (a esta tabla); `via VARCHAR(12)` (`operacion`, `recuperacion`); `fecha_pago DATETIME(3)`; `fecha_pago_local DATE` (zona de `fis_sucursal`); `importe DECIMAL(14,2)`; `tipo_operacion VARCHAR(24)`; `estado VARCHAR(28)`; `requiere_atencion TINYINT(1)`; `atencion_motivo VARCHAR(300) NULL`; columnas de cambio y `version` | **S**. Única `empresa_id, tipo, origen_id, documento_venta_id` (idempotencia de C7, DEC-353 punto 10); única `compensa_a_id`; `importe > 0`; `tipo = 'reversa'` exige `compensa_a_id`; `tipo_operacion IN ('nominativa','publico_general','pendiente_informacion','sin_clasificar')`; índice `empresa_id, sucursal_id, tipo_operacion, estado, fecha_pago_local, id`; índice `documento_venta_id, fecha_pago, id` | L I A |
 | `fis_aplicacion_forma` | `aplicacion_id`, `forma_clave VARCHAR(20)` (la de `core_forma_pago`, o `saldoFavor`), `importe DECIMAL(14,2)` | **S**; única `aplicacion_id, forma_clave`; Σ `importe` = `fis_aplicacion.importe` (lo comprueba el armado) | L I |
 | `fis_aplicacion_concepto` | `aplicacion_id`, `documento_linea_id`, `clase CHAR(32)` (§6.3), `pendiente_antes DECIMAL(14,2)`, `importe DECIMAL(14,2)` (con impuesto) | **S**; única `aplicacion_id, documento_linea_id`; `0 ≤ importe ≤ pendiente_antes` | L I |
-| `fis_aplicacion_clase` | `aplicacion_id`, `clase`, `objeto_impuesto`, `impuesto_sat NULL`, `tipo_factor NULL`, `tasa_o_cuota DECIMAL(8,6) NULL`, `importe`, `base`, `impuesto` (las tres `DECIMAL(14,2)`), `cierre TINYINT(1)` | **S**; única `aplicacion_id, clase`; `importe = base + impuesto`; `base > 0` si `importe > 0` | L I |
+| `fis_aplicacion_clase` | `aplicacion_id`, `clase`, `objeto_impuesto`, `impuesto_sat NULL`, `tipo_factor NULL`, `tasa_o_cuota DECIMAL(8,6) NULL`, `importe`, `base`, `impuesto` (las tres `DECIMAL(14,2)`), `cierre TINYINT(1)`. Estas bases a centavos valen para la global y para la conciliación de lo cobrado (§6.5); para el complemento de pago y su conciliación con la `I` valen las de seis decimales de SPEC-FIS-003 §6.3 (común a ambas: `importe`) | **S**; única `aplicacion_id, clase`; `importe = base + impuesto`; `base > 0` si `importe > 0` | L I |
 | `fis_aplicacion_comprobante` | `aplicacion_id`, `comprobante_id`, `papel VARCHAR(12)` (`ampara`, `sustituye`), `activo TINYINT(1)` | **S**; generada `ampara_activo = IF(activo = 1 AND papel = 'ampara', aplicacion_id, NULL)` **única**: un importe cobrado no se incorpora dos veces a un CFDI vigente (BR-FIS-002 enmendada); única `comprobante_id, aplicacion_id` | L I A |
 | `fis_recuperacion_cobros` | `desde DATETIME(3)` (habilitación), `cursor_creado_en DATETIME(3) NULL`, `cursor_id BINARY(16) NULL`, `estado VARCHAR(12)` | **S**; única `sucursal_id` | L I A |
 
@@ -91,7 +91,7 @@ Cada cambio: `UPDATE … WHERE id = @id AND estado = @esperado` con fila en `fis
 - **C1** (`IDocumentosParaIntegracion`): líneas, bases e impuestos de la venta a seis decimales, totales a centavos, estado (cancelada o no) y devoluciones.
 - **C2** (`IPagosRecibidosDeDocumento`): lo cobrado al vender.
 - **C7** operaciones 1 y 2 (descuento por liquidación; IT-1348) y operación 3 (§5.1).
-- **C8 nuevo, PROPUESTA** (`Finanzas.Contratos`, lo implementa POS): formas de pago de un abono por sus `PagoIds`. Hace falta porque **FIN no conoce las formas de pago** (`RegistrarAbonoComando` solo lleva sumas y `PagoIds`; `Contratos.cs:125`). La firma propuesta en DEC-353 punto 10 (`formaPago`) no se puede llenar desde FIN; con C8, FIN envía los `PagoIds` y FIS resuelve las formas. Mismo patrón que C2 (declara un tercero neutro, implementa POS, que ya depende de FIN: `arquitectura-modular.md` §4 fila POS → FIN), sin ciclo. **Decisión para Ortega.**
+- **C8 nuevo, PROPUESTA** (`Finanzas.Contratos`, lo implementa POS): formas de pago de un abono por sus `PagoIds`. Hace falta porque **FIN no conoce las formas de pago** (`RegistrarAbonoComando` solo lleva sumas y `PagoIds`; `Contratos.cs:125`). La firma propuesta en DEC-353 punto 10 (`formaPago`) no se puede llenar desde FIN; con C8, FIN envía los `PagoIds` y FIS resuelve las formas. Mismo patrón que C2 (declara un tercero neutro, implementa POS, que ya depende de FIN: `arquitectura-modular.md` §4 fila POS → FIN), sin ciclo. FIS lo llama **dentro de la misma transacción y la misma conexión del abono** (ADR-005), así que ve las filas de `pos_pago` que POS ya escribió en esa transacción. Si al llamar no hay filas para esos `PagoIds` (POS los escribe después), FIS guarda la aplicación sin formas y las resuelve al armar la global o el complemento, ya confirmadas. Sin POS no hay abonos (el abono entra por `POST /pos/cobros`), así que no se llama. Un abono sin `PagoIds` (pagado solo con saldo a favor) recibe la forma `saldoFavor` y queda `en_espera` con `fis.aplicacion.saldo_favor_pendiente`. **Decisión para Ortega.**
 - **Lectura de abonos por fecha, PROPUESTA** (`Finanzas.Contratos`, la implementa FIN): para la recuperación (§6.2); absorbe C5 (DEC-353 punto 10).
 
 ## 5. Contratos
@@ -117,6 +117,7 @@ Task<ResultadoDeInforme> InformarAbonoAsync(AbonoInformado abono, CancellationTo
 - **Reversa (`CompensaAAbonoId`):** por cada aplicación vigente del abono original, una fila `reversa` con `compensa_a_id`. Si la aplicación está `en_proceso` (su CFDI está `pendiente` o `porConfirmar`), responde `ReversaBloqueada` y FIN rechaza la reversa con 422 `fin.abono.reversa_bloqueada_por_factura_pendiente` (código ya propuesto en DEC-349 punto 5; aquí se extiende a la global por cobros y al complemento: **PROPUESTA**). Si está `incorporado`: §6.6.
 - **Sin FIS** (no instalado o deshabilitado): FIN no llama y el abono funciona como hoy; FIN no guarda estado fiscal (DEC-353 punto 10, propuesta).
 - **Bloqueos** (DEC-349 punto 4; orden `ven_documento` → FIS → FIN): FIN lee sus documentos sin bloqueo, llama a la operación 1 de C7 con las ventas candidatas (FIS toma `ven_documento` `FOR UPDATE` por identificador ascendente), toma después el candado del cliente y sus `fin_documento_cobrar`, calcula las aplicaciones, revalida que el conjunto de ventas no cambió (si cambió, falla sin escribir) y llama a `InformarAbonoAsync`. Las filas que inserta FIS son nuevas (llave del abono): nadie más las espera. **Se coordina con IT-1238 (PR 1031)** antes de programar.
+- **Orden único para toda ruta que cambie una `fis_aplicacion` existente** (DEC-349 punto 4): la reversa (actualiza el `estado` de la aplicación original), la emisión de la global o del complemento, el timbrado, el rechazo y el descarte de la cola, la cancelación concluida, la liberación y la recuperación **toman primero `ven_documento` `FOR UPDATE`** de las ventas afectadas, por identificador ascendente (las leen antes sin bloqueo de `fis_aplicacion_comprobante`), **después** el comprobante y las `fis_aplicacion`, revalidan que el conjunto no cambió y, solo en el abono y su reversa, **al final** FIN. *Argumento:* si la cola tocara `fis_aplicacion` sin `ven_documento`, la reversa (que ya tiene `ven_documento` y lee el estado para decidir entre `en_proceso` e `incorporado`) podría decidir sobre un estado que el timbrado está cambiando, y un orden distinto entre rutas abre ciclos de espera con la reversa y con la cancelación de VEN (`ven_documento` → FIN). Con un solo orden, `ven_documento` serializa todas las decisiones sobre los cobros de una venta y no hay ciclo. Costo: el timbrado de una global bloquea brevemente las filas de sus ventas; lo mide CP-FIS-435.
 
 ### 5.2 Lecturas neutras nuevas (PROPUESTA)
 
@@ -205,7 +206,7 @@ Todo en enteros de centavos (y de millonésimas donde se indica), sin punto flot
 
 **Paso 4, base e impuesto por clase, a centavos.** Con tasa `t > 0`: `base_g = redondear2(a_g ÷ (1 + t))` e `impuesto_g = a_g − base_g`. Con tasa 0: `base_g = a_g`, impuesto 0.00. Exento: `base_g = a_g`, sin importe de impuesto. *Comprobación:* con una sola tasa por clase, `a_g − base_g` cae siempre en el piso o el techo de `base_g × t`, dentro de los límites del validador de SPEC-FIS-001 §10 (`truncar((base − 0.005) × t) ≤ impuesto ≤ redondearArriba((base + 0.005) × t)`); se prueba para todo `a_g` de 0.01 a 100,000.00 (CP-FIS-401).
 
-**Paso 5, cierre de la clase (conciliación con la venta).** Cuando la aplicación deja `P_g = 0` y la venta no tiene descuento ni devoluciones en la clase, se toma `base_g = B_g − Σ base_g anteriores` e `impuesto_g = a_g − base_g`, **solo si** pasa el validador; si no, se queda el paso 4 y la diferencia (de centavos) se anota en la conciliación (§6.5) y en la bitácora. Con descuento, el objetivo de cierre es `B_g − base(D_g)`, con `base(D_g) = redondear2(D_g ÷ (1 + t))`. `cierre = 1` en la fila. *Alternativa (B) para el contador:* sin cierre; cada aplicación se redondea sola y se acepta una diferencia acumulada de bases e impuestos frente a la venta (el total cobrado siempre cuadra). **Se propone el cierre (A).**
+**Paso 5, cierre de la clase (conciliación con la venta).** Cuando la aplicación deja `P_g = 0` y la clase **no tiene devoluciones** (su tratamiento depende de la pregunta 21), se toma `base_g = (B_g − base(D_g)) − Σ base_g anteriores` e `impuesto_g = a_g − base_g`, con `base(D_g) = redondear2(D_g ÷ (1 + t))` el descuento por liquidación de la clase (0 sin descuento), **solo si** pasa el validador; si no, o si la clase tiene devoluciones, se queda el paso 4 y la diferencia (de centavos) se anota en la conciliación (§6.5) y en la bitácora. `cierre = 1` en la fila. *Alternativa (B) para el contador:* sin cierre; cada aplicación se redondea sola y se acepta una diferencia acumulada de bases e impuestos frente a la venta (el total cobrado siempre cuadra). **Se propone el cierre (A).**
 
 **Tolerancia.** Los conceptos de la global por cobros van a dos decimales y suman exactamente los cobros: no hace falta el ajuste de centavos de SPEC-FIS-001 §10. Se conserva `fis.tolerancia_centavos` = $0.01 por comprobante (DEC-245 B5) como límite del validador del total y como tope del cierre del paso 5: un cierre que movería la base de la clase más de $0.01 respecto del paso 4 no se aplica.
 
@@ -320,6 +321,8 @@ Datos inventados; integración con MySQL desechable y PAC simulado; `fis.factura
 | CP-FIS-425 | `fis.facturar_credito` apagado o régimen distinto: la selección es idéntica a la de hoy (mismas ventas, mismos excluidos) |
 | CP-FIS-426 | Aislamiento: otra empresa u otra sucursal reciben 404 en cada ruta; un abono de otra sucursal queda `fis.aplicacion.sucursal_distinta` |
 | CP-FIS-427 | Con FIS deshabilitado, abonar, revertir y cancelar funcionan igual (CP-FIS-80) |
+| CP-FIS-428 | Global cuya aplicación de mayor importe tiene dos formas empatadas: excluida con `fis.forma_pago.requerida` y listada; la global no se emite con forma elegida al azar |
+| CP-FIS-429 | Abono pagado solo con saldo a favor (sin `PagoIds`): aplicación `en_espera` con `fis.aplicacion.saldo_favor_pendiente`; no entra a la global. Abono cuyos `pos_pago` aún no existen al informar: formas resueltas al armar |
 
 **Concurrencia (orden de DEC-349 punto 4)**
 
@@ -327,8 +330,9 @@ Datos inventados; integración con MySQL desechable y PAC simulado; `fis.factura
 |---|---|
 | CP-FIS-430 | Dos globales del mismo periodo a la vez, 50 veces: cada cobro en una sola |
 | CP-FIS-431 | Abono y emisión de la global a la vez sobre la misma venta, 50 veces: sin interbloqueo; el abono entra en esta o en la siguiente, nunca en dos ni en ninguna |
-| CP-FIS-432 | Reversa del abono y emisión a la vez: o la global lo incluye y la reversa queda bloqueada o tras incorporar, o la reversa gana y la global no lo incluye |
-| CP-FIS-433 | Abono con descuento (IT-1348), otro abono y cancelación de la venta a la vez: sin interbloqueo (se mide con `innodb_lock_wait_timeout` corto) y `Σ` del invariante de §6.5 se conserva |
+| CP-FIS-432 | Reversa del abono contra la emisión, el timbrado, el rechazo y la cancelación concluida de la global, a la vez, 50 veces cada una: o la global lo incluye y la reversa queda bloqueada o tras incorporar, o la reversa gana y la global no lo incluye; sin interbloqueo; en cada ruta, la primera espera es sobre `ven_documento` (se comprueba con `performance_schema.data_lock_waits`) |
+| CP-FIS-433 | Abono con descuento (IT-1348), otro abono, reversa, timbrado de la global que incluye la venta, liberación y cancelación de la venta a la vez: sin interbloqueo (se mide con `innodb_lock_wait_timeout` corto), `Σ` del invariante de §6.5 se conserva y ninguna ruta toma `fis_aplicacion` sin tener antes `ven_documento` |
+| CP-FIS-434 | Cobro tardío: aplicación con fecha en un periodo cuya global ya está viva (por recuperación): se lista con `fis.global.periodo_ya_emitido` y no entra sola en la siguiente |
 
 **Volumen**
 
@@ -352,10 +356,12 @@ Datos inventados; integración con MySQL desechable y PAC simulado; `fis.factura
 10. Dejar entrar `pendiente_informacion` o `sin_clasificar` a la global → CP-FIS-417.
 11. No devolver las aplicaciones a pendiente al rechazar, o devolverlas al quedar `porConfirmar` → CP-FIS-418, 419.
 12. No bloquear la reversa con la aplicación `en_proceso` → CP-FIS-419.
-13. Tomar los bloqueos de FIN antes que `ven_documento` → CP-FIS-431, 433.
+13. Tomar los bloqueos de FIN antes que `ven_documento`, o tocar `fis_aplicacion` en la cola (timbrado, rechazo, cancelación) sin tomar antes `ven_documento` → CP-FIS-431, 432, 433.
 14. Levantar la exclusión de crédito sin el régimen o sin el parámetro → CP-FIS-425.
 15. Reincorporar sola una aplicación de una global cancelada → CP-FIS-421.
 16. Leer empresa o sucursal del cuerpo de la petición → CP-FIS-426.
+17. Meter sola una aplicación tardía en la global siguiente → CP-FIS-434.
+18. Elegir la forma de pago al azar en un empate, o incorporar una aplicación pagada con saldo a favor → CP-FIS-428, 429.
 
 ## 11. Plan técnico
 
@@ -404,6 +410,8 @@ Encender `fis.facturar_credito` solo después de SPEC-FIS-003, esta, la de pendi
 10. C8 (formas de pago de un abono, declarado en `Finanzas.Contratos` e implementado por POS): FIN no conoce las formas, así que la firma de DEC-353 punto 10 con `formaPago` no se puede cumplir tal cual.
 11. Que `InformarAbonoAsync` nunca rechace el abono por motivos fiscales y que la reversa solo se bloquee con un CFDI en vuelo (`en_proceso`).
 12. La especificación de pendientes fiscales y clasificación (DEC-353 punto 13 d) no existe todavía y es requisito de FIS-COB-2: sin ella todo cobro queda `sin_clasificar`.
+13. **DEC-353 (13 a) pide contemplar agrupar y sustituir; SPEC-FIS-003 propone `por_abono` sin sustitución para la primera versión, a decidir por Ortega.**
+14. Orden único de bloqueos: toda ruta que cambie una `fis_aplicacion` toma primero `ven_documento` (§5.1).
 
 ## 13. Aprobación
 

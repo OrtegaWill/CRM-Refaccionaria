@@ -10,6 +10,8 @@
 
 > **Qué es firme y qué no.** Es **criterio confirmado** (DEC-353 punto 2): en la venta **nominativa** a crédito se emite al vender y entregar un CFDI de ingreso (`I`) por el total, método `PPD` y forma `99`; por los pagos se emiten CFDI tipo `P`, que **pueden ser individuales o agrupar pagos del mismo receptor, conforme a las disposiciones aplicables** (no se supone un `P` por abono); el plazo ordinario es a más tardar el 5.º día natural del mes siguiente al del pago. Es **dato del proveedor** (P-11): timbra el complemento Pagos 2.0; `POST /v1/invoices/{id}/payments` para un pago a una factura; `POST /v1/payments` para un pago de 1 a 100 documentos del mismo emisor, receptor y moneda (un REP, un timbre); calcula saldo anterior, insoluto y parcialidad (la asigna si no se envía); vista previa sin gasto `POST /v1/payments/preview`; rechaza con 400 antes de gastar el sobrepago, la parcialidad fuera de secuencia y la factura liquidada o no `PPD`; cancelar un REP restaura el saldo; una factura ligada a un REP vigente no se cancela; idempotencia con el id del pago del sistema. **Todo lo demás es PROPUESTA — pendiente de validación del contador antes del timbrado productivo**: la forma de agrupar, el aviso del plazo, el reparto de impuestos del pago, la reversa de un abono ya incluido, saldos iniciales y anticipos, y `PUE`/`PPD` para la venta facturada ya liquidada. Los valores fijos del comprobante `P` (uso, clave de producto, unidad, moneda, objeto de impuesto) y los nombres de los nodos y atributos del complemento **no se escriben aquí de memoria**: la ficha los toma del estándar Pagos 2.0 y de la Guía de llenado oficiales vigentes y los comprueba contra el catálogo cargado (DEC-353 punto 13 a). Repositorio público: importes inventados, sin RFC ni nombres reales.
 
+> **Agrupación y sustitución (DEC-353 punto 13 a).** DEC-353 (13 a) pide contemplar **agrupar pagos del mismo receptor** y la **sustitución** del `P`. Esta especificación **propone** para la primera versión **un `P` por abono (`por_abono`) y sin sustitución** (solo cancelar y reemitir). Es una **PROPUESTA que se aparta de lo que pide DEC-353 (13 a), a decidir por Ortega**; no se da por hecha.
+
 ## 1. Objetivo
 
 Que cada cobro de una venta nominativa a crédito facturada `PPD` quede amparado, una sola vez, por un complemento de pago con su parcialidad, su saldo anterior, su importe pagado, su saldo insoluto y sus impuestos por tasa, emitido a tiempo y sin duplicar timbrados aunque la cola reintente (BR-FIS-002 enmendada; BR-FIS-004).
@@ -40,7 +42,7 @@ Que cada cobro de una venta nominativa a crédito facturada `PPD` quede amparado
 | Requisitos | FR-FIS-010 (complemento de pago, V1 según el requisito; DEC-353 lo adelanta como especificación) |
 | Reglas | BR-FIS-001 (acotada), BR-FIS-002 (enmendada), BR-FIS-003, BR-FIS-004, BR-FIS-005; BR-CORE-001 a 004; BR-FIN-003 |
 | Historias | Nuevas, con la ficha |
-| Criterios de aceptación | CP-FIS-300 a 339 (§10) |
+| Criterios de aceptación | CP-FIS-300 a 337 (§10) |
 
 ## 4. Entidades y modelo de datos
 
@@ -70,7 +72,7 @@ Migración propuesta **`fis/00NN_complemento_de_pago`**, posterior a la de SPEC-
 | Código | Nivel | Por omisión | Nota |
 |---|---|---|---|
 | `fis.complemento_emision` | empresa | `automatica` | `automatica`: la tarea arma el `P` en cuanto la aplicación y su `I` timbrado existen. `manual`: una persona lo emite desde la lista de pendientes |
-| `fis.complemento_agrupacion` | empresa | `por_abono` | Único valor habilitado en esta entrega (§6.2). Otros valores, solo con respuesta del proveedor y validación del contador |
+| `fis.complemento_agrupacion` | empresa | `por_abono` | **PROPUESTA que se aparta de DEC-353 (13 a), a decidir por Ortega:** único valor habilitado en la primera versión (§6.2). Agrupar por receptor, solo con decisión de Ortega, respuesta del proveedor y validación del contador |
 | `fis.complemento_maximo_documentos` | empresa | 100 | Límite confirmado del proveedor (P-11); más documentos se parten en varios `P` del mismo abono |
 
 ### 4.4 Lo que se usa
@@ -113,6 +115,8 @@ Migración propuesta **`fis/00NN_complemento_de_pago`**, posterior a la de SPEC-
 | 422 | `fis.complemento.receptor_distinto` | «Un complemento solo agrupa pagos del mismo emisor, receptor y moneda.» | Aplicaciones de receptores distintos en `POST /complementos` |
 | 422 | `fis.complemento.agrupacion_no_habilitada` | «Solo se puede emitir un complemento por abono; agrupar varios abonos no está habilitado.» | `aplicacionIds` de más de un abono con `por_abono` |
 | 409 | `fis.complemento.parcialidad_en_curso` | «La factura {serie}-{folio} tiene un complemento anterior sin timbrar; este espera su turno.» | Otro `P` `pendiente` o `porConfirmar` sobre la misma `I` |
+| 422 | `fis.complemento.no_es_el_ultimo` | «Solo se puede cancelar el último complemento vigente de la factura {serie}-{folio} (parcialidad {n}). Cancele antes los posteriores.» | Cancelar un `P` que no es el último vivo de alguna de sus `I` (§6.6) |
+| motivo | `fis.complemento.no_concilia` | «Las bases e impuestos de los pagos de la factura {serie}-{folio} difieren de los de la factura en más de la tolerancia; requiere atención.» | §6.3, conciliación `P` ↔ `I` |
 | 422 | `fis.complemento.vista_previa_no_coincide` | «El proveedor calcula saldo anterior {a}, pagado {b} e insoluto {c}, distinto de lo registrado ({x}, {y}, {z}). No se envía y requiere atención.» | §6.4 |
 | motivo | `fis.complemento.abono_revertido` | «El abono {folio} de este complemento se revirtió. El complemento sigue vigente hasta que una persona lo cancele.» | §6.6 |
 | motivo | `fis.complemento.forma_pendiente` | «El abono se pagó con saldo a favor; su tratamiento en el complemento está pendiente de validación del contador.» | §12 |
@@ -140,7 +144,7 @@ Lo hace SPEC-FIS-004 §6.1 dentro de la transacción de FIN: la aplicación `nom
 
 ### 6.2 Agrupación — **PROPUESTA**
 
-- **`por_abono` (única habilitada):** un `P` por abono, con **un** pago (el abono: fecha, forma, monto = Σ de sus aplicaciones `nominativa`) y un documento relacionado por cada `I` que cobra, hasta `fis.complemento_maximo_documentos`; más documentos se parten en varios `P` del mismo abono. Razón: el abono ya es un pago del sistema con su id, folio, fecha y forma; un abono es de un solo cliente (mismo receptor) y en MXN (mismo emisor, receptor y moneda, P-11); y una reversa afecta a un solo `P`.
+- **`por_abono` (PROPUESTA para la primera versión; DEC-353 (13 a) pide contemplar agrupar por receptor: decide Ortega):** un `P` por abono, con **un** pago (el abono: fecha y forma) y un documento relacionado por cada `I` que cobra, hasta `fis.complemento_maximo_documentos`; más documentos se parten en varios `P` del mismo abono. **El monto del pago de cada `P` es la suma de los importes pagados de los documentos de ese `P`**; la suma de los montos de los `P` del abono es la de sus aplicaciones `nominativa`. Razón: el abono ya es un pago del sistema con su id, folio, fecha y forma; un abono es de un solo cliente (mismo receptor) y en MXN (mismo emisor, receptor y moneda, P-11); y una reversa afecta a un solo `P`.
 - **Agrupar varios abonos del mismo receptor en un `P`** (DEC-353 lo admite «conforme a las disposiciones aplicables»): **no se habilita** hasta que el proveedor confirme si un REP admite varios pagos y el contador valide el criterio. Queda previsto en el modelo (`fis_pago.numero`).
 - Un abono con aplicaciones a ventas `publico_general` y `nominativa` (mismo cliente, operaciones distintas): solo las `nominativa` van al `P`; las otras, a la global (SPEC-FIS-004).
 - **Forma de pago del pago:** la de mayor importe en `fis_aplicacion_forma` (mismo criterio que SPEC-FIS-001 §6.1 punto 11); empate → `impedimento` `fis.forma_pago.requerida` y la elige una persona en `POST /complementos`. *Para el contador:* si un abono pagado con varias formas debe ir en varios pagos.
@@ -151,8 +155,10 @@ Lo inicia la tarea `fis.complementos` (cada minuto y tras cada timbrado de una `
 
 1. **Bloqueos** (DEC-349 punto 4): `ven_documento` `FOR UPDATE` de las ventas del abono por identificador ascendente → `fis_aplicacion` del abono `FOR UPDATE` → `fis_comprobante` de cada `I`. No toca FIN.
 2. **Revalida:** cada aplicación `pendiente_de_incorporar`, `requiere_atencion = 0`, `tipo_operacion = nominativa`; cada `I` `timbrado`, `PPD`, misma moneda y receptor; ningún otro `P` `pendiente` o `porConfirmar` sobre esas `I` (si lo hay, se pospone: `fis.complemento.parcialidad_en_curso`). Si algo cambió, no escribe.
-3. **Por documento relacionado:** `saldo_anterior = total de la I − Σ importe_pagado` de sus `fis_pago_documento` activos (**PROPUESTA**: si los egresos timbrados relacionados reducen también el saldo, pendiente del contador y del proveedor); `importe_pagado` = importe de la aplicación; `saldo_insoluto = saldo_anterior − importe_pagado` (si es negativo: `fis.complemento.sobrepago` y atención); `num_parcialidad = 1 +` número de documentos activos de esa `I`.
-4. **Impuestos del documento relacionado — PROPUESTA:** por cada clase de la aplicación (SPEC-FIS-004 §6.3, pasos 1 a 3), `base = redondear6(a_g ÷ (1 + t))` e `importe = a_g − base` a seis decimales (tasa 0: importe 0; exento: sin importe). Los del pago (`fis_pago_impuesto`) son la suma por impuesto, factor y tasa; los totales del complemento, a dos decimales con mitad hacia arriba (DEC-142). *Alternativa para el contador:* el factor de proporción de la Guía de llenado (`importe pagado ÷ total de la I` aplicado a cada traslado de la `I`). Con una `I` sin descuento por liquidación ni devoluciones, las dos dan lo mismo salvo millonésimas; la vista previa del proveedor (§6.4) es la comprobación final.
+3. **Por documento relacionado** (el último `P` vivo de cada `I` es el de mayor parcialidad, §6.6): `saldo_anterior = total de la I − Σ importe_pagado` de sus `fis_pago_documento` activos (**PROPUESTA**: si los egresos timbrados relacionados reducen también el saldo, pendiente del contador y del proveedor); `importe_pagado` = importe de la aplicación; `saldo_insoluto = saldo_anterior − importe_pagado` (si es negativo: `fis.complemento.sobrepago` y atención); `num_parcialidad = 1 +` número de documentos activos de esa `I`.
+4. **Impuestos del documento relacionado — PROPUESTA:** por cada clase de la aplicación (SPEC-FIS-004 §6.3, pasos 1 a 3), `base = redondear6(a_g ÷ (1 + t))` e `importe = a_g − base` a seis decimales (tasa 0: importe 0; exento: sin importe). Los del pago (`fis_pago_impuesto`) son la suma por impuesto, factor y tasa; los totales del complemento, a dos decimales con mitad hacia arriba (DEC-142). **Dos bases de la misma aplicación:** la de `fis_aplicacion_clase` (dos decimales, SPEC-FIS-004) sirve para la global y para la conciliación de lo cobrado; en una aplicación `nominativa` es solo informativa. Para el `P` y su conciliación con la `I` valen las de seis decimales de `fis_pago_documento_impuesto`; lo común a las dos es el importe con impuesto `a_g`, a centavos. *Alternativa para el contador:* el factor de proporción de la Guía de llenado (`importe pagado ÷ total de la I` aplicado a cada traslado de la `I`). **Con una sola tasa coinciden a la millonésima; con varias tasas difieren en milésimas**, porque el reparto por clase lleva cada `a_g` a centavos. En el ejemplo de tres clases (abajo), el factor 1,000 ÷ 2,800 da 16 %: base 714.285714 e IVA 114.285714; 0 %: 107.142857; exenta: 64.285714. El reparto por clase da 714.284483, 114.285517, 107.140000 y 64.290000: diferencias de 0.001231, 0.000197, 0.002857 y 0.004286. Así se le plantea al contador. La vista previa del proveedor (§6.4) es la comprobación final.
+
+**Conciliación `P` ↔ `I` — PROPUESTA, pendiente del contador.** Por cada `I` y cada tasa: `Σ base` y `Σ importe` de sus documentos relacionados activos, llevadas a centavos (mitad hacia arriba), se comparan con la base y el impuesto de esa tasa **en el resumen de impuestos de la `I` timbrada (a centavos)**: **manda la base de la `I`**. Tolerancia: **$0.01 por parcialidad** (`|Σ − base de la I| ≤ 0.01 × número de parcialidades`). Fuera de tolerancia, el `P` no se arma y queda `requiere_atencion` con `fis.complemento.no_concilia`. No hay cierre en el `P`: cada parcialidad se calcula sola. Ejemplo: `I` de 100.00 al 16 % (base 86.21, IVA 13.79) pagada con 33.33, 33.33 y 33.34: bases 28.732759, 28.732759 y 28.741379 (Σ 86.206897 → 86.21) e IVA 4.597241, 4.597241 y 4.598621 (Σ 13.793103 → 13.79): diferencia 0.00, dentro de 0.03.
 5. Valida con `ValidadorDeComplemento` (función pura: sumas, `saldo_insoluto ≥ 0`, parcialidades consecutivas, límites de decimales del estándar, esquema oficial incrustado), pide folio a `IFolios` (`fis.pago`; prefijo de IT-1354 que cabe en la serie del SAT), arma la solicitud y guarda sus bytes (`fis_comprobante_xml` `solicitud`, SPEC-FIS-002 §4), inserta comprobante, pagos, documentos, impuestos, `fis_aplicacion_comprobante` (`ampara`, activo), `fis_comprobante_documento` (`pago`), pasa las aplicaciones a `en_proceso`, encola, bitácora y eventos. Todo o nada.
 
 **Ejemplos de prueba (escritos a mano, L4; PROPUESTA):**
@@ -176,8 +182,9 @@ Lo inicia la tarea `fis.complementos` (cada minuto y tras cada timbrado de una `
 
 ### 6.6 Cancelación, corrección y reversa
 
+- **Solo se cancela el último `P` vivo de cada factura** — **PROPUESTA**. Un `P` se cancela solo si, en **cada** `I` que relaciona, su documento es el de mayor `num_parcialidad` entre los activos; si no, 422 `fis.complemento.no_es_el_ultimo`. Así, al cancelar, el saldo anterior y la parcialidad del `P` siguiente quedan bien definidos (no hay huecos ni saldos que dependan de un `P` intermedio cancelado). Para corregir uno intermedio se cancelan antes los posteriores, del último hacia atrás.
 - **Cancelar un `P`** (`POST /comprobantes/{id}/cancelar`, motivo `02` en esta entrega; SPEC-FIS-001 §6.1 punto 13): al acuse, `activo = 0` y sus aplicaciones vuelven a `pendiente_de_incorporar` **retenidas** (`requiere_atencion`, «complemento cancelado; libérelas para reemitir»); no las toma otro `P` hasta `POST /aplicaciones/{id}/liberar`. **PROPUESTA.**
-- **Sustituir un `P` (motivo `01`): no se ofrece en esta entrega.** El proveedor restaura el saldo al cancelar (P-11); un sustituto timbrado antes de cancelar el original sería sobrepago ante el proveedor. Se corrige cancelando (02) y reemitiendo. **Pendiente del proveedor y del contador.**
+- **Sustituir un `P` (motivo `01`): no se ofrece en la primera versión — PROPUESTA que se aparta de DEC-353 (13 a), a decidir por Ortega.** El proveedor restaura el saldo al cancelar (P-11); un sustituto timbrado antes de cancelar el original sería sobrepago ante el proveedor. Se corrige cancelando (02) y reemitiendo. **Pendiente del proveedor y del contador.**
 - **Cancelar o sustituir una `I` con `P` vivos:** 422 `fis.comprobante.con_relacionados` con la lista (P-11: el proveedor tampoco lo admite). Primero se cancelan los `P`.
 - **Reversa de un abono ya incluido en un `P`** — **PROPUESTA, pendiente de validación del contador** (DEC-353 punto 15):
   - `P` `pendiente` o `porConfirmar`: la reversa se rechaza (`fin.abono.reversa_bloqueada_por_factura_pendiente`, SPEC-FIS-004 §5.1).
@@ -225,7 +232,7 @@ Integración con MySQL desechable y simulador del proveedor ampliado con las rut
 |---|---|
 | CP-FIS-300 | Los tres ejemplos de §6.3, al millonésimo y a centavos en totales |
 | CP-FIS-301 | `ValidadorDeComplemento`: Σ documentos ≠ monto, insoluto negativo, parcialidad repetida o con hueco, decimales de más: cada uno falla con su código |
-| CP-FIS-302 | 50,000 `I` al azar (16 %/0 %/exento) con 1 a 12 pagos hasta liquidar: Σ `importe_pagado` = total; Σ bases y Σ impuestos por tasa difieren de los de la `I` en no más de 0.000001 por parcialidad; insoluto final 0.00 |
+| CP-FIS-302 | 50,000 `I` al azar (16 %/0 %/exento) con 1 a 12 pagos hasta liquidar: Σ `importe_pagado` = total; por tasa, Σ bases y Σ impuestos llevados a centavos difieren de la base y el impuesto del resumen de la `I` en no más de $0.01 por parcialidad (manda la `I`); insoluto final 0.00; incluye el ejemplo de 33.33/33.33/33.34 |
 | CP-FIS-303 | `limite` del plazo: pago del 31 de enero → 5 de febrero; del 1 de diciembre → 5 de enero del año siguiente; en el cambio de horario, la zona de la sucursal |
 
 **Integración**
@@ -250,6 +257,9 @@ Integración con MySQL desechable y simulador del proveedor ampliado con las rut
 | CP-FIS-325 | Aislamiento por empresa y sucursal en cada ruta |
 | CP-FIS-326 | `fis.facturar_credito` apagado o régimen distinto: ningún `P`; todo como hoy |
 | CP-FIS-327 | Modo `manual`: la tarea no arma; `POST /complementos` sí; `agrupacion_no_habilitada` con dos abonos |
+| CP-FIS-328 | Abono pagado con dos formas de igual importe: impedimento `fis.forma_pago.requerida`; ningún `P` automático; con la forma elegida en `POST /complementos`, un `P` |
+| CP-FIS-329 | Abono pagado con saldo a favor: aplicación `en_espera` con `fis.complemento.forma_pendiente`; ningún `P` |
+| CP-FIS-337 | Conciliación `P` ↔ `I` fuera de tolerancia (forzada en la prueba): no se arma; `fis.complemento.no_concilia` |
 
 **Concurrencia (orden de DEC-349 punto 4)**
 
@@ -259,6 +269,7 @@ Integración con MySQL desechable y simulador del proveedor ampliado con las rut
 | CP-FIS-331 | Tarea automática y `POST /complementos` a la vez sobre el mismo abono: un `P` |
 | CP-FIS-332 | Reversa del abono y armado del `P` a la vez: o el `P` lo incluye y la reversa queda bloqueada, o la reversa gana y no hay `P`; sin interbloqueo |
 | CP-FIS-333 | Cancelar la `I` y armar un `P` a la vez: nunca un `P` vivo sobre una `I` cancelada |
+| CP-FIS-334 | Cancelar el `P` de la parcialidad 1 con la 2 vigente: 422 `fis.complemento.no_es_el_ultimo`; cancelar la 2 y luego la 1: admitido |
 
 **Volumen**
 
@@ -282,6 +293,8 @@ Integración con MySQL desechable y simulador del proveedor ampliado con las rut
 11. Partir con más de 100 documentos o mezclar receptores → CP-FIS-312, 327.
 12. Tomar `ven_documento` después de `fis_aplicacion` → CP-FIS-332.
 13. Usar en el reintento una clave de idempotencia distinta del `id` del `P` → CP-FIS-315.
+14. Admitir la cancelación de un `P` intermedio → CP-FIS-334.
+15. Conciliar contra la suma de bases a seis decimales sin llevarla a centavos, o tomar la del `P` como la que manda → CP-FIS-302, 337.
 
 ## 11. Plan técnico
 
@@ -325,8 +338,8 @@ Integración con MySQL desechable y simulador del proveedor ampliado con las rut
 **Para el proveedor (pendiente de dato):** varios pagos en un REP; búsqueda de un REP por referencia propia; ruta y motivos de cancelación de un REP; si los egresos entran en su cálculo de saldo; sustitución (motivo 01) de un REP frente a la restauración de saldo.
 
 **Para Ortega:**
-12. Parámetros `fis.complemento_emision` (automática por omisión) y `fis.complemento_agrupacion` (`por_abono`).
-13. Sin sustitución de `P` en esta entrega (solo cancelar y reemitir).
+12. **DEC-353 (13 a) pide contemplar agrupar y sustituir; esta especificación propone `por_abono` sin sustitución para la primera versión, a decidir por Ortega.** Además: `fis.complemento_emision` automática por omisión.
+13. Cancelar solo el último `P` vivo de cada factura (`fis.complemento.no_es_el_ultimo`).
 14. Sin permisos nuevos (se reutilizan `fis.factura.emitir`, `fis.factura.cancelar` y `fis.comprobante.consultar`).
 15. La decisión abierta de DEC-353 punto 15 (descuento por liquidación en la venta nominativa facturada completa) no se resuelve aquí.
 
