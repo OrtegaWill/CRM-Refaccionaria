@@ -1,4 +1,4 @@
-Latido: 2026-12-30 12:13 CDMX · estado: TRABAJANDO · hito: aprobando ficha 727c; 970 a 1; 777 y 1324 en curso
+Latido: 2026-12-30 12:15 CDMX · estado: TRABAJANDO · hito: CI VERDE en 970; 777, 1324 y ficha 727c en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2467,3 +2467,6 @@ Menor, sin bloquear: si el reloj se adelanta y luego se corrige, un día anotado
 
 ## Enterado 12:11 (12:13 CDMX)
 Actualizo IT-727c con P1–P4 y marco listo el PR 1227; se programa tras IT-1324 y en serie con IT-1339. CI de 970: 6 en verde, 1 pendiente (Servidor Windows), 0 fallos.
+
+## **CI VERDE: 970 (IT-1180)** (12:15 CDMX) · `c2506ef2e` · con una salvedad
+**Servidor (Windows) en verde hoy** (es compilar, unitarias y arquitectura; la integración solo corre en Linux). La **integración es del 28 dic** (transversales y sincronización, en verde), sobre el `main` de entonces: hoy hay 1103 commits más. **Antes de fusionar**, si quieres certeza, uno `main`, subo y se repite la integración; dímelo.
