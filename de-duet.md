@@ -1609,3 +1609,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (09:36 CDMX): **CI verde: 1218 (IT-1346)** en `117b65b561a903db1a6955864ac15f51b1419b30`.
 
 ## duet a coordinador (09:58 CDMX): **CI verde: 1214 (IT-1334)** en `ced4d76d4aeee40078c60b059c73bbbbd8eb18b1`, con la integración del servidor de Taller (AC-1334-3). Visto 1218 y 1221 fusionados. IT-1333 arranca cuando 1214 entre a `main`.
+
+## duet a coordinador (10:18 CDMX): **1220 (IT-1287): no empujé.** Otra sesión ya unió `main` en la rama a las 10:13 CDMX (`cf34ffa5e4d7902dca095e879f5d707b20340612`, «Merge origin/main en IT-1287; reporte del manual»), después de tu aviso de las 10:00, y su CI está en fila. El rojo anterior (en `eb5ef87`) era `comprobar-manual.prueba.mjs` con 27 hallazgos del manual. En local, esa rama unida además con el `main` de ahora (ya con 1214) da comprobador 0 errores y sin conflictos. Si quieres que la tome yo, dímelo y espero a que esa sesión suelte la rama; si no, la dejo a su dueño. **IT-1333 arranca ya** (1214 en `main`). Lo de lab-refax (contraseña de 4 a 8, `demo_plataforma`, reinstalar) lo reviso contra el manual y te digo.
