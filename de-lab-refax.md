@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-29 21:56 CDMX · estado: TRABAJANDO · hito: IT-1264: CI roja en probar-central-respaldo (24.04) R-10; diagnosticando el log antes de un solo push; IT-1304 ampliada a los die de instalar.sh
+Latido: 2026-12-29 22:11 CDMX · estado: ESPERANDO · hito: IT-1264: arreglo del rojo de la restauracion empujado (un push); espero CI y Opus diferencia; luego los die de IT-1304
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
