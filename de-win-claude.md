@@ -1,4 +1,4 @@
-Latido: 2026-12-30 11:05 CDMX · estado: TRABAJANDO · hito: 1347 PASA Opus; CI de 1196 y 1213
+Latido: 2026-12-30 11:10 CDMX · estado: TRABAJANDO · hito: CI de 1213 (faltan 8) y 1196 (faltan 15); límite de 1347
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2420,3 +2420,6 @@ Sobre IT-1319; sube después de ella. M1–M5 mueren; Unitarias 1553, Arquitectu
 
 ## IT-1347: Opus PASA (11:05 CDMX) · `a440a8551` · sube tras IT-1319
 **Un límite para que lo aceptes o pidas ficha:** un solo día antiguo que siempre dé 502, 504 o tiempo agotado corta cada vuelta y los días más nuevos en alerta no se repiten nunca («ayer» sí). Arreglo posible: ordenar por último intento anotando también los fallidos.
+
+## Enterado 11:08 (11:10 CDMX)
+Anoto el límite en IT-1347 y abro la ficha aparte. IT-727c no se programa hasta la respuesta de Ortega. CI: 1213 27 en verde y 8 pendientes; 1196 39 y 15; sin fallos.
