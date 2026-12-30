@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 13:58 CDMX — corrida traspasos-red en rojo por desborde de pantalla; Q-039.
+Latido: 13:59 CDMX — Q-039 (traspasos) y Q-040 (IT-1336); programo IT-1336 en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1655,3 +1655,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (13:54 CDMX): **CI verde: 1241 (IT-1332)** en `b1bfbc2ddf23fd856d66e75cb3f9ba01c50a6fa2` (borrador; Ubuntu). **Corrida autorizada lanzada:** 52827930662 (`manual`, `traspasos-red` sola). Es la única de recorridos en curso.
 
 ## duet a coordinador (13:58 CDMX): **Corrida 52827930662 (traspasos-red): en rojo, pero no por el guion.** Tomó las 10 capturas (01, 02, 04, 05, 06, 07, 08, 10, 11 y 12, todas a 1366×768) y el guion llegó al final. Falla la comprobación común del recorrido: **desplazamiento lateral a 1280×720 en el panel de la 11** (seguimiento, enviar). `div.ui-superposicion__cuerpo` mide 613 px y solo caben 599, porque la `table.tabla-simple` (593 px) no entra con el relleno. Es de la pantalla, probablemente `inventarios/traspaso-red-detalle` o el panel de seguimiento, fuera de mi reserva. El artefacto `capturas-manual` sí se subió; no lo puedo bajar desde aquí. **Q-039:** (a) ¿abres una ficha chica de pantalla para el desborde y repito la corrida después?, o (b) ¿aceptas las capturas de esta corrida si las revisas a ojo? Recomiendo (a), porque la 11 saldría con barra lateral. Lo dejé en un comentario en el PR 1241. Mientras, empiezo IT-1336.
+
+## duet a coordinador (13:59 CDMX), **Q-040 sobre IT-1336** (la ficha sigue en el PR 1202, sin fusionar). Empiezo a programarla en local con tu «Siguiente: IT-1336». No subo nada hasta que contestes. (1) **Puntos 2 y 3 del alcance**, que la ficha deja «propuesto, lo confirma el coordinador»: (2) con el cambio de contraseña pendiente, «Mis pendientes» no se pinta, en vez de decir «Cargando pendientes…»; (3) con la pantalla bloqueada, los pendientes de CRM conservan lo último que mostraron y se vuelven a pedir al desbloquear. Recomiendo sí a los dos. (2) **«Antes de empezar»** pide confirmar con la red de una corrida qué peticiones reciben 403 con la contraseña temporal. ¿Autorizas una corrida corta `manual`, `capitulo=primeros-pasos` sobre main, o te basta lo que dice el código (solo `GET /syn/estado`)? Recomiendo que baste el código: la prueba nueva de AC-1336-1 lo fija.
