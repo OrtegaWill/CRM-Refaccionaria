@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Configuration;
@@ -16,7 +17,8 @@ namespace Plataforma.Pruebas.Integracion.Sincronizacion.Central;
 /// <summary>
 /// Restaurador de prueba (doble) del contrato <see cref="IRestauradorDeEvento"/>: copia por id las filas del sobre en <c>prueba_restaurada</c> y cuenta en
 /// <c>veces</c> cuántas veces se escribió cada una. El cuerpo manda: <c>padre</c> (falta si no está), <c>publicar</c> (publica un evento, que sin eco no sale),
-/// <c>falla</c> (lanza después de escribir), <c>bloqueos</c> (MySQL responde 1213 esas veces), <c>corte</c> (el proceso se interrumpe) y <c>folios</c>. Escribe a través de
+/// <c>falla</c> (lanza después de escribir), <c>bloqueos</c> (MySQL responde 1213 esas veces), <c>corte</c> (el proceso se interrumpe), <c>folios</c> y <c>foliosSoloAlAplicar</c>
+/// (la primera vez que se restaura no los devuelve). Escribe a través de
 /// <see cref="UnidadDePrueba"/>, que guarda lo pendiente como un contexto de datos: lo que un restaurador fallido dejó sin guardar lo escribiría el siguiente del mismo alcance.
 /// </summary>
 internal sealed class RestauradorDePrueba(IConexionOperacion operacion, IEventos eventos, UnidadDePrueba unidad, BloqueosDePrueba bloqueos) : IRestauradorDeEvento
@@ -79,6 +81,11 @@ internal sealed class RestauradorDePrueba(IConexionOperacion operacion, IEventos
             throw new InvalidOperationException("Server=servidor-ficticio;Password=clave-ficticia-912");
         }
 
+        if ((bool?)cuerpo["foliosSoloAlAplicar"] == true && bloqueos.Vueltas++ == 0)
+        {
+            return ResultadoDeRestauracion.RestauradoConFolios([]);
+        }
+
         return ResultadoDeRestauracion.RestauradoConFolios(
             [.. (cuerpo["folios"]?.AsArray() ?? []).Select(f => new FolioRestaurado((string)f!["tipo"]!, (long)f["numero"]!))]);
     }
@@ -94,6 +101,8 @@ internal sealed class UnidadDePrueba
 internal sealed class BloqueosDePrueba
 {
     public int Dados { get; set; }
+
+    public int Vueltas { get; set; }
 }
 
 /// <summary>Conversor de la versión 3 que no entiende el cuerpo: así llega un sobre dañado.</summary>
@@ -131,7 +140,8 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
         public async Task<ResultadoDeAplicacionDeRecuperacion> AplicarAsync()
         {
             await using var alcance = Sucursal.Servicios.CreateAsyncScope();
-            return await alcance.ServiceProvider.GetRequiredService<AplicacionDeLaRecuperacion>().EjecutarAsync(CancellationToken.None);
+            return await alcance.ServiceProvider.GetRequiredService<AplicacionDeLaRecuperacion>()
+                .EjecutarAsync(new ConfirmacionDeSalto("Operador Ficticio 912", "restauración de prueba 912"), CancellationToken.None);
         }
 
         /// <summary>Los rangos del asiento vigente de la serie: «desde-hasta» separados por comas.</summary>
@@ -141,6 +151,7 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
                 "SELECT CAST(JSON_EXTRACT(valores_nuevos, '$.rangos') AS CHAR) FROM core_bitacora WHERE entidad = 'enlace' AND accion = 'folios_saltados_restauracion' "
                 + $"AND JSON_UNQUOTE(JSON_EXTRACT(valores_nuevos, '$.tipoDocumento')) = '{Serie}' AND JSON_UNQUOTE(JSON_EXTRACT(valores_nuevos, '$.motivo')) = 'no usados por restauración' "
                 + "ORDER BY CAST(JSON_EXTRACT(valores_nuevos, '$.maximoRecuperado') AS SIGNED) DESC LIMIT 1");
+            Assert.True(json is not null, "Falta el asiento de folios saltados de la serie.");
             return string.Join(',', JsonNode.Parse(json!)!.AsArray().Select(r => $"{(long)r!["desde"]!}-{(long)r["hasta"]!}"));
         }
 
@@ -226,6 +237,7 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
             ["corte"] = extra?.GetValueOrDefault("corte"),
             ["otros"] = extra?.GetValueOrDefault("otros"),
             ["folios"] = extra?.GetValueOrDefault("folios") ?? Array.Empty<object>(),
+            ["foliosSoloAlAplicar"] = extra?.GetValueOrDefault("foliosSoloAlAplicar"),
         };
 
     private static Dictionary<string, object?> Con(string clave, object? valor) => new() { [clave] = valor };
@@ -533,6 +545,8 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
         await SembrarAsync(e, 1, 4, 4, new { x = 1 }, "core.sesion.registrada");
         await SembrarAsync(e, 1, 5, 5, new { x = 1 }, "aut.aplicacion.registrada");
         await SembrarAsync(e, 1, 6, 6, new { x = 1 }, "rep.exportacion.solicitada");
+        await SembrarAsync(e, 1, 7, 7, new { x = 1 }, "syn.pc.actualizada");
+        await SembrarAsync(e, 1, 8, 8, new { x = 1 }, "syn.pc.rechazada");
 
         var bien = await CorrerAsync(e, true, "aplicar-recuperacion");
 
@@ -542,16 +556,20 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
         Assert.Contains("1 sobres core.sesion.registrada", bien.Texto, StringComparison.Ordinal);
         Assert.Contains("1 sobres aut.aplicacion.registrada (evento informativo, DEC-299)", bien.Texto, StringComparison.Ordinal);
         Assert.Contains("1 sobres rep.exportacion.solicitada", bien.Texto, StringComparison.Ordinal);
+        Assert.Contains("AVISO: no restaurados a propósito: 1 sobres syn.pc.actualizada (registro de PCs de la sucursal)", bien.Texto, StringComparison.Ordinal);
+        Assert.Contains("1 sobres syn.pc.rechazada (registro de PCs de la sucursal)", bien.Texto, StringComparison.Ordinal);
 
         // No se pierden: siguen guardados para cuando haya restaurador.
-        Assert.Equal(5, await e.NumeroAsync("SELECT COUNT(*) FROM syn_bandeja_entrada WHERE estado = 'recibido'"));
-        Assert.Equal(1, await e.NumeroAsync("SELECT COUNT(*) FROM core_bitacora WHERE accion = 'recuperacion_aplicada' AND JSON_EXTRACT(valores_nuevos, '$.noRestauradosAProposito') = 5"));
+        Assert.Equal(7, await e.NumeroAsync("SELECT COUNT(*) FROM syn_bandeja_entrada WHERE estado = 'recibido'"));
+        Assert.Equal(1, await e.NumeroAsync("SELECT COUNT(*) FROM core_bitacora WHERE accion = 'recuperacion_aplicada' AND JSON_EXTRACT(valores_nuevos, '$.noRestauradosAProposito') = 7"));
 
-        // Un tipo de AUT que no está en la lista de DEC-299 es un tipo desconocido: revisión y salida 1.
-        await SembrarAsync(e, 1, 7, 7, new { x = 1 }, "aut.prueba.desconocida");
+        // Un tipo que no está en las listas literales (ni de DEC-299 ni de PCs) es un tipo desconocido: revisión y salida 1.
+        await SembrarAsync(e, 1, 9, 9, new { x = 1 }, "aut.prueba.desconocida");
+        await SembrarAsync(e, 1, 10, 10, new { x = 1 }, "syn.pc.desconocida");
         var mal = await CorrerAsync(e, true, "aplicar-recuperacion");
         Assert.Equal(ComandosDelServidor.Rechazado, mal.Salida);
-        Assert.Contains("aut.prueba.desconocida (época 1, secuencia 7): sinRestaurador", mal.Errores, StringComparison.Ordinal);
+        Assert.Contains("aut.prueba.desconocida (época 1, secuencia 9): sinRestaurador", mal.Errores, StringComparison.Ordinal);
+        Assert.Contains("syn.pc.desconocida (época 1, secuencia 10): sinRestaurador", mal.Errores, StringComparison.Ordinal);
         Assert.DoesNotContain("fis.", mal.Errores, StringComparison.Ordinal);
     }
 
@@ -576,6 +594,141 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
             }
         });
         return (codigo, salida.ToString(), errores.ToString());
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT912_16_si_falla_el_asiento_de_folios_saltados_no_quedan_ni_la_serie_ni_las_filas_ni_el_sobre()
+    {
+        await using var e = await CrearAsync(MySql);
+        await SembrarAsync(e, 1, 1, 1, Cuerpo(AgregadoA, 1, 10, Con("folios", Folios(40))));
+
+        // La base rechaza solo el asiento de los folios saltados; todo lo demás de la operación se escribe.
+        await e.Sucursal.EjecutarAsync("ALTER TABLE core_bitacora ADD CONSTRAINT ck_prueba_912 CHECK (accion <> 'folios_saltados_restauracion')");
+        _ = await Assert.ThrowsAnyAsync<DbException>(e.AplicarAsync);
+
+        Assert.Equal(1, await e.SiguienteAsync());
+        Assert.Equal(0, await e.NumeroAsync("SELECT COUNT(*) FROM prueba_restaurada"));
+        Assert.Equal("recibido", await e.Sucursal.ConsultarEscalarAsync<string>(Estado(1)));
+        Assert.Equal(0, await e.AsientosAsync());
+
+        await e.Sucursal.EjecutarAsync("ALTER TABLE core_bitacora DROP CHECK ck_prueba_912");
+        Assert.Equal(1, (await e.AplicarAsync()).Aplicados);
+        Assert.Equal(141, await e.SiguienteAsync());
+        Assert.Equal("41-140", await e.SaltadosAsync());
+    }
+
+    private static readonly string[] ConConfirmacion =
+        ["aplicar-recuperacion", "--confirmar-salto-de-folios", "--operador", "Operador Ficticio 912", "--motivo", "disco ficticio dañado 912"];
+
+    private const string SinFirma = "Hoy el salto no lleva firma de otra persona (BR-CORE-004 pendiente)";
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT912_17_sin_la_opcion_de_confirmar_el_salto_no_se_aplica_nada_y_el_mensaje_dice_que_falta()
+    {
+        await using var e = await CrearAsync(MySql);
+
+        // La primera operación no usa folios: aun así no entra, porque la segunda obligaría a saltarlos.
+        await SembrarAsync(e, 1, 1, 1, Cuerpo(AgregadoA, 1, 10));
+        await SembrarAsync(e, 1, 2, 2, Cuerpo(AgregadoB, 2, 20, Con("folios", Folios(55, 40))));
+
+        var r = await CorrerAsync(e, true, "aplicar-recuperacion");
+
+        Assert.True(r.Salida == ComandosDelServidor.NecesitaConfirmacion, r.Salida + " " + r.Errores + r.Texto);
+        Assert.Contains($"{Serie} del 56 al 155", r.Errores, StringComparison.Ordinal);
+        Assert.Contains("No se aplicó nada", r.Errores, StringComparison.Ordinal);
+        Assert.Contains("--confirmar-salto-de-folios --operador <nombre> --motivo <texto>", r.Errores, StringComparison.Ordinal);
+        Assert.Contains(SinFirma, r.Errores, StringComparison.Ordinal);
+        Assert.Equal(0, await e.NumeroAsync("SELECT COUNT(*) FROM prueba_restaurada"));
+        Assert.Equal(1, await e.SiguienteAsync());
+        Assert.Equal(2, await e.NumeroAsync("SELECT COUNT(*) FROM syn_bandeja_entrada WHERE estado = 'recibido'"));
+        Assert.Equal(0, await e.NumeroAsync("SELECT COUNT(*) FROM core_bitacora WHERE accion IN ('folios_saltados_restauracion', 'recuperacion_aplicada', 'recuperacion_en_revision')"));
+
+        // Basta con que falte un folio por saltar: con la serie en 155 todavía se saltaría el 155.
+        await e.Sucursal.EjecutarAsync($"UPDATE core_serie_folio SET siguiente = 155 WHERE tipo_documento = '{Serie}'");
+        var uno = await CorrerAsync(e, true, "aplicar-recuperacion");
+        Assert.True(uno.Salida == ComandosDelServidor.NecesitaConfirmacion, uno.Salida + " " + uno.Errores + uno.Texto);
+        Assert.Contains($"{Serie} del 155 al 155", uno.Errores, StringComparison.Ordinal);
+        Assert.Contains("No se aplicó nada", uno.Errores, StringComparison.Ordinal);
+        Assert.Equal(0, await e.NumeroAsync("SELECT COUNT(*) FROM prueba_restaurada"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT912_18_si_no_hay_que_saltar_folios_no_se_pide_la_confirmacion()
+    {
+        await using var e = await CrearAsync(MySql);
+
+        // La serie ya va en 141 (40 + 101): el folio 40 no obliga a saltar nada.
+        await e.Sucursal.EjecutarAsync($"UPDATE core_serie_folio SET siguiente = 141 WHERE tipo_documento = '{Serie}'");
+        await SembrarAsync(e, 1, 1, 1, Cuerpo(AgregadoA, 1, 10, Con("folios", Folios(40))));
+
+        // Lo que no va a entrar tampoco cuenta: la 2 escribe y falla, la 3 esperaba la fila de la 2 y la 4 queda detrás de la 2.
+        await SembrarAsync(e, 1, 2, 2, Cuerpo(AgregadoB, 2, 20, Con("falla", true)));
+        await SembrarAsync(e, 1, 3, 3, Cuerpo(AgregadoC, 3, 30, new Dictionary<string, object?> { ["padre"] = Id(1002), ["folios"] = Folios(900) }));
+        await SembrarAsync(e, 1, 4, 4, Cuerpo(AgregadoB, 4, 40, Con("folios", Folios(800))));
+
+        var r = await CorrerAsync(e, true, "aplicar-recuperacion");
+
+        Assert.True(r.Salida == ComandosDelServidor.Rechazado, r.Salida + " " + r.Errores + r.Texto);
+        Assert.Contains("1 sobres aplicados, 2 en revisión, 1 detenidos", r.Errores, StringComparison.Ordinal);
+        Assert.Equal(10, await e.NumeroAsync("SELECT CAST(SUM(valor) AS SIGNED) FROM prueba_restaurada"));
+        Assert.Equal(141, await e.SiguienteAsync());
+        Assert.Equal(0, await e.AsientosAsync());
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT912_19_confirmar_el_salto_exige_operador_y_motivo_y_quedan_en_bitacora_con_los_folios_y_la_hora()
+    {
+        await using var e = await CrearAsync(MySql);
+        await SembrarAsync(e, 1, 1, 1, Cuerpo(AgregadoA, 1, 10, Con("folios", Folios(40))));
+
+        string[][] malos =
+        [
+            ["aplicar-recuperacion", "--confirmar-salto-de-folios", "--motivo", "m"],
+            ["aplicar-recuperacion", "--confirmar-salto-de-folios", "--operador", "o"],
+            ["aplicar-recuperacion", "--confirmar-salto-de-folios", "--operador", "o", "--motivo", "   "],
+            ["aplicar-recuperacion", "--confirmar-salto-de-folios=no", "--operador", "o", "--motivo", "m"],
+            ["aplicar-recuperacion", "--operador", "o", "--motivo", "m"],
+        ];
+        foreach (var args in malos)
+        {
+            var mal = await CorrerAsync(e, true, args);
+            Assert.True(mal.Salida == ComandosDelServidor.UsoIncorrecto, string.Join(' ', args) + ": " + mal.Salida + " " + mal.Errores);
+        }
+
+        Assert.Equal("recibido", await e.Sucursal.ConsultarEscalarAsync<string>(Estado(1)));
+        Assert.Equal(1, await e.SiguienteAsync());
+
+        var bien = await CorrerAsync(e, true, ConConfirmacion);
+
+        Assert.True(bien.Salida == 0, bien.Errores + bien.Texto);
+        Assert.Equal(141, await e.SiguienteAsync());
+        Assert.Equal(1, await e.NumeroAsync(
+            "SELECT COUNT(*) FROM core_bitacora WHERE accion = 'folios_saltados_restauracion' "
+            + "AND JSON_UNQUOTE(JSON_EXTRACT(valores_nuevos, '$.operador')) = 'Operador Ficticio 912' "
+            + "AND JSON_UNQUOTE(JSON_EXTRACT(valores_nuevos, '$.motivoDelOperador')) = 'disco ficticio dañado 912' "
+            + "AND JSON_EXTRACT(valores_nuevos, '$.saltoDesde') = 41 AND JSON_EXTRACT(valores_nuevos, '$.saltoHasta') = 140 "
+            + "AND creado_en BETWEEN UTC_TIMESTAMP() - INTERVAL 10 MINUTE AND UTC_TIMESTAMP() + INTERVAL 10 MINUTE"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT912_20_si_el_salto_aparece_al_aplicar_sin_confirmacion_se_para_sin_saltar_ni_dejar_la_operacion_a_medias()
+    {
+        await using var e = await CrearAsync(MySql);
+
+        // Un restaurador que no devolvió folios en la comprobación previa y sí al aplicar: la serie tampoco se salta sin la opción.
+        await SembrarAsync(e, 1, 1, 1, Cuerpo(AgregadoA, 1, 10));
+        await SembrarAsync(e, 1, 2, 2, Cuerpo(AgregadoB, 2, 20, new Dictionary<string, object?> { ["folios"] = Folios(40), ["foliosSoloAlAplicar"] = true }));
+        await SembrarAsync(e, 1, 3, 3, Cuerpo(AgregadoC, 3, 30));
+
+        var r = await CorrerAsync(e, true, "aplicar-recuperacion");
+
+        Assert.True(r.Salida == ComandosDelServidor.NecesitaConfirmacion, r.Salida + " " + r.Errores + r.Texto);
+        Assert.Contains("Quedaron aplicados 1 sobres de operaciones completas", r.Errores, StringComparison.Ordinal);
+        Assert.DoesNotContain("No se aplicó nada", r.Errores, StringComparison.Ordinal);
+        Assert.Equal(1, await e.SiguienteAsync());
+        Assert.Equal(10, await e.NumeroAsync("SELECT CAST(SUM(valor) AS SIGNED) FROM prueba_restaurada"));
+        Assert.Equal(2, await e.NumeroAsync("SELECT COUNT(*) FROM syn_bandeja_entrada WHERE estado = 'recibido'"));
+        Assert.Equal(0, await e.AsientosAsync());
     }
 
     [Fact(Timeout = 240_000)]
