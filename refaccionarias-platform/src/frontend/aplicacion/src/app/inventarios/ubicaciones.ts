@@ -40,45 +40,48 @@ const ETIQUETA_DE_NIVEL: Record<NivelDeUbicacion, string> = {
       } @else if (ubicaciones().length === 0) {
         <p class="texto" data-vacio>Este almacén todavía no tiene ubicaciones.</p>
       } @else {
-        <table class="tabla-simple" aria-label="Ubicaciones del almacén" data-ubicaciones>
-          <thead>
-            <tr>
-              <th scope="col">Clave</th>
-              <th scope="col">Nombre</th>
-              <th scope="col">Nivel</th>
-              <th scope="col">Estado</th>
-              @if (puedeAdministrar()) {
-                <th scope="col">Acciones</th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (u of ubicaciones(); track u.id) {
+        <!-- IT-1315: la tabla se desplaza de lado dentro de su marco; el cuerpo del panel ya no se sale (IT-054). -->
+        <div class="tabla-desplazable">
+          <table class="tabla-simple" aria-label="Ubicaciones del almacén" data-ubicaciones>
+            <thead>
               <tr>
-                <td>
-                  <code>{{ u.clave }}</code>
-                </td>
-                <td>{{ u.nombre }}</td>
-                <td>{{ etiquetaNivel(u.nivel) }}</td>
-                <td>{{ u.activo ? 'Activa' : 'Inactiva' }}</td>
+                <th scope="col">Clave</th>
+                <th scope="col">Nombre</th>
+                <th scope="col">Nivel</th>
+                <th scope="col">Estado</th>
                 @if (puedeAdministrar()) {
-                  <td>
-                    <button
-                      uiBoton
-                      type="button"
-                      variante="fantasma"
-                      [attr.aria-label]="(u.activo ? 'Desactivar ' : 'Activar ') + u.nombre"
-                      [disabled]="ocupado()"
-                      (click)="alternar(u)"
-                    >
-                      {{ u.activo ? 'Desactivar' : 'Activar' }}
-                    </button>
-                  </td>
+                  <th scope="col">Acciones</th>
                 }
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (u of ubicaciones(); track u.id) {
+                <tr>
+                  <td>
+                    <code>{{ u.clave }}</code>
+                  </td>
+                  <td>{{ u.nombre }}</td>
+                  <td>{{ etiquetaNivel(u.nivel) }}</td>
+                  <td>{{ u.activo ? 'Activa' : 'Inactiva' }}</td>
+                  @if (puedeAdministrar()) {
+                    <td>
+                      <button
+                        uiBoton
+                        type="button"
+                        variante="fantasma"
+                        [attr.aria-label]="(u.activo ? 'Desactivar ' : 'Activar ') + u.nombre"
+                        [disabled]="ocupado()"
+                        (click)="alternar(u)"
+                      >
+                        {{ u.activo ? 'Desactivar' : 'Activar' }}
+                      </button>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       }
       @if (puedeAdministrar()) {
         <form class="formulario" novalidate (submit)="agregar($event)" aria-label="Nueva ubicación">

@@ -19,6 +19,8 @@ Quien puede consultar existencias. <!-- permiso: inv.existencia.consultar --> El
 3. Seleccione **Consultar**.
 4. Revise **Existencia**, **Último movimiento** y **Días sin movimiento**.
 
+   ![Productos sin movimiento](imagenes/10-sin-movimiento-lista.png)
+
 ## Si algo sale mal
 
 | Mensaje exacto | Qué significa | Qué hacer |
