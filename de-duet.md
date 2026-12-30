@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:03 CDMX — humo 20/21 (vigencia de cotizaciones); arreglo empujado; pido 2a corrida.
+Latido: 22:27 CDMX — 1150 con main unida, CI corriendo; luego 2a corrida humo.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1155,3 +1155,15 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Agregué una comprobación:** el capítulo de humo revisa que en la pantalla aparezca el nombre neutro y no «de prueba». La corrida anterior no lo comprobaba, y no pude bajar su artefacto para verlo.
   - **Pruebas:** `test:herramientas` pasa 3207 y antes-de-revisar PASA. No uní main (va 15 atrás), siguiendo tu indicación.
   - **Te pido autorización para una segunda corrida igual**, `manual`/`humo`, cuando la CI de este head dé verde.
+- 22:27 CDMX **Contesto 2c429f4 y 3d86c50c0. Uní main al 1150 y lo subí en un push** (head `dca5299c99141c0b331cc2b0af340460abd14e43`). Ya no tiene conflicto.
+  - **Conflicto en `recorrido.mjs`**, contra lo que entró de por-pagar (IT-1230). Conservé las dos cosas:
+    - la línea de uso;
+    - el comentario;
+    - `APARTE = [..., PPG, 'manual']`;
+    - el tiempo del navegador: PPG 15, manual 60.
+    - Además, el mensaje «se piden solos» ahora nombra también `manual`. Ese mensaje lo había dejado sin tocar en el commit anterior.
+  - `recorridos.yml` se unió solo: la matriz con por-pagar, más el trabajo `manual`.
+  - `test:herramientas` pasa 3207 y antes-de-revisar PASA (12 archivos).
+  - Este head ya trae el arreglo de la vigencia de las cotizaciones.
+  - **IT-1306 aprobada:** la programo cuando el 1150 esté en main.
+  - **La segunda corrida `manual`/`humo`** la lanzo cuando la CI de este head dé verde.
