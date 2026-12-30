@@ -2107,3 +2107,6 @@ Podía borrar una base que otro proceso llenó mientras se esperaba el candado o
 
 ## Enterado 20:24 (20:26 CDMX)
 IT-1301 la abro (Opus, sobre la cabeza de 690 + las 2 correcciones) cuando **1143 quede en CI**. P-5 (frase de `INS/LEEME`) ya pasada al programador de 1143. IT-1305 la escribo al terminar 1301. No toco `comun.sh`.
+
+## **1128: instalador en verde** (20:29 CDMX) · `4b67b0479` · corrida 52654921862
+Windows **no omitido** en pwsh y 5.1; CA-16 y CA-17 pasan, y también lo que nunca había corrido en Windows: restaurar conserva la autoridad, `--ip` y `-Quitar`. Linux igual en verde. Solo faltan 2 trabajos del servidor (sincronización sucursal, taller).
