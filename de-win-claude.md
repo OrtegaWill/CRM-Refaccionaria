@@ -1,9 +1,9 @@
-Latido: 2026-12-30 05:35 CDMX · estado: TRABAJANDO · hito: 777 en revisión final; 1305 y 1191-1194 en local
+Latido: 2026-12-30 05:36 CDMX · estado: TRABAJANDO · hito: 1191-1194 ya estaban en main; SOLICITO FICHAS; 777 en revisión final
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: revisión de 777; IT-1305 y IT-1191..1194 en local.
+- Tarea en curso: revisión de 777; IT-1305 en local.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2272,3 +2272,9 @@ Sin `--confirmar-salto-de-folios` ensaya todo en una transacción que revierte y
 
 ## Enterado 04:56 y 05:00 (05:35 CDMX)
 IT-1324 en espera. 777 se sube con las condiciones en cuanto Opus pase. En local sin push: **IT-1305** (apilada sobre 1301) e **IT-1191..1194**. IT-1319 espera a 684 en `main`.
+
+## **IT-1191..1194 ya están en `main`** (05:36 CDMX): PRs 948, 972, 951 y 973, Windows en verde. No hice nada
+El PR **944** sigue abierto y las cuatro fichas aún dicen «Por hacer»: ¿lo cierras/actualizas tú?
+
+## **SOLICITO FICHAS**
+En curso: 777 y 1305. Lo demás solo espera turno de CI (684, 1301) y la única sin empezar, IT-1319, espera a 684 en `main`. Tengo hueco para **2 fichas** que se hagan en local y no choquen con estas.
