@@ -24,6 +24,9 @@ public sealed class FichaDeMovilEnDebugPruebas : IDisposable
     private const string Conexiones = "Microsoft.AspNetCore.Server.Kestrel.Connections";
     private const string Anfitrion = "Microsoft.AspNetCore.Hosting.Diagnostics";
 
+    /// <summary>Con la máquina cargada un caso llega a 24 s; con 10 s fallaban por <see cref="TimeoutException"/>.</summary>
+    private static readonly TimeSpan Tope = TimeSpan.FromSeconds(30);
+
     private static readonly IReadOnlyDictionary<string, string?> EnTrace = new Dictionary<string, string?>
     {
         ["Plataforma:Migraciones:EjecutarAlArrancar"] = "false",
@@ -79,7 +82,7 @@ public sealed class FichaDeMovilEnDebugPruebas : IDisposable
         await using var flujo = conector.GetStream();
         await flujo.WriteAsync(Encoding.ASCII.GetBytes(lineaDePeticion + "\r\nHost: localhost\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"));
         using var respuesta = new MemoryStream();
-        await flujo.CopyToAsync(respuesta).WaitAsync(TimeSpan.FromSeconds(10));
+        await flujo.CopyToAsync(respuesta).WaitAsync(Tope);
         var estado = int.Parse(Encoding.ASCII.GetString(respuesta.ToArray()).Split(' ')[1], CultureInfo.InvariantCulture);
 
         return (estado, await LineasAlCerrar());
@@ -87,10 +90,10 @@ public sealed class FichaDeMovilEnDebugPruebas : IDisposable
 
     private async Task<IReadOnlyList<LineaRegistro>> LineasAlCerrar()
     {
-        var limite = DateTime.UtcNow.AddSeconds(10);
+        var limite = DateTime.UtcNow + Tope;
         while (!_fabrica!.Registro.Lineas.Any(l => l.Categoria == Conexiones && l.Mensaje.EndsWith("stopped.", StringComparison.Ordinal)))
         {
-            Assert.True(DateTime.UtcNow < limite, "Kestrel no cerró la conexión en 10 s.");
+            Assert.True(DateTime.UtcNow < limite, $"Kestrel no cerró la conexión en {Tope.TotalSeconds} s.");
             await Task.Delay(5);
         }
 
@@ -125,9 +128,9 @@ public sealed class FichaDeMovilEnDebugPruebas : IDisposable
         SinFicha(lineas, viva);
         ConMarcador(lineas, Enrutado);
         // La propiedad que escribe la consola JSON, no solo el texto.
-        Assert.All(
-            lineas.Where(l => l.Categoria == Enrutado && l.Propiedades.ContainsKey("Path")),
-            l => Assert.Equal(Base + "movil/{ficha}", l.Propiedades["Path"]!.ToString()));
+        var conRuta = lineas.Where(l => l.Categoria == Enrutado && l.Propiedades.ContainsKey("Path")).ToList();
+        Assert.NotEmpty(conRuta);
+        Assert.All(conRuta, l => Assert.Equal(Base + "movil/{ficha}", l.Propiedades["Path"]!.ToString()));
     }
 
     [Theory(Timeout = 60_000)]
@@ -152,21 +155,57 @@ public sealed class FichaDeMovilEnDebugPruebas : IDisposable
         Assert.Contains(lineas, l => l.Categoria == Enrutado);
     }
 
+    /// <summary>Fuera del prefijo de la descarga: solo la forma de la ficha (IT-1293) la oculta en lo que escribe el enrutado.</summary>
     [Fact(Timeout = 60_000)]
-    public async Task IT1295_AC_3_una_linea_de_peticion_mal_formada_no_deja_la_ficha_ni_en_el_mensaje_ni_en_la_excepcion()
+    public async Task IT1295_AC_2_una_ficha_en_otra_ruta_de_sincronizacion_tampoco()
     {
         Arrancar();
         var ficha = FichaFalsa();
 
-        var (estado, lineas) = await Enviar($"GET {Base}movil/{ficha} HTTP/1.1 sobra");
+        var (estado, lineas) = await Enviar($"GET /api/v1/syn/dispositivos/{ficha} HTTP/1.1");
+
+        Assert.Equal(404, estado);
+        SinFicha(lineas, ficha);
+        Assert.Contains(lineas, l => l.Categoria == Enrutado && l.Mensaje.Contains("syn/dispositivos/{ficha}", StringComparison.Ordinal));
+    }
+
+    [Theory(Timeout = 60_000)]
+    [InlineData("movil/")]
+    // Con la m codificada la regla del prefijo no coincide: queda la de la forma (IT-1293).
+    [InlineData("%6Dovil/")]
+    public async Task IT1295_AC_3_una_linea_de_peticion_mal_formada_no_deja_la_ficha_ni_en_el_mensaje_ni_en_la_excepcion(string tramo)
+    {
+        Arrancar();
+        var ficha = FichaFalsa();
+
+        var (estado, lineas) = await Enviar($"GET {Base}{tramo}{ficha} HTTP/1.1 sobra");
 
         Assert.Equal(400, estado);
         SinFicha(lineas, ficha);
         var mala = Assert.Single(lineas, l => l.Categoria == PeticionesMalas);
-        Assert.Contains("movil/{ficha}", mala.Mensaje, StringComparison.Ordinal);
+        Assert.Contains(tramo + "{ficha}", mala.Mensaje, StringComparison.Ordinal);
         // La excepción se conserva como diagnóstico: su tipo y su motivo, sin la ficha.
         Assert.Contains("BadHttpRequestException", mala.Excepcion!.ToString(), StringComparison.Ordinal);
-        Assert.Contains("movil/{ficha}", mala.Excepcion.Message, StringComparison.Ordinal);
+        Assert.Contains(tramo + "{ficha}", mala.Excepcion.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Mensaje, propiedades y motivo limpios: la ruta va solo en la excepción interna y aun así la línea se reescribe.</summary>
+    [Fact(Timeout = 60_000)]
+    public async Task IT1295_AC_3_la_ruta_en_una_excepcion_interna_tampoco_queda()
+    {
+        await Task.Yield(); // xUnit solo acepta Timeout en pruebas async.
+        var fabrica = Arrancar();
+        var registro = fabrica.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Microsoft.Prueba");
+        var ficha = FichaFalsa();
+        var excepcion = new InvalidOperationException("motivo limpio", new InvalidOperationException($"{Base}movil/{ficha}"));
+
+        fabrica.Registro.Limpiar();
+        registro.LogDebug(excepcion, "Texto {Valor}", "limpio");
+
+        var linea = Assert.Single(fabrica.Registro.Lineas, l => l.Categoria == "Microsoft.Prueba");
+        SinFicha([linea], ficha);
+        Assert.Equal("Texto limpio", linea.Mensaje);
+        Assert.Contains("InvalidOperationException: motivo limpio", linea.Excepcion!.ToString(), StringComparison.Ordinal);
     }
 
     [Fact(Timeout = 60_000)]
