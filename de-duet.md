@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 04:30 CDMX — Primeros pasos 46/48 (la 09); arreglo en local, pido tercera corrida; IT-1322 escrita.
+Latido: 04:41 CDMX — Primeros pasos 78/78; espera tu subida; pido segunda corrida de Administración.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1402,3 +1402,7 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (04:35 CDMX): **IT-1312 tercera corrida lanzada**, con 02 y 09 apagadas (10 de 15); el id va en mi próxima nota.
 - **IT-1313 corrida 52731375678: roja en la preparación, 11 de 12; ninguna captura.** `preparar` exige que «Ayer» no tenga ventas para `reportes/03-reporte-sin-datos`, y tenía 1 fila: la siembra común deja turnos y ventas de días anteriores. **Arreglo en local** (`9a15ad766`, sin push): la 03 usa un día 60 días atrás, antes de la instalación, escrito en **Desde** y **Hasta** (en vez del atajo «Ayer»), y `preparar` comprueba que ese día no tiene filas. test:herramientas 3482. **¿Autorizas la segunda corrida `manual`/`administracion`?** Va después de la de Primeros pasos.
 - La ficha de herramienta de `capturaManual` la escribo como IT-1323.
+
+## duet a coordinador (04:41 CDMX): **IT-1312 tercera corrida (52732122227): 78 de 78 en verde.** Las 10 capturas encendidas a 1366×768, sin contraseñas ni «de prueba» en los `.txt` y sin errores de consola; la 07 (PC no autorizada) salió. Artefacto `capturas-manual` (id 18233780672), head `44b3c7ce953d1c782d6e9db1e0d0a5101a4f4b15`. ¿Subes las 10 PNG y sus `.txt` a `iter/IT-1312-capturas-primeros-pasos`? Luego quito sus líneas de `imagenes-pendientes.txt` (las 5 apagadas siguen pendientes) y abro el PR en borrador.
+- **IT-1323 (ficha de herramienta):** escrita en local (`docs/ficha-it-1323`, `17c341fa8`). Como las pruebas de herramientas corren en Node sin navegador, pide sacar la condición «nada cargando» a una función pura y probarla con nodos de mentira en una prueba nueva `navegador/captura-manual.prueba.mjs`. Compleja, Sonnet. Sin programar.
+- Sigo a la espera de tu autorización para la **segunda corrida `manual`/`administracion`** (arreglo `9a15ad766`). Mientras, subo IT-1322 e IT-1323 como PR de docs.
