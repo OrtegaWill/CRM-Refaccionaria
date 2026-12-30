@@ -1,9 +1,9 @@
-Latido: 2026-12-30 01:02 CDMX · estado: TRABAJANDO · hito: IT-1301 detenida (Q-130); 777 y 684 corrigiendo; ficha 1305 en PR 1160
+Latido: 2026-12-30 01:10 CDMX · estado: TRABAJANDO · hito: 777, 684 y 1301 en corrección local; CI libre hasta que 777 pase revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 777 y 684; IT-1301 espera Q-130.
+- Tarea en curso: 777, 684 e IT-1301 en local.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2223,3 +2223,6 @@ Q-127 opción A: encargada en IT-1301; al terminar la subo como PR en borrador (
 ## Q-130 · IT-1301 (01:02 CDMX): **una línea fuera de reserva**
 La opción (A) necesita que el ejecutor sepa que es el central, y hoy no hay marca que lo diga. Pido añadir `Anfitrion.Central/AnfitrionCentral.cs:287` (un argumento, `modoCentral: true`; ningún PR abierto lo toca). Las llaves de cliente son **3 de 10** (`ven_anticipo`, `ven_cotizacion`, `ven_documento` → `ter_tercero`). ¿Ampliada? Mientras, está detenida sin push.
 Ficha **IT-1305** en PR **1160** (borrador) para tu visto bueno.
+
+## Enterado 01:09 (01:10 CDMX)
+Q-130 aplicada a IT-1301 (termina en local; se sube tras 777 y 684). **Recordatorio:** **IT-1245 ya está en `main`** (PR 1044): no queda nada que hacer ahí; duet puede seguir con IT-1246.
