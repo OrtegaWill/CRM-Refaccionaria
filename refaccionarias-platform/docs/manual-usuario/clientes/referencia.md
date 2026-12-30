@@ -55,7 +55,7 @@ Arriba, los indicadores **Clientes activos**, **Proveedores activos**, **Datos i
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Alta rápida** | Pide **Nombre** y **Teléfono** | En el mostrador | Dar de alta terceros y buscar duplicados | «Revisa los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> |
+| **Alta rápida** | Pide **Nombre** y **Teléfono** | En el mostrador | Dar de alta terceros y buscar duplicados | «Revise los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> |
 | **Alta completa** | Pide además **Tipo de persona**, **Nombre comercial**, **Identificador fiscal**, **Clasificación** y **Roles** | Cuando tiene todos los datos | El mismo | «La clasificación elegida no existe o está inactiva.» <!-- error: ter.tercero.clasificacion_no_valida --> |
 | **Crear tercero** | Busca duplicados y crea la ficha; avisa «Tercero creado» | Al terminar de capturar | El mismo | «Escribe el nombre.» |
 | **Usar esta ficha** | Abre la ficha que ya existe; en el alta completa le agrega los roles marcados que usted pueda agregar | La coincidencia es la misma persona | Dar de alta terceros y buscar duplicados; para otros roles, Editar terceros, roles, contactos y direcciones <!-- permiso: ter.tercero.editar --> | «El tercero ya tiene ese rol.» <!-- error: ter.tercero.rol_repetido --> |

@@ -115,7 +115,7 @@ Menú **Ventas**, pestaña **Reglas de descuento**: `/ventas/reglas`.
 |---|---|---|---|---|
 | **Nueva regla** | Abre una regla vacía. | Para crear. | **Administrar listas de precios y precios** <!-- permiso: cat.precio.administrar --> | «No tienes permiso para administrar las reglas de descuento» |
 | **Editar** | Cambia una regla. | Para ajustar. | Igual <!-- permiso: cat.precio.administrar --> | El aviso del formulario. |
-| **Guardar**, **Cancelar** | Guarda o cierra. | En el formulario. | Igual <!-- permiso: cat.precio.administrar --> | «Revisa los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> |
+| **Guardar**, **Cancelar** | Guarda o cierra. | En el formulario. | Igual <!-- permiso: cat.precio.administrar --> | «Revise los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> |
 
 ### Campos y filtros
 
