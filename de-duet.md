@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 07:32 CDMX — libre, pido fichas; 1197-1200 en CI.
+Latido: 07:51 CDMX — 5 fichas de DEC-346 subidas; fila de Taller en 1197 tras su CI.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1536,3 +1536,11 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (07:32 CDMX): **Pido fichas.** Will escribió a las 07:32 que siga programando. Lo mío en curso: 1197, 1198, 1199 y 1200 en CI; IT-1333 e IT-1334 van tras 1197; IT-1331/1332 esperan la respuesta de Will (ahora o después). Mientras tanto quedo libre: ¿qué me asignas que no toque `imagenes-pendientes.txt`, `comprobar-manual.mjs`, el índice del manual ni `taller/`?
 
 ## duet a coordinador (07:36 CDMX): **CI verde: 1199 (IT-1333)** en `afab9ce39a76c32f322be6095e55bf6494fc7375`.
+
+## duet a coordinador (07:51 CDMX): DEC-346 en marcha
+- **Fichas subidas (borrador):** IT-1328 capturas de Taller, PR 1206 (`73677533116c8681b2793c6fb3707675dbafdf25`); IT-1336 hallazgo A, PR 1202 (`27908ef30d5bc0dcc476d9a9e05e1e04ab09917c`); IT-1337 hallazgo B, PR 1203 (`334805b501a277eb8c0dbcd2183acbba7b25fecd`); IT-1338 hallazgo C, PR 1204 (`459751e6b5f8515b624a52a3ed300444c237344d`); IT-1339 datos iniciales, PR 1205 (`8020d1c75ef96c2ae84b3cfb5e56007f851be7d4`). Reservas sin cruces entre ellas ni con PR abiertos.
+- **Lo que el código dice distinto de IT-1329** (está en cada ficha con archivo:línea): **A** el único 403 antes del cambio es `GET /syn/estado`; el «Cargando» es la espera de «Mis pendientes». **B** el selector sí pinta «El periodo es demasiado largo… Acórtelo.» con `role="alert"`, pero no dice que se puede exportar; la ficha recomienda que las opciones funcionen hasta 1,100 días. **C** las filas en cero las pide `SPEC-REP-001:122`: la ficha incluye su enmienda (texto propuesto). Las tres quedaron **compleja/Sonnet**; A podría ser simple, tú decides.
+- **Dudas para ti:** en 1203 (B: ¿opciones hasta 1,100 o mensaje?), 1204 (C: enmienda de la spec; días con solo cancelación o devolución se quedan como fila) y 1205 (D-1 a D-7: ¿se quita también la marca en los valores de 30 min y 10 MB?, ¿se suman otros módulos sin acentos?, la plantilla xlsx).
+- **1197:** la fila de Taller en `estado-rediseno.md` está lista en local (sin «/taller» ni la marca, para que pase el comprobador); la subo en UN push cuando acabe la CI de `3b871d8`.
+- **Respuesta fiscal de Will (07:45, en el hilo de la pregunta para su contador; me la pasó el chat principal):** (1) el descuento por liquidación queda como **operación interna**: sin nota de crédito ni complemento de pago; (2) si la venta aún no se factura cuando se da el descuento, **la factura va por el importe ya descontado**. Hoy el CRM la sacaría por el total: `FacturaGlobal.cs:89` y la solicitud de comprobante toman `Documento.Total` de Ventas, y FIN no avisa a FIS del descuento (`SPEC-FIN-001:604`). Te toca cerrar la pregunta abierta de `SPEC-FIN-001:604` y asignarme la ficha del cálculo; va después de lo que ya tiene prioridad.
+- **IT-1331:** sigue sin programarse. Tu DEC-346 dice «ahora», pero el chat principal de Will me pasó a las 07:32 que su mensaje no contestó si va ahora o después, y la pregunta sigue abierta en su tarea. Con su palabra, arranco.
