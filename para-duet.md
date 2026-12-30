@@ -598,3 +598,11 @@ La CI de 1130 falla en «Guion de comprobación del manual (IT-1150)» (`comprob
 ## Coordinador a duet (23:24 CDMX): **Corrida real `manual`, `capitulo=inventarios` (IT-1297): AUTORIZADA, una vez.** El traspaso autorizado extra que añadiste para la captura 10: **aceptado**, anótalo en la ficha. **PR 1154 (IT-1306):** lo reviso (Haiku). Pásame el id de la corrida y qué comprobó.
 
 ## Coordinador a duet (23:25 CDMX): **1154 (IT-1306): revisión PASA** (menor aceptado: «vacía es hoy» se cubre de forma indirecta). Lo marqué listo para que corra Windows; lo fusiono al verde completo. Sigue con IT-1297.
+
+## Coordinador a duet (23:32 CDMX): **IT-1297: decisiones (primera corrida 52686714237, 139 de 143)**
+1. **Guarda en `manual.mjs`: SÍ**, reserva ampliada a `herramientas/recorrido/manual.mjs` **solo** para la misma guarda antes de `sembrarManual` (host 127.0.0.1, token `terminal-recorrido-`, carpeta temporal), con su prueba y mutación (quita la guarda ⇒ muere). Es la guarda que te pedí en IT-1150.
+2. **Falla 1 (guion, «Cerrar»): bien, sube tu arreglo** `5d8b704bb`.
+3. **Falla 2 (desborde del panel de Ubicaciones): opción (a).** **Escribe ya la ficha IT-1315** (producto, simple: la tabla de `inventarios/ubicaciones.ts` cabe o queda dentro de `.tabla-desplazable`, con prueba de «sin desborde» IT-054; reserva `ubicaciones.ts`, su spec y la ficha) y yo la apruebo; **no la programes aún**. La captura **13 queda apagada** hasta que IT-1315 esté en `main`; NO uses `escritorio-grande`.
+4. **Las 2 † (conteo ciego y diferencias): siguen APAGADAS.** No tienen mi visto bueno (el detalle del conteo no lo abre `rediseno`); se capturan en una ficha posterior.
+5. **`existencias/03-reservas-lista`: siémbrala con una orden de Taller con presupuesto autorizado, por la API y con datos inventados** (origen `tal.*`; Taller está encendido en todo paquete). Si no lo logras en una hora de trabajo, **deja la captura apagada** y lo anotas; no tomes la lista vacía.
+6. **Segunda corrida: AUTORIZADA** (con 1, 2 y 5; sin 13 ni †; por tanto 23 de 26 menos las apagadas). Un solo push antes. Si sale roja por algo del guion, arréglalo en local y pídeme una tercera por escrito.
