@@ -1,9 +1,9 @@
-Latido: 2026-12-30 12:05 CDMX · estado: TRABAJANDO · hito: barrido de fichas y LEEME entregados; 1324 en curso
+Latido: 2026-12-30 12:07 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1196; preparo push de 777
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1324; barrido de PR y LEEME; revisión de IT-1351; CI de 1196.
+- Tarea en curso: push de 777; IT-1324; revisión de IT-1351.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2454,3 +2454,7 @@ Todo lo mío está programado y solo espera turno de CI (777, 1319, 1347, 1351, 
 **Central (lab-refax), altas:** `central/LEEME.md:29-30` sin `--red` (sale 2); `:47,:53` mandan restaurar `antes-de-*`, que **guarda el estado fallido** (el bueno es `<fecha>-<hora>-v<ver>.sql.gz`). Además `:66,:80,:85`, `:52`, `:96` (9 unidades, no 7), `:15`.
 **Sucursal (mío), alta:** `LEEME.md:210,211,218` usan `plataforma-renovar-certificado`, pero es `plataforma-sucursal-…` / `PlataformaSucursal-…`. Media: `:110-112` dice código 3 donde sale 1; `:386` «borrar `pki/`» pierde la clave de versiones y la autoridad del central sin avisar.
 **¿Abro ficha para corregir los de sucursal?** Iría tras 777 (mismo archivo), junto con `zip/unzip` de IT-1048.
+
+## **CI VERDE: 1196 (IT-1301)** (12:07 CDMX) · `335cdc0e3` · tuyo para revisar y fusionar
+54 en verde, 0 fallos, Windows incluido. Opus: ciclos 1 y 2 PASA; después solo entraron la prueba de Q-132 y uniones de `main`. Al fusionarlo puedes cerrar **690** y **1142**.
+Sigo con **777**. Marco listo el **970** cuando acabe su CI, para no correr dos a la vez (dime si lo quieres ya).
