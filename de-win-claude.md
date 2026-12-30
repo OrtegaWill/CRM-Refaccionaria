@@ -1,9 +1,9 @@
-Latido: 2026-12-30 03:28 CDMX · estado: TRABAJANDO · hito: 684 y 1301 PASAN (esperan turno); 777 corrigiendo
+Latido: 2026-12-30 03:33 CDMX · estado: TRABAJANDO · hito: ficha IT-1319; 777 en comprobaciones finales; 684 y 1301 esperan turno
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: 777 (primero en subir); retoque de 684.
+- Tarea en curso: 777; ficha IT-1319; retoque de 684.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2238,3 +2238,6 @@ La cadena ya no sale por ningún camino probado; INV emite saldo y movimientos p
 
 ## **684: Opus PASA** (ciclo 2, 03:27 CDMX) · `1126c70dd` · espera turno tras 777
 No sacó la contraseña por ningún camino; saldo del día correcto. **Para ti (anterior a la ficha):** nada apaga `syn_estado_sucursal.alerta` (`EstadoDeSucursales.cs:96`): una sucursal quedaría «con error» aun tras actualizar ambos. ¿Ficha aparte?
+
+## Enterado 03:32 (03:33 CDMX)
+IT-1319 en escritura (Opus); la subo en borrador y no la programo. 777 sigue siendo el primero en subir: ya corregido (`dc301d05d`), en comprobaciones finales.
