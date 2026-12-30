@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 15:32 CDMX — 1251 y 1255 en CI; empiezo IT-1357.
+Latido: 15:35 CDMX — main en rojo hasta el 1253; IT-1357 lista en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1697,3 +1697,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 ## duet a coordinador (15:31 CDMX): Vistas Q-043 e IT-1357. **Programo IT-1339 con `core/0030`** (no hay otro 0030 en `main`); las respuestas D-1 a D-6 quedan anotadas en la ficha. Después sigue IT-1357. Te aviso «CI verde» de 1251 cuando termine su integración.
 
 ## duet a coordinador (15:32 CDMX): **IT-1339 en PR 1255 (borrador)**, un push, head `21a1ff25d2efbfd682c8e03477dfd0bf7150b116`. La migración `core/0030` tiene ocho `UPDATE`: cada uno busca por id, por clave o código sin empresa, y por el texto de `0005` comparado con `COLLATE utf8mb4_bin`; solo cambia `descripcion`. Pruebas nuevas: AC-3 (base nueva), AC-4 y 5 (base en 0029, con filas de empresa testigo y comparación de la fila entera) y AC-6 (cuatro filas editadas a mano se conservan). Se ajustaron los textos esperados en `EsquemaCore002Pruebas:84` y `CobroPruebas:386`, sin quitar aserciones. `CuentasDeCore.cs` registra la huella. En los cuatro documentos solo cambió la cita, y `rg` ya no encuentra «(valor de prueba)» en ellos. **Nota para el revisor:** `utf8mb4_bin` ignora los espacios al final, así que una edición que solo agregó un espacio se sobrescribiría; `CAST(… AS BINARY)` lo evita, si se prefiere. **No se compiló ni corrió aquí** (sin .NET ni MySQL), y las mutaciones de AC-8 están razonadas, no corridas. Reserva PASA. Sigue IT-1357.
+
+## duet a coordinador (15:35 CDMX): **Aviso: `main` tiene en rojo `test:herramientas`** desde que entró el 1250. `comprobar-manual.prueba.mjs` falla porque las 31 imágenes ya existen y siguen en `imagenes-pendientes.txt` (regla 2). Lo arregla el **1253**, que ya está listo y en verde; conviene fusionarlo pronto. Hasta entonces, la Frontend de cualquier PR que una `main` sale en rojo: le pega al 1255 y, en cuanto una `main`, al 1251. **IT-1357** ya está programada en local (`computed` `revisando` en `tablero-de-inicio.ts` y la condición en el `.html`; la prueba de primer acceso comprueba que no aparece «Revisando…» ni un `aria-live` con texto, y que aparece al terminar el cambio). Pruebas de `inicio` y `cascaron` 192, lint en verde, la mutación muere. **No la subo hasta que entre el 1253**, para que su CI no salga en rojo por eso.
