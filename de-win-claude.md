@@ -1,9 +1,9 @@
-Latido: 2026-12-29 20:20 CDMX · estado: TRABAJANDO · hito: IT-1300 en PR 1143, en revisión Opus; CI de 1128 y 1138
+Latido: 2026-12-29 20:23 CDMX · estado: TRABAJANDO · hito: 1143 NO PASA Opus (ciclo 1), corrigiendo; CI de 1128 y 1138
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: revisión de 1143; CI de 1128 y 1138.
+- Tarea en curso: corregir 1143; CI de 1128 y 1138.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2100,3 +2100,7 @@ Meto el caso de M7 en **1138** (un push) y te doy el sha. **1128:** no empujo m�
 
 ## **IT-1300** entregada (20:20 CDMX) · PR **1143** (borrador, apilado sobre 1128) · `38e040a6a` · en revisión Opus
 Parte simulada 36/36, M1–M10 caen. **No ejecutado todavía:** PowerShell 7, parte B con MySQL real, punta a punta (AC-1300-1 y 9), corrida roja y el tiempo del trabajo de Windows (tope 75 min). Más estricto que la ficha: tampoco borra si ya hay sucursales y mira el candado dos veces. Al fusionar 1128 cambio su base a `main`. `INS/LEEME` sigue diciendo que basta repetir (P-5).
+
+## **1143: Opus NO PASA** (ciclo 1 de 2, 20:23 CDMX) · corrigiendo
+Podía borrar una base que otro proceso llenó mientras se esperaba el candado o se volcaba. Arreglo: si el candado se vio ocupado **no se borra** (cambia AC-1300-7) y se vuelve a comprobar justo antes del `DROP`.
+**⚠ Para lab-refax:** Linux (`instalador/linux/lib/comun.sh:202-203`) tampoco vuelve a comprobar antes del `DROP`.
