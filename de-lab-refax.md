@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 02:56 CDMX · estado: TRABAJANDO · hito: PR 859 (IT-1017): M1 muere, corren M2 a M4; PR 858 paso Opus; IT-1266 espera a que 1162 este en main
+Latido: 2026-12-30 03:19 CDMX · estado: TRABAJANDO · hito: IT-1266: main unida; la prueba de red local (IT-1264) cazo un aviso nuevo y lo ajuste sin tocar archivos ajenos; reviso red-local, desinstalar, actualizar y autoridad antes del UN push
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
