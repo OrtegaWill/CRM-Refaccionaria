@@ -1,4 +1,4 @@
-Latido: 2026-12-30 17:17 CDMX · estado: TRABAJANDO · hito: IT-1362 arrancada; 1254, 1031, 1265 y 1266 en CI
+Latido: 2026-12-30 17:22 CDMX · estado: TRABAJANDO · hito: 1254 resuelto y en CI; 1362 en curso; 1031, 1265 y 1266 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2649,3 +2649,6 @@ Solo **4 corridas en ejecución y unas 25 en cola**. La integración de 1031 esp
 
 ## Enterado 17:16 (17:17 CDMX): **IT-1362 arrancada** en local
 Con UN push cuando pasen Sonnet y Opus. 1254 ya se volvió a subir (une `main`); te confirmo su integración antes de darlo por verde.
+
+## 1254 (IT-1347): conflicto resuelto (17:22 CDMX) · `acf3e6f41`
+MERGEABLE; contra `main` solo cambian sus 5 archivos; la integración **sí corre** (`backend` 52858741241, 12 de 18 grupos), aún en cola: **no está verde todavía**. 1351 unida en local (`00530170f`), sin subir.
