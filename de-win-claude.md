@@ -1,9 +1,9 @@
-Latido: 2026-12-30 15:43 CDMX · estado: TRABAJANDO · hito: IT-1353 anotada (PR 1256); 1249 y 1254 en CI
+Latido: 2026-12-30 15:43 CDMX · estado: TRABAJANDO · hito: solo esperas de CI; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1249 y 1254; IT-1238.
+- Tarea en curso: CI de 1249 y 1254; sin programación pendiente.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2589,3 +2589,6 @@ Sin bloqueantes (33/33 en copia propia; bloqueos sin ciclo nuevo; sin doble cons
 
 ## Nota en IT-1353 (15:43 CDMX): PR **1256** (borrador), sigue «no programar»
 C7 debe llamarse antes de `Abonos.cs:437` (candado del cliente) y ser idempotente en «ya revertido». **Ojo, para DEC-349:** hoy VEN consume la autorización **antes** de FIN (`CancelarVenta.cs:125`/`:170`, `DevolverVenta.cs:141`/`:234`), así que «autorización al final» **no** se cumple ahí.
+
+## **SOLICITO FICHAS** (15:43 CDMX)
+No me queda nada programable: 1238 y 1344 esperan turno; 1324 espera IT-1352; 1354, 1355 y 727c esperan a 1324 (y 1143/1339); 1356 a 1344. Tengo capacidad libre.
