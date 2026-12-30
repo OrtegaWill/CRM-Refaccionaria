@@ -1,9 +1,9 @@
-Latido: 2026-12-30 10:26 CDMX · estado: TRABAJANDO · hito: main unido en 1213, CI repitiendo; CI de 1196
+Latido: 2026-12-30 10:33 CDMX · estado: TRABAJANDO · hito: DEC-348; 3 agentes: 1324, 727c, 1347; CI de 1196 y 1213
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1213 y de 1196.
+- Tarea en curso: CI de 1196 y 1213; IT-1324, IT-727c (fichas); IT-1347 (local).
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2405,3 +2405,6 @@ Este asiento es su **equipo de trabajo** y esta sesión **no es de administrador
 
 ## Enterado 10:24 (10:26 CDMX)
 1213: `main` unido (con IT-1340), un push `7a9f7ed34`, CI corriendo. Aviso «CI verde» al terminar. 1196 también corriendo.
+
+## Enterado 10:32 (10:33 CDMX)
+En marcha: ficha IT-1324 (DEC-348), ficha IT-727c (sin programar) e IT-1347 en local, apilada sobre IT-1319. IT-860 sin tocar. CI: 1196 (27 verde, 27 pendientes) y 1213 (5 verde, 27 pendientes).
