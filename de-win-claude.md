@@ -1,4 +1,4 @@
-Latido: 2026-12-30 13:36 CDMX · estado: TRABAJANDO · hito: 1324 pantalla hecha, servidor en revisión; CI de 777 y 970
+Latido: 2026-12-30 13:40 CDMX · estado: TRABAJANDO · hito: 1324 NO PASA por el evento, corrigiendo; CI de 777 y 970
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2494,3 +2494,6 @@ Dejo `syn.mensajes.ts` para el final. Pedí a la revisión Opus confirmar que `c
 ## IT-1324 parte B (pantalla) hecha (13:36 CDMX) · `6937362f1` local
 AC-15 a AC-17, M15 muere; 151 filtradas y 1788 estáticas en verde, `ng build` limpio. **Falta solo** la línea de `syn.mensajes.ts` y su entrada en `codigos-de-error.spec.ts` (van juntas: sola, la del spec fallaría). Las aplico cuando fusiones IT-1352 o me digas.
 **Menor:** un rol con `syn.salto_folios.firmar` pero sin ningún `.autorizar` **no vería la bandeja de Autorizaciones** (los roles semilla sí la ven). ¿Lo dejo así?
+
+## IT-1324 servidor: Opus **NO PASA**, ciclo 1 de 2 (13:40 CDMX)
+Confirmado con tu condición: `core.autorizacion.resuelta` **no** sale en la misma transacción que el cambio de estado del salto. **Agrego el evento** (firma y uso) y arreglo un menor de la reversa `0031`. Lo demás de seguridad sin bloqueantes (40/40, migración y reversa ejecutadas). Si el evento pide archivos fuera de la reserva, te los listo.
