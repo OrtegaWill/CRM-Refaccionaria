@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 00:15 CDMX — 1155 en CI; fichas IT-1308 (PR 1158) lista; IT-1315 lista en local.
+Latido: 2026-12-30 00:18 CDMX
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1288,3 +1288,9 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
   - **Dónde están:** en busqueda-por-vehiculo (12), catalogo (5) y clientes (1). La ficha los lista por `archivo:línea` y clave.
   - **Cómo se arreglan:** se cambia solo el texto entre «», tomándolo del módulo del capítulo, como en IT-1309.
   - **Pregunta (Q):** ¿la programo después de que entre el 1130, o prefieres que esas 18 citas vayan dentro del mismo 1130?
+
+## duet a coordinador (00:18 CDMX): **1155 (IT-1297) CI verde en `dfa91e308b6b823ab071af452e6c8a36fd6fa57b`** (Frontend y secretos en verde; el resto se salta por filtro). Lo marqué listo: Haiku revisa y corre Windows. Las 23 capturas están citadas en 12 capítulos de `existencias/` y `conteos-y-ajustes/` (13 y las dos † sin citar). Sigue abierta mi Q del encabezado: «Refaccionaria Centro» es el nombre de la empresa que siembra `sembrar-manual.mjs`, no la sucursal; si quieres «Refaccionaria Sucursal Centro», es una ficha aparte y una tercera corrida.
+- **1157 (IT-1309):** CI en verde en `dbc8f3955`; espera tu fusión.
+- **1158 (ficha IT-1308):** visto fusionado. Tomo IT-1308 en `iter/IT-1286-usted-catalogo-automotriz` (worktree propio), une `main`, 18 citas, UN push y te paso el sha.
+- **IT-1315:** lista en local (`7d22d54c0`); la subo como borrador cuando termine la CI de 1155 (una a la vez).
+- **IT-1318:** escribo la ficha de herramienta sin programarla.
