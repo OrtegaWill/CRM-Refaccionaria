@@ -289,7 +289,7 @@ describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', 
     const primero = await enviar(m);
     primero.error(new ProgressEvent('error'), { status: 0 });
     await m.ver();
-    expect(texto('[data-sin-respuesta]')).toContain('No cambies los datos');
+    expect(texto('[data-sin-respuesta]')).toContain('No cambie los datos');
     expect(campoPorEtiqueta(capa(), 'Uso del CFDI')).toBeNull();
     boton(capa(), 'Repetir el mismo envío')!.click();
     await m.ver();
@@ -624,7 +624,7 @@ describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', 
     boton(capa(), 'Facturar')!.click();
     await m.ver();
     m.ctl.expectNone({ method: 'POST', url: `${F}/comprobantes` });
-    expect(capa().textContent).toContain('Elige el uso del CFDI.');
+    expect(capa().textContent).toContain('Elija el uso del CFDI.');
     TestBed.inject(SuperposicionServicio).cerrarTodo();
   });
 });
@@ -679,7 +679,7 @@ describe('Lista de facturas (IT-091)', () => {
     TestBed.resetTestingModule();
     const sin = await lista(['fis.factura.emitir']);
     sin.ctl.expectNone((r) => r.url === `${F}/comprobantes`);
-    expect(sin.el.textContent).toContain('No tienes permiso para consultar las facturas');
+    expect(sin.el.textContent).toContain('No tiene permiso para consultar las facturas');
   });
 
   it('la ruta /ventas/facturas solo existe con la bandera `fis`', async () => {
@@ -781,7 +781,7 @@ describe('Facturar a quien la pide (IT-183; SPEC-FIS-001 F15, D-06)', () => {
     const m = await montar(CON_TERCEROS);
     await abrirVenta(m, PUBLICO);
     m.ctl.expectNone(`${F}/receptores/t-1`);
-    expect(texto('[data-publico]')).toContain('Elige a quién se factura');
+    expect(texto('[data-publico]')).toContain('Elija a quién se factura');
     expect(boton(capa(), 'Capturar datos fiscales')).toBeNull();
     expect(await violacionesAxe(capa())).toEqual([]);
 
@@ -960,5 +960,28 @@ describe('IT-571: la búsqueda de claves espera la zona de la sucursal', () => {
     expect(r.request.params.get('vigenteEn')).toBe(hoy(undefined, AHORA));
     r.flush({ datos: [], total: 0 });
     await m.ver();
+  });
+});
+
+describe('Textos de FIS en usted (IT-1288)', () => {
+  it('los mensajes de errores fiscales hablan de usted', () => {
+    expect(MENSAJES_FIS['fis.texto.no_valido']).toBe(
+      'Un texto de la venta o del cliente no se puede poner en la factura. Revíselo.',
+    );
+    expect(MENSAJES_FIS['fis.comprobante.con_relacionados']).toBe(
+      'El comprobante tiene notas de crédito vivas relacionadas. Cancélelas antes, en orden.',
+    );
+    expect(MENSAJES_FIS['fis.comprobante.no_descargado']).toBe(
+      'No se pudo descargar el XML de ese folio fiscal. Verifique el folio o intente más tarde.',
+    );
+    expect(MENSAJES_FIS['fis.emisor.incompleto']).toBe(
+      'Primero capture el emisor: RFC, nombre y régimen fiscal.',
+    );
+    expect(MENSAJES_FIS['fis.receptor.publico_en_general']).toContain(
+      'elija o dé de alta a quien pide la factura',
+    );
+    expect(MENSAJES_FIS['fis.nota_credito.en_espera']).toContain(
+      'intente de nuevo cuando se cumpla lo que falta',
+    );
   });
 });

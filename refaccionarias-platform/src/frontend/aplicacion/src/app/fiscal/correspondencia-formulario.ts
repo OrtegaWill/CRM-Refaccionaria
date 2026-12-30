@@ -112,12 +112,12 @@ export class FormularioDeCorrespondencia {
     const factor = this.factor().trim();
     const cuota = this.cuota().trim();
     const esImpuesto = f.tipo === 'impuestos';
-    this.errorClave.set(clave ? null : 'Elige la clave del SAT.');
-    this.errorFactor.set(!esImpuesto || factor ? null : 'Elige el tipo de factor.');
+    this.errorClave.set(clave ? null : 'Elija la clave del SAT.');
+    this.errorFactor.set(!esImpuesto || factor ? null : 'Elija el tipo de factor.');
     this.errorCuota.set(
       !esImpuesto || !cuota || CUOTA.test(cuota)
         ? null
-        : 'Escribe un número con punto decimal y hasta seis decimales.',
+        : 'Escriba un número con punto decimal y hasta seis decimales.',
     );
     if (this.errorClave() || this.errorFactor() || this.errorCuota()) return;
 

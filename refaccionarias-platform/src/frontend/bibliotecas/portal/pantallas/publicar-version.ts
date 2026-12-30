@@ -78,7 +78,7 @@ const ESTILOS = `
     border-radius: var(--radius-md);
   }
   .error { color: var(--danger, currentColor); }
-  [tabindex='-1']:focus-visible { outline: 2px solid var(--focus-ring, currentColor); outline-offset: 2px; }
+  [tabindex='-1']:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 `;
 
 /**
@@ -140,7 +140,7 @@ const ESTILOS = `
           ¿Publicar a todas las sucursales?
         </h3>
         <p [id]="id + '-resumen'" data-resumen-publicar>{{ resumen() }}</p>
-        <p>Al confirmar, el portal te pedirá repetir tu segundo factor.</p>
+        <p>Al confirmar, el portal le pedirá repetir su segundo factor.</p>
         <div class="acciones">
           <button
             uiBoton
@@ -346,7 +346,7 @@ export class PublicarVersion {
           ¿Restaurar la versión {{ numero() }}?
         </h3>
         <p [id]="id + '-explicacion'" data-explicacion>{{ explicacion }}</p>
-        <p>Al confirmar, el portal te pedirá repetir tu segundo factor.</p>
+        <p>Al confirmar, el portal le pedirá repetir su segundo factor.</p>
         <div class="campo">
           <label [for]="id + '-nota'">Nota de la restauración (obligatoria)</label>
           <textarea

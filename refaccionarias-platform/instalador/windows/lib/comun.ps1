@@ -554,6 +554,131 @@ function Vaciar-Base([string]$Cnf, [string]$Mysql, [string]$Base) {
     $r = Invoke-Nativo $Mysql @("--defaults-extra-file=$Cnf", '-e', "DROP DATABASE IF EXISTS ``$Base``; CREATE DATABASE ``$Base`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;")
     return ($r.Codigo -eq 0)
 }
+
+# ---- Instalación inicial incompleta (IT-1300; en Linux, IT-1279). Una migración inicial puede fallar a medias: MySQL no deshace el DDL y el reintento
+# chocaría con «Table … already exists». Al CREAR la base, el instalador deja una MARCA («anfitrión:puerto:base») y la quita solo cuando todas las
+# migraciones terminaron. REGLA: ante la duda, NO se borra. Una base que ya existía no recibe marca y no se recrea nunca.
+function Identidad-Base([string]$Anfitrion, [int]$PuertoMysql, [string]$Base) { return "${Anfitrion}:${PuertoMysql}:$Base" }
+# Una sola lectura: 'propia' (de este anfitrión, puerto y base), 'ninguna' (no está o es de otro destino) o 'ilegible' (está y no se puede leer).
+function Leer-MarcaIncompleta([string]$Marca, [string]$Identidad) {
+    try { $texto = [IO.File]::ReadAllText($Marca) }
+    catch [System.IO.FileNotFoundException] { return 'ninguna' }
+    catch [System.IO.DirectoryNotFoundException] { return 'ninguna' }
+    catch { return 'ilegible' }
+    if ($texto.TrimEnd("`r", "`n") -ceq $Identidad) { return 'propia' }
+    return 'ninguna'
+}
+function Es-MarcaIncompleta([string]$Marca, [string]$Identidad) { return ((Leer-MarcaIncompleta $Marca $Identidad) -ceq 'propia') }
+# Archivo nuevo, bajado al disco, reemplazo y lectura de vuelta. $false si algo de eso no se pudo.
+function Poner-MarcaIncompleta([string]$Marca, [string]$Identidad) {
+    try {
+        $b = (New-Object Text.UTF8Encoding($false)).GetBytes("$Identidad`n")
+        $fs = New-Object IO.FileStream("$Marca.nueva", [IO.FileMode]::Create, [IO.FileAccess]::Write)
+        try { $fs.Write($b, 0, $b.Length); $fs.Flush($true) } finally { $fs.Dispose() }
+        Move-Item -LiteralPath "$Marca.nueva" -Destination $Marca -Force -ErrorAction Stop
+    } catch { Write-Host "$_"; return $false }
+    return (Es-MarcaIncompleta $Marca $Identidad)
+}
+function Quitar-MarcaIncompleta([string]$Marca) {
+    if (-not (Test-Path -LiteralPath $Marca -PathType Leaf)) { return }
+    try { Remove-Item -LiteralPath $Marca -Force -ErrorAction Stop } catch { Write-Warning "IT-1300: no se pudo quitar la marca $Marca; bórrela a mano: $_" }
+}
+# Crea la base SIN «IF NOT EXISTS»: solo un CREATE que termina bien demuestra que la creó esta instalación, y solo entonces pone la marca.
+# $false (sin marca) si ya existía o no se pudo crear; quien llama sigue como siempre. La sentencia va en -e (no con «source») para que el código
+# de salida sea el de la propia sentencia, como en Vaciar-Base.
+function Crear-BaseConMarca([string]$Cnf, [string]$Mysql, [string]$Base, [string]$Marca, [string]$Identidad) {
+    $r = Invoke-Nativo $Mysql @("--defaults-extra-file=$Cnf", '-e', "CREATE DATABASE ``$Base`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;")
+    if ($r.Codigo -ne 0) { return $false }
+    if (-not (Poner-MarcaIncompleta $Marca $Identidad)) { Fallar "IT-1300: se creó la base '$Base' (vacía) pero no se pudo escribir la marca $Marca; no se migró nada. Repetir no basta: la base ya existe y, sin marca, el instalador no la recreará si la migración falla. Corrija la causa (disco o permisos de la carpeta), borre la base vacía (DROP DATABASE) y vuelva a correr el instalador." }
+    return $true
+}
+# Con la marca de ESTA base, la base tiene que estar vacía: devuelve $true (la creó esta instalación). Sin marca propia devuelve $false y no mira nada.
+# Si tiene algo (corrida cortada o datos cargados a mano), no se puede comprobar o la marca no se puede leer, se aborta antes de respaldar, migrar o borrar.
+function Comprobar-MarcaIncompleta([string]$Marca, [string]$Identidad, [string]$Cnf, [string]$Mysql, [string]$Base, [string]$Codigo, [string]$Fiscal, [string]$Temporal) {
+    $lectura = Leer-MarcaIncompleta $Marca $Identidad
+    if ($lectura -ceq 'ninguna') { return $false }
+    if ($lectura -cne 'propia') { Fallar "IT-1300: está el archivo $Marca pero no se pudo leer. No se tocó la base '$Base': no se migró ni se borró nada. Corrija la causa (permisos u otro programa que lo tiene abierto) y vuelva a correr el instalador." }
+    if ((Clasificar-Base $Cnf $Mysql $Base $Codigo $Fiscal $Temporal) -ceq 'vacia') { return $true }
+    Fallar "IT-1300: la base '$Base' es de una instalación inicial que no terminó, pero ya tiene contenido (una corrida cortada o datos cargados a mano) o no se pudo comprobar. No se tocó la base: no se migró ni se borró nada. Si es la base correcta y quiere conservarla, borre el archivo $Marca y vuelva a correr el instalador; si no tiene nada que conservar, bórrela (DROP DATABASE) y repita."
+}
+# El mismo nombre de candado que usa el comando «migrar».
+function Nombre-CandadoMigracion([string]$Base) { return "plataforma_migraciones:$($Base.ToLowerInvariant())" }
+# $true solo si ahora mismo nadie lo tiene; un error es $false. No espera: verlo ocupado una vez basta para no borrar.
+function Candado-MigracionLibre([string]$Cnf, [string]$Mysql, [string]$Base, [string]$Temporal) {
+    $r = Consultar-Sql $Cnf $Mysql "SELECT IS_FREE_LOCK('$(Nombre-CandadoMigracion $Base)');" $Temporal
+    return ($r.Codigo -eq 0 -and "$($r.Salida)".Trim() -ceq '1')
+}
+# Recrea la base vacía con el candado de migraciones tomado en la MISMA sesión que el DROP (GET_LOCK sin espera): si otro lo tiene, no se borra nada y un
+# «migrar» que llegue después espera hasta que termine. Devuelve 'recreada', 'ocupada' o 'fallo'.
+function Recrear-ConCandado([string]$Cnf, [string]$Mysql, [string]$Base) {
+    $sql = "SET @libre = GET_LOCK('$(Nombre-CandadoMigracion $Base)', 0); " +
+        "SET @orden = IF(@libre = 1, 'DROP DATABASE ``$Base``', 'DO 0'); PREPARE s FROM @orden; EXECUTE s; DEALLOCATE PREPARE s; " +
+        "SET @orden = IF(@libre = 1, 'CREATE DATABASE ``$Base`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci', 'DO 0'); PREPARE s FROM @orden; EXECUTE s; DEALLOCATE PREPARE s; " +
+        "SELECT IF(@libre = 1, 'recreada', 'ocupada');"
+    $r = Invoke-Nativo $Mysql @("--defaults-extra-file=$Cnf", '-N', '-e', $sql)
+    if ($r.Codigo -eq 0 -and @('recreada', 'ocupada') -ccontains "$($r.Salida)".Trim()) { return "$($r.Salida)".Trim() }
+    return 'fallo'
+}
+# Vuelca la base en $Destino y devuelve el SQL sin su línea de cierre (lleva la hora), para comparar dos volcados. $null, y sin dejar el archivo, si no se
+# pudo volcar o el volcado no termina con «-- Dump completed» (está cortado).
+function Volcar-Completo([string]$Cnf, [string]$Mysqldump, [string]$Base, [string]$Destino) {
+    $sql = $null
+    try {
+        if (Volcar-Base $Cnf $Mysqldump $Base $Destino) {
+            $entrada = [IO.File]::OpenRead($Destino)
+            try {
+                $lector = New-Object IO.StreamReader((New-Object IO.Compression.GZipStream($entrada, [IO.Compression.CompressionMode]::Decompress)))
+                try { $texto = $lector.ReadToEnd() } finally { $lector.Dispose() }
+            } finally { $entrada.Dispose() }
+            $cierre = [regex]::Match($texto, '(?m)^-- Dump completed[^\r\n]*\s*\z')
+            if ($cierre.Success) { $sql = $texto.Substring(0, $cierre.Index) }
+        }
+    } catch { Write-Host "$_" }
+    if ($null -eq $sql) { Remove-Item -LiteralPath $Destino -Force -ErrorAction SilentlyContinue }
+    return $sql
+}
+# Migra una base que no tenía datos. $Migrar es el comando de migrar y devuelve $true (terminó bien) o $false (terminó con error). Si falla, la base se
+# recrea vacía SOLO si: tiene la marca (la creó esta instalación), estaba vacía justo antes, «migrar» devolvió error en esta corrida (una excepción no da
+# permiso), el candado de migraciones no se vio ocupado ni una vez, quedó volcada entera en $Respaldos y, justo antes de borrar, sigue sin sucursales y
+# con el mismo contenido que se volcó. En cualquier otro caso no se borra nada. Siempre termina con error si las migraciones no terminaron.
+function Migrar-ConMarca {
+    param([string]$Marca, [string]$Identidad, [string]$Cnf, [string]$Mysql, [string]$Mysqldump, [string]$Base, [string]$Codigo, [string]$Fiscal,
+          [string]$Temporal, [string]$Respaldos, [scriptblock]$Migrar)
+    $creada = Comprobar-MarcaIncompleta $Marca $Identidad $Cnf $Mysql $Base $Codigo $Fiscal $Temporal
+    $vistoOcupado = $creada -and -not (Candado-MigracionLibre $Cnf $Mysql $Base $Temporal)
+    $salida = @(& $Migrar)
+    if ($salida.Count -eq 0 -or $salida[-1] -isnot [bool]) { Fallar "Las migraciones fallaron o no se pudo saber cómo terminaron. No se tocó la base '$Base'. Revise el registro antes de repetir." }
+    if ($salida[-1]) { Quitar-MarcaIncompleta $Marca; return }
+
+    $fallaron = 'Las migraciones fallaron'
+    $sinTocar = "No se tocó la base '$Base':"
+    $aMano = 'Puede haber quedado a medias y repetir puede fallar con «already exists»: si no tiene nada que conservar, borre la base (DROP DATABASE) y vuelva a correr el instalador, que la crea de nuevo.'
+    # Solo estos dos estados (sin ninguna sucursal) se pueden borrar.
+    $borrables = @('ajena', 'sin_sucursal')
+    $estado = Clasificar-Base $Cnf $Mysql $Base $Codigo $Fiscal $Temporal
+    if ($estado -ceq 'vacia') { Fallar "$fallaron y la base '$Base' sigue vacía. Corrija la causa y vuelva a correr el instalador." }
+    if (-not $creada) { Fallar "$fallaron. $sinTocar esta instalación no la creó (ya existía), así que no la recrea. Corrija la causa. $aMano" }
+    # Con sucursales o sin poder ver qué tiene, alguien pudo escribir datos: no se borra.
+    $conDatos = "$fallaron. $sinTocar no se pudo comprobar su contenido o ya tiene sucursales. Corrija la causa. $aMano"
+    if ($borrables -cnotcontains $estado) { Fallar $conDatos }
+    $ocupado = "$fallaron. $sinTocar otro proceso tuvo el candado de migraciones (la estaba migrando). Espere a que termine. $aMano"
+    if ($vistoOcupado -or -not (Candado-MigracionLibre $Cnf $Mysql $Base $Temporal)) { Fallar $ocupado }
+    $destino = Join-Path $Respaldos ("{0}-{1}-antes-de-recrear.sql.gz" -f [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'), $PID)
+    $volcado = Volcar-Completo $Cnf $Mysqldump $Base $destino
+    if ($null -eq $volcado) { Fallar "$fallaron. $sinTocar no se pudo volcar entera antes de borrarla. Corrija la causa (espacio en $Respaldos, permisos de la cuenta de migrar). $aMano" }
+    # El volcado tarda: justo antes de borrar se mira otra vez que el contenido sea el volcado y que siga sin sucursales.
+    $revision = Volcar-Completo $Cnf $Mysqldump $Base (Join-Path $Temporal 'revision.sql.gz')
+    if ($null -eq $revision -or $revision -cne $volcado) { Fallar "$fallaron. $sinTocar su contenido cambió mientras se volcaba, o no se pudo volver a comprobar (volcado en $destino). $aMano" }
+    if ($borrables -cnotcontains (Clasificar-Base $Cnf $Mysql $Base $Codigo $Fiscal $Temporal)) { Fallar $conDatos }
+    $recreada = Recrear-ConCandado $Cnf $Mysql $Base
+    if ($recreada -ceq 'ocupada') { Fallar $ocupado }
+    if ($recreada -cne 'recreada' -or (Clasificar-Base $Cnf $Mysql $Base $Codigo $Fiscal $Temporal) -cne 'vacia') {
+        Fallar "$fallaron y no se pudo recrear la base '$Base' vacía (lo que tenía quedó en $destino). Si no tiene nada que conservar, borre la base (DROP DATABASE) y vuelva a correr el instalador, que la crea de nuevo."
+    }
+    Escribir-Registro "IT-1300: base '$Base' recreada vacía; volcado previo en $destino"
+    Fallar "$fallaron. La base '$Base', creada por esta instalación, se recreó vacía (lo que tenía quedó en $destino). Corrija la causa y vuelva a correr el instalador (es repetible)."
+}
+
 # Comprueba que la base está vacía ANTES de tocarla (1: tiene algo; 2: no se pudo comprobar; en ambos casos no se toca) y solo entonces marca
 # $script:baseCargada (el instalador la vaciará si algo falla después) y carga el volcado. 3: no se pudo cargar. 0: cargada.
 function Cargar-EnBaseVacia([string]$Cnf, [string]$Mysql, [string]$Base, [string]$Gz, [string]$Temporal) {
@@ -740,8 +865,9 @@ function Extension-NombresAutoridad([string[]]$Restricciones) {
     return (New-Object System.Security.Cryptography.X509Certificates.X509Extension -ArgumentList '2.5.29.30', ([byte[]]$valor), $true)
 }
 
-# IT-589 (DEC-269, DEC-270): banderas.json junto a index.html. Solo la instalación marcada demo lo tiene (enciende taller y facturación en pantalla;
-# los permisos los sigue aplicando el servidor). Cualquier otra marca, también vacía o ilegible, lo quita.
+# IT-589 (DEC-269, DEC-270): banderas.json junto a index.html. Solo la instalación marcada demo lo tiene; los permisos los sigue aplicando el servidor.
+# Cualquier otra marca, también vacía o ilegible, lo quita. Taller va encendido en lo compilado (DEC-336): el archivo de la demo solo hace falta para
+# facturación (fis); se conserva taller en true por redundancia.
 function Banderas-Demo([string]$Carpeta, [string]$Tipo) {
     $archivo = Join-Path $Carpeta 'wwwroot\banderas.json'
     if ($Tipo -cne 'demo') { if (Test-Path -LiteralPath $archivo) { Remove-Item -LiteralPath $archivo -Force }; return }
@@ -765,4 +891,57 @@ function Fiscal-Demo([string]$ClaveServicio, [string]$Tipo) {  # $true si cambi�
     if (-not $p) { return $false }   # sin servicio configurado no hay nada que ajustar
     Set-ItemProperty -Path $ClaveServicio -Name Environment -Value $nuevo -Type MultiString
     return $true
+}
+
+# Reemplazo atómico de un archivo (DEC-314): [IO.File]::Replace sustituye el destino de una sola operación del sistema; si falla, el destino queda como estaba.
+# Move-Item -Force en Windows PowerShell 5.1 borra el destino y luego mueve: un fallo entre las dos dejaría sin el archivo vigente.
+function Reemplazar-Archivo([string]$Nuevo, [string]$Destino) {
+    if (Test-Path -LiteralPath $Destino) { [IO.File]::Replace($Nuevo, $Destino, [NullString]::Value) }
+    else { [IO.File]::Move($Nuevo, $Destino) }
+}
+
+# DEC-314, ADR-018 decisión 9: emisión del certificado del servidor. La usan el instalador y la tarea diaria de renovación, para que no haya
+# dos copias que diverjan. Emite con la autoridad local ya cargada ($Autoridad, con su llave) un certificado de $Dias días (730 de omisión)
+# para los nombres de $SanTexto ("DNS:a,DNS:b,IP:x", el formato de pki\servidor.san). Escribe servidor.pfx, servidor.crt y servidor.san con un
+# temporal en la misma carpeta y un renombrado encima: quien los lea (el servicio web) nunca ve un archivo a medias, y si algo falla no se toca ninguno.
+# Primero se renombra el .pfx y al final el .crt: si algo se corta entre los dos, el .crt sigue viejo y la tarea lo vuelve a intentar.
+# Los temporales nacen dentro de pki y heredan sus permisos (el servicio solo lee: Proteger-Ruta $pki ... 'RX'). Devuelve el certificado nuevo.
+function Emitir-CertificadoServidor($Autoridad, [string]$Pki, [string]$SanTexto, [string]$Cn, [string]$PfxClave, [int]$Dias = 730) {
+    Add-Type -AssemblyName System.Security
+    $X = 'System.Security.Cryptography.X509Certificates'
+    $dns = New-Object System.Collections.Generic.List[string]; $ipsSan = New-Object System.Collections.Generic.List[string]
+    foreach ($e in ($SanTexto -split ',')) {
+        $e = $e.Trim()
+        if ($e.StartsWith('DNS:')) { $dns.Add($e.Substring(4)) } elseif ($e.StartsWith('IP:')) { $ipsSan.Add($e.Substring(3)) }
+    }
+    if ($dns.Count + $ipsSan.Count -eq 0) { Fallar 'La lista de nombres del certificado del servidor está vacía.' }
+    $pfxNuevo = Join-Path $Pki '.servidor.pfx.nuevo'; $crtNuevo = Join-Path $Pki '.servidor.crt.nuevo'; $sanNuevo = Join-Path $Pki '.servidor.san.nuevo'
+    try {
+        $rsa = [Security.Cryptography.RSA]::Create(2048)
+        $req = New-Object "$X.CertificateRequest" -ArgumentList "CN=$Cn", $rsa, ([Security.Cryptography.HashAlgorithmName]::SHA256), ([Security.Cryptography.RSASignaturePadding]::Pkcs1)
+        [void]$req.CertificateExtensions.Add((New-Object "$X.X509BasicConstraintsExtension" -ArgumentList $false, $false, 0, $true))
+        [void]$req.CertificateExtensions.Add((New-Object "$X.X509KeyUsageExtension" -ArgumentList ([Security.Cryptography.X509Certificates.X509KeyUsageFlags]'DigitalSignature, KeyEncipherment'), $true))
+        $oids = New-Object Security.Cryptography.OidCollection; [void]$oids.Add((New-Object Security.Cryptography.Oid '1.3.6.1.5.5.7.3.1'))
+        [void]$req.CertificateExtensions.Add((New-Object "$X.X509EnhancedKeyUsageExtension" -ArgumentList $oids, $false))
+        [void]$req.CertificateExtensions.Add((New-Object "$X.X509SubjectKeyIdentifierExtension" -ArgumentList $req.PublicKey, $false))
+        $sab = New-Object "$X.SubjectAlternativeNameBuilder"
+        foreach ($n in ($dns | Sort-Object -Unique)) { $sab.AddDnsName($n) }
+        foreach ($i in ($ipsSan | Sort-Object -Unique)) { $sab.AddIpAddress([Net.IPAddress]::Parse($i)) }
+        [void]$req.CertificateExtensions.Add($sab.Build())
+        if ($Autoridad.NotAfter.ToUniversalTime() -lt [DateTime]::UtcNow.AddDays($Dias)) {
+            Fallar "La autoridad local vence el $($Autoridad.NotAfter.ToUniversalTime().ToString('yyyy-MM-dd')), antes de los $Dias días del certificado del servidor: no se puede emitir. Renueve la autoridad con -RenovarAutoridad (y repita confiar-pc.ps1 en cada PC)."
+        }
+        $serie = New-Object byte[] 8; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($serie); $serie[0] = $serie[0] -band 0x7F
+        $hoja = $req.Create($Autoridad, [DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays($Dias), $serie)
+        $conLlave = [Security.Cryptography.X509Certificates.RSACertificateExtensions]::CopyWithPrivateKey($hoja, $rsa)
+        [IO.File]::WriteAllBytes($pfxNuevo, $conLlave.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $PfxClave))
+        [IO.File]::WriteAllText($crtNuevo, (Certificado-APem $hoja))
+        [IO.File]::WriteAllText($sanNuevo, $SanTexto + "`n")
+        Reemplazar-Archivo $pfxNuevo (Join-Path $Pki 'servidor.pfx')
+        Reemplazar-Archivo $crtNuevo (Join-Path $Pki 'servidor.crt')
+        Reemplazar-Archivo $sanNuevo (Join-Path $Pki 'servidor.san')
+    } finally {
+        foreach ($t in @($pfxNuevo, $crtNuevo, $sanNuevo)) { if (Test-Path -LiteralPath $t) { Remove-Item -LiteralPath $t -Force -ErrorAction SilentlyContinue } }
+    }
+    return $hoja
 }

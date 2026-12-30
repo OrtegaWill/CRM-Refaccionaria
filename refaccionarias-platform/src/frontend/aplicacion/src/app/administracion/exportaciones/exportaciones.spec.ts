@@ -106,7 +106,7 @@ async function abierta(datos: object[] = [fila(1)], total?: number) {
 }
 
 const consultar = (el: HTMLElement) =>
-  (el.querySelector('form button[type="submit"]') as HTMLButtonElement).click();
+  (el.querySelector('[data-consultar]') as HTMLButtonElement).click();
 const fecha = (el: HTMLElement, i: number) =>
   el.querySelectorAll('app-campo-fecha ui-campo input:not([type="date"])')[i];
 const celdas = (el: HTMLElement, i: number) =>
@@ -268,8 +268,8 @@ describe('Administración > Exportaciones (IT-892; SPEC-REP-001 §6.1 punto 4)',
   it('las fechas se escriben y se validan: una sola, al revés, mal escrita o de más de 366 días no consulta', async () => {
     const { ctl, f, el } = await abierta();
     for (const [desde, hasta, aviso] of [
-      ['2026-12-01', '', 'Escribe también esta fecha'],
-      ['', '2026-12-01', 'Escribe también esta fecha'],
+      ['2026-12-01', '', 'Escriba también esta fecha'],
+      ['', '2026-12-01', 'Escriba también esta fecha'],
       ['2026-12-10', '2026-12-01', 'no puede ser antes'],
       ['2026-13-40', '2026-12-01', 'AAAA-MM-DD'],
       ['2025-01-01', '2026-12-01', '366 días'],
@@ -314,7 +314,7 @@ describe('Administración > Exportaciones (IT-892; SPEC-REP-001 §6.1 punto 4)',
     const sin = await montar([{ permiso: 'core.usuario.administrar', limite: null }]);
     sin.ctl.expectNone(esLista);
     sin.ctl.expectNone((r) => r.url === `${API}/rep`);
-    expect(sin.el.textContent).toContain('No tienes permiso para ver las exportaciones');
+    expect(sin.el.textContent).toContain('No tiene permiso para ver las exportaciones');
   });
 
   it('axe sin violaciones', async () => {

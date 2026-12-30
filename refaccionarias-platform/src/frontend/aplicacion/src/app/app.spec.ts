@@ -112,7 +112,7 @@ describe('App (IT-012)', () => {
     f.detectChanges();
     expect(el.querySelector('app-inicio-sesion')).toBeNull();
     expect(el.querySelector('app-cascaron')).not.toBeNull();
-    expect(el.querySelector('app-pantalla-bloqueo')?.textContent).toContain('Tu sesión terminó');
+    expect(el.querySelector('app-pantalla-bloqueo')?.textContent).toContain('Su sesión terminó');
   });
 
   it('criterio 4: la renovación programada llega antes de que venza el token', async () => {

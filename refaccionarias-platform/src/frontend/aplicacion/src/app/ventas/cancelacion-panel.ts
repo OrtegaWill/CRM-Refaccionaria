@@ -128,8 +128,8 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
               r.existe === 'si'
                 ? 'Una cancelación anterior sí quedó registrada: no se devolvió dinero otra vez.'
                 : r.existe === 'no'
-                  ? 'Una cancelación anterior no llegó a registrarse; puedes capturarla de nuevo.'
-                  : 'No se pudo comprobar una cancelación anterior: solo se puede consultar, no repetir. No se captura otra cancelación hasta saberlo; sin red puedes seguir con otra operación.'
+                  ? 'Una cancelación anterior no llegó a registrarse; puede capturarla de nuevo.'
+                  : 'No se pudo comprobar una cancelación anterior: solo se puede consultar, no repetir. No se captura otra cancelación hasta saberlo; sin red puede seguir con otra operación.'
             }}
             @if (r.existe === 'desconocido') {
               <button uiBoton type="button" data-consultar-anterior (click)="consultarAnteriores()">
@@ -169,7 +169,7 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
         }
         @if (plan(); as p) {
           <section class="cuadro" aria-label="Reembolso en caja" data-reembolso>
-            <h4>Reembolso en caja</h4>
+            <h3>Reembolso en caja</h3>
             @for (r of p; track r.pagoId) {
               <div class="renglon-reembolso" data-renglon-reembolso>
                 <span
@@ -190,7 +190,7 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
         }
         <ui-selector
           etiqueta="Motivo de la cancelación"
-          marcador="Elige un motivo"
+          marcador="Elija un motivo"
           [opciones]="opcionesDeMotivo()"
           [error]="errorMotivo()"
           [deshabilitado]="bloqueado()"
@@ -380,7 +380,7 @@ export class CancelacionPanel implements OnInit {
     if (!this.puedeCancelar()) return;
     this.error.set(null);
     const motivoId = this.motivoId();
-    this.errorMotivo.set(motivoId ? null : 'Elige el motivo.');
+    this.errorMotivo.set(motivoId ? null : 'Elija el motivo.');
     if (!motivoId) return;
     const observaciones = this.observaciones().trim();
     const base = {
@@ -395,7 +395,7 @@ export class CancelacionPanel implements OnInit {
         this.error.set(
           this.local(
             'BR-POS-001',
-            'No tienes un turno abierto. Ábrelo en Caja para devolver dinero.',
+            'No tiene un turno abierto. Ábralo en Caja para devolver dinero.',
           ),
         );
         return;
@@ -404,7 +404,7 @@ export class CancelacionPanel implements OnInit {
         this.error.set(
           this.local(
             'pos.turno.de_dia_anterior',
-            'Tu turno es de un día anterior. Haz el corte en Caja y abre uno nuevo antes de devolver dinero.',
+            'Su turno es de un día anterior. Haga el corte en Caja y abra uno nuevo antes de devolver dinero.',
           ),
         );
         return;
@@ -412,7 +412,7 @@ export class CancelacionPanel implements OnInit {
       const faltaRef: Record<string, string> = {};
       for (const r of renglones)
         if (this.pideReferencia(r) && !(this.referencias()[r.pagoId] ?? '').trim())
-          faltaRef[r.pagoId] = 'Escribe la referencia del reembolso.';
+          faltaRef[r.pagoId] = 'Escriba la referencia del reembolso.';
       this.erroresDeReferencia.set(faltaRef);
       if (Object.keys(faltaRef).length > 0) return;
       const datos: DatosDeOperacion = {

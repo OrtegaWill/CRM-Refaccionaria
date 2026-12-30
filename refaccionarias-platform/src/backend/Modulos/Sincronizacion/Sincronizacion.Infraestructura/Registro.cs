@@ -35,6 +35,7 @@ public static class Registro
         // Puertos de CORE que SYN implementa (ADR-016): identificar la PC de la petición, probar su posesión y registrar su actividad.
         servicios.AddSingleton<IVerificadorDispositivo, VerificadorDeDispositivo>();
         servicios.AddScoped<IdentificarDispositivo>();
+        servicios.AddScoped<IVerificadorDeEquipoPorCertificado, VerificadorDeEquipoPorCertificado>();
         servicios.AddScoped<IVerificadorDePosesion, VerificadorDePosesion>();
         servicios.AddScoped<IActividadDeDispositivos, ActividadDeDispositivos>();
         servicios.AddScoped<ConsultaDeDispositivos>();

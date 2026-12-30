@@ -28,11 +28,13 @@ public static class GuardaDeEntorno
 
     /// <summary>
     /// Variables que el instalador escribe y la guarda deja pasar, pero que el preparador NO lee: <see cref="Permitidas"/> (lo único que se copia a la
-    /// configuración) no las incluye, así que <c>Preparador.Fijas</c> las mantiene vacías y el demo nunca queda con una ruta de llave real.
+    /// configuración) no las incluye. La llave del enlace además la fuerza a vacío <c>Preparador.Fijas</c>, para que el demo nunca quede con una ruta de
+    /// llave real; la autoridad del central queda sin valor, que el servidor trata igual que vacío.
     /// </summary>
     public static readonly IReadOnlySet<string> Neutralizadas = new HashSet<string>(StringComparer.Ordinal)
     {
         "Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace",
+        "Plataforma__Sincronizacion__AutoridadDelCentral",
     };
 
     /// <summary>El entorno real del proceso, por nombre.</summary>

@@ -16,7 +16,7 @@ import { DATOS_SECCIONES } from '../cascaron/secciones';
     <ui-estado-vacio
       variante="error"
       [titulo]="'Esta PC no abre ' + (nombre ? nombre : 'ese módulo')"
-      descripcion="El tipo de esta PC no incluye ese módulo. Úsalo desde otra PC de la sucursal o pide al administrador que cambie el tipo de esta PC."
+      descripcion="El tipo de esta PC no incluye ese módulo. Úselo desde otra PC de la sucursal o pida al administrador que cambie el tipo de esta PC."
     >
       <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
     </ui-estado-vacio>

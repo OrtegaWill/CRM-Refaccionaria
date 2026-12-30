@@ -246,7 +246,7 @@ const TONOS: Readonly<Record<string, TonoInsignia>> = {
               </h2>
               <p>
                 No se puede deshacer: la sucursal deja de aceptar sesiones de emergencia y empieza
-                la conciliación. Se te pedirá repetir el segundo factor.
+                la conciliación. Se le pedirá repetir el segundo factor.
               </p>
               <form class="campo" (submit)="$event.preventDefault(); pedirCierre()">
                 <label for="portal-emergencia-motivo-cierre">Motivo (opcional)</label>
@@ -287,7 +287,7 @@ const TONOS: Readonly<Record<string, TonoInsignia>> = {
                 }
               </h2>
               <p>
-                La contraseña cumple la regla del portal. Se te pedirá repetir el segundo factor.
+                La contraseña cumple la regla del portal. Se le pedirá repetir el segundo factor.
               </p>
               <form class="campo" (submit)="$event.preventDefault(); darDeAlta()">
                 @if (!d.credencial) {
@@ -349,7 +349,7 @@ const TONOS: Readonly<Record<string, TonoInsignia>> = {
             <div class="seleccion">
               <label for="portal-emergencia-sucursal">Sucursal</label>
               <select id="portal-emergencia-sucursal" (change)="elegirSucursal($event)">
-                <option value="" [selected]="!sucursal()">Elige una sucursal</option>
+                <option value="" [selected]="!sucursal()">Elija una sucursal</option>
                 @for (s of sucursales(); track s.id) {
                   <option [value]="s.id" [selected]="s.id === sucursal()">{{ s.nombre }}</option>
                 }
@@ -359,7 +359,7 @@ const TONOS: Readonly<Record<string, TonoInsignia>> = {
               <ui-aviso tono="peligro" data-error-sucursales>{{ texto }}</ui-aviso>
             }
             @if (!sucursal()) {
-              <p data-sin-sucursal>Elige una sucursal para ver sus credenciales.</p>
+              <p data-sin-sucursal>Elija una sucursal para ver sus credenciales.</p>
             } @else {
               <div class="acciones">
                 <button
@@ -450,7 +450,7 @@ const TONOS: Readonly<Record<string, TonoInsignia>> = {
               } @else if (errorLista(); as texto) {
                 <ui-aviso tono="peligro" data-error-lista>{{ texto }}</ui-aviso>
               } @else if (filas().length === 0) {
-                <p data-sin-filas>No hay sucursales a tu alcance con este permiso.</p>
+                <p data-sin-filas>No hay sucursales a su alcance con este permiso.</p>
               } @else {
                 <div class="tabla">
                   <table aria-labelledby="portal-emergencias">

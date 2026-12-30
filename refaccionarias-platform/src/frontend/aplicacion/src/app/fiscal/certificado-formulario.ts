@@ -17,7 +17,7 @@ import { Aviso, Boton, Campo, NotificacionServicio, RefSuperposicion } from '@ui
 export const MAXIMO_DE_ARCHIVO = 64 * 1024;
 
 function revisarArchivo(archivo: File | null, nombre: string): string | null {
-  if (!archivo) return `Elige el archivo ${nombre}.`;
+  if (!archivo) return `Elija el archivo ${nombre}.`;
   if (archivo.size === 0) return 'El archivo está vacío.';
   return archivo.size > MAXIMO_DE_ARCHIVO ? 'El archivo mide más de 64 KB.' : null;
 }
@@ -161,8 +161,8 @@ export class FormularioDeCertificado {
     const contrasena = this.contrasena();
     this.errorCer.set(revisarArchivo(cer, '.cer'));
     this.errorKey.set(revisarArchivo(key, '.key'));
-    this.errorContrasena.set(contrasena ? null : 'Escribe la contraseña de la llave.');
-    this.errorSello.set(this.esDeSello() ? null : 'Confirma que es un certificado de sello.');
+    this.errorContrasena.set(contrasena ? null : 'Escriba la contraseña de la llave.');
+    this.errorSello.set(this.esDeSello() ? null : 'Confirme que es un certificado de sello.');
     if (this.errorCer() || this.errorKey() || this.errorContrasena() || this.errorSello()) return;
 
     this.ocupado.set(true);

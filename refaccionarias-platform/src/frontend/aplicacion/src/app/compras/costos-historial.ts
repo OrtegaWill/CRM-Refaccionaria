@@ -34,7 +34,7 @@ function finDelDia(dia: string): string | null {
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para consultar costos"
+      tituloSinPermiso="No tiene permiso para consultar costos"
       [revision]="revision()"
       [habilitada]="fechasValidas()"
       [mensajeSinFiltro]="mensajeFechas()"

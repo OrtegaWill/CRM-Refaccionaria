@@ -24,7 +24,7 @@ export const TAMANO_DE_PAGINA = 50;
 export const TAMANO_MAXIMO = 200;
 
 export const MENSAJE_HISTORIAL_SIN_PERMISO =
-  'No tienes permiso para ver el historial de esta PC. Pídelo al administrador.';
+  'No tiene permiso para ver el historial de esta PC. Pídalo al administrador.';
 export const MENSAJE_HISTORIAL_NO_EXISTE = 'Ya no existe o no está a su alcance.';
 
 const SESION: Readonly<Record<string, string>> = {

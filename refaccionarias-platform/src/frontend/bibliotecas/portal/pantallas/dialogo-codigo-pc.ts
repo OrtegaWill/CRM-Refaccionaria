@@ -12,7 +12,7 @@ import { Boton } from '@ui/boton/boton';
 import { AltaDePcServicio, type ErrorDeAltaDePc } from '../alta-de-pc.servicio';
 import {
   ESTADOS_DE_CONEXION,
-  MENSAJE_ALTA_PENDIENTE,
+  avisoDeAltaSegunEstado,
   MENSAJE_ALTA_SIN_SEGUNDO_FACTOR,
   MENSAJE_CODIGO_VENCIDO,
   MENSAJE_SE_MUESTRA_UNA_VEZ,
@@ -33,6 +33,8 @@ export interface PcDelCodigo {
   readonly dispositivoId: string;
   readonly nombre: string;
   readonly sucursalId: string;
+  /** Estado de la PC (`pendiente`, `activa`…). Si no viene se asume `pendiente`: hoy solo llega así (alta y otro código). */
+  readonly estado?: string;
 }
 
 /** Lo único que guarda el código: la señal privada del diálogo. Se pone en `null` al cerrar. */
@@ -40,6 +42,7 @@ interface Vista {
   readonly codigo: string;
   readonly venceEnMs: number;
   readonly nombre: string;
+  readonly estado: string;
 }
 
 /**
@@ -180,7 +183,12 @@ export class DialogoCodigoPc {
     const venceEnMs = Date.parse(emitido.venceEn);
     this.focoPrevio = foco;
     this.ahora.set(this.reloj());
-    this.vista.set({ codigo: emitido.codigo, venceEnMs, nombre: pc.nombre });
+    this.vista.set({
+      codigo: emitido.codigo,
+      venceEnMs,
+      nombre: pc.nombre,
+      estado: pc.estado ?? 'pendiente',
+    });
     this.detenerCuenta();
     this.temporizador = setInterval(() => this.ahora.set(this.reloj()), 1000);
     void this.leerEstado(pc.sucursalId, ++this.apertura);
@@ -209,9 +217,12 @@ export class DialogoCodigoPc {
     const v = this.vista();
     if (!v) return;
     this.olvidar();
+    const aviso = avisoDeAltaSegunEstado(v.estado);
     this.cerrado.emit({
       tono: 'advertencia',
-      texto: `Se generó el código de la PC ${v.nombre}. ${MENSAJE_ALTA_PENDIENTE}`,
+      texto: aviso
+        ? `Se generó el código de la PC ${v.nombre}. ${aviso}`
+        : `Se generó el código de la PC ${v.nombre}.`,
     });
     const previo = this.focoPrevio;
     this.focoPrevio = null;

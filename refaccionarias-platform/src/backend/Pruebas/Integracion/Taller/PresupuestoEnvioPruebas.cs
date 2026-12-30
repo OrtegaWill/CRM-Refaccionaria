@@ -168,6 +168,41 @@ public sealed class PresupuestoEnvioPruebas(MySqlDesechable mysql) : PruebaDeInt
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task AC_TAL_15_la_mano_de_obra_bajo_el_minimo_no_se_aprueba_sin_motivo_y_el_motivo_queda_guardado()
+    {
+        var x = await MarcoAsync();
+        using var e = x.E;
+        var servicio = await ServicioConMinimoAsync(x, "TAL-MO-MOT", 500m, 400m);
+        Assert.Equal(HttpStatusCode.Created, (await CrearAsync(x)).Estado);
+        Assert.Equal(HttpStatusCode.Created, (await LineaAsync(x, "manoObra", servicio, 1m, convenido: 350m)).Estado);
+        var total = await TotalAsync(x, 1);
+
+        var pide = await EnviarAsync(x, 1, total);
+        Assert.True(pide.Estado == HttpStatusCode.PreconditionRequired, pide.Texto);
+        Assert.True(pide.Cuerpo.GetProperty("motivoRequerido").GetBoolean(), pide.Texto);
+        Assert.Equal(12.5m, pide.Cuerpo.GetProperty("valorSolicitado").GetDecimal());
+        var solicitud = pide.Propiedad("solicitudId")!;
+
+        // Sin motivo o en blanco: 422, la solicitud sigue pendiente y el presupuesto no se envía.
+        foreach (var cuerpo in new object[] { new { }, new { motivo = string.Empty }, new { motivo = "   " } })
+        {
+            var sinMotivo = await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", x.Gerente, cuerpo);
+            Assert.Equal(((HttpStatusCode)422, "core.autorizacion.motivo_requerido"), (sinMotivo.Estado, sinMotivo.Codigo));
+        }
+
+        Assert.Equal(1, await e.ContarAsync("core_autorizacion", $"id = UUID_TO_BIN('{solicitud}') AND estado = 'pendiente' AND motivo IS NULL"));
+        Assert.Equal(1, await e.ContarAsync("tal_presupuesto", "estado = 'borrador'"));
+        Assert.Equal(0, await e.ContarAsync("tal_presupuesto", "estado = 'enviado'"));
+
+        var aprobada = await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", x.Gerente, new { motivo = "Precio pactado con el cliente" });
+        Assert.True(aprobada.Estado == HttpStatusCode.OK, aprobada.Texto);
+        var enviado = await EnviarAsync(x, 1, total, autorizacion: solicitud);
+        Assert.True(enviado.Estado == HttpStatusCode.OK, enviado.Texto);
+        Assert.Equal("enviado", enviado.Propiedad("estado"));
+        Assert.Equal(1, await e.ContarAsync("core_autorizacion", $"id = UUID_TO_BIN('{solicitud}') AND motivo = 'Precio pactado con el cliente'"));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task SPEC_TAL_002_enviar_valida_aceptacion_lineas_vigencia_total_y_excepcion_de_VEN_y_no_deja_nada_al_fallar()
     {
         var x = await MarcoAsync(vigencia: false, aceptacion: false);

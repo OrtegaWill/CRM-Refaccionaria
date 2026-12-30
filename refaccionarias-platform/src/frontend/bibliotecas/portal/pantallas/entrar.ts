@@ -74,8 +74,8 @@ export class EntrarAlPortal {
     evento.preventDefault();
     if (this.enviando()) return;
     this.error.set(null);
-    this.errorCorreo.set(this.correo().trim() ? null : 'Escribe tu correo.');
-    this.errorContrasena.set(this.contrasena() ? null : 'Escribe tu contraseña.');
+    this.errorCorreo.set(this.correo().trim() ? null : 'Escriba su correo.');
+    this.errorContrasena.set(this.contrasena() ? null : 'Escriba su contraseña.');
     if (this.errorCorreo() || this.errorContrasena()) {
       enfocarPrimerError(this.anfitrion);
       return;

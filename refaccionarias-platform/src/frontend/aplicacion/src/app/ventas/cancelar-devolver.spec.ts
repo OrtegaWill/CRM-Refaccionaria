@@ -538,7 +538,7 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
     (m.el.querySelector('[data-registrar]') as HTMLButtonElement).click();
     await asentar(m.f);
     m.ctl.expectNone(REEMBOLSOS); // sin referencia no se envía
-    expect(m.el.textContent).toContain('Escribe la referencia del reembolso');
+    expect(m.el.textContent).toContain('Escriba la referencia del reembolso');
     escribir(campoPorEtiqueta(m.el, 'Referencia del reembolso con Tarjeta'), 'REF-77');
     await asentar(m.f);
     (m.el.querySelector('[data-registrar]') as HTMLButtonElement).click();
