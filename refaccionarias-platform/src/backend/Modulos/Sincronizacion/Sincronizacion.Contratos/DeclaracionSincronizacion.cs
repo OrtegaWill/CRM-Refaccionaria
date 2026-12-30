@@ -24,6 +24,12 @@ public static class PermisosDeSincronizacion
 
     /// <summary>Confirmar o rechazar en la sucursal una versión que espera confirmación (política de precios E7, DEC-286; IT-704). Local, sin alcance de empresa.</summary>
     public const string VersionConfirmar = "syn.version.confirmar";
+
+    /// <summary>Ver los saltos de folios de una restauración y pedir su firma (DEC-346, DEC-348; IT-1324). Local, sin alcance de empresa.</summary>
+    public const string SaltoDeFoliosSolicitar = "syn.salto_folios.solicitar";
+
+    /// <summary>Firmar el salto de folios que pidió otra persona, antes de que se haga (BR-CORE-004; IT-1324). Local, sin alcance de empresa.</summary>
+    public const string SaltoDeFoliosFirmar = "syn.salto_folios.firmar";
 }
 
 /// <summary>Declaración del módulo SYN: depende de CORE y declara el permiso de administrar PCs y los cuatro del central (SPEC-SYN-002 §10), con alcance de toda la empresa (DEC-099, punto 8).</summary>
@@ -38,6 +44,8 @@ public static class DeclaracionSincronizacion
     public const string RolGerenteDeSucursal = "Gerente de sucursal";
 
     public const string RolCajero = "Cajero";
+
+    public const string RolSupervisor = "Supervisor";
 
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
@@ -80,6 +88,14 @@ public static class DeclaracionSincronizacion
             new(
                 PermisosDeSincronizacion.VersionConfirmar,
                 "Confirmar o rechazar en la sucursal una versión del central que espera confirmación",
+                RolesSemilla: [RolAdministradorDeEmpresa, RolGerenteDeSucursal]),
+            new(
+                PermisosDeSincronizacion.SaltoDeFoliosSolicitar,
+                "Ver los saltos de folios de una restauración y pedir su firma",
+                RolesSemilla: [RolAdministradorDeEmpresa, RolGerenteDeSucursal, RolSupervisor]),
+            new(
+                PermisosDeSincronizacion.SaltoDeFoliosFirmar,
+                "Firmar el salto de folios de una restauración que pidió otra persona",
                 RolesSemilla: [RolAdministradorDeEmpresa, RolGerenteDeSucursal]),
         ]);
 }

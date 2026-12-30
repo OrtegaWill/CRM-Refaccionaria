@@ -165,6 +165,11 @@ public sealed class RolesDeOrigenPruebas
         // IT-736: syn.version.confirmar queda acotado a los roles exactos de permisos.md (DEC-286); no entra en la lista libre.
         Assert.Equal(["Administrador de empresa", "Gerente de sucursal"], Declarados()["syn.version.confirmar"].Roles.Select(r => r.Rol).Order(StringComparer.Ordinal));
         deEmergencia = [.. deEmergencia, "syn.version.confirmar"];
+
+        // IT-1324 (DEC-346): los dos del salto de folios son locales, con los roles exactos de permisos.md: quien firma no incluye al Supervisor.
+        Assert.Equal(["Administrador de empresa", "Gerente de sucursal", "Supervisor"], Declarados()["syn.salto_folios.solicitar"].Roles.Select(r => r.Rol).Order(StringComparer.Ordinal));
+        Assert.Equal(["Administrador de empresa", "Gerente de sucursal"], Declarados()["syn.salto_folios.firmar"].Roles.Select(r => r.Rol).Order(StringComparer.Ordinal));
+        deEmergencia = [.. deEmergencia, "syn.salto_folios.solicitar", "syn.salto_folios.firmar"];
         foreach (var (codigo, (_, roles)) in Declarados().Where(d => (d.Key.StartsWith("core.", StringComparison.Ordinal) || d.Key.StartsWith("syn.", StringComparison.Ordinal))
             && !deEmergencia.Contains(d.Key)))
         {

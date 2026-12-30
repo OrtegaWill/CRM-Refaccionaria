@@ -36,6 +36,7 @@ public sealed class LlavesForaneasDeclaradasPruebas(MySqlDesechable mysql) : Pru
         ["pos_caja.pc_id"] = "diccionario-datos.md línea 367: PC de SYN, sin llave foránea (DEC-094)",
         ["pos_pago.pagado_id"] = "modelo-logico.md §8 línea 163 y diccionario-datos.md línea 270: pago genérico (tipo e identificador)",
         ["tal_entrega_refaccion.movimiento_id"] = "modelo-logico.md §8 línea 167: identificador validado en la aplicación",
+        ["syn_salto_folios.autorizacion_id"] = "diccionario-datos.md, syn_salto_folios: referencia a core_autorizacion (CORE), sin llave foránea (IT-1324)",
         ["tal_orden.documento_venta_id"] = "diccionario-datos.md líneas 413 y 528: sin llave foránea",
         ["ven_anticipo.origen_id"] = "modelo-logico.md §8 líneas 164-165 y diccionario-datos.md líneas 354/437: documento de origen genérico",
         ["ven_anticipo_aplicacion.origen_id"] = "modelo-logico.md §8 líneas 164-165 y diccionario-datos.md líneas 354/437: documento de origen genérico",

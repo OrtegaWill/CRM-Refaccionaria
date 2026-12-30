@@ -168,5 +168,6 @@ public sealed class SincronizacionModulo : IModulo
         RutasDeDispositivos.Mapear(grupo);
         RutasDeActivacion.Mapear(grupo);
         RutasDeVersionesDeLaSucursal.Mapear(grupo);
+        RutasDeSaltosDeFolios.Mapear(grupo);
     }
 }

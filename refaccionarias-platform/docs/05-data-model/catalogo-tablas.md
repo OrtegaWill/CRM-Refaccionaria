@@ -58,6 +58,7 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `syn_linea_base` | Línea base «adoptar»: corte, partes, totales de la sucursal por módulo, estado (`preparada`, `abierta`, `aceptada`, `rechazada`, `abandonada`) y diferencias; a lo más una `preparada` o `abierta` por sucursal | S | V1 | construida (`syn/0014`) |
 | `syn_linea_base_parte` | Partes de la línea base con su resumen SHA-256 y contenido (se vacía al aceptar) | S | V1 | construida (`syn/0014`) |
 | `syn_conciliacion` | Conciliación de un día local cerrado por módulo: totales de la sucursal y del central, diferencia, estado (`cuadra`, `alerta`, `repetir`) | S | V1 | construida (`syn/0014`) |
+| `syn_salto_folios` | Salto de folios de una restauración, propuesto por `aplicar-recuperacion` y firmado antes de hacerse (`pendiente`, `firmado`, `usado`, `sustituido`); una abierta por sucursal | S | V1 | construida (`syn/0031`) |
 | `syn_version_recibida` | Versiones de catálogo y configuración activas | S | V1 | planeado |
 | `syn_estado_sucursal` | Última conexión y pendientes (en el central): recibido, aplicado y purgable hasta, latido, desfase del reloj y su marca, última alerta | O | V1 | construida (`syn/0012`) |
 | `syn_cambio` | Flujo de cambios hacia una sucursal (en el central): cursor consecutivo por sucursal destino, tipo, versión y cuerpo; inmutable (SPEC-SYN-002 §8.8; IT-584) | S | V1 | construida (`syn/0017`) |

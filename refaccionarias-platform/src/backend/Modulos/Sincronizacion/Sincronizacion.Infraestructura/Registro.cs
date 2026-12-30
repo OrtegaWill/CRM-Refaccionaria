@@ -35,6 +35,7 @@ public static class Registro
 
         // Aplicación de lo recuperado (IT-912, R6; §8.9 y DEC-304): comando aplicar-recuperacion; cada módulo aporta su IRestauradorDeEvento (R7, R8).
         servicios.AddScoped<AplicacionDeLaRecuperacion>();
+        servicios.AddScoped<SaltosDeFolios>(); // IT-1324: la firma del salto (rutas de la sucursal).
         servicios.AddScoped<OperacionPrestada>();
         PermitirOperacionPrestada(servicios);
 
