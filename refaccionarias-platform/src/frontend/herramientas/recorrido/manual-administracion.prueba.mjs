@@ -291,7 +291,11 @@ const PERMISOS_VENDEDOR = [
   { permiso: 'ven.descuento.manual', limite: 0 },
 ];
 
-function apiDeMentira({ ignoraElLimite = false, conVentasAyer = false, asignaElRol = false } = {}) {
+function apiDeMentira({
+  ignoraElLimite = false,
+  conVentasEnElDiaSinDatos = false,
+  asignaElRol = false,
+} = {}) {
   let n = 0;
   const id = () => `00000000-0000-7000-8000-${String(++n).padStart(12, '0')}`;
   const llamadas = [];
@@ -393,7 +397,7 @@ function apiDeMentira({ ignoraElLimite = false, conVentasAyer = false, asignaElR
     if (metodo === 'GET' && camino === '/rep/ventas') {
       const dia = q.get('desde');
       if (dia !== q.get('hasta')) return [422, { codigo: 'x' }];
-      return [200, { datos: dia === HOY || conVentasAyer ? [{}, {}] : [] }];
+      return [200, { datos: dia === HOY || conVentasEnElDiaSinDatos ? [{}, {}] : [] }];
     }
     return [500, { ruta }];
   };
@@ -502,7 +506,11 @@ describe('preparar', () => {
     });
     expect(x.usuariosALaVista).toEqual([plan.admin.nombre, TEXTOS.desactivado.nombre]);
     expect(x.sucursal).toBe(plan.negocio.sucursal);
-    expect(x.reportes).toMatchObject({ hoy: HOY, desdeExportacion: '2026-09-01' });
+    expect(x.reportes).toMatchObject({
+      hoy: HOY,
+      desdeExportacion: '2026-09-01',
+      diaSinDatos: '2026-10-31',
+    });
   });
 
   it('falla si un estado no se alcanza (AC-1313-3): el límite del rol no quedó', async () => {
@@ -512,11 +520,11 @@ describe('preparar', () => {
     ).rejects.toThrow(/estados no alcanzados: .*límite 0 \(se esperaba 5\)/);
   });
 
-  it('falla si ayer tiene ventas (la captura «sin datos» no se alcanzaría)', async () => {
-    const api = apiDeMentira({ conVentasAyer: true });
+  it('falla si el día sin datos tiene ventas (la captura «sin datos» no se alcanzaría)', async () => {
+    const api = apiDeMentira({ conVentasEnElDiaSinDatos: true });
     await expect(
       preparar(api.c, siembraComun(), { estado: ENTORNO, ahora: AHORA }),
-    ).rejects.toThrow(/filas de ventas de ayer: 2/);
+    ).rejects.toThrow(/filas de ventas del día sin datos: 2/);
   });
 
   it('falla si el rol nuevo lo lleva alguien', async () => {
@@ -551,7 +559,7 @@ describe('verificarEstados', () => {
       grupos: ['Ventas', 'Inventario', 'Compras', 'Caja y cartera', 'Control'],
       conVentas: true,
       hoy: 3,
-      ayer: 0,
+      sinDatos: 0,
     },
   });
   it('sin problemas cuando todo está', () => {
@@ -571,7 +579,7 @@ describe('verificarEstados', () => {
     ['no trae el grupo Control', (l) => (l.reportes.grupos = ['Ventas'])],
     ['no trae «Ventas por periodo»', (l) => (l.reportes.conVentas = false)],
     ['filas de ventas de hoy', (l) => (l.reportes.hoy = 0)],
-    ['filas de ventas de ayer', (l) => (l.reportes.ayer = 1)],
+    ['filas de ventas del día sin datos', (l) => (l.reportes.sinDatos = 1)],
   ])('señala «%s»', (texto, romper) => {
     const l = bueno();
     romper(l);
@@ -696,6 +704,7 @@ function siembraDelGuion() {
       grupos: [...TEXTOS.reportes.grupos],
       hoy: HOY,
       desdeExportacion: '2026-09-01',
+      diaSinDatos: '2026-10-31',
     },
   };
 }
@@ -880,7 +889,7 @@ describe('comprobar', () => {
       },
       sucursales: 1,
       bitacora: 40,
-      reportes: { grupos: [...TEXTOS.reportes.grupos], conVentas: true, hoy: 3, ayer: 0 },
+      reportes: { grupos: [...TEXTOS.reportes.grupos], conVentas: true, hoy: 3, sinDatos: 0 },
     },
   });
   const capturasDe = (e, lista = capturasHabilitadas()) => {
@@ -925,7 +934,7 @@ describe('comprobar', () => {
     const capturas = capturasDe(extra());
     capturas[0] = { ...capturas[0], texto: 'Usuarios' };
     const e = extra();
-    e.estados.reportes.ayer = 2;
+    e.estados.reportes.sinDatos = 2;
     const r = await correr(capturas, e, { 'solicitud pendiente': ['no está'] });
     expect(r.filter((x) => !x.ok).map((x) => x.nombre)).toEqual([
       'Manual administración · administracion/01-usuarios: muestra lo que pide la ficha',

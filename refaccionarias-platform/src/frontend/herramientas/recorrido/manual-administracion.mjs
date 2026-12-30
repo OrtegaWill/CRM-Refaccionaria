@@ -64,6 +64,9 @@ export const TEXTOS = Object.freeze({
     grupos: Object.freeze(['Ventas', 'Inventario', 'Caja y cartera', 'Control']),
     // Más que los 93 días que se consultan en pantalla (de fábrica): la exportación se prepara en «Mis exportaciones».
     diasDeLaExportacion: 120,
+    // Un día sin ventas para «Reporte sin datos»: antes de la instalación del recorrido. «Ayer» no sirve: la siembra común
+    // deja turnos y ventas de días anteriores (corrida 52731375678: 1 fila ayer).
+    diasSinDatos: 60,
   }),
 });
 
@@ -154,8 +157,10 @@ export function verificarEstados(l) {
     if (!l.reportes?.grupos?.includes(g)) p.push(`la lista de reportes no trae el grupo ${g}`);
   if (!l.reportes?.conVentas) p.push(`la lista de reportes no trae «${TEXTOS.reportes.titulo}»`);
   al('filas de ventas de hoy', l.reportes?.hoy, 1);
-  if (l.reportes?.ayer !== 0)
-    p.push(`filas de ventas de ayer: ${l.reportes?.ayer ?? 'sin leer'} (se esperaba ninguna)`);
+  if (l.reportes?.sinDatos !== 0)
+    p.push(
+      `filas de ventas del día sin datos: ${l.reportes?.sinDatos ?? 'sin leer'} (se esperaba ninguna)`,
+    );
   return p;
 }
 
@@ -209,7 +214,7 @@ export async function leerEstados(c, t, ids, { ahora = new Date() } = {}) {
       grupos: [...new Set(datosDe(lista).map((x) => x.grupo))],
       conVentas: datosDe(lista).some((x) => x.reporte === R.reporte && x.titulo === R.titulo),
       hoy: await ventas(ids.hoy),
-      ayer: await ventas(masDias(ids.hoy, -1)),
+      sinDatos: await ventas(masDias(ids.hoy, -TEXTOS.reportes.diasSinDatos)),
     },
   };
 }
@@ -302,6 +307,7 @@ export async function preparar(c, s, { estado, plan = planDeSiembra(), ahora } =
       grupos: [...TEXTOS.reportes.grupos],
       hoy,
       desdeExportacion: masDias(hoy, -TEXTOS.reportes.diasDeLaExportacion),
+      diaSinDatos: masDias(hoy, -TEXTOS.reportes.diasSinDatos),
     },
     estados,
   };

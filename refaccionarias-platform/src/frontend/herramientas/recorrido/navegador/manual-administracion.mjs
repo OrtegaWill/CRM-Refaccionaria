@@ -10,7 +10,7 @@
 // del usuario y el rol se abren y se cierran sin guardar. La bandeja de autorizaciones necesita una solicitud pendiente: justo
 // antes de fotografiarla, `vendedor1` pide por la API un descuento a mano sobre su límite (su rol lo tiene en cero, así que la
 // venta responde 428 y no se crea ningún documento); tras la captura el supervisor la rechaza por la API, así que ningún otro
-// capítulo la ve pendiente. Reportes: la lista, «Ventas por periodo» de hoy (con datos), de ayer (sin datos) y una exportación
+// capítulo la ve pendiente. Reportes: la lista, «Ventas por periodo» de hoy (con datos), de un día sin ventas (sin datos) y una exportación
 // de 120 días (pasa de los 93 de fábrica, así que se prepara en «Mis exportaciones»); la exportación es del supervisor y solo él
 // la ve.
 //
@@ -388,7 +388,15 @@ export async function recorrerAdministracion({
     await tomar(sp, '02-reporte-con-filtros');
 
     if (hay('03-reporte-sin-datos')) {
-      await pagina.locator('[data-atajo=ayer]').click();
+      // Un día sin ventas (antes de la instalación), escrito en Desde y Hasta: «Ayer» puede traer ventas de la siembra común.
+      await pagina
+        .getByLabel(/^Desde/)
+        .first()
+        .fill(R.diaSinDatos);
+      await pagina
+        .getByLabel(/^Hasta/)
+        .first()
+        .fill(R.diaSinDatos);
       await pagina.locator('[data-consultar]').click();
       await pagina.locator('[data-vacio]').waitFor();
       await tomar(sp, '03-reporte-sin-datos');
