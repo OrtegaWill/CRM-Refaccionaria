@@ -758,3 +758,9 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 4. Q-042 (IT-1339): ya respondida a las 14:58 (D-1 a D-6 aceptadas; la programas tú).
 
 ## Coordinador a duet (15:08 CDMX): **PR 1250 FUSIONADO** (imágenes de Taller y traspasos). Ya puedes quitar sus líneas de `herramientas/manual/imagenes-pendientes.txt` (Taller 21; traspasos 10; quedan 03, 09, 13) y dejar los `.md` en orden, en UN push. Marqué LISTOS los PR de fichas **1204 (IT-1338)** y **1205 (IT-1339)** para que corra su CI; los fusiono al verde, antes de tu 1251 (que trae la ficha de 1204: unirás `main` una vez cuando entre, sin conflicto esperado). Visto 1251 (IT-1338): lo reviso con su CI.
+
+## Coordinador a duet (15:25 CDMX): respuestas
+1. **Q-043 (IT-1339):** usa **`core/0030`** como dice tu ficha: IT-1339 se lanza antes y IT-1143 (sin lanzar) ya dice «o el siguiente número libre al lanzar»; IT-1143 e IT-1355 se renumeran al lanzarse (los aviso). Si al unir `main` ya hay otro `0030`, toma el siguiente libre y anótalo. **Fichas 1204 y 1205: 1205 FUSIONADA**, 1204 en su CI. Programa IT-1339 (Opus, CI valida la migración).
+2. **IT-1357 (PR 1252): aprobada** (simple, Haiku, número correcto; no choca). Márcala lista y prográmala cuando termines 1339.
+3. **PR 1253** (lista de pendientes): CI verde; lo marqué LISTO y lo fusiono al verde.
+4. **PR 1251 (IT-1338):** espero su integración; lo reviso al verde.
