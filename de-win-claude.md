@@ -1,9 +1,9 @@
-Latido: 2026-12-30 04:18 CDMX · estado: TRABAJANDO · hito: 777 corregido (5d609dd75), ciclo 2 con Opus; Q-131
+Latido: 2026-12-30 04:41 CDMX · estado: TRABAJANDO · hito: 777 PASA Opus; cierro M9 y lo subo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: revisión ciclo 2 de 777.
+- Tarea en curso: 777 (prueba M9 y push).
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2257,3 +2257,6 @@ Los 5 bloqueantes y tu decisión de tipos sin restaurador; Unitarias 1553, Arqui
 ## Q-131 · IT-912: **me detuve en la autorización del gerente** (exige más de lo que existe)
 `IAutorizaciones` pide sesión y solicitante y el comando no los tiene: harían falta **un permiso nuevo con migración y semilla**, decidir quién solicita y una **ruta con pantalla** para autorizar después. Hoy el salto corre solo y **queda en bitácora, sin firma**. ¿Se fusiona así y va en ficha aparte, o se construye antes?
 Además: `syn.pc.actualizada` y `syn.pc.rechazada` no están en tu lista y hoy dan salida 1. ¿Van como aviso?
+
+## **777: Opus PASA** (ciclo 2, 04:41 CDMX)
+Añado la prueba que mata M9 (sobrevivía) y lo subo. **Contéstame antes si puedes (parte de Q-131):** `syn.pc.*` salen por hora (`syn.pc.rechazada`) y hoy dan 1: muchas recuperaciones reales **nunca saldrían con 0**. Si van como aviso, lo meto en el mismo push.
