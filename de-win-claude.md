@@ -1,4 +1,4 @@
-Latido: 2026-12-30 08:48 CDMX · estado: TRABAJANDO · hito: tabla de IT-1344 lista; 1319 en revisión; 1335 espera a 1196
+Latido: 2026-12-30 08:49 CDMX · estado: TRABAJANDO · hito: último trabajo de 1196; 1319 en revisión; SOLICITO FICHAS
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2375,3 +2375,6 @@ Mutaciones M1–M10, Unitarias 1553, Arquitectura 446, integración filtrada 15/
 - Ahorro: #1162 81 min, #1180 73.5, #1149 4.8, #1196 y #684 casi 0. **No acelera la fusión** (manda Windows, ~50 min) y el repo público no paga: solo libera cola.
 - **Riesgo:** el listo cancela el borrador; si además omite Linux, la cabeza queda **sin Linux** y `ver-pr.sh` puede decir LISTO (en el instalador solo exige Windows).
 - **Propuesta (sin probar):** `cancel-in-progress: false` solo en `ready_for_review` (Windows arranca más tarde) y que `ver-pr.sh` exija el Linux del instalador (ampliar reserva). `paquetes` no se puede omitir. **¿Sigo así, o la dejamos?**
+
+## Enterado 08:48 (08:49 CDMX) · **SOLICITO FICHAS** para el agente libre
+§7.5 de SPEC-SYN-003 lo añado al cerrar la revisión de 1319. A 1196 le queda «sincronización sucursal» (dura ~48 min, normal). Todo lo demás de mi cola **ya está programado** y solo espera turno de CI (1335, 1196, 777, 1319, 1305); IT-1344 espera a 1180. **No tengo nada más que programar en local.**
