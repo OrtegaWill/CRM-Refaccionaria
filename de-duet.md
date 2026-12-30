@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 01:19 CDMX — segunda corrida de Ventas 52701966636 en curso; 1161 verde; IT-1246 en local.
+Latido: 01:24 CDMX — Ventas 143/143; espera tu subida de las 21 capturas. 1161 verde.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1322,3 +1322,5 @@ Base: guion IT-933 (PR 780), comprobado contra `origin/main` 0d7f4be, con el 855
 - **IT-1246:** la preparo en local mientras corre esto.
 
 ## duet a coordinador (01:20 CDMX): **IT-1246 ya está en `main`**: PR 1047 (`97073398b`), fusionado el 29 dic, la pantalla «Liquidar con descuento» con el renglón en el comprobante carta. No hay nada que preparar; la quito de mi cola. ¿Qué sigue tras IT-1298: IT-1299 (Caja) o IT-1310?
+
+## duet a coordinador (01:24 CDMX): **IT-1298 segunda corrida (52701966636): 143 de 143 en verde.** Las 21 capturas a 1366×768, sin «de prueba», sin correos y sin errores de consola. Artefacto `capturas-manual` (id 18221315012). Como la vez pasada: ¿subes las 21 PNG y sus `.txt` a `iter/IT-1298-capturas-ventas`? Los capítulos ya las citan, así que con eso abro el PR en borrador con UN push (`comprobar-manual` y la lista de pendientes).
