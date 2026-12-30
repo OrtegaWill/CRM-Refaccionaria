@@ -554,6 +554,94 @@ function Vaciar-Base([string]$Cnf, [string]$Mysql, [string]$Base) {
     $r = Invoke-Nativo $Mysql @("--defaults-extra-file=$Cnf", '-e', "DROP DATABASE IF EXISTS ``$Base``; CREATE DATABASE ``$Base`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;")
     return ($r.Codigo -eq 0)
 }
+
+# ---- Instalación inicial incompleta (IT-1300; en Linux, IT-1279). Una migración inicial puede fallar a medias: MySQL no deshace el DDL y el reintento
+# chocaría con «Table … already exists». Al CREAR la base, el instalador deja una MARCA («anfitrión:puerto:base») y la quita solo cuando todas las
+# migraciones terminaron. REGLA: ante la duda, NO se borra. Una base que ya existía no recibe marca y no se recrea nunca.
+function Identidad-Base([string]$Anfitrion, [int]$PuertoMysql, [string]$Base) { return "${Anfitrion}:${PuertoMysql}:$Base" }
+# $true solo si la marca existe, se puede leer y es exactamente de ese anfitrión, puerto y base.
+function Es-MarcaIncompleta([string]$Marca, [string]$Identidad) {
+    try {
+        if (-not (Test-Path -LiteralPath $Marca -PathType Leaf)) { return $false }
+        return ([IO.File]::ReadAllText($Marca).TrimEnd("`r", "`n") -ceq $Identidad)
+    } catch { return $false }
+}
+# Archivo nuevo, bajado al disco, reemplazo y lectura de vuelta. $false si algo de eso no se pudo.
+function Poner-MarcaIncompleta([string]$Marca, [string]$Identidad) {
+    try {
+        $b = (New-Object Text.UTF8Encoding($false)).GetBytes("$Identidad`n")
+        $fs = New-Object IO.FileStream("$Marca.nueva", [IO.FileMode]::Create, [IO.FileAccess]::Write)
+        try { $fs.Write($b, 0, $b.Length); $fs.Flush($true) } finally { $fs.Dispose() }
+        Move-Item -LiteralPath "$Marca.nueva" -Destination $Marca -Force -ErrorAction Stop
+    } catch { Write-Host "$_"; return $false }
+    return (Es-MarcaIncompleta $Marca $Identidad)
+}
+function Quitar-MarcaIncompleta([string]$Marca) {
+    if (-not (Test-Path -LiteralPath $Marca -PathType Leaf)) { return }
+    try { Remove-Item -LiteralPath $Marca -Force -ErrorAction Stop } catch { Write-Warning "IT-1300: no se pudo quitar la marca $Marca; bórrela a mano: $_" }
+}
+# Crea la base SIN «IF NOT EXISTS»: solo un CREATE que termina bien demuestra que la creó esta instalación, y solo entonces pone la marca.
+# $false (sin marca) si ya existía o no se pudo crear; quien llama sigue como siempre. La sentencia va en -e (no con «source») para que el código
+# de salida sea el de la propia sentencia, como en Vaciar-Base.
+function Crear-BaseConMarca([string]$Cnf, [string]$Mysql, [string]$Base, [string]$Marca, [string]$Identidad) {
+    $r = Invoke-Nativo $Mysql @("--defaults-extra-file=$Cnf", '-e', "CREATE DATABASE ``$Base`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;")
+    if ($r.Codigo -ne 0) { return $false }
+    if (-not (Poner-MarcaIncompleta $Marca $Identidad)) { Fallar "IT-1300: se creó la base '$Base' (vacía) pero no se pudo escribir la marca $Marca; no se migró nada. Corrija la causa (disco o permisos de la carpeta) y vuelva a correr el instalador." }
+    return $true
+}
+# Con la marca de ESTA base, la base tiene que estar vacía. Si tiene algo (corrida cortada o datos cargados a mano), o no se puede comprobar, se aborta
+# antes de respaldar, migrar o borrar.
+function Comprobar-MarcaIncompleta([string]$Marca, [string]$Identidad, [string]$Cnf, [string]$Mysql, [string]$Base, [string]$Codigo, [string]$Fiscal, [string]$Temporal) {
+    if (-not (Es-MarcaIncompleta $Marca $Identidad)) { return }
+    if ((Clasificar-Base $Cnf $Mysql $Base $Codigo $Fiscal $Temporal) -ceq 'vacia') { return }
+    Fallar "IT-1300: la base '$Base' es de una instalación inicial que no terminó, pero ya tiene contenido (una corrida cortada o datos cargados a mano) o no se pudo comprobar. No se tocó la base: no se migró ni se borró nada. Si es la base correcta y quiere conservarla, borre el archivo $Marca y vuelva a correr el instalador; si no tiene nada que conservar, bórrela (DROP DATABASE) y repita."
+}
+# $true si nadie tiene el candado de migraciones de esa base (el mismo nombre que usa el comando «migrar»). Espera hasta $Segundos; un error es $false.
+function Candado-MigracionLibre([string]$Cnf, [string]$Mysql, [string]$Base, [string]$Temporal, [int]$Segundos) {
+    $nombre = "plataforma_migraciones:$($Base.ToLowerInvariant())"
+    for ($i = 0; ; $i++) {
+        $r = Consultar-Sql $Cnf $Mysql "SELECT IS_FREE_LOCK('$nombre');" $Temporal
+        if ($r.Codigo -eq 0 -and "$($r.Salida)".Trim() -ceq '1') { return $true }
+        if ($i -ge $Segundos) { return $false }
+        Start-Sleep -Seconds 1
+    }
+}
+# Migra una base que no tenía datos. $Migrar es el comando de migrar y devuelve $true (terminó bien) o $false (terminó con error). Si falla, la base se
+# recrea vacía SOLO si: tiene la marca (la creó esta instalación), estaba vacía justo antes, «migrar» devolvió error en esta corrida (una excepción no da
+# permiso), nadie tiene el candado de migraciones y lo que tiene quedó volcado en $Respaldos. En cualquier otro caso no se borra nada. Siempre termina
+# con error si las migraciones no terminaron.
+function Migrar-ConMarca {
+    param([string]$Marca, [string]$Identidad, [string]$Cnf, [string]$Mysql, [string]$Mysqldump, [string]$Base, [string]$Codigo, [string]$Fiscal,
+          [string]$Temporal, [string]$Respaldos, [scriptblock]$Migrar, [int]$EsperaCandado = 60)
+    Comprobar-MarcaIncompleta $Marca $Identidad $Cnf $Mysql $Base $Codigo $Fiscal $Temporal
+    $creada = Es-MarcaIncompleta $Marca $Identidad
+    $salida = @(& $Migrar)
+    if ($salida.Count -eq 0 -or $salida[-1] -isnot [bool]) { Fallar "Las migraciones fallaron o no se pudo saber cómo terminaron. No se tocó la base '$Base'. Revise el registro antes de repetir." }
+    if ($salida[-1]) { Quitar-MarcaIncompleta $Marca; return }
+
+    $fallaron = 'Las migraciones fallaron'
+    $sinTocar = "No se tocó la base '$Base':"
+    $aMano = 'Puede haber quedado a medias y repetir puede fallar con «already exists»: si no tiene nada que conservar, borre la base, créela vacía y vuelva a correr el instalador.'
+    $estado = Clasificar-Base $Cnf $Mysql $Base $Codigo $Fiscal $Temporal
+    if ($estado -ceq 'vacia') { Fallar "$fallaron y la base '$Base' sigue vacía. Corrija la causa y vuelva a correr el instalador." }
+    if (-not $creada) { Fallar "$fallaron. $sinTocar esta instalación no la creó (ya existía), así que no la recrea. Corrija la causa. $aMano" }
+    # Con sucursales o sin poder ver qué tiene, alguien pudo escribir datos: no se borra.
+    if (@('ajena', 'sin_sucursal') -cnotcontains $estado) { Fallar "$fallaron. $sinTocar no se pudo comprobar su contenido o ya tiene sucursales. Corrija la causa. $aMano" }
+    $ocupado = "$fallaron. $sinTocar otro proceso tiene el candado de migraciones (la está migrando). Espere a que termine. $aMano"
+    if (-not (Candado-MigracionLibre $Cnf $Mysql $Base $Temporal $EsperaCandado)) { Fallar $ocupado }
+    $destino = Join-Path $Respaldos ("{0}-{1}-antes-de-recrear.sql.gz" -f [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'), $PID)
+    $volcada = $false
+    try { $volcada = Volcar-Base $Cnf $Mysqldump $Base $destino } catch { Write-Host "$_"; Remove-Item -LiteralPath $destino -Force -ErrorAction SilentlyContinue }
+    if (-not $volcada) { Fallar "$fallaron. $sinTocar no se pudo volcar antes de borrarla. Corrija la causa (espacio en $Respaldos, permisos de la cuenta de migrar). $aMano" }
+    # El volcado tarda: se mira otra vez justo antes de borrar.
+    if (-not (Candado-MigracionLibre $Cnf $Mysql $Base $Temporal 0)) { Fallar $ocupado }
+    if (-not (Vaciar-Base $Cnf $Mysql $Base) -or (Clasificar-Base $Cnf $Mysql $Base $Codigo $Fiscal $Temporal) -cne 'vacia') {
+        Fallar "$fallaron y no se pudo recrear la base '$Base' vacía (lo que tenía quedó en $destino). Si no tiene nada que conservar, borre la base, créela vacía y vuelva a correr el instalador."
+    }
+    Escribir-Registro "IT-1300: base '$Base' recreada vacía; volcado previo en $destino"
+    Fallar "$fallaron. La base '$Base', creada por esta instalación, se recreó vacía (lo que tenía quedó en $destino). Corrija la causa y vuelva a correr el instalador (es repetible)."
+}
+
 # Comprueba que la base está vacía ANTES de tocarla (1: tiene algo; 2: no se pudo comprobar; en ambos casos no se toca) y solo entonces marca
 # $script:baseCargada (el instalador la vaciará si algo falla después) y carga el volcado. 3: no se pudo cargar. 0: cargada.
 function Cargar-EnBaseVacia([string]$Cnf, [string]$Mysql, [string]$Base, [string]$Gz, [string]$Temporal) {

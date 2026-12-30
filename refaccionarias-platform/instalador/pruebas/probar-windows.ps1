@@ -981,6 +981,8 @@ static class Programa {
     Set-Location $T
     Afirmar ($script:UltimaSalida -notmatch 'ya tiene datos de esta sucursal') 'D-P5: reinstalar tras desinstalar, con la configuración guardada, sigue sin confirmación'
     $conteos = Conteos
+    Write-Host '== Instalación inicial incompleta: marca y recreación de la base (IT-1300)'
+    Correr-Hijo 'probar-base-incompleta-windows.ps1' @{ Guiones = $V1; Mysql = $mysqlExe; Cnf = $cnfRaiz }
     [void](Administrar "CREATE DATABASE $ajena; CREATE TABLE $ajena.pedidos (id INT PRIMARY KEY); INSERT INTO $ajena.pedidos VALUES (1);")
     Stop-Service -Name $Servicio -Force
     $antes = Foto-Mysql
@@ -1035,9 +1037,14 @@ static class Programa {
     $mensaje = ''; try { Instalar (Join-Path $T 'v8') @{ BaseDatos = $media } } catch { $mensaje = "$_" }
     Set-Location $T
     Afirmar ($mensaje -match 'Las migraciones fallaron') "la instalación limpia con migración rota falla al migrar ($mensaje)"
+    $marcaIncompleta = Join-Path $Carpeta 'instalacion-incompleta'
+    $objetosMedia = "SELECT (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$media') + (SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema='$media') + (SELECT COUNT(*) FROM information_schema.events WHERE event_schema='$media') + (SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema='$media')"
+    Afirmar ("$(Administrar $objetosMedia)".Trim() -eq '0') 'AC-1300-1: tras el fallo la base creada por esta instalación quedó recreada y vacía'
+    Afirmar ((Test-Path -LiteralPath $marcaIncompleta -PathType Leaf) -and [IO.File]::ReadAllText($marcaIncompleta).Trim() -ceq "127.0.0.1:${MysqlPuerto}:$media") 'AC-1300-1: tras el fallo sigue la marca, con anfitrión, puerto y base'
     Instalar (Join-Path $T 'v5') @{ BaseDatos = $media }
     Set-Location $T
     Afirmar (Salud) 'D-P5: una instalación limpia que falló a medias se repite sin confirmación'
+    Afirmar (-not (Test-Path -LiteralPath $marcaIncompleta)) 'AC-1300-1: al terminar bien no queda la marca'
 
     Write-Host '== Cortafuegos de Windows al cambiar de puerto (SPEC-INS-001 §6, IT-1132)'
     $puertoAnterior = $Puerto; $otroPuerto = $Puerto + 2
