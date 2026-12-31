@@ -2,11 +2,11 @@
 // `taller` ya no se decide aquí: el producto la trae encendida (IT-1123, DEC-336).
 
 /**
- * IT-1406: capítulos del recorrido `manual` cuyo guion activa el navegador como PC antes de entrar. Con `--capitulo` igual a
+ * IT-1406 e IT-1407: capítulos del recorrido `manual` cuyo guion activa el navegador como PC antes de entrar. Con `--capitulo` igual a
  * EXACTAMENTE uno de ellos, la copia lleva `pcConParDeClaves`; con cualquier otra lista (o sin `--capitulo`) sigue apagada,
  * porque los guiones de los demás capítulos entran sin activar la PC.
  */
-export const CAPITULOS_CON_PC = Object.freeze(['administracion']);
+export const CAPITULOS_CON_PC = Object.freeze(['administracion', 'primeros-pasos']);
 
 /**
  * Los capítulos de `--capitulo a,b` como los lee `capitulosPedidos` de `manual.mjs` (sin repetidos, sin espacios); `null` sin la
@@ -37,7 +37,8 @@ export function banderasDelRecorrido(recorrer, argv = process.argv.slice(2)) {
     // IT-1072: Administración > PCs solo existe con `pcConParDeClaves`; con ella el navegador se activa como PC antes de entrar,
     // así que solo la enciende `pcs`, que se pide solo. IT-1075: también `equipo` (las pantallas de entrada de la PC), solo también.
     // IT-1128: `movil` también (sin ella no existe `/autorizar-equipo`); se pide solo y compila aparte la copia con ella apagada.
-    // IT-1406: y `manual` con `--capitulo administracion` (solo ese), cuyo guion también activa antes la PC.
+    // IT-1406: y `manual` con `--capitulo administracion` (solo ese), cuyo guion también activa antes la PC. IT-1407: o con
+    // `--capitulo primeros-pasos` (solo ese), que activa una PC de almacén para la captura 08.
     pcConParDeClaves:
       recorrer[0] === 'pcs' ||
       recorrer[0] === 'equipo' ||
