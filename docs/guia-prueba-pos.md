@@ -46,8 +46,8 @@ F2 buscar · F3 cliente · F4 consultar precio · F8 en espera · F9 cobrar · A
 
 **1. Abrir turno** (Caja → Mi turno, cajero)
 - Elija «Caja», escriba «Fondo inicial» (punto decimal, dos decimales; puede ser 0) y pulse **Abrir turno**.
-- Resultado esperado: insignia «Turno abierto», la clave y nombre de la caja y el fondo. Mensaje «Elige la caja.» si no eligió una.
-- Si no sale: «No tienes permiso para abrir ni cerrar un turno» es permiso del usuario, no un error de la caja.
+- Resultado esperado: insignia «Turno abierto», la clave y nombre de la caja y el fondo. Mensaje «Elija la caja.» si no eligió una.
+- Si no sale: «No tiene permiso para abrir ni cerrar un turno» es permiso del usuario, no un error de la caja.
 
 **2. Venta de mostrador (contado)** (Venta)
 - Busque el producto (F2), elija cantidad y pulse **Cobrar** (F9).
@@ -56,14 +56,14 @@ F2 buscar · F3 cliente · F4 consultar precio · F8 en espera · F9 cobrar · A
 
 **3. Cobro mixto** (Venta, F9)
 - Reparta el total en dos formas: efectivo y una electrónica (tarjeta, transferencia u otra). Las formas con la casilla del folio marcada piden «Folio de aprobación (forma)» (`ventas/cobro-dialogo.ts`).
-- Resultado esperado: un pago electrónico no puede ser mayor que lo que falta («Un pago con tarjeta, transferencia u otra forma… no puede ser mayor que lo que falta por cobrar.»). Sin folio, aparece «Escribe el folio de aprobación de la terminal.»
+- Resultado esperado: un pago electrónico no puede ser mayor que lo que falta («Un pago con tarjeta, transferencia u otra forma… no puede ser mayor que lo que falta por cobrar.»). Sin folio, aparece «Escriba el folio de aprobación de la terminal.»
 - Resultado esperado: el cambio sale solo del efectivo y el electrónico nunca genera cambio.
 
 **4. Venta a crédito** (Venta)
 - Sin cliente, «Vender a crédito» está apagado. Con F3 elija un cliente con crédito asignado y pulse **Vender a crédito** (Alt+C).
 - Resultado esperado: «Venta a crédito» con folio. No se abre el cobro y no entra dinero a la caja.
 - Si el total pasa del crédito disponible no se rechaza de entrada: avisa «El total pasa del crédito disponible: vender a crédito necesita la autorización de otra persona.» (`ventas/venta-mostrador.ts`; el aviso sale si el usuario puede ver la línea de crédito).
-- Al pulsar **Vender a crédito** se abre «Se necesita autorización», con la acción «Venta a crédito por encima del crédito disponible» (`autorizacion/presentador.carga.ts`; `src/backend/Modulos/Finanzas/Finanzas.Aplicacion/Credito.cs`). Si no se autoriza: «La venta a crédito se detuvo» y «El importe a crédito excede el disponible o el cliente tiene documentos vencidos. No se registró. Pide la autorización o cobra la venta de contado."
+- Al pulsar **Vender a crédito** se abre «Se necesita autorización», con la acción «Venta a crédito por encima del crédito disponible» (`autorizacion/presentador.carga.ts`; `src/backend/Modulos/Finanzas/Finanzas.Aplicacion/Credito.cs`). Si no se autoriza: «La venta a crédito se detuvo» y «El importe a crédito excede el disponible o el cliente tiene documentos vencidos. No se registró. Pida la autorización o cobre la venta de contado.»
 
 **5. Pendientes de cobro** (Caja → Pendientes de cobro)
 - Deje una venta sin cobrar (botón **Dejar pendiente de cobro** en Venta) y búsquela por folio o cliente («Folio o cliente»).
@@ -91,7 +91,7 @@ F2 buscar · F3 cliente · F4 consultar precio · F8 en espera · F9 cobrar · A
 - Declare por forma de pago y pulse **Cerrar turno**. Para cortar el turno de otro cajero (Caja → Turnos → **Cerrar turno**) es obligatorio el campo «Motivo del corte (obligatorio)» (`ventas/turnos.ts`, `ventas/turno-dialogos.ts`).
 - Resultado esperado: el turno queda cerrado. Ahora sí se ven el esperado y la diferencia.
 - Diferencia distinta de cero: la tolerancia no tiene valor sembrado (N1), así que toda diferencia pide autorización, salvo que quien corta tenga `pos.corte.autorizar_diferencia` con límite suficiente (`src/backend/Modulos/Caja/Caja.Aplicacion/Cortes.cs`).
-- Un cajero sin ese permiso ve «Se necesita autorización»: «Otra persona debe autorizar esta operación. La solicitud queda en su bandeja; cuando la autorice, vuelve a guardar con los mismos datos y la operación termina.» Pulse **Esperar a otra persona**; el corte muestra «Otra persona debe autorizar este corte. Cuando lo autorice, vuelve a cerrar con los mismos datos.» (`autorizacion/dialogo-autorizacion.ts`, `ventas/turno-dialogos.ts`).
+- Un cajero sin ese permiso ve «Se necesita autorización»: «Otra persona debe autorizar esta operación. La solicitud queda en su bandeja; cuando la autorice, vuelva a guardar con los mismos datos y la operación termina.» Pulse **Esperar a otra persona**; el corte muestra «Otra persona debe autorizar este corte. Cuando lo autorice, vuelva a cerrar con los mismos datos.» (`autorizacion/dialogo-autorizacion.ts`, `ventas/turno-dialogos.ts`).
 - La otra persona entra en **Administración → Autorizaciones**, abre la solicitud, escribe el motivo y pulsa **Aprobar** (`administracion/autorizaciones/autorizacion-detalle.ts`). El cajero vuelve a pulsar **Cerrar turno** sin cambiar lo declarado.
 - Pendientes de cobro del mismo cajero dan una advertencia, no bloquean.
 - Si hay un cobro sin confirmar: «Hay un cobro sin confirmar» y no se cierra el turno.
@@ -103,7 +103,7 @@ F2 buscar · F3 cliente · F4 consultar precio · F8 en espera · F9 cobrar · A
 
 **11. Reembolso** (Ventas → Documentos → abrir la venta → **Devolver**)
 - Capture la cantidad y el destino de la pieza, en «Qué se hace con el dinero» elija «Reembolso», escoja el motivo y pulse **Registrar la devolución**. La sección «Reembolso en caja» aparece sola y dice «El dinero se devuelve en la misma forma de pago con la que se cobró.» (`ventas/devolucion-panel.ts`).
-- Resultado esperado: el reembolso sale como pago negativo del turno de quien atiende. Un reembolso en efectivo no puede exceder el efectivo esperado: «No hay efectivo suficiente en tu caja para este reembolso. Pide a un supervisor que registre una entrada de caja y repite.» (`src/frontend/bibliotecas/nucleo/ventas/devoluciones.mensajes.ts`).
+- Resultado esperado: el reembolso sale como pago negativo del turno de quien atiende. Un reembolso en efectivo no puede exceder el efectivo esperado: «No hay efectivo suficiente en su caja para este reembolso. Pida a un supervisor que registre una entrada de caja y repita.» (`src/frontend/bibliotecas/nucleo/ventas/devoluciones.mensajes.ts`).
 - Requiere autorización: antes de registrar se lee «Antes de registrar se pedirá» y «Otra persona debe autorizar la devolución de (importe).»; después se abre «Se necesita autorización». Al terminar: «Devolución registrada» (`ventas/devolucion-panel.ts`).
 - Después, en el detalle de la venta: **Ver comprobante de reembolso**; si quedó una operación anterior por recuperar, **Ver el reembolso anterior**. Una segunda devolución imprime los reembolsos anteriores sin marca de copia (pendiente conocido).
 - Sin espacio en el navegador no se envía el cobro ni la devolución de dinero (el aviso empieza con «No se envió nada:»; `src/frontend/bibliotecas/nucleo/comun/operacion-con-diario.ts`).
@@ -136,7 +136,7 @@ Permisos: `ven.anticipo.recibir` para ver, recibir, aplicar y solicitar la devol
 **A1. Recibir** (Ventas → Anticipos → **Recibir anticipo**)
 - **Elegir cliente**, escriba «Importe del anticipo» (mayor que cero, con punto decimal), observaciones opcionales, y **Continuar al cobro**. Cobre en «Cobrar el anticipo».
 - Resultado esperado: el anticipo aparece en la lista con folio, cliente, importe, saldo, estado «Vigente» y fecha.
-- Sin turno: «No tienes un turno abierto. Ábrelo en Caja.»
+- Sin turno: «No tiene un turno abierto. Ábralo en Caja.»
 - Si queda un anticipo sin confirmar, no deja recibir otro y bloquea el corte. Consulte o repita el mismo envío; no lo capture de nuevo.
 
 **A2. Consultar e historial**
@@ -179,9 +179,9 @@ C1 a C7 salen del guion del acta `docs/aceptacion/OLA-POS-2-2026-12-04.md` (ver 
 Textos leídos del código de ese commit; use datos ficticios.
 
 - **C8. Hora y fechas.** Cobre e imprima: «Fecha:» coincide con el reloj de la PC, también después de las 6 p.m. En **Crédito → Estado de cuenta** las fechas son las del día del equipo. Cree una regla de descuento (y, si aplica, una condición de cliente) con «hasta» de hoy: hoy debe aplicar todo el día. En el kárdex, el filtro «hasta» de hoy incluye todo el día. Las reglas guardadas antes conservan su hora.
-- **C9. Sin respuesta del servidor (caja y venta).** Corte la red justo al cobrar: a los 30 s avisa que no se sabe si quedó registrado; no lo capture de nuevo. Recupere la red y recargue. Resultado esperado en Venta: «El cobro anterior sí quedó registrado (folio …). No se cobró de nuevo.» o «El cobro anterior no quedó registrado. Captura la venta de nuevo.», y una sola venta en Documentos. Repita con un cobro desde Pendientes y con un movimiento de caja.
+- **C9. Sin respuesta del servidor (caja y venta).** Corte la red justo al cobrar: a los 30 s avisa que no se sabe si quedó registrado; no lo capture de nuevo. Recupere la red y recargue. Resultado esperado en Venta: «El cobro anterior sí quedó registrado (folio …). No se cobró de nuevo.» o «El cobro anterior no quedó registrado. Capture la venta de nuevo.», y una sola venta en Documentos. Repita con un cobro desde Pendientes y con un movimiento de caja.
 - **C10. Reversa de abono** (Crédito → Abonos → **Revertir**). Necesita un motivo dado de alta en **Administración → Catálogos → Motivos**; sin él: «Todavía no hay motivos de reversa configurados…». Elija «Motivo de la reversa» y pulse **Revertir abono**; autorice si lo pide. Resultado esperado: «Abono revertido», «Documento reabierto con saldo …» y un solo pago negativo.
-- **C11. Reversa sin respuesta.** Corte la red al enviar la reversa: «No sabemos si la reversa quedó registrada». Tras recargar, Abonos avisa «Hay una reversa de abono de la que no se sabe si quedó registrada…»; pulse **Consultar si la reversa quedó registrada** o abra **Revertir** en ese abono. Resultado esperado: dice si quedó; si no, «La reversa anterior no quedó registrada: no se devolvió dinero. Puedes revertir el abono.» Nunca dos reversas.
+- **C11. Reversa sin respuesta.** Corte la red al enviar la reversa: «No sabemos si la reversa quedó registrada». Tras recargar, Abonos avisa «Hay una reversa de abono de la que no se sabe si quedó registrada…»; pulse **Consultar si la reversa quedó registrada** o abra **Revertir** en ese abono. Resultado esperado: dice si quedó; si no, «La reversa anterior no quedó registrada: no se devolvió dinero. Puede revertir el abono.» Nunca dos reversas.
 - **C12. Saldos iniciales** (Crédito → Saldos iniciales; permiso `fin.saldo_inicial.cargar`). Con un archivo ficticio: **Descargar plantilla**, capture «Fecha de corte (AAAA-MM-DD)», elija el .csv, **Simular**, escriba los «Totales de control» y **Aplicar**. Resultado esperado: «Saldos aplicados»; los saldos aparecen en la cartera, marcados «Saldo inicial», y se pueden abonar. Revertir una partida o **Revertir la carga** pide motivo y autorización.
 - **C13. Recepción con dañadas** (Compras; solo si lo dañado va a almacén no vendible). Capture buenas más dañadas por encima de lo comprado: aparece «Excede lo comprado en …: pedirá autorización.» En este paquete la pantalla no deja elegir almacén (ver defectos abiertos).
 
