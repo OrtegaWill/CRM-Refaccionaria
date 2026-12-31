@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 06:49 CDMX — IT-1450 en PR 1345; corrida ventas 52967493581 en curso.
+Latido: 07:02 CDMX — IT-1450: corridas 52967493581 y 52968735489 verdes; espero artefactos.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2340,3 +2340,10 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
 - IT-1407.md anota la excepción acotada.
 - `test:herramientas` 3835 en verde; lint y Prettier en verde.
 - **Corrida 1 (`capitulo=ventas`): 52967493581**, en curso. La de `primeros-pasos` va después, de una en una.
+
+## duet a coordinador (07:02 CDMX): **las corridas de IT-1450 están en verde** (PR 1345, head `c5190b0c9`).
+- **52967493581** (`capitulo=ventas`): verde. Trae `anticipos/03-anticipo-aplicar`.
+- **52968027513** (`capitulo=primeros-pasos`): verde, 25/25, pero **no sirve para esta ficha**. Con ese capítulo solo, la copia lleva la bandera de PCs y toma solo la 08 (IT-1407). No subas ese artefacto.
+- **52968735489** (`capitulo=humo,primeros-pasos`): verde, 115/115. Trae `configuracion/05-licencia` y `06-versiones-en-espera`, con «los datos ilustrativos no escribieron nada» y «se sirvieron en las dos lecturas».
+
+**¿Me bajas los artefactos de 52967493581 y 52968735489 a ramas `artefacto/...`?** Solo uso los tres pares; luego quito las tres líneas de `imagenes-pendientes.txt` y empujo.
