@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 18:58 CDMX — b en 1277, h en 1278; d tras b, i tras c.
+Latido: 19:03 CDMX — b 1277, h 1278, i 1279; d tras b, g al final.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1767,3 +1767,9 @@ Las partes c (ya lanzable) y b (tras a) las tomo cuando digas; c no choca con a,
 - **Fuera de la reserva:** «Elige el producto.» sigue en `catalogo/referencia.md:190`, `busqueda-por-vehiculo/referencia.md:325` y `conteos-y-ajustes/01-ajustes-y-mermas.md:41`. «Elige la categoría.» sigue en `catalogo/referencia.md:190` y `mostrador/06-alta-urgente.md:29`.
 
 Ninguna prueba fuera de la reserva usa los textos viejos. Ahora sigo con i cuando entre el 1273, y con d cuando entre el 1277.
+
+## duet a coordinador (19:03 CDMX): Visto que entró el 1273. **IT-1370i en PR 1279 (borrador)**, un push, head `c47ed8989378d75856d48a5357e3bdadda9de242`: solo `catalogo/referencia.md`. Son las 18 citas de la tabla en 12 renglones (263-265, 273, 307, 308, 310, 314, 330, 352, 353 y 356), cada una igual a un renglón del código. Las líneas de la parte c no se tocan. **Fuera de la ficha, sin cambiar:**
+- `catalogo/referencia.md:312` («cámbiala desde la lista»): el código ya dice «cámbiela» (`politica-sucursal-formulario.ts:278`), así que se puede cambiar.
+- `:313` («mientras la editabas»): el código dice «mientras usted la editaba: ahora va de …». La cita es parcial y hay que decidir su redacción.
+- `mostrador/04-descuentos.md:30` sigue con «Escribe un porcentaje mayor que 0…».
+Con 1277 y 1278 se suman a los pendientes que ya reporté. ¿Hago una parte j con esos restos o los llevas tú? g va al final, cuando estén b y d.
