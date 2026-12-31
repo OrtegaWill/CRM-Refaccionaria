@@ -34,9 +34,9 @@ Para definir: **Registrar movimientos manuales y existencias de apertura; fijar 
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Elige el producto.» | Falta el producto. | Elíjalo. |
-| «Elige el almacén.» | Falta el almacén. | Elíjalo. |
-| «Escribe un número de cero en adelante, con hasta cuatro decimales.» | La cantidad no es válida. | Corríjala. |
+| «Elija el producto.» | Falta el producto. | Elíjalo. |
+| «Elija el almacén.» | Falta el almacén. | Elíjalo. |
+| «Escriba un número de cero en adelante, con hasta cuatro decimales.» | La cantidad no es válida. | Corríjala. |
 | «Se exige mínimo, punto de reorden y máximo en ese orden.» <!-- error: inv.producto_almacen.rango_invalido --> | Las cantidades no van de menor a mayor. | Ordénelas. |
 | «Otra persona cambió estos umbrales mientras los editabas. Ya se volvieron a leer: revisa lo que escribiste y guarda de nuevo.» | Alguien más guardó primero. | Revise y guarde. |
 

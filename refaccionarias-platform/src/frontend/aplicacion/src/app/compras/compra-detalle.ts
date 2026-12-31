@@ -162,7 +162,7 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
         />
         @if (accionPorConfirmar()) {
           <ui-aviso tono="advertencia" data-por-confirmar-accion>
-            No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo.
+            No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo.
             <button
               uiBoton
               type="button"
@@ -215,7 +215,7 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
             <ui-campo
               #campoCodigo
               etiqueta="Código de barras o código"
-              marcador="Escanea o escribe y pulsa Enter: suma una pieza recibida"
+              marcador="Escanee o escriba y pulse Enter: suma una pieza recibida"
               [(valor)]="codigo"
               [error]="errorCodigo()"
               [deshabilitado]="op.ocupada"

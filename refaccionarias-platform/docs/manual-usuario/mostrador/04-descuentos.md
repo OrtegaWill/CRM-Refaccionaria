@@ -27,8 +27,8 @@ Los descuentos **no se suman**: en cada línea se aplica uno solo, el mayor de l
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Escribe un porcentaje mayor que 0 y hasta 100, con punto decimal.» | Porcentaje no válido. | Corríjalo. |
-| «Escribe un precio mayor que 0, con punto decimal.» | Precio no válido. | Corríjalo. |
+| «Escriba un porcentaje mayor que 0 y hasta 100, con punto decimal.» | Porcentaje no válido. | Corríjalo. |
+| «Escriba un precio mayor que 0, con punto decimal.» | Precio no válido. | Corríjalo. |
 | «Una línea no puede tener precio y descuento a mano a la vez.» <!-- error: BR-VEN-004 --> | Dos ajustes en la línea. | Deje solo uno. |
 | «La autorización ya no sirve: venció, ya se usó o es de otro valor. Vuelva a pedirla.» <!-- error: core.autorizacion.no_valida --> | No se pudo usar. | Pídala otra vez. |
 

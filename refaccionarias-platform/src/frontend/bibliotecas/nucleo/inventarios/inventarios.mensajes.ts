@@ -2,7 +2,7 @@
 export const MENSAJES_INV: Readonly<Record<string, string>> = {
   'inv.almacen.clave_repetida': 'Ya existe un almacén con esa clave en esta sucursal.',
   'inv.almacen.con_negativos_pendientes':
-    'El almacén tiene existencias negativas por regularizar. Regularízalas antes de desactivarlo.',
+    'El almacén tiene existencias negativas por regularizar. Regularícelas antes de desactivarlo.',
   'inv.almacen.con_existencia':
     'No se puede desactivar: el almacén tiene existencia, reservas o mercancía en tránsito.',
   'inv.ubicacion.clave_repetida':
@@ -24,9 +24,9 @@ export const MENSAJES_INV: Readonly<Record<string, string>> = {
   'inv.apertura.concepto_con_movimientos':
     'Una existencia inicial solo entra a un producto sin movimientos en ese almacén.',
   'inv.apertura.simulacion_requerida':
-    'Falta la simulación previa. Simula de nuevo antes de aplicar.',
+    'Falta la simulación previa. Simule de nuevo antes de aplicar.',
   'inv.apertura.simulacion_obsoleta':
-    'El archivo o los datos cambiaron desde la simulación. Simula de nuevo antes de aplicar.',
+    'El archivo o los datos cambiaron desde la simulación. Simule de nuevo antes de aplicar.',
   'inv.reserva.motivo_requerido': 'Escriba el motivo.',
   'inv.reserva.transicion_invalida': 'La reserva ya fue consumida o liberada.',
   'inv.reserva.no_existe': 'La reserva no existe.',
@@ -76,7 +76,7 @@ export const MENSAJES_INV: Readonly<Record<string, string>> = {
   'inv.almacen.no_vendible':
     'Un almacén no vendible no vende, no consume órdenes ni reserva. Use ajuste, merma, traspaso o devolución a proveedor.',
   'inv.compensacion.afecta_reservas':
-    'La compensación dejaría la existencia por debajo de lo reservado. Libera o reduce primero las reservas.',
+    'La compensación dejaría la existencia por debajo de lo reservado. Libere o reduzca primero las reservas.',
   'inv.conteo.ajuste_posterior':
     'Otro conteo ya ajustó productos de este después de su apertura. Autorice sin esas líneas, o cancele y vuelva a contar.',
 };

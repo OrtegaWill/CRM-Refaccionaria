@@ -577,7 +577,7 @@ Alcance de DEC-058: confirma las decisiones, no los datos. Siguen PENDIENTES los
 - Encendido, distingue los dos casos: nominativa a crédito → CFDI `I` al vender, `PPD`, `99`; público en general a crédito → comprobante de operación más global por lo cobrado.
 - Solo surte efecto con el régimen confirmado del punto 0, que decide el criterio de flujo. El parámetro no lo decide.
 
-(12) **Regularización (D-3 d).** Es una especificación aparte, **pendiente de la respuesta del contador**. Se relaciona con las preguntas 17 (venta ya incluida en la global que pide factura) y 21 (devolución de una venta que está o estuvo en la global) de `docs/cuestionario-contador.md`, y con la pregunta nueva que sigue (agregada como pregunta 36 de `docs/cuestionario-contador.md`). Mientras no haya respuesta, no se escribe ni se programa. Requisito fijo: no duplicar importes ya incluidos en globales.
+(12) **Regularización (D-3 d).** Es una especificación aparte, **pendiente de la respuesta del contador**. Se relaciona con las preguntas 17 (venta ya incluida en la global que pide factura) y 21 (devolución de una venta que está o estuvo en la global) de `docs/cuestionario-contador.md`, y con la pregunta nueva que sigue (agregada como pregunta 36 de `docs/cuestionario-contador.md`). Mientras no haya respuesta, no se escribe ni se programa. Requisito fijo: no duplicar importes ya incluidos en globales. **Precisado por DEC-355** (2026-12-30, borrador): el procedimiento general es cancelar la global con motivo 04 y reexpedirla, con propuesta y registro manual en la primera versión; el egreso queda como alternativa con autorización de Ortega y del contador.
 
 *Pregunta de regularización para el contador (DEC-353; agregada al cuestionario como pregunta 36).* «Una venta a crédito se trató como de público en general y parte de sus abonos ya está en una o varias facturas globales timbradas. Después, el comprador pide un CFDI nominativo de esa operación. ¿Qué camino se sigue? (a) Cancelar la global o las globales con el motivo que corresponda y reemitirlas sin esos importes, y emitir la factura nominativa. (b) Emitir un egreso a la global por los importes ya incluidos y la factura nominativa. (c) Otro. ¿Cambia la respuesta si el periodo de la global ya cerró, o si la venta todavía tiene saldo por cobrar?» Sugerencia del coordinador: en la primera entrega **se impide y se explica**, como en la pregunta 17.
 
@@ -669,3 +669,202 @@ Alcance de DEC-058: confirma las decisiones, no los datos. Siguen PENDIENTES los
 **Pruebas de aceptación propuestas** (SPEC-FIS-004 §10 y SPEC-POS-001 «Enmienda DEC-354»): CP-FIS-440 a 455 (445 partido en 445a y 445b) y CP-POS-60 y 61. **CP-FIS-428 queda sustituido** (excluir el comprobante empatado dejaba la global sin emitir y escondía la decisión al responsable): su comportamiento lo cubren CP-FIS-441, 442, 448, 450 y 451.
 
 **Pendiente de validación del contador antes del timbrado productivo:** preguntas (4 bis) a y b; la medición por clave SAT (2); el desempate por parte (3); la suma de varios abonos de una venta en el periodo (3 bis); el uso de la clave ya configurada para la `tarjeta` histórica (5). Preguntas 9 y 30 del cuestionario: «Resuelta por DEC-354, pendiente de validar por el contador».
+
+**DEC-355 (2026-12-30, Ortega: «Cliente solicita factura de venta incluida en global y devoluciones»; después «apruebo los cuatro ajustes», los cuatro del coordinador (a) a (d), transmitido por el coordinador; Aprobada como criterio. **Borrador: requiere validación del contador antes del timbrado productivo.** Nada se programa hasta que el contador valide los cinco puntos de (7) y Ortega apruebe las enmiendas; ficha IT-1359, «No lanzar». Precisa DEC-353 puntos 12 y 15 y SPEC-FIS-001 F6 y F7; **reordena** las rutas (a) y (b) de SPEC-FIS-004 §12; precisa las preguntas 17, 21 y 36 del cuestionario. **No cambia ninguna BR aprobada** ni CP-FIS-52. Siguen DEC-295 (PAC solo demo), DEC-310 y DEC-311: no hay timbrado productivo):**
+
+*Marcas.* Igual que en DEC-353 y DEC-354: «Decisión de Ortega» es lo que él dictó, incluidos los cuatro ajustes que aprobó; «**Propuesta del coordinador**» es lo que este registro añade para poder especificarlo y Ortega todavía no revisa; «**Pendiente del contador**» queda abierto. No se copia ni se parafrasea texto legal: se cita la fuente por su nombre.
+
+(1) **Solicitud de factura de una venta incluida en una global vigente (decisión de Ortega).** Se sigue **impidiendo** el CFDI nominativo **directo** de esa venta (CP-FIS-52 se conserva; hoy 409 `BR-FIS-002`), pero ya **no se bloquea que el cliente la pida**: la solicitud abre un **procedimiento de regularización fiscal controlado**. Nunca a la vez la nominativa y el importe en la global vigente.
+
+(2) **Procedimiento general (decisión de Ortega).** Motivo de cancelación **04** («Operación nominativa relacionada en una factura global»). Fuente a citar: **pregunta frecuente 10** del documento de preguntas frecuentes de cancelación 2026 del SAT (S9 de SPEC-FIS-001 §6.1 punto 2); no se copia su texto. Pasos: (i) identificar la venta y su comprobante de operaciones con público en general; (ii) identificar la global donde entró; (iii) solicitar la cancelación de esa global con motivo 04; (iv) reexpedir la global sin esa operación; (v) emitir el nominativo; (vi) registrar las relaciones entre los CFDI originales, cancelados, reexpedidos y nominativos. **El egreso no es el procedimiento general** para sustituir la cancelación 04: queda como **alternativa documentada**, solo en los casos que fiscalmente correspondan y con **autorización de Ortega y del contador** (la ruta (b) de SPEC-FIS-004 §12 y la recomendación de F7 pasan a ese rango).
+
+(3) **Venta a crédito de público en general con abonos en varias globales (decisión de Ortega).** Consultar **todos** los abonos; identificar los importes ya incorporados y **cada** global afectada; preparar la regularización de **todos** los periodos, no solo el último; evitar excluir dos veces un importe; conciliar los pagos con el nominativo y con el saldo pendiente. El tratamiento de los pagos anteriores (nominativo más complementos de pago) **exige especificación fiscal aprobada por el contador y validada con el PAC** antes de programarse: no se inventa y queda bloqueado con 422 `fis.regularizacion.pendiente_del_contador` (SPEC-FIS-004 §5.4).
+
+(4) **Devoluciones, distintas de la solicitud de factura (decisión de Ortega).**
+- (A) **Antes de la global:** se ajusta la operación antes de generarla.
+- (B) **Parcial después de la global:** se conserva la venta; se registra la devolución parcial; egreso por el importe, relacionado con la global; trazabilidad con la venta y sus conceptos.
+- (C) **Total después de la global:** se conservan la venta y su historial; se registra la devolución total; egreso relacionado con la global; resultado e impacto en inventario y Finanzas.
+- No se cancela una venta comercial para simular una devolución: la devolución tiene su propio registro y su propia autorización.
+- *Propuesta del coordinador:* (B) y (C) son el camino que ya hace el código (`EmisionDeNotasDeCredito`, egreso relacionado con la global, S4 caso I); (A) cambia el «Mientras» de F6 («siempre el importe completo en la global y un egreso») y se valida con el contador (pregunta 21).
+
+(5) **Funcionalidad (decisión de Ortega).** Buscar la venta por folio; consultar sus CFDI globales; todos sus abonos; importes ya facturados y pendientes; propuesta de regularización; autorización del responsable fiscal; ejecutar la cancelación y la reexpedición con el proveedor «cuando la integración lo permita»; consultar el resultado y el estado de cada CFDI; registrar los nominativos y los egresos relacionados; auditoría completa. **La cancelación de una global no se ejecuta al capturar la solicitud:** requiere revisión y autorización fiscal.
+
+(6) **Reglas obligatorias (decisión de Ortega).**
+- No duplicar ingresos entre globales y nominativos.
+- No borrar ventas ni abonos; no eliminar el historial de CFDI cancelados.
+- Una cancelación no es exitosa hasta la confirmación del SAT o del PAC.
+- No cerrar la regularización con documentos fiscales pendientes.
+- El reintento no genera duplicados (idempotencia, regla dura 11 de `CLAUDE.md`).
+- Trazabilidad importe → venta o abono → documento fiscal.
+- Solicitar una nominativa **no** mueve inventario ni Finanzas; las devoluciones **sí** generan sus movimientos comerciales, financieros y de inventario.
+
+(7) **Validación del contador antes de programar (decisión de Ortega).** Cinco puntos, agregados al cuestionario como preguntas 37 a 41: (i) regularización con abonos en varias globales; (ii) tratamiento de los pagos anteriores al emitir después el nominativo; (iii) cancelación y reexpedición de globales; (iv) devoluciones parciales y totales; (v) relaciones fiscales y efectos de los egresos. Sin timbrado productivo hasta tener estas especificaciones aprobadas. Primero: análisis del código actual, propuesta de cambios, documentos afectados, dependencias y pruebas (ficha IT-1359 y «Enmienda DEC-355» de SPEC-FIS-001).
+
+(8) **Ajustes del coordinador (aprobados por Ortega).**
+- (a) **Riesgo alto de la cancelación y reexpedición de una global.**
+  - Se **agrupan** en una sola cancelación y reexpedición las regularizaciones abiertas del **mismo periodo**; una global reexpedida no se vuelve a cancelar por otra regularización mientras haya abiertas de ese periodo.
+  - Solo el responsable fiscal con permiso específico la autoriza, y queda en bitácora (BR-CORE-003, BR-CORE-004). *Propuesta del coordinador:* **`fis.regularizacion.autorizar`** (convención `fis.<objeto>.<acción>` de `permisos.md` §3.3), sin límite, en la misma columna que `fis.global.emitir`; preparar y consultar con **`fis.regularizacion.preparar`**, en las columnas de `fis.factura.emitir`.
+  - La regularización se cierra **solo** con confirmación del SAT o del PAC de la cancelación, de la reexpedición y del nominativo.
+  - Si un paso falla a la mitad, el estado es «**regularización incompleta**», con alerta, y nunca queda una venta sin documento ni con dos.
+  - *Propuesta del coordinador (revisión del PR 1260):* la regla vale para **todas** las ventas de la global afectada, no solo para la que se regulariza. Entre la confirmación de la cancelación y la reexpedición, las demás ventas del periodo quedan **retenidas** («en regularización»): no se amparan en otro comprobante ni en otra global y no se liberan. Al registrar la reexpedida pasan a ella, una vez cada una. Mecanismo en SPEC-FIS-001, «Enmienda DEC-355» §6. El orden exacto de los pasos sigue **pendiente del contador** (pregunta 39).
+- (b) **Plazos.** El sistema calcula y muestra los plazos del SAT antes de proponer; si el plazo del motivo 04 venció, la propuesta pasa a la ruta de egreso **con autorización de Ortega y del contador** (lo que Ortega aprobó en la pregunta 22 del cuestionario). **No se fijan plazos propios:** los valores son **pendiente del contador** y se configuran como parámetro cuando él los dé.
+- (c) **Abonos con reparto distinto.** Cada global afectada se cancela y reexpide; el nominativo y los complementos deben cuadrar **al centavo** con lo cobrado; bloqueado con `fis.regularizacion.pendiente_del_contador` hasta su aprobación.
+- (d) **Primera versión: propuesta y registro manual.** El sistema prepara todo y el responsable ejecuta con el proveedor o el portal y registra el resultado. La integración que cancela y reexpide sola va en otra ficha, cuando el PAC lo permita (DEC-295: hoy el PAC es solo demo).
+
+**Documentos enmendados (borrador):** SPEC-FIS-001 (alcance, punto 9 F6, punto 13, F6, F7 y «Enmienda DEC-355»); SPEC-FIS-004 (cabecera, §2, §5.4 y §12); nota en `reglas-negocio.md` (sin cambiar BR); `docs/cuestionario-contador.md` (17, 21 y 36 «Reordenada por DEC-355, pendiente de validar por el contador»; 37 a 41 nuevas). Ficha **IT-1359** «No lanzar: espera aprobación de Ortega y validación del contador»; comparte archivos con IT-1358, IT-1348 y FIS-COB-3: **no en paralelo** (lista en SPEC-FIS-001, «Enmienda DEC-355» §10).
+
+**Pendiente de validación del contador antes del timbrado productivo:** los cinco puntos de (7); los plazos de (8 b); los casos en que procede el egreso en lugar de la cancelación 04; el ajuste (A) de las devoluciones antes de la global; la agrupación por periodo de (8 a). Preguntas 17, 21 y 36 del cuestionario: «Reordenada por DEC-355, pendiente de validar por el contador».
+
+**DEC-356 (2026-12-30, Ortega: «Complemento de pago: un P por abono y sin sustitución. Se aprueba tu sugerencia ya validada por el contador»; «la 2 y 3 se aprueban con tus comentarios»; «Aprobado»; y «se aprueban las tres sugerencias, las preguntas 37 a 39 quedan como están en el cuestionario, con tus sugerencias», transmitido por el coordinador; Aprobada como criterio. **Borrador: requiere validación del contador antes del timbrado productivo.** Precisa DEC-353 (13 a, 13 d y 15), DEC-354 y DEC-355 (8 a); enmienda SPEC-FIS-003, SPEC-FIS-004, SPEC-FIS-001 («Enmienda DEC-355» §6), `arquitectura-modular.md` §4, `catalogo-api.md` §5, `docs/cuestionario-contador.md` y la ficha IT-1348 (solo nota); crea SPEC-FIS-005 (borrador). **No cambia ninguna BR aprobada.** Siguen DEC-295 (PAC solo demo), DEC-310 y DEC-311: no hay timbrado productivo):**
+
+*Marcas.* Igual que en DEC-353 a DEC-355: «Decisión de Ortega» es lo que él dictó o aprobó; «**Propuesta del coordinador**» es lo que este registro añade y Ortega todavía no revisa; «**Pendiente del contador**» queda abierto. No se copia ni se parafrasea texto legal.
+
+(1) **Complemento de pago: un `P` por abono y sin sustitución (decisión de Ortega; validada por el contador, según Ortega 2026-12-30).**
+- `fis.complemento_agrupacion = por_abono` es el **modo inicial**, como parámetro de empresa. El modo agrupado (varios abonos del mismo receptor en un `P`, DEC-353 punto 13 a) se agrega cuando el contador confirme las disposiciones aplicables y el proveedor confirme si un REP admite varios pagos; **no se especifica ni se programa ahora**. Pedirlo responde 422 `fis.complemento.agrupacion_no_habilitada` (SPEC-FIS-003 §5.2).
+- **Sin sustitución** de un `P` ya emitido (motivo 01): se corrige cancelando y reemitiendo, y **solo se cancela el último `P` vivo** de cada factura (`fis.complemento.no_es_el_ultimo`). La conciliación `P` ↔ `I` (`fis.complemento.no_concilia`) **no** forma parte de esta decisión: sigue como PROPUESTA pendiente del contador (SPEC-FIS-003 §6.3).
+- La validación del contador que transmite Ortega cubre **este criterio** y quita de SPEC-FIS-003 su marca de propuesta (cabecera, §4.3, §6.2, §6.6 y §12 preguntas 1, 12 y 13). **No habilita el timbrado productivo**: siguen pendientes del contador las demás preguntas de SPEC-FIS-003 §12 y la validación con el PAC.
+
+(2) **Evento fiscal por abono (operación 3 de C7; decisión de Ortega).** FIS **nunca** rechaza un abono por motivo fiscal: el abono siempre se registra y lo fiscal queda como **pendiente con alerta** (D-1 de DEC-353, punto 4). Con FIS deshabilitado o no instalado, cobrar no se impide; al habilitarse, FIS **recupera** el estado por la lectura idempotente de abonos (SPEC-FIS-004 §6.2). La única respuesta de FIS que detiene una escritura de FIN sigue siendo la **reversa** con CFDI en vuelo (`ReversaBloqueada`, SPEC-FIS-004 §5.1), que no es un rechazo del abono. Mutación que debe morir: «rechazar el abono por motivo fiscal» (CP-FIS-477).
+
+(3) **Permisos y estado de la regularización (DEC-355; decisión de Ortega).**
+- `fis.regularizacion.preparar` y `fis.regularizacion.autorizar` son **permisos separados**: quien preparó una regularización **no la autoriza** (separación de funciones, BR-CORE-004), con bitácora de FIS y de CORE (BR-CORE-003). 422 `fis.regularizacion.autoriza_quien_prepara` (CP-FIS-479; aprobada por Ortega el 2026-12-30; salvo que el dueño lo permita expresamente).
+- El estado **«en regularización» por importe** (invariante de tres estados de SPEC-FIS-001, «Enmienda DEC-355» §6) queda **aprobado**.
+- Las ventas **«retenidas»** de la global afectada ya están en la pregunta 39, que Ortega aprobó tal como está (punto 7); lo **pendiente del contador** es el **orden de los pasos**.
+- Se retira la marca «propuesta» de los dos permisos y del estado «en regularización» en SPEC-FIS-001 y en IT-1359.
+
+(4) **Contrato C8, formas de pago de un abono (decisión de Ortega).**
+- Se **declara en `Finanzas.Contratos`** (neutro: `IFormasDePagoDeAbonos`) y lo **implementa POS** sobre `pos_pago`; POS ya depende de FIN (fila POS → FIN de `arquitectura-modular.md` §4). FIN no conoce las formas de pago ni importa de POS; nadie lee tablas ajenas.
+- FIN entrega a FIS, en la operación 3 de C7, los hechos del abono con sus `PagoIds` e `ImporteSaldoFavor`; el detalle de formas por cobro y abono lo da C8. Firma, errores e idempotencia: SPEC-FIS-004 §5.2 y `catalogo-api.md` §5.
+- **Hallazgo del código** (lo leído en `docs/dec-355-regularizacion-fiscal`, igual a `main` en código): POS registra el abono en FIN (`Caja/Caja.Aplicacion/Abonos.cs:209-213`) **antes** de escribir `pos_pago` (`Abonos.cs:226`, `RegistroDePagos.cs:197`). Por eso, dentro de la transacción del abono, C8 hoy no encuentra filas. *Propuesta del coordinador:* FIS guarda la aplicación sin formas y las resuelve por C8 al armar la global o el `P` (camino ya previsto en SPEC-FIS-004 §4.3); reordenar POS para escribir antes `pos_pago` queda como alternativa para la ficha IT-1363, sin decidir.
+
+(5) **Especificación (d), pendientes fiscales y clasificación de la operación (decisión de Ortega).** Se crea **SPEC-FIS-005** (borrador) con D-1 y D-3 de DEC-353. La venta guarda un campo mínimo y neutro, «pidió comprobante a su nombre: sí/no», sin lógica fiscal en VEN (regla dura 2); FIS lo lee por C1 y lo interpreta. *Propuesta del coordinador:* nombre, contrato y salida con permiso en SPEC-FIS-005. Sin timbrado.
+
+(6) **Descuento por liquidación en la venta nominativa facturada (IT-1348; decisión de Ortega).** Cierra para la primera versión la «decisión abierta» de DEC-353 (15).
+- Una venta **nominativa ya facturada completa no admite** descuento por liquidación. El sistema **avisa antes de cobrar**: «Esta venta ya está facturada completa; no admite descuento por liquidación.» (código `fin.abono.descuento_sobre_facturado`, ya propuesto en DEC-349 (7)).
+- El **egreso** por ese descuento queda para una **segunda versión**, con validación del contador.
+- En público en general a crédito, el descuento aplica **solo a lo pendiente de facturación** (DEC-353 punto 8).
+- IT-1348 sigue «no programar»; su ficha recibe una nota.
+
+(7) **Cuestionario (decisión de Ortega).** Las preguntas **37, 38 y 39** quedan **aprobadas por Ortega el 2026-12-30** tal como están, con su «Proponemos»; el contador las confirma. La **40** se divide en **40A y 40B** (DEC-357). La **41** queda con la sugerencia aprobada: el egreso en lugar de la cancelación 04 solo con autorización de Ortega y del contador, y **no se programa nada de las relaciones** hasta su respuesta (DEC-358 la desarrolla).
+
+**Pruebas y mutaciones** (SPEC-FIS-003 §10, SPEC-FIS-004 §10, SPEC-FIS-001 «Enmienda DEC-356» y SPEC-FIS-005 §10): CP-FIS-477 a 482 y CP-FIS-483 a 492. **Ficha:** IT-1363 (C8 y modo `por_abono`), «No lanzar».
+
+**Pendiente de validación del contador antes del timbrado productivo:** el resto de SPEC-FIS-003 §12 (preguntas 2 a 11); el modo agrupado; el egreso del descuento de la segunda versión; el contenido de SPEC-FIS-005 que depende de las preguntas 17, 21, 36 y 37 a 41.
+
+**DEC-357 (2026-12-30, Ortega: respuesta a la pregunta 40, «devoluciones parciales y totales en facturas globales», y «Aprobado» a las cinco precisiones del coordinador (a) a (e), transmitido por el coordinador; Aprobada como criterio. **Borrador: requiere validación del contador antes del timbrado productivo.** **Sustituye** la duda F6 de SPEC-FIS-001 para la global; precisa DEC-355 (4) y SPEC-FIS-004 §12 pregunta 9. **No cambia ninguna BR aprobada**: BR-FIS-003 sigue igual para la factura nominativa. Siguen DEC-295, DEC-310 y DEC-311):**
+
+Fundamento que cita la decisión, sin parafrasear: **art. 29 del CFF** y **Apéndice 2 de la Guía de llenado del CFDI global** (egreso de una operación documentada en una global).
+
+(0) **Principio (decisión de Ortega).** La devolución de mercancía es una **operación comercial independiente**. No es una solicitud de factura nominativa y **no cancela ni reexpide** la venta original ni la global.
+
+(1) **Antes de generar la global.**
+- Se registra la devolución de los conceptos o piezas. Se ajusta el comprobante de operación y se registran los movimientos de inventario y el ajuste financiero.
+- La global incorpora **solo el importe que resulta después de la devolución**.
+- **No** se emite CFDI de egreso por una operación que no entró a un CFDI global, salvo que exista otro CFDI previo que ajustar.
+
+(2) **Después de la global vigente.** Se conservan la venta y la global. La devolución se registra por separado. Se emite el **CFDI de egreso** por los conceptos e importes devueltos que estaban incluidos en la global, **relacionado con ella** y con desglose de impuestos. Se registran inventario y Finanzas, con trazabilidad venta → devolución → egreso.
+
+(3) **Parcial.** Venta de 1,160.00 incluida completa en la global; devolución de 232.00 → egreso por **232.00** con sus conceptos e impuestos; lo no devuelto se conserva.
+
+(4) **Total.** Venta de 1,160.00 → egreso por lo que se incluyó en la global; no se cancela la venta ni se borra su historial.
+
+(5) **Ventas a crédito incorporadas por cobros.**
+- El sistema distingue: importe original, cobrado, incorporado a globales, pendiente de cobro y devuelto.
+- El egreso **no excede** lo fiscalmente incorporado que corresponda a la devolución.
+- Lo pendiente que nunca se incorporó se ajusta en **cuentas por cobrar**, sin egreso.
+- Si la devolución afecta varias globales, se identifican **todos** los CFDI y se conserva la relación con cada uno, sin duplicar.
+
+(6) **Inventario y Finanzas.**
+- *Inventario:* entrada física con cantidad, producto y condición; al disponible solo lo apto para venta; lo dañado, defectuoso o no revendible, por separado. **Verificado en el código:** VEN ya lo distingue por línea con `destino` = `vendible`, `noVendible` (a un almacén no vendible) o `noReingresa` (`Ventas/Ventas.Contratos/Correcciones.cs:43-49`; SPEC-VEN-003 §5.1, línea 96; compensación en `DevolverVenta.cs:175-225`). **Se reutiliza sin cambio.** Separar «dañado», «defectuoso» y «no revendible» en categorías propias dentro de `noVendible` no existe hoy: si Ortega lo pide, es **ficha aparte** de VEN e INV y no cambia lo que se programa.
+- *Finanzas:* importe devuelto; si hay reembolso, saldo a favor o aplicación contra otra obligación; ajuste de la cuenta por cobrar; sin duplicar reembolsos ni aplicaciones. **Ya existe** en VEN y FIN: `ResolucionDeDevolucion` (`Correcciones.cs:51-56`), reducción del saldo por cobrar (`DevolverVenta.cs:232-235`), abonos a saldo a favor (`:252`), saldo a favor (`:259-264`) y el desglose en `ven_devolucion` (`importe_saldo_pendiente`, `importe_credito`, `importe_caja`; `:287`).
+- **Emitir un egreso no es reembolsar:** el egreso (FIS) y el movimiento de dinero (POS/FIN) se relacionan, pero son registros distintos.
+
+(7) **Validaciones del contador.** Pregunta **40A**, devolución antes de la global: cómo se reflejan en la global los comprobantes con devoluciones previas al cierre y qué importe se incorpora. Pregunta **40B**, devolución después: el procedimiento del egreso relacionado con la global (parcial y total, desglose de impuestos y venta incorporada por cobros parciales).
+
+(8) **Restricciones.**
+- No cancelar la venta para simular una devolución.
+- No cancelar la global por una devolución real.
+- No borrar historial.
+- No emitir egresos sobre importes que nunca se incluyeron en un CFDI.
+- No duplicar egresos por una misma devolución.
+- No poner como disponible lo que no es apto para venta.
+- No suponer que egreso = reembolso.
+- Sin timbrado productivo hasta la validación.
+
+(9) **Precisiones del coordinador, aprobadas por Ortega.**
+- (a) **Sustituye a F6** de SPEC-FIS-001 («siempre el importe completo en la global y un egreso relacionado»), que era propuesta pendiente de la pregunta 21. Motivo: Ortega eligió ajustar antes de la global, sin egreso, lo que no entró a ningún CFDI. La validación 40A es la misma pregunta 21.
+- (b) **Alcance: solo público en general.** La venta **nominativa** ya facturada sigue con su nota de crédito (BR-FIS-003) sin cambio, incluida la que se devuelve antes de timbrar su factura (SPEC-FIS-001 §6.1 punto 9).
+- (c) **Varias globales:** el egreso se reparte **proporcionalmente** al importe incorporado a cada global, con **truncado y mayor residuo**, como el reparto de abonos de DEC-353 (SPEC-FIS-004 §6.3). Es **propuesta, pendiente del contador**.
+- (d) **Devolución mayor que lo incorporado:** el egreso llega **hasta lo incorporado**; el resto se ajusta en cuentas por cobrar o en saldo a favor. Nunca se factura lo no incorporado.
+- (e) **Venta en una global en regularización:** el egreso **espera** y nunca se relaciona con una global cancelada (CP-FIS-475, DEC-355).
+
+**Análisis del código, documentos afectados, pruebas y ficha:** SPEC-FIS-001, «Enmienda DEC-357» (archivo:línea leídos), con CP-FIS-493 a 505 y sus mutaciones; nota en SPEC-VEN-003 y en SPEC-FIS-004 §12 (pregunta 9); preguntas 21 y 40A/40B del cuestionario. Ficha **IT-1364** «No lanzar», compleja: comparte archivos con IT-1358, IT-1359, IT-1348 y FIS-COB-3 y **no va en paralelo** con ninguna.
+
+**Pendiente de validación del contador antes del timbrado productivo:** 40A y 40B; la regla «lo pendiente de incorporar absorbe primero la devolución y solo el excedente lleva egreso» (SPEC-FIS-001, «Enmienda DEC-357» §3 punto 3; CP-FIS-497; SPEC-FIS-004 §12 pregunta 9); el reparto entre varias globales (c); el egreso de una venta incorporada por cobros (5); el tipo de relación del egreso con la global (pregunta 20).
+
+**DEC-358 (2026-12-30, Ortega: propuesta «Cierre fiscal y funcional, pregunta 41: relaciones fiscales y efectos de los CFDI de egreso» (16 secciones) y «apruebo los siete ajustes y registro esto como DEC-358», transmitido por el coordinador; Aprobada como criterio. **Borrador: requiere validación del contador antes del timbrado productivo.** La pregunta 41 queda como **«propuesta cerrada por Ortega; el contador la confirma»**. El timbrado productivo sigue bloqueado hasta esa confirmación y la validación de XML, catálogos, estados y cancelaciones contra el SAT y el PAC. Precisa DEC-355, DEC-356 (6) y (7) y DEC-357; desarrolla la pregunta 41 del cuestionario. **No cambia ninguna BR aprobada.** Siguen DEC-295, DEC-310 y DEC-311. Solo documentación: nada se marca como implementado):**
+
+*Marcas.* «Decisión de Ortega» es su propuesta con los siete ajustes; «**Pendiente del contador**» o «**por validar**» queda abierto. No se copia ni se parafrasea texto legal: se citan el Anexo 20, el Apéndice 2 de la Guía de llenado del CFDI global y la pregunta 22 del cuestionario por su nombre.
+
+(1) **Trazabilidad (§1).** Cadena completa venta → global → cancelación → global reexpedida → nominativa → egreso → pago → devoluciones. Ningún comprobante se modifica retroactivamente; se conservan XML, UUID, estados, fechas y relaciones. La relación **comercial** y la **fiscal** se guardan por separado.
+
+(2) **Global → nominativa (§2).** Identificar la operación y la global; verificar abonos, complementos, descuentos, devoluciones y egresos relacionados; determinar **todas** las globales afectadas; cancelar con motivo SAT 04; reexpedir la global sin la operación; emitir la nominativa; conservar las relaciones. El **motivo de cancelación 04** no es el **tipo de relación CFDI 04**. La nominativa no duplica el ingreso de la global.
+- **Ajuste 3:** la relación CFDI 04 en la global reexpedida va «**cuando corresponda; por validar contra el Anexo 20 y el PAC**», sin implementar. La reexpedición no es una sustitución 01 (DEC-355).
+
+(3) **Abonos en distintos periodos (§3).** Pasos 1 a 5 y 9, **propuesta cerrada por Ortega; el contador confirma**: identificar pagos, fechas, importes y cada global; reconstruir importes; regularizar las globales afectadas conservando las demás operaciones; impedir que un cobro quede en la global y en la nominativa; no emitir la nominativa sin reconstruir antes la cadena; procedimiento controlado.
+- **Ajuste 2:** los pasos 6 a 8 (nominativa `PPD` y complementos por los cobros ya recibidos) quedan como «**propuesta pendiente del contador y de la validación con el PAC**». Es el tratamiento de pagos anteriores que la pregunta 38 acordó no inventar. Requisito fijo: cuadrar al centavo. Sigue el bloqueo `fis.regularizacion.pendiente_del_contador`.
+
+(4) **Descuento posterior (§4).** No se modifica ni cancela la factura: egreso con relación 01 al UUID vigente, repartido en proporción entre los conceptos afectados con sus bases y tasas.
+- **Ajuste 4:** la regla de la primera versión de DEC-356 (6) **se mantiene**: la nominativa facturada completa no admite descuento por liquidación. Este punto es el **mecanismo fiscal de la segunda versión** y de los descuentos comerciales posteriores autorizados.
+
+(5) **Devolución (§5).** Registrar la devolución física; identificar la venta y su CFDI vigente, los conceptos y cantidades, los importes e impuestos; egreso (relación 03 cuando aplique); inventario y movimiento financiero por separado. La devolución física no es la devolución del dinero (DEC-357).
+- **Ajuste 7:** los tipos de relación 01 y 03 de un egreso relacionado con una global van «**cuando aplique, por validar contra el Apéndice 2 de la guía y el PAC**», sin marcarlos implementados (hoy el tipo de relación es un parámetro, `fis.egreso_tipo_relacion`).
+
+(6) **Egreso nuevo nunca contra un UUID cancelado si hay uno vigente (§6).**
+- **Caso A:** la operación siguió en la global reexpedida → el egreso va a la **reexpedida vigente**.
+- **Caso B:** la operación salió de la global y se facturó nominativa → el egreso va a la **nominativa vigente**.
+- **Caso C:** un egreso ya emitido contra la global original antes de cancelarla es una **inconsistencia fiscal** que requiere regularización documental. No se cambia su UUID, no se reasigna sin documentación, no se elimina la relación ni se altera el XML. Se cancela y sustituye cuando proceda. Antes de cancelar cualquier CFDI se comprueba que no tenga relacionados que lo impidan.
+- **Ajuste 5:** antes de proponer el 04, el sistema **lista los egresos relacionados** con la global. La regularización incluye cancelar y reemitir esos egresos como **pasos agrupados**, con autorización de Ortega y del contador, «**por validar con el contador**». Un comprobante con relacionados vigentes no se cancela hasta cancelar sus relacionados (pregunta 22; hoy `CancelarComprobante.cs:129-131`).
+
+(7) **Tras una reexpedición (§7).** El egreso va al comprobante donde quedó documentada la operación. No se elige libremente el CFDI: el sistema determina los elegibles por trazabilidad.
+
+(8) **Varios CFDI relacionados (§8).** Se conservan todos los UUID, el tipo de relación y el importe atribuible, sin doble descuento ni doble devolución.
+
+(9) **Información mínima (§9).** La comercial, la fiscal y la de trazabilidad (detalle en SPEC-FIS-001, «Enmienda DEC-358» §2).
+
+(10) **Prohibiciones y control (§10).** Las nueve prohibiciones de la propuesta, más concurrencia e idempotencia (regla dura 11). Lista en la enmienda §3.
+
+(11) **Tres registros independientes (§11).** Comercial (VEN), fiscal (FIS) y contable. Un egreso no genera movimiento bancario ni un segundo ajuste comercial.
+- **Ajuste 6:** el registro «contable» es solo que **FIN expone datos y eventos** (descuentos, devoluciones, IVA y ajustes, aplicación de pagos). **No hay libro contable ni cálculo de declaraciones** (`CLAUDE.md`, «Qué NO construir»; D-2 de DEC-353).
+
+(12) **Validación previa al timbrado (§12)** y **tabla de decisiones (§13):** enmienda §4 y §5.
+
+(13) **Entregables (§14 a §16).** Revisión documental, matriz de cumplimiento contra el código (solo lectura, archivo:línea), doce escenarios con resultado comercial, fiscal y contable, riesgos y propuesta por etapas: SPEC-FIS-001, «Enmienda DEC-358». Restricciones: sin XML modificados, sin eliminar cancelados, sin inventar relaciones, sin cambiar UUID históricos, y nada marcado como implementado si solo está documentado.
+
+**Casos y ficha.** CP-FIS-506 a 521 y sus mutaciones (enmienda §7). **No hay ficha nueva:** se **extiende IT-1364** con la sección «Extensión DEC-358» (egreso al comprobante vigente tras la reexpedición; caso C y egresos relacionados como pasos de la regularización), coordinada con IT-1359. Sigue «No lanzar».
+
+**Pendiente de validación del contador antes del timbrado productivo:** pregunta 41 completa (propuesta cerrada por Ortega); pasos 6 a 8 de (3); la relación CFDI 04 de la reexpedida (Anexo 20 y PAC); las relaciones 01 y 03 de egresos a una global (Apéndice 2 y PAC); la cancelación y reemisión agrupada de egresos relacionados (5); el mecanismo de descuento posterior de la segunda versión (4).
+
+**DEC-359 (2026-12-30, Ortega: «analiza las preguntas para el contador, las que puedas responder con tus sugerencias hazlo para disminuir la lista» y «las preguntas que respondas tú y no necesiten del contador quítalas del archivo y aplica tus sugerencias»; transmitido por el coordinador; Aprobada como criterio. Respuestas del coordinador al cuestionario del contador, autorizadas por Ortega; **revisables por el contador antes del timbrado productivo**. Detalle de cada respuesta en `docs/cuestionario-respuestas-del-coordinador.md` (PR 1274); el cuestionario reducido, en `docs/cuestionario-contador-por-temas.md`. Enmienda SPEC-FIS-001 («Enmienda DEC-359») y deja notas en SPEC-FIS-004, SPEC-VEN-001, SPEC-VEN-003 y SPEC-POS-001; ficha nueva IT-1365. **No cambia ninguna BR aprobada ni código** (la 24 bis es una excepción diferida a BR-FIS-003, pendiente del contador, ver (2)). Siguen DEC-295, DEC-310, DEC-311 y DEC-358: no hay timbrado productivo):**
+
+*Marcas.* **A** respondida por el coordinador (decisión de producto, configuración o política; ya decidida por Ortega o una DEC; ya respondida por el contador el 6-dic, DEC-245; o dato técnico que el repositorio ya cita). **B** respondida con salvaguarda: comportamiento conservador y **validación diferida** que no bloquea la construcción y bloquea solo el encendido productivo; se repasa con el contador en la corrida de certificación (pregunta 29). No se agregó criterio fiscal propio ni se citaron fuentes nuevas.
+
+(1) **Respondidas, clase A (20).**
+- **1** un régimen y un RFC por empresa, el de DEC-353 (0). **3** lugar de expedición = código postal de la sucursal; fecha en su zona horaria. **4** cinco datos del receptor (RFC, nombre tal como la constancia, régimen, código postal, uso), con aviso de privacidad (B14). **5** solo al cliente de la venta salvo público en general (`fis.receptor.no_es_el_cliente`); extranjeros fuera de E1. **34** genéricos solo `XAXX010101000` y `XEXX010101000` (`Fiscal.Aplicacion/Emisor.cs:13`).
+- **8** sin importación (DEC-168). **10** primero se cobra, después se factura (F4). **14** descarga e impresión en E1; correo después (F17). **32** el PDF muestra clave **y descripción** del catálogo vigente.
+- **16** valores fijos de la guía de la global; un concepto por tasa y por abono (decisión de Ortega en DEC-245 sobre B6 y SPEC-FIS-004; P-6 al proveedor sigue abierta y se valida en la certificación); partir solo al pasar `fis.global_maximo_documentos` (1000), en orden cronológico, con forma por parte. **18** complemento como iteración propia, por abono y sin sustitución (DEC-356). **19** flujo de efectivo (DEC-353). **17** regularización con motivo 04 (DEC-355). **21** y **40** no se responden aparte: quedan **cubiertas por 40A y 40B** (DEC-357 (9 a)), que siguen con el contador.
+- **23** primero se cancelan las notas y luego se sustituye (`CancelarComprobante.cs:129-131`). **27** un certificado por empresa, cargado por el dueño; avisos 60, 30, 15 y 7 días. **28** CFDI Express, solo demostración (DEC-189, B1, DEC-295). **29** lista ampliada de casos de certificación más las validaciones diferidas. **35** el proveedor guarda el certificado y sella (B2).
+
+(2) **Respondidas con salvaguarda, clase B (14).**
+- **11** precio neto por concepto (decisión de Ortega en DEC-245; F18 sustituida). **Validación diferida: B4 del contador sigue abierta** (`docs/propuestas/fis/respuestas-contador.md:12`): el contador respondió que el descuento debe reflejarse en el CFDI; queda registrado. **25** tolerancia **$0.01 por comprobante**, decidida por Ortega (DEC-245): `fis.tolerancia_centavos` = 1 y `fis.ajuste_centavos_maximo` = **0.01** (sustituye el 0.02 de DEC-166, que queda como antecedente). **Validación diferida: B5 del contador sigue abierta** (`respuestas-contador.md:13`: la tolerancia la define el contador).
+- **2** E1 solo en `MXN`, sin retenciones, impuestos locales, comercio exterior ni carta porte; lo que lo requiera no se arma y se lista en «ventas sin comprobante». **7** clave por categoría con excepciones por producto, sin clave genérica (DEC-245 B12); la tabla D4 se valida en la certificación. **12** línea de importe cero: se conserva `fis.documento.linea_en_cero` y la venta se lista; parámetro nuevo `fis.linea_cero_omitir` (empresa, `false`). **13** aviso a las 12 h (`fis.alerta_cola_horas`) y rearmado a las 70 h solo si consta que no se timbró (`Cola/ReglasDeRecuperacion.cs:3-14`). **33** sin fecha anterior; referencia a la nota de papel y aviso al capturar en un mes distinto.
+- **15** `fis.global_periodicidad` = `mensual` y `fis.global_automatica` = `false` al instalar (DEC-245 B7); venta sin amparar de un periodo cerrado, listada y nunca sola al periodo siguiente. **30** DEC-354; por parte; varios abonos de una venta en el periodo con formas distintas **no se suman** (DEC-354 (3 bis) «no se programa»): si ese comprobante es el mayor, la global queda «pendiente de elegir forma» y el responsable elige una de las formas usadas. **36** todas las globales afectadas; los pagos anteriores, bloqueados por la 38.
+- **20** nota de crédito de factura nominativa: `fis.egreso_tipo_relacion` = `01` (B10), `fis.egreso_uso_cfdi` = `G02`, `fis.egreso_forma_pago` = `factura`, fijados al instalar; un egreso de una factura `PPD` con saldo queda en espera (`fis.nota_credito.en_espera`, motivo nuevo). **24 bis** devolución cuyo egreso daría 0.00: se registra en VEN, INV y FIN sin timbrar egreso, estado «sin egreso por importe cero», listada en pendientes fiscales. Es una **excepción diferida a BR-FIS-003** (regla dura 9), pendiente del contador; la BR no cambia hasta su respuesta. **24** y **26** método de redondeo y reparto de centavos, ya construidos; se validan en la certificación (DEC-142, DEC-353 (9)).
+
+(3) **Siguen con el contador, clase C (10):** 37, 38, 39, 41, 40A y 40B (bloquean la construcción por DEC-355 (7) y DEC-358); 9 solo (a) saldo a favor y (b) anticipos; 6 tratamiento de impuestos por familia; 22 plazos legales; 31 objeto de impuesto de una venta sin impuestos en la global. **Contradicción evitada:** responder aquí 37 a 41 contradiría DEC-355 (7) («Validación del contador antes de programar»); no se aplicaron. Bloqueaban la construcción 11 preguntas; ahora 6.
+
+(4) **Consecuencia medida de (2) 25.** La simulación de SPEC-FIS-001 movió una línea hasta 0.0169: con `fis.ajuste_centavos_maximo` = 0.01 esos casos responden 422 `BR-CAT-006` y quedan en «ventas sin comprobante». Se cuentan en la certificación; si no son raros, decide Ortega si se separa el tope de la línea del de la diferencia. No es pregunta al contador.
+
+**Documentos enmendados (borrador):** SPEC-FIS-001 («Enmienda DEC-359»: respuestas, valores de instalación, `fis.linea_cero_omitir`, estado «sin egreso por importe cero», PDF con descripciones; CP-FIS-522 a 526); notas en SPEC-FIS-004 §12, SPEC-VEN-001, SPEC-VEN-003 y SPEC-POS-001. Ficha **IT-1365** («No lanzar» hasta que Ortega apruebe la enmienda; la parte de la 30 espera IT-1358). `docs/cuestionario-contador-por-temas.md` queda con las 10 de (3).
+
+**Pendiente de validación del contador antes del timbrado productivo:** las diez preguntas de (3), las validaciones diferidas de (2) (incluidas B4 y B5 del 6-dic, abiertas) y la excepción de la 24 bis.

@@ -25,7 +25,7 @@ Quien tiene **Consultar y escribir el costo de referencia y consultar el margen 
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Escribe una fecha real como AAAA-MM-DD o elígela en el calendario.» | La fecha no existe o está incompleta. | Corríjala. |
+| «Escriba una fecha real como AAAA-MM-DD o elíjala en el calendario.» | La fecha no existe o está incompleta. | Corríjala. |
 | «La fecha no puede ser futura.» | La fecha es posterior a hoy. | Elija hoy o antes. |
 
 ## Relacionado

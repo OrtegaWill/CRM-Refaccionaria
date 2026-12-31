@@ -398,3 +398,7 @@ Esta sección no cambia alcance, contratos, reglas ni el estado de la especifica
 - §13: la pregunta 2 está resuelta (DEC-204). No se verificó que las preguntas 1, 3 y 4 tengan respuesta.
 
 **No se verificó:** los cuerpos de §6.1 campo por campo; NFR-USA-01 (venta sin ratón); impresión con equipo real.
+
+## Nota DEC-359 (2026-12-30; borrador)
+
+Pregunta 33 del cuestionario: no se admite fecha anterior. Al capturar una venta anotada en papel durante una caída, el cajero puede indicar la referencia y la fecha de la nota (dato informativo que no cambia la fecha de la venta); si esa fecha es de un mes anterior al de la captura, la pantalla avisa: «Esta venta se registra en el mes de hoy.» El aviso no bloquea y no cambia la fecha. El modo emergencia sigue esperando ADR-015 (DEC-093). Ficha IT-1365.
