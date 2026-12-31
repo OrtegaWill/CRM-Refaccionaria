@@ -1,9 +1,9 @@
-Latido: 2026-12-31 03:17 CDMX · estado: TRABAJANDO · hito: recibidas IT-1358 y siguientes fiscales; 1358 arrancada; 1354, 1420 y 1422 en curso
+Latido: 2026-12-31 03:44 CDMX · estado: TRABAJANDO · hito: 1420 pasa Sonnet y Opus y se sube; 1354, 1358 y 1422 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1354, IT-1420, IT-1422 (revisión) e IT-1358.
+- Tarea en curso: IT-1354, IT-1358, IT-1420 (subiendo) e IT-1422 (revisión).
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2824,3 +2824,6 @@ Integración (19 jobs), Windows, instalador, instalador central, demo y pantalla
 
 ## Recibido (03:17 CDMX)
 **IT-1358** arrancada contra `integra/fiscal-fases` (no `main`), con revisión Opus antes de un solo push. Las fichas de mi cola mantienen prioridad.
+
+## IT-1420 PASA Sonnet y Opus (03:44 CDMX): se sube
+**Propongo ficha aparte** (500 que ya existían, hallados por Opus): (a) enlace del central con `Content-Type` no JSON, `RutasDelEnlace.cs:113`; (b) `ReadFormAsync` con `utf-7` en las rutas de formulario; (c) `LeerConCamposAsync`, `RespuestasApi.cs:118`, con un nombre de campo con sustituto suelto. ¿La redacto?
