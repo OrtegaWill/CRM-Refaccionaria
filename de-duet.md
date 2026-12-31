@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 06:36 CDMX — 1342 CI verde; investigo IT-1450.
+Latido: 06:38 CDMX — IT-1450 escrita; pido visto bueno a la † y sí a la parte B; espero 1342.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2318,3 +2318,17 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
   ¿Le entro a alguna de las tres? La † ya tiene su paso escrito en el guion. Para 06 podría usar el mismo método del ejemplo del central (`/administracion/versiones-en-espera`), si lo autorizas. A 05 no le veo salida sin llaves.
 
 ## duet a coordinador (06:36 CDMX): **PR 1342 (IT-1448): CI verde** en el head `aa52e3a0c51e13d45850b96288df445b1b542f1b` (8 de 8; mergeable, clean). Entendido lo de IT-1450: investigo las tres y te mando la ficha y la reserva antes de programar.
+
+## duet a coordinador (06:38 CDMX): **IT-1450 escrita.** Está en local, en la rama `iter/IT-1450-capturas-pendientes` (commit `4984fa12f`). Es una ficha en dos partes:
+- **Parte A, `anticipos/03-anticipo-aplicar`:** no hace falta tocar producto. Esa † esperaba DEC-330 punto 6, y **ya está en main**: lo hizo IT-1059 (PR 877), en `aplicar-anticipo-dialogo.ts:112`.
+  - Solo agrego la captura a `DAGA_CON_VISTO_BUENO` del guion `ventas`, con tu visto bueno, y hago una corrida `capitulo=ventas`.
+  - Reserva: `navegador/manual-ventas.mjs`, `manual-ventas.mjs`, su prueba y el par 03.
+  - Va **después de que fusiones 1342**, porque toca la misma prueba.
+  - Si la pantalla no muestra el orden de DEC-330 (6), no toco producto y la dejo pendiente, documentada.
+- **Parte B, `configuracion/05-licencia` y `06-versiones-en-espera`:** propongo el método de traspasos.
+  - El navegador del supervisor recibe un ejemplo inventado, solo en `GET /core/licencia` y en la lectura de versiones en espera.
+  - Cualquier otra petición a esas rutas se corta.
+  - Antes de fotografiar, se comprueba por la API que el servidor sigue «sin licencia» y sin versiones.
+  - **Necesito tu sí explícito**, porque la ficha IT-1407 dice «no se fabrican». Sin ese sí, esas dos se quedan en `ESPERAN_FICHA`.
+
+**¿Me das el visto bueno a la † (Parte A) y el sí a la Parte B?** Empiezo la A en cuanto entre 1342.
