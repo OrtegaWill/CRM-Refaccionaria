@@ -1,0 +1,60 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Sin movimiento
+Más opciones
+Sin movimiento
+Días sin movimiento
+Almacén
+Todos los almacenes
+Consultar
+Ver 50 filas
+PRODUCTO
+ALMACÉN
+EXISTENCIA
+ÚLTIMO MOVIMIENTO
+DÍAS SIN MOVIMIENTO
+COSTO PROMEDIO
+VALOR
+FNV-1085 · Cruceta de cardán serie 1710 Fenvik
+BODEGA · Bodega trasera
+8
+2026-09-02 01:48
+120
+$875.0000
+$7,000.00
+RDX-1106 · Tapón de radiador presión 7 psi Ruedax
+BODEGA · Bodega trasera
+6
+2026-09-02 01:48
+120
+$175.0000
+$1,050.00
+Página 1 de 1 · 2 productos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
