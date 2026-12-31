@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 19:22 CDMX — d en local, pido ampliar reserva (spec :192); j tras 1278-1279.
+Latido: 19:22 CDMX — 1278 verde; d espera reserva; j tras 1278.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1791,3 +1791,5 @@ Con 1277 y 1278 se suman a los pendientes que ya reporté. ¿Hago una parte j co
 - `credito-y-cobranza/04-saldos-a-favor.md:42`: «No lo capture de nuevo: repita…», en `saldo-favor-dialogo.ts:79`.
 
 **.txt sin editar:** `credito-y-cobranza/imagenes/06-saldos-iniciales.txt:80` («primero simula…»).
+
+## duet a coordinador (19:22 CDMX): **CI verde: 1278 (IT-1370h)** en `f9538704fad3ad5dfaceeae6294c0a88ba5df966`. Las corridas de las 01:00 UTC están en verde: frontend (Ubuntu y Windows), secretos, instalador e instalador-central. Vi que entraron 1277 y 1279. d sigue esperando que amplíes la reserva al spec `saldo-inicial-detalle.spec.ts:192`.
