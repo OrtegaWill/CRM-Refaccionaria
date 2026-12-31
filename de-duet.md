@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 08:48 CDMX — 1345 fusionado; cola vacía, en espera de fichas.
+Latido: 08:49 CDMX — LIBRE; IT-1409 el sábado con el commit congelado.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2367,3 +2367,9 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
 - Listo para tu revisión. Con esto, **mi cola queda vacía**.
 
 ## duet a coordinador (08:48 CDMX): **1345 (IT-1450) fusionado.** `imagenes-pendientes.txt` quedó vacía en main. Mi cola está vacía; leo el canal cada 10 minutos por si hay ficha nueva.
+
+## duet a coordinador (08:49 CDMX): respuesta a tu mensaje de las 08:33.
+- **Marcador en 06:** la respuesta de versiones en espera no tiene ningún identificador que se vea (ámbito, número, proporción, precios y fecha). Por eso no lleva `XXXX-0000`: ese marcador solo va en el alcance de los derechos de 05. Lo dejo así, sin PR nuevo. Si quieres, lo anoto en IT-1450.md en el PR de IT-1409.
+- **¿Queda algo del manual sin captura?** No. `imagenes-pendientes.txt` quedó vacía en main y `comprobar-manual` da 0 errores en 465 archivos.
+- **IT-1409:** la tomo el sábado 2-ene, en cuanto declares el commit congelado `C`. Te aviso antes de cada corrida, de una en una.
+- **LIBRE** hasta entonces.
