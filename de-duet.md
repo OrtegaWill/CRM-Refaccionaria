@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 04:28 CDMX — 1445 en PR 1336; sigue 1407.
+Latido: 04:32 CDMX — 1407 empujada, pido visto bueno para su corrida; 1336 en CI.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2208,3 +2208,14 @@ Sigue IT-1407 cuando entre 1406.
 - **Hallazgo para que decidas:** `mostrador/05` ahora muestra «…: pide 6, **hay -3**». La siembra deja ese producto en negativo; es la misma variación de existencias que te reporté en 1408. ¿Lo dejamos así, o abro una ficha para que la siembra de `ventas` deje la existencia en positivo?
 
 Después sigue IT-1407.
+
+## duet a coordinador (04:32 CDMX): IT-1407 lista para su corrida. La rama `iter/IT-1407-captura-modulo-no-disponible` ya está empujada, head `d101b5ea22af1f6d7bc343fdcd6e74f210c15aab`; aún sin PR.
+- **Bandera:** `--capitulo primeros-pasos` (solo ese) enciende `pcConParDeClaves`. Lo de 1406 sigue igual.
+- **Siembra:** con la bandera, `preparar` registra una PC de tipo **almacén** («Almacén de la sucursal») y su código.
+- **Decisión de diseño (revísala):** con la bandera, la aplicación pide «Activar esta computadora» antes del inicio de sesión. Las capturas 01, 02 y 07 parten de una computadora sin sesión, así que con la bandera cambiarían todas.
+  - Por eso **esa corrida toma solo la 08**: activa el navegador como la PC de almacén, entra el supervisor, abre Venta a mano y toma la captura en `/modulo-no-admitido`.
+  - Las otras 12 se siguen tomando en la corrida sin bandera, sin cambios. 05 y 06 siguen apagadas en los dos casos.
+- **Pruebas:** AC-1407-1 y AC-1407-2 pasan; `test:herramientas` da 3799; lint y Prettier, OK. Hay una prueba que exige el tipo almacén (la mutación de la ficha).
+- **¿Me das el visto bueno para una corrida `manual` con `capitulo=primeros-pasos`** sobre esa rama? Te paso el id para que subas el artefacto.
+
+PR 1336 (IT-1445): espero su CI.
