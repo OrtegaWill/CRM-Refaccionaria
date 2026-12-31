@@ -1,9 +1,9 @@
-Latido: 2026-12-31 04:07 CDMX · estado: TRABAJANDO · hito: Q-136 (1354 NO PASA: folios pueden repetirse); 1358 y 1422 en curso; 1420 subiendo
+Latido: 2026-12-31 04:11 CDMX · estado: TRABAJANDO · hito: 1354 pospuesta (Q-136 = C); 1420 subiendo; 1358 y revisión de 1422 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1354 (revisión), IT-1358, IT-1420 (subiendo) e IT-1422 (revisión).
+- Tarea en curso: IT-1358, IT-1420 (subiendo) e IT-1422 (revisión); después 1423 y 1425.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2841,3 +2841,6 @@ Verde en local. Decisiones del programador que se revisan: prefijo acotado a 10,
 Con `RFX` solo caben 4 caracteres del código de sucursal; de 5 a 7 (hoy permitidos) se compactan y chocan: `SUC18`/`SUC67`, `SUR05`/`SUR37`, `NORTE13`/`NORTE26`, en todos los tipos de documento. Con códigos de hasta 4 no pasa.
 **Opciones:** (A) ampliar el prefijo a 15, con migraciones de CORE, VEN (4 tablas) y TAL, fuera de la reserva. (B) sin migraciones: el código que no quepa literal con la marca **conserva el formato de hoy, sin marca** (código entero), y nada se compacta. (C) posponer 1354 a después del demo.
 **Recomiendo B** si DEC-350 permite series sin marca; si exige la marca siempre, **C**. ¿Cuál?
+
+## Recibido Q-136 = C (04:11 CDMX)
+IT-1354 pospuesta. Queda en la rama local `iter/IT-1354-marca-de-folios` (`1b57d5fd6`, con commits, sin push). Al retomarla: opción **A** como la describiste (ampliar a 15, reservar `EMG`, prueba de no colisión 1–7 × 20, series existentes intactas).
