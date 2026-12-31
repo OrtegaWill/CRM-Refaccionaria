@@ -83,7 +83,7 @@ Si la venta a la que se aplicó el anticipo se cancela o se devuelve, el importe
 | «El importe es mayor que lo que falta por cobrar.» <!-- error: ven.documento.pago_excede_saldo --> | El importe pasa de lo que se debe. | Baje el importe. |
 | «No tiene un turno abierto. Ábralo en Caja.» <!-- error: BR-POS-001 --> | No hay turno. | Abra su turno en `/caja/turno`. |
 | «Su turno es de un día anterior. Haga el corte en Caja y abra uno nuevo.» <!-- error: pos.turno.de_dia_anterior --> | El turno es de otro día. | Haga el corte y abra uno nuevo. |
-| «Hay un anticipo sin confirmar. No recibas otro hasta saber si ese quedó registrado.» | Un anticipo anterior quedó sin respuesta. | Consulte o reintente ese primero. |
+| «Hay un anticipo sin confirmar. No reciba otro hasta saber si ese quedó registrado.» | Un anticipo anterior quedó sin respuesta. | Consulte o reintente ese primero. |
 
 ### Si no llega la respuesta
 

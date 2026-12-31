@@ -5,12 +5,13 @@
 | Módulo | FIS (lee FIN y POS por contratos neutros; no cambia VEN) |
 | Entrega | E1 ampliada (venta a crédito con emisor por flujo de efectivo); se enciende solo con `fis.facturar_credito` |
 | Estado | **Borrador: requiere aprobación de Ortega y validación del contador.** No se programa (regla dura 1, DEC-032). Todo lo marcado **PROPUESTA** es del coordinador y está **pendiente de validación del contador antes del timbrado productivo**. Sin timbrado productivo (DEC-295, DEC-310, DEC-311) |
-| Depende de | SPEC-FIS-004 (operación 3 de C7, tablas `fis_aplicacion*` y distribución §6.3), SPEC-FIS-001 (§6.1 puntos 4, 5, 7, 8, 10, 11 y 13), SPEC-FIS-002 (adaptador; **requiere enmienda para pagos**), SPEC-FIN-001 (§5.1, §15.13), especificación de pendientes fiscales y clasificación (DEC-353 punto 13 d, **sin escribir**), IT-1354 (folios) |
-| Decisiones | DEC-353 (puntos 0, 1, 2, 5, 6, 10, 11, 13 a, 14, 15); DEC-347 (3); DEC-349 (4 y 5); DEC-245; DEC-142; DEC-110; P-11 cerrada (`docs/propuestas/fis/respuestas-contador.md`) |
+| Depende de | SPEC-FIS-004 (operación 3 de C7, tablas `fis_aplicacion*` y distribución §6.3), SPEC-FIS-001 (§6.1 puntos 4, 5, 7, 8, 10, 11 y 13), SPEC-FIS-002 (adaptador; **requiere enmienda para pagos**), SPEC-FIN-001 (§5.1, §15.13), **SPEC-FIS-005** (pendientes fiscales y clasificación, DEC-353 punto 13 d; borrador por DEC-356), IT-1354 (folios) |
+| Decisiones | DEC-353 (puntos 0, 1, 2, 5, 6, 10, 11, 13 a, 14, 15); DEC-347 (3); DEC-349 (4 y 5); DEC-245; DEC-142; DEC-110; P-11 cerrada (`docs/propuestas/fis/respuestas-contador.md`); **DEC-356** (1), (2), (4) y (6) |
+| Enmienda DEC-356 (2026-12-30; decisión de Ortega; **Borrador: requiere validación del contador antes del timbrado productivo**; ficha IT-1363, no lanzar) | **Un `P` por abono (`por_abono`) como modo inicial y sin sustitución de un `P` emitido**: validada por el contador, según Ortega 2026-12-30. El modo agrupado se agrega cuando el contador confirme las disposiciones y no se programa. FIS nunca rechaza un abono por motivo fiscal. C8 (formas de pago) se declara en `Finanzas.Contratos` y lo implementa POS. La nominativa facturada completa no admite descuento por liquidación en la primera versión. Toca la cabecera, §2, §4.3, §6.1, §6.2, §6.6, §10 y §12 |
 
 > **Qué es firme y qué no.** Es **criterio confirmado** (DEC-353 punto 2): en la venta **nominativa** a crédito se emite al vender y entregar un CFDI de ingreso (`I`) por el total, método `PPD` y forma `99`; por los pagos se emiten CFDI tipo `P`, que **pueden ser individuales o agrupar pagos del mismo receptor, conforme a las disposiciones aplicables** (no se supone un `P` por abono); el plazo ordinario es a más tardar el 5.º día natural del mes siguiente al del pago. Es **dato del proveedor** (P-11): timbra el complemento Pagos 2.0; `POST /v1/invoices/{id}/payments` para un pago a una factura; `POST /v1/payments` para un pago de 1 a 100 documentos del mismo emisor, receptor y moneda (un REP, un timbre); calcula saldo anterior, insoluto y parcialidad (la asigna si no se envía); vista previa sin gasto `POST /v1/payments/preview`; rechaza con 400 antes de gastar el sobrepago, la parcialidad fuera de secuencia y la factura liquidada o no `PPD`; cancelar un REP restaura el saldo; una factura ligada a un REP vigente no se cancela; idempotencia con el id del pago del sistema. **Todo lo demás es PROPUESTA — pendiente de validación del contador antes del timbrado productivo**: la forma de agrupar, el aviso del plazo, el reparto de impuestos del pago, la reversa de un abono ya incluido, saldos iniciales y anticipos, y `PUE`/`PPD` para la venta facturada ya liquidada. Los valores fijos del comprobante `P` (uso, clave de producto, unidad, moneda, objeto de impuesto) y los nombres de los nodos y atributos del complemento **no se escriben aquí de memoria**: la ficha los toma del estándar Pagos 2.0 y de la Guía de llenado oficiales vigentes y los comprueba contra el catálogo cargado (DEC-353 punto 13 a). Repositorio público: importes inventados, sin RFC ni nombres reales.
 
-> **Agrupación y sustitución (DEC-353 punto 13 a).** DEC-353 (13 a) pide contemplar **agrupar pagos del mismo receptor** y la **sustitución** del `P`. Esta especificación **propone** para la primera versión **un `P` por abono (`por_abono`) y sin sustitución** (solo cancelar y reemitir). Es una **PROPUESTA que se aparta de lo que pide DEC-353 (13 a), a decidir por Ortega**; no se da por hecha.
+> **Agrupación y sustitución (DEC-353 punto 13 a; decididas por DEC-356 punto 1).** DEC-353 (13 a) pidió contemplar **agrupar pagos del mismo receptor** y la **sustitución** del `P`. Esta especificación propuso para la primera versión **un `P` por abono (`por_abono`) y sin sustitución** (solo cancelar y reemitir). **Ortega lo aprobó el 2026-12-30 y lo da por validado por el contador, según Ortega 2026-12-30** (DEC-356): `por_abono` es el **modo inicial** (parámetro) y el modo agrupado se agrega cuando el contador confirme las disposiciones aplicables, **sin especificarse ni programarse ahora**. Esto **no habilita el timbrado productivo**: lo demás marcado PROPUESTA sigue pendiente del contador y del PAC.
 
 ## 1. Objetivo
 
@@ -20,7 +21,7 @@ Que cada cobro de una venta nominativa a crédito facturada `PPD` quede amparado
 
 **Incluye**
 - La emisión del `P` desde las aplicaciones fiscales `nominativa` de C7 (SPEC-FIS-004 §5.1), idempotente por (`abonoId`, `documentoVentaId`).
-- Agrupación (PROPUESTA, §6.2), parcialidad, saldo anterior, importe pagado y saldo insoluto por documento relacionado; impuestos del pago por tasa (§6.3).
+- Un `P` por abono (modo inicial, DEC-356, §6.2), parcialidad, saldo anterior, importe pagado y saldo insoluto por documento relacionado; impuestos del pago por tasa (§6.3).
 - Estados, cola, reintentos y recuperación sin duplicar (reutiliza SPEC-FIS-001 §6.1 punto 8 y SPEC-FIS-002 §6.2).
 - Aviso del plazo del día 5, **que no bloquea** (PROPUESTA, §6.5).
 - Cancelación del `P`; corrección; reversa de un abono ya incluido (PROPUESTA, pendiente del contador, §6.6).
@@ -30,8 +31,8 @@ Que cada cobro de una venta nominativa a crédito facturada `PPD` quede amparado
 **No incluye**
 - La emisión del `I` `PPD` al vender: es la de SPEC-FIS-001 con `fis.facturar_credito` encendido y régimen confirmado (DEC-353 puntos 2 y 11); aquí solo se exige que exista timbrado.
 - Distribución de abonos entre conceptos y tasas: SPEC-FIS-004 §6.3 (se usa).
-- Captura de la solicitud de factura del comprador y pendientes fiscales: especificación (d), sin escribir.
-- Descuento por liquidación en la venta nominativa facturada completa: **decisión abierta de Ortega y el contador** (DEC-353 punto 15); hoy se rechaza con `fin.abono.descuento_sobre_facturado`.
+- Captura de la solicitud de factura del comprador y pendientes fiscales: SPEC-FIS-005 (borrador, DEC-356).
+- Descuento por liquidación en la venta nominativa facturada completa: **DEC-356 (6)** lo cierra para la primera versión: **no se admite** y el sistema avisa antes de cobrar («Esta venta ya está facturada completa; no admite descuento por liquidación», `fin.abono.descuento_sobre_facturado`). El egreso por ese descuento es de una segunda versión, con validación del contador.
 - Moneda extranjera (`fis.documento.moneda_no_admitida`), pagos de terceros, factoraje, retenciones: fuera.
 - Pantallas: ficha aparte.
 
@@ -72,7 +73,7 @@ Migración propuesta **`fis/00NN_complemento_de_pago`**, posterior a la de SPEC-
 | Código | Nivel | Por omisión | Nota |
 |---|---|---|---|
 | `fis.complemento_emision` | empresa | `automatica` | `automatica`: la tarea arma el `P` en cuanto la aplicación y su `I` timbrado existen. `manual`: una persona lo emite desde la lista de pendientes |
-| `fis.complemento_agrupacion` | empresa | `por_abono` | **PROPUESTA que se aparta de DEC-353 (13 a), a decidir por Ortega:** único valor habilitado en la primera versión (§6.2). Agrupar por receptor, solo con decisión de Ortega, respuesta del proveedor y validación del contador |
+| `fis.complemento_agrupacion` | empresa | `por_abono` | **Modo inicial (DEC-356 punto 1; validado por el contador, según Ortega 2026-12-30).** Único valor habilitado (§6.2). El modo agrupado por receptor se agrega cuando el contador confirme las disposiciones y el proveedor responda; no se programa ahora |
 | `fis.complemento_maximo_documentos` | empresa | 100 | Límite confirmado del proveedor (P-11); más documentos se parten en varios `P` del mismo abono |
 
 ### 4.4 Lo que se usa
@@ -139,12 +140,12 @@ En la misma transacción del cambio, con `IEventos`, versión 1: los existentes 
 
 ### 6.1 Del abono a la aplicación
 
-Lo hace SPEC-FIS-004 §6.1 dentro de la transacción de FIN: la aplicación `nominativa` queda `pendiente_de_incorporar` con su distribución por clase. **La venta nunca espera al complemento** y el abono nunca se rechaza por motivos fiscales.
+Lo hace SPEC-FIS-004 §6.1 dentro de la transacción de FIN: la aplicación `nominativa` queda `pendiente_de_incorporar` con su distribución por clase. **La venta nunca espera al complemento** y el abono nunca se rechaza por motivos fiscales (**DEC-356 punto 2**, decisión de Ortega): lo fiscal queda pendiente con alerta; con FIS deshabilitado se cobra igual y FIS recupera el estado al habilitarse (SPEC-FIS-004 §6.2). CP-FIS-477 y CP-FIS-478.
 
-### 6.2 Agrupación — **PROPUESTA**
+### 6.2 Agrupación — modo inicial `por_abono` (DEC-356 punto 1)
 
-- **`por_abono` (PROPUESTA para la primera versión; DEC-353 (13 a) pide contemplar agrupar por receptor: decide Ortega):** un `P` por abono, con **un** pago (el abono: fecha y forma) y un documento relacionado por cada `I` que cobra, hasta `fis.complemento_maximo_documentos`; más documentos se parten en varios `P` del mismo abono. **El monto del pago de cada `P` es la suma de los importes pagados de los documentos de ese `P`**; la suma de los montos de los `P` del abono es la de sus aplicaciones `nominativa`. Razón: el abono ya es un pago del sistema con su id, folio, fecha y forma; un abono es de un solo cliente (mismo receptor) y en MXN (mismo emisor, receptor y moneda, P-11); y una reversa afecta a un solo `P`.
-- **Agrupar varios abonos del mismo receptor en un `P`** (DEC-353 lo admite «conforme a las disposiciones aplicables»): **no se habilita** hasta que el proveedor confirme si un REP admite varios pagos y el contador valide el criterio. Queda previsto en el modelo (`fis_pago.numero`).
+- **`por_abono` (modo inicial; decisión de Ortega, validada por el contador según Ortega 2026-12-30, DEC-356):** un `P` por abono, con **un** pago (el abono: fecha y forma) y un documento relacionado por cada `I` que cobra, hasta `fis.complemento_maximo_documentos`; más documentos se parten en varios `P` del mismo abono. **El monto del pago de cada `P` es la suma de los importes pagados de los documentos de ese `P`**; la suma de los montos de los `P` del abono es la de sus aplicaciones `nominativa`. Razón: el abono ya es un pago del sistema con su id, folio, fecha y forma; un abono es de un solo cliente (mismo receptor) y en MXN (mismo emisor, receptor y moneda, P-11); y una reversa afecta a un solo `P`.
+- **Agrupar varios abonos del mismo receptor en un `P`** (DEC-353 lo admite «conforme a las disposiciones aplicables»): **no se habilita ni se programa** (DEC-356); se agrega cuando el contador confirme las disposiciones y el proveedor confirme si un REP admite varios pagos. Queda previsto en el modelo (`fis_pago.numero`).
 - Un abono con aplicaciones a ventas `publico_general` y `nominativa` (mismo cliente, operaciones distintas): solo las `nominativa` van al `P`; las otras, a la global (SPEC-FIS-004).
 - **Forma de pago del pago:** la de mayor importe en `fis_aplicacion_forma` (mismo criterio que SPEC-FIS-001 §6.1 punto 11); empate → `impedimento` `fis.forma_pago.requerida` y la elige una persona en `POST /complementos`. *Para el contador:* si un abono pagado con varias formas debe ir en varios pagos.
 
@@ -181,9 +182,9 @@ Lo inicia la tarea `fis.complementos` (cada minuto y tras cada timbrado de una `
 
 ### 6.6 Cancelación, corrección y reversa
 
-- **Solo se cancela el último `P` vivo de cada factura** — **PROPUESTA**. Un `P` se cancela solo si, en **cada** `I` que relaciona, su documento es el de mayor `num_parcialidad` entre los activos; si no, 422 `fis.complemento.no_es_el_ultimo`. Así, al cancelar, el saldo anterior y la parcialidad del `P` siguiente quedan bien definidos (no hay huecos ni saldos que dependan de un `P` intermedio cancelado). Para corregir uno intermedio se cancelan antes los posteriores, del último hacia atrás.
+- **Solo se cancela el último `P` vivo de cada factura** (DEC-356 punto 1, decisión de Ortega). Un `P` se cancela solo si, en **cada** `I` que relaciona, su documento es el de mayor `num_parcialidad` entre los activos; si no, 422 `fis.complemento.no_es_el_ultimo`. Así, al cancelar, el saldo anterior y la parcialidad del `P` siguiente quedan bien definidos (no hay huecos ni saldos que dependan de un `P` intermedio cancelado). Para corregir uno intermedio se cancelan antes los posteriores, del último hacia atrás.
 - **Cancelar un `P`** (`POST /comprobantes/{id}/cancelar`, motivo `02` en esta entrega; SPEC-FIS-001 §6.1 punto 13): al acuse, `activo = 0` y sus aplicaciones vuelven a `pendiente_de_incorporar` **retenidas** (`requiere_atencion`, «complemento cancelado; libérelas para reemitir»); no las toma otro `P` hasta `POST /aplicaciones/{id}/liberar`. **PROPUESTA.**
-- **Sustituir un `P` (motivo `01`): no se ofrece en la primera versión — PROPUESTA que se aparta de DEC-353 (13 a), a decidir por Ortega.** El proveedor restaura el saldo al cancelar (P-11); un sustituto timbrado antes de cancelar el original sería sobrepago ante el proveedor. Se corrige cancelando (02) y reemitiendo. **Pendiente del proveedor y del contador.**
+- **Sustituir un `P` (motivo `01`): no se ofrece** (DEC-356 punto 1; decisión de Ortega, validada por el contador según Ortega 2026-12-30). El proveedor restaura el saldo al cancelar (P-11); un sustituto timbrado antes de cancelar el original sería sobrepago ante el proveedor. Se corrige cancelando (02) y reemitiendo; `POST /comprobantes/{id}/sustituir` sobre un `P` responde 422 `fis.comprobante.transicion_no_valida` (CP-FIS-482).
 - **Cancelar o sustituir una `I` con `P` vivos:** 422 `fis.comprobante.con_relacionados` con la lista (P-11: el proveedor tampoco lo admite). Primero se cancelan los `P`.
 - **Reversa de un abono ya incluido en un `P`** — **PROPUESTA, pendiente de validación del contador** (DEC-353 punto 15):
   - `P` `pendiente` o `porConfirmar`: la reversa se rechaza (`fin.abono.reversa_bloqueada_por_factura_pendiente`, SPEC-FIS-004 §5.1).
@@ -270,6 +271,7 @@ Integración con MySQL desechable y simulador del proveedor ampliado con las rut
 | CP-FIS-333 | Cancelar la `I` y armar un `P` a la vez: nunca un `P` vivo sobre una `I` cancelada |
 | CP-FIS-338 | Orden de bloqueos en el `P`: reversa del abono contra el timbrado, el rechazo y la cancelación concluida del `P`, a la vez, 50 veces cada una: sin interbloqueo; en cada ruta la primera espera es sobre `ven_documento` (`performance_schema.data_lock_waits`); el estado final de las aplicaciones es uno de los de §6.6 |
 | CP-FIS-334 | Cancelar el `P` de la parcialidad 1 con la 2 vigente: 422 `fis.complemento.no_es_el_ultimo`; cancelar la 2 y luego la 1: admitido |
+| CP-FIS-482 | **Sin sustitución (DEC-356):** `POST /comprobantes/{id}/sustituir` sobre un `P` timbrado responde 422 `fis.comprobante.transicion_no_valida`; no se crea comprobante ni se encola nada; el simulador no cuenta timbre |
 
 **Volumen**
 
@@ -296,6 +298,8 @@ Integración con MySQL desechable y simulador del proveedor ampliado con las rut
 14. Admitir la cancelación de un `P` intermedio → CP-FIS-334.
 15. Conciliar contra la suma de bases a seis decimales sin llevarla a centavos, tomar la del `P` como la que manda, o exigir la igualdad en un `P` parcial → CP-FIS-302, 337.
 16. Tocar `fis_aplicacion` en el timbrado o la cancelación del `P` sin tomar antes `ven_documento` → CP-FIS-338.
+17. **Sustitución de `P` (DEC-356):** admitir el motivo 01 o `sustituir` sobre un `P` → CP-FIS-482.
+18. **Abono rechazado por motivo fiscal (DEC-356):** que el armado o la operación 3 de C7 devuelvan un error que revierta el abono → CP-FIS-477 (SPEC-FIS-004).
 
 ## 11. Plan técnico
 
@@ -324,7 +328,7 @@ Integración con MySQL desechable y simulador del proveedor ampliado con las rut
 ## 12. Preguntas abiertas
 
 **Para el contador (bloquean el timbrado productivo, no la construcción contra el simulador):**
-1. **Agrupación:** ¿un `P` por abono (propuesta) basta, o se deben agrupar los pagos del mes de un receptor? Con qué criterio «conforme a las disposiciones aplicables».
+1. ~~**Agrupación:** ¿un `P` por abono (propuesta) basta, o se deben agrupar los pagos del mes de un receptor?~~ **Validada por el contador, según Ortega 2026-12-30 (DEC-356):** `por_abono` como modo inicial; el modo agrupado, cuando el contador confirme las disposiciones.
 2. **Abono con varias formas de pago:** un pago con la forma de mayor importe (propuesta) o un pago por forma.
 3. **Impuestos del pago:** reparto por clase sobre lo pendiente (propuesta, SPEC-FIS-004 §6.3) o factor de proporción de la Guía; decimales.
 4. **Reversa de un abono ya incluido en un `P` timbrado:** cancelar el `P` con motivo 02 (propuesta) u otro camino.
@@ -339,10 +343,10 @@ Integración con MySQL desechable y simulador del proveedor ampliado con las rut
 **Para el proveedor (pendiente de dato):** varios pagos en un REP; búsqueda de un REP por referencia propia; ruta y motivos de cancelación de un REP; si los egresos entran en su cálculo de saldo; sustitución (motivo 01) de un REP frente a la restauración de saldo.
 
 **Para Ortega:**
-12. **DEC-353 (13 a) pide contemplar agrupar y sustituir; esta especificación propone `por_abono` sin sustitución para la primera versión, a decidir por Ortega.** Además: `fis.complemento_emision` automática por omisión.
-13. Cancelar solo el último `P` vivo de cada factura (`fis.complemento.no_es_el_ultimo`).
+12. ~~DEC-353 (13 a) pide contemplar agrupar y sustituir; esta especificación propone `por_abono` sin sustitución.~~ **Decidida (DEC-356 punto 1).** Sigue para Ortega: `fis.complemento_emision` automática por omisión.
+13. ~~Cancelar solo el último `P` vivo de cada factura.~~ **Decidida (DEC-356 punto 1).**
 14. Sin permisos nuevos (se reutilizan `fis.factura.emitir`, `fis.factura.cancelar` y `fis.comprobante.consultar`).
-15. La decisión abierta de DEC-353 punto 15 (descuento por liquidación en la venta nominativa facturada completa) no se resuelve aquí.
+15. ~~La decisión abierta de DEC-353 punto 15.~~ **Cerrada para la primera versión por DEC-356 (6):** no se admite el descuento; el egreso, en una segunda versión con validación del contador.
 
 ## 13. Aprobación
 

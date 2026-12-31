@@ -193,7 +193,7 @@ Folio del proveedor, Tipo, Proveedor, Fecha, Total, Estado y Registrado. Estados
 
 ### Campos y filtros
 
-**Tipo** y **Estado** en la lista. En la captura: **Tipo de documento**, **Proveedor**, **Folio del proveedor**, **Fecha del documento (AAAA-MM-DD)**, **Vence (AAAA-MM-DD)**, **Subtotal**, **Impuestos (escribe 0 si no hay)**, **Observaciones (opcional)** y las casillas de recepciones o devoluciones.
+**Tipo** y **Estado** en la lista. En la captura: **Tipo de documento**, **Proveedor**, **Folio del proveedor**, **Fecha del documento (AAAA-MM-DD)**, **Vence (AAAA-MM-DD)**, **Subtotal**, **Impuestos (escriba 0 si no hay)**, **Observaciones (opcional)** y las casillas de recepciones o devoluciones.
 
 ### Atajos de teclado
 

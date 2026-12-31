@@ -20,7 +20,7 @@ export type ResultadoApi<T> =
 /** Plazo de las peticiones de caja y venta (H8, IT-267; diseño aprobado en DEC-214). */
 export const ESPERA_CAJA_Y_VENTA_MS = 30_000;
 export const MENSAJE_SIN_CONTESTACION =
-  'El servidor de la sucursal no contestó a tiempo. No sabemos si la operación quedó registrada: no la captures de nuevo.';
+  'El servidor de la sucursal no contestó a tiempo. No sabemos si la operación quedó registrada: no la capture de nuevo.';
 /** Código propio del cliente para un plazo vencido: es respuesta perdida (`sin-red`), nunca rechazo. */
 export const CODIGO_PLAZO_VENCIDO = 'cliente.plazo_vencido';
 

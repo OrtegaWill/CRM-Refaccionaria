@@ -64,10 +64,10 @@ El panel **Documento** con su folio: estado (**Confirmado** o **Cancelado**), **
 | **Observaciones (opcional)** | Nota libre | A su criterio | El de cancelar | No falla |
 | **Cancelar la venta** | Envía la cancelación y pide la autorización | Al final | Autoriza: Autorizar la cancelación de una venta <!-- permiso: ven.cancelacion.autorizar --> | Ver los mensajes del [capítulo](README.md#si-algo-sale-mal) |
 | **Reintentar** | Vuelve a leer los pagos de la venta | Si no se pudieron leer | El de cancelar | «No se pudieron leer los pagos; sin ellos no se puede cancelar.» |
-| **Imprimir comprobante de reembolso** | Imprime el comprobante del dinero devuelto | Después de un reembolso | Cobrar documentos, registrar reembolsos y reimprimir comprobantes <!-- permiso: pos.cobro.registrar --> | «No se pudo imprimir. El reembolso ya está registrado: reintenta o reimprime desde Ventas.» |
+| **Imprimir comprobante de reembolso** | Imprime el comprobante del dinero devuelto | Después de un reembolso | Cobrar documentos, registrar reembolsos y reimprimir comprobantes <!-- permiso: pos.cobro.registrar --> | «No se pudo imprimir. El reembolso ya está registrado: reintente o reimprima desde Ventas.» |
 | **Listo** | Cierra el resultado | Al terminar | Ninguno adicional | No falla |
 
-El botón **Cancelar la venta** queda apagado mientras se leen los pagos, mientras hay un envío sin resolver o si no hay motivos dados de alta. En ese último caso verá «Todavía no hay motivos configurados para esto. Pide al administrador que los dé de alta en Administración, Catálogos, Motivos.».
+El botón **Cancelar la venta** queda apagado mientras se leen los pagos, mientras hay un envío sin resolver o si no hay motivos dados de alta. En ese último caso verá «Todavía no hay motivos configurados para esto. Pida al administrador que los dé de alta en Administración, Catálogos, Motivos.».
 
 ### Formulario de devolución
 
@@ -77,7 +77,7 @@ La tabla de líneas tiene las columnas **Producto y destino de la pieza**, **Ven
 |---|---|---|---|---|
 | **Devolver** (cantidad por línea) | Cantidad que regresa, con punto decimal | En cada producto que regresa | Registrar devoluciones de venta <!-- permiso: ven.devolucion.registrar --> | «No queda nada por devolver de esta línea.», «Solo queda … por devolver.» o «Escriba la cantidad con punto decimal (hasta cuatro decimales).» |
 | **Destino** | **Regresa a la venta**, **No vendible** o **No reingresa** | En cada línea que devuelve | El de devolver | «Elija el destino de la pieza.» |
-| **Almacén de regreso** | Almacén al que entra la pieza | Solo si el sistema lo pide | El de devolver | «No hay un almacén activo para ese destino. Avisa al administrador.» |
+| **Almacén de regreso** | Almacén al que entra la pieza | Solo si el sistema lo pide | El de devolver | «No hay un almacén activo para ese destino. Avise al administrador.» |
 | **Reembolso** / **Saldo a favor** | Qué se hace con el dinero | Siempre | El de devolver | «Para dejar saldo a favor hace falta un cliente identificado, no el público en general.» <!-- error: ven.devolucion.cliente_no_identificado --> |
 | **Referencia del reembolso** | Folio o referencia de la devolución | Cuando la forma de pago la pide | Cobrar documentos, registrar reembolsos y reimprimir comprobantes <!-- permiso: pos.cobro.registrar --> | «Escriba la referencia del reembolso.» |
 | **Motivo de la devolución** | Elige el motivo | Siempre | El de devolver | «Elija el motivo.» |
@@ -85,7 +85,7 @@ La tabla de líneas tiene las columnas **Producto y destino de la pieza**, **Ven
 | **Devolver solo lo que queda** | Cambia la cantidad por la que todavía se puede devolver | Si otra caja devolvió una parte | El de devolver | Ver el aviso **Otra caja ya devolvió parte de esta venta** |
 | **Reintentar** | Vuelve a leer los almacenes o los pagos | Si no se pudieron leer | El de devolver | «No se pudieron leer los pagos; sin ellos no se puede reembolsar.» |
 | **Registrar la devolución** | Envía la devolución y pide la autorización | Al final | Autoriza: Autorizar una devolución de venta <!-- permiso: ven.devolucion.autorizar --> | Ver los mensajes del [capítulo](README.md#si-algo-sale-mal) |
-| **Imprimir comprobante de reembolso** | Imprime el comprobante del dinero devuelto | Después de un reembolso | Cobrar documentos, registrar reembolsos y reimprimir comprobantes <!-- permiso: pos.cobro.registrar --> | «No se pudo imprimir. El reembolso ya está registrado: reintenta o reimprime desde Ventas.» |
+| **Imprimir comprobante de reembolso** | Imprime el comprobante del dinero devuelto | Después de un reembolso | Cobrar documentos, registrar reembolsos y reimprimir comprobantes <!-- permiso: pos.cobro.registrar --> | «No se pudo imprimir. El reembolso ya está registrado: reintente o reimprima desde Ventas.» |
 | **Listo** | Cierra el resultado | Al terminar | Ninguno adicional | No falla |
 
 Si el reembolso no alcanza con lo que se puede reembolsar de los pagos, verá «Lo reembolsable de los pagos no alcanza» y el importe que falta: elija **Saldo a favor** o avise a un supervisor. El botón **Registrar la devolución** queda apagado mientras se calcula o mientras falten datos.
@@ -102,4 +102,4 @@ El cuadro **Se necesita autorización** muestra la **Acción**, el **Valor solic
 
 ### Atajos de teclado
 
-**Esc** cierra el panel. Si hay una captura a medias, se pregunta «Hay una captura sin guardar. Si sales ahora se pierde. ¿Salir y descartarla?».
+**Esc** cierra el panel. Si hay una captura a medias, se pregunta «Hay una captura sin guardar. Si sale ahora se pierde. ¿Salir y descartarla?».

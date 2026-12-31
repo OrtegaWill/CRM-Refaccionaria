@@ -30,7 +30,7 @@ import { enfocarPrimerError } from './foco';
       <section class="tarjeta" aria-labelledby="portal-invitada" data-invitacion-unica>
         <h1 id="portal-invitada">Invitación creada</h1>
         <ui-aviso tono="advertencia" titulo="Se muestra una sola vez">
-          Entrega este código a la persona invitada por un medio seguro. Al salir de esta pantalla
+          Entregue este código a la persona invitada por un medio seguro. Al salir de esta pantalla
           ya no se podrá ver.
         </ui-aviso>
         <p class="secreto" data-codigo>{{ i.codigo }}</p>

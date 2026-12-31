@@ -214,7 +214,7 @@ describe('Anticipos: recuperar tras recargar (IT-101; SPEC-VEN-003 §5.1)', () =
     expect(texto(m.f)).not.toContain('venta');
     (m.f.nativeElement.querySelector('[data-recibir]') as HTMLButtonElement).click();
     await vueltas(m.f);
-    expect(texto(m.f)).toContain('No recibas otro');
+    expect(texto(m.f)).toContain('No reciba otro');
     expect(document.querySelector('app-anticipo-recibir')).toBeNull();
     m.ctl.expectNone(`${POS}/cobros`);
     m.ctl.match(() => true);
@@ -240,7 +240,7 @@ describe('Anticipos: recuperar tras recargar (IT-101; SPEC-VEN-003 §5.1)', () =
       ctl.expectNone(ANTICIPO);
       (f.nativeElement.querySelector('[data-recibir]') as HTMLButtonElement).click();
       await vueltas(f);
-      expect(texto(f)).toContain('No recibas otro');
+      expect(texto(f)).toContain('No reciba otro');
       expect(document.querySelector('app-anticipo-recibir')).toBeNull();
       ctl.expectNone(`${POS}/cobros`);
       expect(localStorage.getItem('pos.diario-de-cobros')).toContain('otra-viva');

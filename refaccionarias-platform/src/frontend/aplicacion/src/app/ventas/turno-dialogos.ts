@@ -146,7 +146,7 @@ const SIN_SABER = {
       @switch (op.fase()) {
         @case ('por-confirmar') {
           <ui-aviso tono="advertencia" titulo="No sabemos si se registró" data-por-confirmar>
-            No se recibió respuesta. No lo captures de nuevo.
+            No se recibió respuesta. No lo capture de nuevo.
             <button
               uiBoton
               type="button"

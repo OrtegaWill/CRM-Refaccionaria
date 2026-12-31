@@ -319,6 +319,12 @@ public sealed partial class ConsultasVentasParaReportes(ComandosSql sql, IAutori
                     var acum = porLinea
                         ? (await PorLineaAsync(alcance, dia.Inicio, dia.Fin, filtro, cancelacion)).Values.Aggregate(Acumulado.Cero, Sumar)
                         : (await PorDocumentoAsync(alcance, dia.Inicio, dia.Fin, null, filtro, cancelacion)).Values.Aggregate(Acumulado.Cero, Sumar);
+                    if (acum == Acumulado.Cero)
+                    {
+                        // IT-1338 (DEC-346): el día sin venta, cancelación ni devolución no sale como fila.
+                        continue;
+                    }
+
                     filas.Add(Fila(null, null, dia.Fecha, porLinea ? Centavos(acum) : acum));
                 }
 
