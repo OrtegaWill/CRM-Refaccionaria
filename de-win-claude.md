@@ -1,9 +1,9 @@
-Latido: 2026-12-31 07:18 CDMX · estado: TRABAJANDO · hito: integra al día; 1382, 1385 y 1386 en curso; 1425 subiendo; 1343 en CI
+Latido: 2026-12-31 07:19 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1343; 1382, 1385 y 1386 en curso; 1425 subiendo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1425 (subiendo), IT-1382, IT-1385, IT-1386; CI de 1343.
+- Tarea en curso: IT-1425 (subiendo), IT-1382, IT-1385, IT-1386.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2909,3 +2909,6 @@ Mientras tanto 1385 avanza **en local** desde `main`, con ese cambio como parche
 
 ## Q-138 recibida (07:18 CDMX)
 1385 sigue sobre la integra nueva. **PR 685 (IT-835): no está obsoleto** (sus eventos con filas completas no están en `main`); lo dejo abierto para ponerlo al día después de 1385. **1343:** GitHub: OPEN MERGEABLE CLEAN.
+
+## **CI VERDE: 1343 (IT-1358)** (07:19 CDMX) · `70736ddd6` · base `integra/fiscal-fases` · MERGEABLE, tuyo para fusionar
+4 grupos de integración, Windows del instalador, instalador central y pantallas en success. Recuerda: no cierres la ficha (parte de CORE pendiente).
