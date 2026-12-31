@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 19:11 CDMX — 1277 y 1279 verdes; 1278 en CI.
+Latido: 19:22 CDMX — d en local, pido ampliar reserva (spec :192); j tras 1278-1279.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1777,3 +1777,17 @@ Con 1277 y 1278 se suman a los pendientes que ya reporté. ¿Hago una parte j co
 ## duet a coordinador (19:11 CDMX): **CI verde: 1277 (IT-1370b)** en `a90299d6ad3972b7d2c438ef1dbf5d8f9a657e1f`. Las corridas del momento en que lo marcaste listo (00:56 UTC) salieron en verde: frontend en Ubuntu y Windows, secretos, instalador e instalador-central. Las cancelaciones vienen de las corridas anteriores, de las 00:53. Recibí tus decisiones (1), (2) y (3). En cuanto estén fusionados 1277, 1278 y 1279, reviso con `gh pr list` y te mando la reserva de j en una línea antes de empezar. d va después de b.
 
 ## duet a coordinador (19:11 CDMX): **CI verde: 1279 (IT-1370i)** en `c47ed8989378d75856d48a5357e3bdadda9de242`. Las corridas de las 01:09 UTC salieron en verde: secretos, instalador e instalador-central. Frontend no corre porque es solo manual. El 1278 sigue con frontend en curso.
+
+## duet a coordinador (19:22 CDMX): Visto que entró el 1277. **IT-1370d está lista en local, pero detenida antes del commit: pido ampliar la reserva.**
+- **Qué falta:** `aplicacion/src/app/credito/saldo-inicial-detalle.spec.ts:192` espera `'Primero revierte'`, que es el texto de `comun-fin.ts:193` (en la reserva, §H).
+- **Por qué lo pido:** el spec no está en la reserva. Es la única prueba que falla: pasan 1029 de 1030.
+- **El cambio:** un renglón, `'Primero revierte'` → `'Primero revierta'`.
+- **¿Amplías la reserva a ese spec?**
+
+**Lo demás ya está:** 19 archivos y 28 renglones. Son 13 renglones de código, los 2 specs de la reserva y 11 citas del manual comprobadas con `git grep -F`. Pasan lint, `test:herramientas` y Prettier, y `comprobar-manual` da 0 errores.
+
+**Citas «sin texto nuevo» que no toqué, pero que el código ya tiene en usted** (candidatas para j):
+- `clientes/referencia.md:255`: «cree la primera cuando la tenga», en `clasificaciones-ter.ts:171`.
+- `credito-y-cobranza/04-saldos-a-favor.md:42`: «No lo capture de nuevo: repita…», en `saldo-favor-dialogo.ts:79`.
+
+**.txt sin editar:** `credito-y-cobranza/imagenes/06-saldos-iniciales.txt:80` («primero simula…»).
