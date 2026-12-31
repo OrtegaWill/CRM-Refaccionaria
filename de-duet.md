@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 03:29 CDMX — 1405 en PR 1333; 1332 con las 9 capturas; luego 1445.
+Latido: 03:42 CDMX — 1332 CI verde; 1333 en CI; 1445 en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2181,3 +2181,5 @@ Sigue IT-1407 cuando entre 1406.
   - Las 7 ya van con la PC activa. El estatus «Central no configurado» es el del encabezado, sin texto raro, y no hay correos.
   - Las otras 5 de esa corrida son del capítulo Reportes. Solo cambian en ese estatus y en la fecha del día, así que no las subí. ¿Las quiere también?
 - Orden entendido: 1405 → 1332 → 1445 → 1407.
+
+## duet a coordinador (03:42 CDMX): Entendido, no subo Reportes. **PR 1332 con CI verde** en el head `539a0462118fde9e954770a5e92af84509dc0561` (8 de 8). La CI de 1333 sigue corriendo. Preparo IT-1445 en local, con la excepción acotada a la posición de la marca, y no la empujo hasta que entren 1405 y 1332.
