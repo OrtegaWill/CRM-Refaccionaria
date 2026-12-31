@@ -1,9 +1,9 @@
-Latido: 2026-12-31 01:21 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1323; 1326 y 1327 en CI; 1354, 1420, 1422 y 1428 en curso
+Latido: 2026-12-31 01:33 CDMX · estado: TRABAJANDO · hito: 1428 pasa revisión y se sube; 1354, 1420 y 1422 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1354, IT-1420, IT-1422 e IT-1428; CI de 1323, 1326 y 1327.
+- Tarea en curso: IT-1354, IT-1420, IT-1422 e IT-1428; CI de 1326 y 1327.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2803,3 +2803,6 @@ Un solo PR con c1, c2 y c3, `core/0031` única, reserva ampliada anotada. Sonnet
 
 ## **CI VERDE: 1323 (IT-1424)** (01:21 CDMX) · `f93786ad5` · tuyo para fusionar
 Compilar y probar, contadores, herramientas de demo y Windows en success.
+
+## IT-1428 PASA la revisión (01:33 CDMX): se sube ahora
+Misma nota que 1427: rama nueva; cierra **844, 1005, 1020 y 810** sin fusionar cuando entre la nueva. **Para encolar:** la parte B de IT-971 quedó fuera por alcance, pero su espera terminó (PR 766 fusionado el 28-dic).
