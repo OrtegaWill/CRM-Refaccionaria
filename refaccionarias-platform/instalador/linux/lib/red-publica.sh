@@ -24,12 +24,12 @@ rp_ipv6_valida() {  # direcciones IPv6 con o sin prefijo; solo caracteres y estr
 rp_demasiado_amplia() {  # 0 si el rango deja entrar a (casi) todo internet
   local d="$1" p=""
   [[ "$d" == */* ]] && { p="${d#*/}"; d="${d%/*}"; }
+  # Por la longitud del prefijo, con CUALQUIER dirección (203.0.113.7/0 o 128.0.0.0/1 abren media internet igual que 0.0.0.0/0): IPv4 < 8, IPv6 < 16.
+  # Sin prefijo, solo se rechaza la dirección «cero» (0.0.0.0, ::).
   if [[ "$d" == *:* ]]; then
-    [[ "$d" =~ ^(0*:)+0*$ || "$d" == "::" ]] || return 1          # solo direcciones "cero" (::, 0:0:...)
-    [ -z "$p" ] || [ "$((10#$p))" -lt 16 ]
+    if [ -n "$p" ]; then [ "$((10#$p))" -lt 16 ]; else [[ "$d" =~ ^(0*:)+0*$ || "$d" == "::" ]]; fi
   else
-    [[ "$d" =~ ^0+(\.0+){3}$ ]] || return 1
-    [ -z "$p" ] || [ "$((10#$p))" -lt 8 ]
+    if [ -n "$p" ]; then [ "$((10#$p))" -lt 8 ]; else [[ "$d" =~ ^0+(\.0+){3}$ ]]; fi
   fi
 }
 # Imprime una IP o rango por línea, sin espacios, si TODA la lista es válida y acotada. Si no, no imprime nada, dice por qué en la salida de

@@ -41,13 +41,14 @@ puerto_en_uso() {  # puerto: 0 lo usa otra instalación del equipo (aunque esté
   [ -n "$escucha" ]
 }
 cerrar_puertos() {
-  local registro="$CARPETA/configuracion/cortafuegos.abierto" gestor puerto servicio zona reglas uso cerrados=0 pendientes=0
+  local registro="$CARPETA/configuracion/cortafuegos.abierto" gestor puerto servicio zona z reglas uso cerrados=0 pendientes=0
   if [ -f "$registro" ]; then
     while read -r gestor puerto servicio zona <&3; do
       [[ "$puerto" =~ ^[0-9]+$ ]] && [ "$servicio" = "$SERVICIO" ] || { pendientes=1; continue; }
       if [ "$gestor" = ufwdesde ]; then   # IT-1268: regla "ufw allow from <rango> to any port <puerto>"; el rango va en el campo de la zona
         reglas="$(ufw show added 2> /dev/null || true)"
-        if [ -n "$zona" ] && grep -qxF "ufw allow from $zona to any port $puerto proto tcp comment '$SERVICIO'" <<< "$reglas" \
+        z="${zona%/32}"; z="${z%/128}"   # ufw muestra una IP sola sin /32 ni /128
+        if [ -n "$zona" ] && grep -qxF "ufw allow from $z to any port $puerto proto tcp comment '$SERVICIO'" <<< "$reglas" \
            && ufw delete allow from "$zona" to any port "$puerto" proto tcp > /dev/null; then
           echo "ufw: $zona ya no puede llegar al puerto $puerto."; cerrados=1; sed -i "\#^ufwdesde $puerto $servicio $zona\$#d" "$registro"
         else pendientes=1; fi

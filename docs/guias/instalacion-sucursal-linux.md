@@ -319,6 +319,8 @@ Si falta o falla alguna condición, sale con **3** y **no cambia nada**; el mens
 
 **Después:** las PC abren `https://<dominio>` sin advertencia; el equipo autorizado entra y uno no autorizado no. No hay autoridad local ni `confiar-pc`. El certificado se renueva solo (un emisor aparte, solo por el puerto 80) y una tarea cada hora lo convierte para el servidor, **sin reiniciarlo**. Si la renovación falla y al certificado vigente le quedan menos de 14 días, la tarea falla y deja el aviso en `<carpeta>/registro/alertas.log`: revíselo (y `journalctl -u plataforma-sucursal-emisor`).
 
+**Cuidado con el cortafuegos al cambiar de red:** de local a público, una regla anterior que abra el 443 a todos (la que puso el modo local) hace que el instalador se NIEGUE (sale 3, no cambia nada): ciérrela antes con `ufw delete` y repita. Al revés, de público a local el 443 se reabre a todos y las reglas por rango y la del 80 quedan: revíselas con `ufw status`.
+
 **Pasar de local a público (`--cambiar-red`):** se reinstala con las opciones de arriba y `--cambiar-red`. **Hay que autorizar de nuevo cada PC**: su llave pertenece a la dirección anterior; en las PC con certificado se repite el guion de autorizar. El servicio se reinicia en ese paso.
 
 **Límites y lo que no cubre la CI:** `restaurar.sh` reinstala como `local` (para público, pase las opciones a mano al instalador). La CI prueba todo con un emisor ACME de prueba (Pebble) y direcciones de documentación; **Let's Encrypt, el DNS y un VPS reales se comprueban a mano, con acta**, en la primera instalación (guarde el resultado en `docs/aceptacion/`).

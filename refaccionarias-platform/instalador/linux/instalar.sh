@@ -53,7 +53,7 @@ Red (SPEC-INS-001, enmienda DEC-342; solo Linux):
   --correo-certificado C correo para el aviso de la autoridad de certificados
   --permitir-desde L     lista de IP o rangos que pueden llegar al 443 (203.0.113.7,198.51.100.0/24). Sin lista no se instala; no admite 0.0.0.0/0 ni ::/0
   --confirmo-sin-internet "SIN INTERNET NO SE VENDE"   sin internet las PC de este servidor NO venden; hay que escribir esa frase (sin terminal, aquí)
-  Requisito: ufw o firewalld ACTIVO y negando por omisión la entrada, en IPv4 e IPv6. El instalador no lo activa. Detalle en el LEEME.
+  Requisito: ufw ACTIVO y negando por omisión la entrada, en IPv4 e IPv6; con --red publico SOLO se admite ufw (firewalld u otro se niega). El instalador no lo activa. Detalle en el LEEME.
   --acme-url URL --acme-raiz ARCHIVO   (pruebas) emisor ACME propio y su raíz; sin ellos se usa Let's Encrypt
 Versiones del central (SPEC-SYN-002 §8.5; ver LEEME, «Clave pública de versiones»):
   --clave-publica-versiones ARCHIVO   clave PÚBLICA (PEM) con la que esta sucursal verifica las versiones que publica el central. Sin ella la
@@ -679,10 +679,26 @@ fi
 # certificado público; una tarea de root lo convierte en pki/servidor.pfx, que el servidor toma sin reiniciar y entrega con su cadena completa.
 USUARIO_EMISOR="$SERVICIO-emisor"; UNIDAD_EMISOR="$SERVICIO-emisor.service"; PUERTO_LOCAL_EMISOR=18443
 abrir_publico() {  # ufw: cada rango al 443 y el 80 para el emisor; se anota para que desinstalar.sh cierre solo lo que se abrió
-  local r reglas; reglas="$(ufw show added 2> /dev/null || true)"
+  local r reglas g pto srv zona z; reglas="$(ufw show added 2> /dev/null || true)"
+  # IT-1268 (B2): al acortar --permitir-desde se QUITAN las reglas propias que ya no están en la lista (las anotadas en cortafuegos.abierto con este
+  # servicio y este puerto, y que ufw muestra con el comentario del servicio); nunca las ajenas.
+  if [ -f "$CONF/cortafuegos.abierto" ]; then
+    while read -r g pto srv zona; do
+      [ "$g" = ufwdesde ] && [ "$pto" = "$PUERTO" ] && [ "$srv" = "$SERVICIO" ] && [ -n "$zona" ] || continue
+      grep -qxF "$zona" <<< "$LISTA_PERMITIDA" && continue
+      z="${zona%/32}"; z="${z%/128}"   # ufw muestra una IP sola sin /32 ni /128
+      if grep -qxF "ufw allow from $z to any port $PUERTO proto tcp comment '$SERVICIO'" <<< "$reglas"; then
+        ufw delete allow from "$zona" to any port "$PUERTO" proto tcp > /dev/null || die "ufw no pudo quitar la regla de $zona al puerto $PUERTO."
+        info "ufw: $zona ya no puede llegar al puerto $PUERTO (se quitó de la lista)."
+      fi
+      sed -i "\#^ufwdesde $PUERTO $SERVICIO $zona\$#d" "$CONF/cortafuegos.abierto"
+    done < "$CONF/cortafuegos.abierto"
+    reglas="$(ufw show added 2> /dev/null || true)"
+  fi
   while IFS= read -r r; do
     [ -n "$r" ] || continue
-    if ! grep -qxF "ufw allow from $r to any port $PUERTO proto tcp comment '$SERVICIO'" <<< "$reglas"; then
+    z="${r%/32}"; z="${z%/128}"
+    if ! grep -qxF "ufw allow from $z to any port $PUERTO proto tcp comment '$SERVICIO'" <<< "$reglas"; then
       ufw allow from "$r" to any port "$PUERTO" proto tcp comment "$SERVICIO" > /dev/null || die "ufw no pudo permitir $r al puerto $PUERTO."
     fi
     grep -qxF "ufwdesde $PUERTO $SERVICIO $r" "$CONF/cortafuegos.abierto" 2> /dev/null || ( umask 077; printf 'ufwdesde %s %s %s\n' "$PUERTO" "$SERVICIO" "$r" >> "$CONF/cortafuegos.abierto" )

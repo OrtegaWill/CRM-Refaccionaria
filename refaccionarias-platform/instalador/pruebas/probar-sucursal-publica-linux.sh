@@ -119,6 +119,9 @@ sin() { local o; for o in "$@"; do :; done; }   # (ayuda para leer)
 espera "1a sin --permitir-desde" 3 "permitir-desde" --red publico --direccion "$DOM" --correo-certificado operador@prueba.test --confirmo-sin-internet "$FRASE" --acme-url https://pebble:14000/dir --acme-raiz /root/minica.pem
 espera "1b con 0.0.0.0/0" 3 "todo internet" --red publico --direccion "$DOM" --correo-certificado operador@prueba.test --permitir-desde "$IP_P4/32,0.0.0.0/0" --confirmo-sin-internet "$FRASE"
 espera "1c con ::/0" 3 "todo internet" --red publico --direccion "$DOM" --correo-certificado operador@prueba.test --permitir-desde "::/0" --confirmo-sin-internet "$FRASE"
+for amplia in "203.0.113.7/0" "2001:db8::/0" "128.0.0.0/1" "8000::/1"; do   # B1: por longitud de prefijo, con cualquier dirección
+  espera "1t con $amplia (equivale a abrir media internet o todo)" 3 "todo internet" --red publico --direccion "$DOM" --correo-certificado operador@prueba.test --permitir-desde "$IP_P4/32,$amplia" --confirmo-sin-internet "$FRASE"
+done
 espera "1d con un rango mal escrito" 3 "no es una IP" --red publico --direccion "$DOM" --correo-certificado operador@prueba.test --permitir-desde "198.51.100.300/24" --confirmo-sin-internet "$FRASE"
 espera "1e sin la confirmación de que sin internet no se vende" 3 "sin internet" --red publico --direccion "$DOM" --correo-certificado operador@prueba.test --permitir-desde "$PERMITE"
 espera "1f con la confirmación mal escrita" 3 "sin internet" --red publico --direccion "$DOM" --correo-certificado operador@prueba.test --permitir-desde "$PERMITE" --confirmo-sin-internet "sin internet no se vende"
@@ -247,6 +250,25 @@ inst --red local --direccion "$DOM"
 if [ "$RC" = 3 ] && grep -q "cambiar-red" "$T/sal.txt"; then pasa "6b repetir con otra red sin --cambiar-red se niega con 3 y dice qué usar"; else falla "6b repetir con --red local sin --cambiar-red debía salir con 3 y salió $RC"; fi
 inst --direccion "$DOM"
 { [ "$RC" = 0 ] || [ "$RC" = 4 ]; } && grep -q "https://$DOM/" "$T/sal.txt" && pasa "6c repetir sin --red conserva lo instalado (publico, con la lista guardada)" || { tail -15 "$T/sal.txt" >&2; falla "6c repetir sin --red debía conservar publico y salió $RC"; }
+
+# 6d (B2): acortar --permitir-desde quita la regla propia del rango que ya no está y no toca la otra ni las ajenas.
+se bash -c 'ufw allow from 192.0.2.77 to any port 2222 proto tcp comment ajena > /dev/null'   # regla ajena: no debe tocarse
+inst "${RED_BUENA[@]}" --permitir-desde "$IP_P4/32,$IP_P6/128,192.0.2.0/24"
+ANTES="$(se bash -c 'ufw show added')"
+inst "${RED_BUENA[@]}" --permitir-desde "$IP_P4/32"
+DESPUES="$(se bash -c 'ufw show added')"; ANOTADAS="$(se bash -c 'cat /opt/plataforma/configuracion/cortafuegos.abierto')"
+if grep -q '192.0.2.0/24' <<< "$ANTES" && ! grep -q '192.0.2.0/24' <<< "$DESPUES" && ! grep -q "$IP_P6" <<< "$DESPUES" && grep -qE "from $IP_P4(/32)? to any port 443" <<< "$DESPUES" \
+   && grep -q "from 192.0.2.77 to any port 2222" <<< "$DESPUES" && ! grep -q '192.0.2.0/24' <<< "$ANOTADAS" && grep -q "ufwdesde 443 plataforma-sucursal $IP_P4" <<< "$ANOTADAS"; then
+  pasa "6d al acortar la lista se quitan las reglas de los rangos que ya no están; queda la de $IP_P4 y la ajena no se toca"
+else falla "6d la lista acortada debía quitar solo los rangos sobrantes (RC=$RC; antes=«$(grep 443 <<< "$ANTES" | tr '\n' ';')» después=«$(grep -E '443|2222' <<< "$DESPUES" | tr '\n' ';')»)"; fi
+
+# 7 desinstalar: cierra solo lo que abrió (las reglas por rango y el 80), quita el emisor y deja la regla ajena.
+se bash -c 'cd /root/p/plataforma-* && ./desinstalar.sh' > "$T/des.txt" 2>&1; RCD=$?
+UFWF="$(se bash -c 'ufw show added')"
+if [ "$RCD" = 0 ] && ! grep -q "comment 'plataforma-sucursal'" <<< "$UFWF" && grep -q "from 192.0.2.77 to any port 2222" <<< "$UFWF" \
+   && ! se bash -c 'systemctl is-active --quiet plataforma-sucursal-emisor.service || systemctl is-enabled --quiet plataforma-sucursal-certificado-publico.timer 2> /dev/null'; then
+  pasa "7 desinstalar.sh sale 0, cierra las reglas propias (443 por rango y 80), detiene el emisor y la tarea de conversión, y deja la regla ajena"
+else tail -8 "$T/des.txt" >&2; falla "7 desinstalar.sh debía cerrar solo lo propio (rc=$RCD; ufw=«$(tr '\n' ';' <<< "$UFWF")»)"; fi
 
 echo
 if [ "$FALLAS" = 0 ]; then echo "Todas las pruebas de la sucursal en servidor público pasaron."; exit 0; fi
