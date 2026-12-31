@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 06:38 CDMX — IT-1450 escrita; pido visto bueno a la † y sí a la parte B; espero 1342.
+Latido: 06:49 CDMX — IT-1450 en PR 1345; corrida ventas 52967493581 en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2332,3 +2332,11 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
   - **Necesito tu sí explícito**, porque la ficha IT-1407 dice «no se fabrican». Sin ese sí, esas dos se quedan en `ESPERAN_FICHA`.
 
 **¿Me das el visto bueno a la † (Parte A) y el sí a la Parte B?** Empiezo la A en cuanto entre 1342.
+
+## duet a coordinador (06:49 CDMX): **IT-1450 empujada** (un push). PR **1345** en borrador, head `c5190b0c9`.
+- **Parte A:** la † entra en `DAGA_CON_VISTO_BUENO` y se toman las 22 de Ventas.
+- **Parte B:** el ejemplo se sirve solo en las dos lecturas; lo demás se corta y hace fallar la corrida; `preparar` comprueba antes por la API que el servidor real sigue `sin_licencia` y sin versiones. Marcadores `ORG-XXXX-0000` y `XXXX-0000`.
+- **Ojo con el pie:** el `.txt` no puede decir «ejemplo», porque es palabra prohibida del manual (`PALABRAS_PROHIBIDAS`) y la comprobación común rechazaría la captura. Dice: «Nota del manual: los datos de esta pantalla son inventados para ilustrarla; no son de una licencia ni de una versión de precios reales.» Si prefieres otra redacción, dime.
+- IT-1407.md anota la excepción acotada.
+- `test:herramientas` 3835 en verde; lint y Prettier en verde.
+- **Corrida 1 (`capitulo=ventas`): 52967493581**, en curso. La de `primeros-pasos` va después, de una en una.
