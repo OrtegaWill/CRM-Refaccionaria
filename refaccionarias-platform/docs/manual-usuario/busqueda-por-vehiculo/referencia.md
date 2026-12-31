@@ -52,7 +52,7 @@ El campo de búsqueda, el vehículo elegido, la lista de precios y los resultado
 | **Elegir vehículo** / **Cambiar vehículo** (**Alt V**) | Abre el cuadro para elegir marca, modelo, año y motor. | Cuando conoce el vehículo del cliente. | Consultar | El mensaje aparece dentro del cuadro. |
 | **Quitar vehículo** | Busca sin vehículo. | Para ver todo lo que coincide. | Consultar | No aplica. |
 | **Lista de precios** | Muestra precios de la lista elegida. Sin lista no hay precio. | Para cotizar de palabra. | Precios | Sin el permiso o sin listas activas, no aparece. |
-| **Motor del vehículo** (aviso **Falta el motor**) | Elige el motor y repite la búsqueda. | Cuando lo pide el aviso. | Consultar | Si no hay motores que sirvan, cambie de vehículo. |
+| **Motor del vehículo** (aviso **Falta el motor**) | Elija el motor y repite la búsqueda. | Cuando lo pide el aviso. | Consultar | Si no hay motores que sirvan, cambie de vehículo. |
 | **Reintentar** | Repite la búsqueda. | Cuando aparece un error. | Consultar | Vuelve a mostrar el mensaje. |
 | **Ficha** | Abre la ficha de la parte. También con **Enter** en el renglón. | Para ver detalles y alternativas. | Consultar | La ficha muestra el mensaje y **Reintentar**. |
 | **Ver sustituto** | Abre la ficha del sustituto. | Cuando dice **Reemplazada por**. | Consultar | La ficha muestra el mensaje y **Reintentar**. |
@@ -99,7 +99,7 @@ Los selectores **Marca**, **Modelo**, **Año** y **Motor**. Al elegir el motor, 
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Marca**, **Modelo**, **Año**, **Motor** | Elige el vehículo paso por paso; cada uno se activa al elegir el anterior. | Para fijar el vehículo. | Consultar | Aparece el mensaje arriba de los selectores. Si no hay motores, dice «No hay configuraciones registradas para ese año. No se inventa un motor: pruebe con otro año.» |
+| **Marca**, **Modelo**, **Año**, **Motor** | Elija el vehículo paso por paso; cada uno se activa al elegir el anterior. | Para fijar el vehículo. | Consultar | Aparece el mensaje arriba de los selectores. Si no hay motores, dice «No hay configuraciones registradas para ese año. No se inventa un motor: pruebe con otro año.» |
 | **Cancelar** | Cierra sin cambiar nada. | Si no quiere elegir. | Consultar | No aplica. |
 
 ### Campos y filtros
@@ -135,7 +135,7 @@ Primero los selectores de vehículo, después los tipos de parte y al final las 
 | **Ver partes** | Lista las partes de ese tipo. | Cuando ya sabe qué pieza busca. | Consultar | «El tipo de parte no es válido. Elija otro.» <!-- error: aut.tipo_parte.no_valido --> |
 | **Ver las partes que no dependen del motor** | Lista partes sin elegir tipo. | Para ver de todo. | Consultar | Aparece el mensaje y **Reintentar**. |
 | **Cambiar vehículo** (aviso **Falta el motor**) | Vuelve a los selectores. | Cuando el tipo depende del motor y el vehículo no lo tiene. | Consultar | No aplica. |
-| **Motor del vehículo** | Elige uno de los motores ofrecidos y muestra las partes. | Cuando lo pide el aviso. | Consultar | «Este tipo de parte depende del motor. Elija el motor del vehículo para ver las partes.» <!-- error: aut.configuracion.motor_requerido --> |
+| **Motor del vehículo** | Elija uno de los motores ofrecidos y muestra las partes. | Cuando lo pide el aviso. | Consultar | «Este tipo de parte depende del motor. Elija el motor del vehículo para ver las partes.» <!-- error: aut.configuracion.motor_requerido --> |
 | **Reintentar** | Repite la consulta. | Ante un error. | Consultar | Vuelve a mostrar el mensaje. |
 | **Ficha**, **Ver sustituto** | Abren la ficha. | Para ver detalles. | Consultar | La ficha muestra el mensaje. |
 | **Agregar a la cotización** y **Ir a cotizar** | Juntan partes y abren la venta. | Al cotizar. | Cotizar | Sin el permiso no aparecen. |
@@ -322,7 +322,7 @@ Trabaja un producto a la vez. Sin producto dice «Elija un producto para ver y a
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Buscar producto** y **Producto** | Elige el producto. | Antes de todo. | Revisar y Consultar | «No tiene permiso para administrar vínculos», con **Volver al inicio**. Si no hay coincidencias, dice «Sin resultados para» y lo que escribió. |
+| **Buscar producto** y **Producto** | Elija el producto. | Antes de todo. | Revisar y Consultar | «No tiene permiso para administrar vínculos», con **Volver al inicio**. Si no hay coincidencias, dice «Sin resultados para» y lo que escribió. |
 | **Vincular parte** | Une el producto con una parte de referencia. | Para que sea compatible con vehículos. | Revisar | «Ese producto ya está vinculado a esa parte.» <!-- error: aut.vinculo.repetido --> |
 | **Editar** (vínculo) y **Guardar vínculo** | Cambia la opción. | Si la opción está mal. | Revisar | El mensaje aparece arriba. |
 | **Desactivar** / **Activar** (vínculo) | El vínculo deja de contar o vuelve a contar. No se borra. | Si el vínculo no procede. | Revisar | El mensaje aparece arriba. |
@@ -366,7 +366,7 @@ Estados: **Cargando**, **Incompleta**, **Con errores**, **Validada: lista para a
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
 | **Cargar una versión** | Abre o cierra la carga. | Para subir un paquete. | Versiones | «No tiene permiso para importar el catálogo» |
-| **Paquete del catálogo** | Elige el archivo. | Antes de cargar. | Versiones | «El archivo no es válido. Revise que sea el paquete del catálogo.» <!-- error: aut.version.archivo_no_valido --> |
+| **Paquete del catálogo** | Elija el archivo. | Antes de cargar. | Versiones | «El archivo no es válido. Revise que sea el paquete del catálogo.» <!-- error: aut.version.archivo_no_valido --> |
 | **Cargar versión** | Sube el archivo. Se activa al elegir archivo. | Con archivo y número listos. | Versiones | Ver los mensajes de abajo. |
 | **Detalle** (o **Enter** / doble clic) | Muestra resumen por sección y todos los errores, de 50 en 50. | Para revisar una versión. | Versiones | Muestra el mensaje y **Reintentar**. |
 | **Activar** | Pide confirmación y pone esa versión en uso. Solo en validadas. | Cuando ya revisó el resumen. | Versiones | «La versión tiene errores: corríjalos y vuelva a cargar el paquete.» <!-- error: aut.version.con_errores --> |
