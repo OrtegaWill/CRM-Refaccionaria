@@ -28,7 +28,7 @@ Sin el permiso de autorizar, solo puede registrar entradas. Un movimiento no se 
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Un retiro o una salida de caja necesita el permiso de autorizar retiros. Pide a un supervisor o gerente que lo registre, o registra una entrada.» | No puede sacar dinero. | Avise al supervisor. |
+| «Un retiro o una salida de caja necesita el permiso de autorizar retiros. Pida a un supervisor o gerente que lo registre, o registre una entrada.» | No puede sacar dinero. | Avise al supervisor. |
 | «Esa salida es mayor que el efectivo disponible en la caja.» <!-- error: pos.movimiento.excede_efectivo --> | No alcanza. | Baje el importe. |
 | «Escriba un importe mayor que cero, con punto decimal y dos decimales como máximo.» | Importe no válido. | Corríjalo. |
 | «Elija el motivo del movimiento.» <!-- error: pos.movimiento.motivo_requerido --> | Falta el motivo. | Elíjalo. |

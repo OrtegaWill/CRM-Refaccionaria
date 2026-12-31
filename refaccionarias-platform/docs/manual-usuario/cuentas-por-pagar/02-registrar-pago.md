@@ -46,7 +46,7 @@ Un pago no se edita ni se borra. Si está mal, se revierte completo y se captura
 | «Elija la forma de pago.» | Falta la forma de pago. | Elíjala. |
 | «Escriba el importe en pesos, mayor que cero, con punto decimal.» | El importe no es válido. | Escriba solo el número, con punto. |
 | «El proveedor no tiene documentos abiertos en esta sucursal.» | No hay nada que pagar. | Revise en **Por pagar**. |
-| «El pago es mayor que lo que se debe al proveedor. No hay excedente ni anticipo: baja el importe.» | El importe supera la deuda; el aviso añade cuánto se debe. | Baje el importe. |
+| «El pago es mayor que lo que se debe al proveedor. No hay excedente ni anticipo: baje el importe.» | El importe supera la deuda; el aviso añade cuánto se debe. | Baje el importe. |
 | «Un documento ya no debe tanto como se quiere aplicar. Vuelva a leer los saldos y capture de nuevo.» | El saldo cambió mientras capturaba. | Revise los saldos y reparta otra vez. |
 | «Uno de los documentos no es de este proveedor o no es de esta sucursal.» | El reparto incluye un documento que no corresponde. | Cierre y capture de nuevo. |
 | «La forma de pago no existe o no está activa.» | Dieron de baja la forma de pago. | Elija otra. |
