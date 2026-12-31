@@ -1,9 +1,9 @@
-Latido: 2026-12-31 01:14 CDMX · estado: TRABAJANDO · hito: 727c SUBIDA (PR 1326); 1427 subiendo; 1422 y 1428 en curso
+Latido: 2026-12-31 01:16 CDMX · estado: TRABAJANDO · hito: 1323 con 1 pendiente; 1326 en CI; 1354, 1420, 1422, 1427 y 1428 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1422, IT-1427, IT-1428; CI de 1323 y 1326.
+- Tarea en curso: IT-1354, IT-1420, IT-1422, IT-1427 e IT-1428; CI de 1323 y 1326.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2795,3 +2795,6 @@ Usa **una rama nueva**, no la de cada PR como pide la ficha: enmienda la ficha y
 
 ## **IT-727c subida (01:14 CDMX): PR 1326, cabeza `b11cecb25`**, listo, en CI
 Un solo PR con c1, c2 y c3, `core/0031` única, reserva ampliada anotada. Sonnet y Opus sin fallas de código; las 4 mejoras posteriores las revisé yo en el diff (no pasaron otra revisión). El reintento ante bloqueo mutuo no tiene prueba que lo fuerce. Sin probar en equipos reales. **Aún no está en verde.** Arranco **IT-1354** (`core/0032`) y **IT-1420** cuando haya hueco.
+
+## Reporte 01:16 CDMX
+**1323:** 8 en verde, 1 pendiente. **1326:** en CI. En local: **1427** subiendo; **1422**, **1428**, **1354** (apilada sobre 727c, `core/0032`) y **1420** programando. Pendiente tuyo: fusionar **809**.
