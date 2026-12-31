@@ -577,7 +577,7 @@ export class OrdenFormulario {
         );
       } else if (c === null) {
         problemas.push(
-          `${l.texto}: ${errorDeCantidad(l.costoTexto, 'escribe el costo con punto decimal (puede ser cero).')}`,
+          `${l.texto}: ${errorDeCantidad(l.costoTexto, 'escriba el costo con punto decimal (puede ser cero).')}`,
         );
       } else {
         lineas.push({

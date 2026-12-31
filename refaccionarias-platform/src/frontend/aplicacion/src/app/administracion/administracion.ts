@@ -62,6 +62,8 @@ export const SUBSECCIONES: readonly Subseccion[] = [
   { ruta: 'licencia', titulo: 'Licencia', permiso: PERMISO_PARAMETROS, bandera: 'core002' },
   // IT-709 (SPEC-SYN-002 §8.5): confirmar o rechazar una versión de precios en espera.
   { ruta: 'versiones-en-espera', titulo: 'Versiones en espera', permiso: 'syn.version.confirmar' },
+  // IT-1324 (SPEC-SYN-002 §8.9): pedir la firma del salto de folios de una restauración.
+  { ruta: 'saltos-de-folios', titulo: 'Saltos de folios', permiso: 'syn.salto_folios.solicitar' },
   {
     ruta: 'fiscal',
     titulo: 'Configuración fiscal',

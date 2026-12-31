@@ -167,7 +167,7 @@ Si una unidad cambió de dueño, ya no aparece en la lista de unidades del clien
 | «La clasificación elegida no existe o está inactiva.» <!-- error: ter.tercero.clasificacion_no_valida --> | La clasificación se desactivó | Elija otra |
 | «Ya existe una unidad con ese tipo e identificador.» <!-- error: ter.unidad.identificador_repetido --> | La unidad ya está registrada; se indica a nombre de quién | Si es de otro cliente, use **Cambiar propietario** |
 | «El propietario no existe, está inactivo o no tiene el rol de cliente.» <!-- error: ter.unidad.propietario_no_valido --> | No se puede asignar la unidad a esa ficha | Reactive la ficha o agréguele el rol de cliente |
-| «Antes de aplicar hay que simular este archivo. Simula de nuevo.» <!-- error: ter.importacion.simulacion_requerida --> | No hay una simulación vigente | Seleccione **Simular** |
+| «Antes de aplicar hay que simular este archivo. Simule de nuevo.» <!-- error: ter.importacion.simulacion_requerida --> | No hay una simulación vigente | Seleccione **Simular** |
 | «El archivo tiene errores: no se aplicó nada.» <!-- error: ter.importacion.con_errores --> | Alguna fila está mal | Corrija las filas señaladas y simule otra vez |
 | «No tiene permiso para realizar esta acción.» | Su rol no lo permite | Pida el permiso al administrador |
 | «No hay conexión con el servidor de la sucursal. Revise la red e inténtelo de nuevo.» | No hay comunicación con el servidor | Revise la red |

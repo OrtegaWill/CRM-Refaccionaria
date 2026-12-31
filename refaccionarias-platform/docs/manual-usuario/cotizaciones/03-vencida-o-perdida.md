@@ -28,7 +28,7 @@ Una cotización **Perdida** o **Convertida** ya no se cambia ni se convierte.
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
 | «Elija el motivo por el que se pierde la cotización.» <!-- error: ven.cotizacion.motivo_requerido --> | Falta el motivo. | Elíjalo. |
-| «Todavía no hay motivos configurados para esto. Pide al administrador que los dé de alta en Administración, Catálogos, Motivos.» | No hay motivos. | Avise al administrador. |
+| «Todavía no hay motivos configurados para esto. Pida al administrador que los dé de alta en Administración, Catálogos, Motivos.» | No hay motivos. | Avise al administrador. |
 
 ## Relacionado
 

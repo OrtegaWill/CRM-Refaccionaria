@@ -103,7 +103,7 @@ Dirección: `/administracion/pcs`. Columnas: **Nombre** (la suya dice «(esta PC
 | **Estado de la PC** y **Tipo de PC** | Filtran la lista | Para encontrar una PC | Administrar las PC autorizadas de la sucursal <!-- permiso: syn.dispositivo.administrar --> | «Ninguna PC coincide» y **Quitar filtros** |
 | **Registrar PC** (**Alt N**) | Crea la PC como pendiente | Computadora nueva | El mismo | «Ya existe una PC con ese nombre en esta sucursal.», «Escriba el nombre de la PC.», «Elija el tipo de PC.» |
 | **Generar código** (pendiente) | Muestra un código de un solo uso | Para activarla | El mismo | El mensaje aparece arriba de la tabla |
-| **Suspender** (activa) | Deja de operar; lo capturado se conserva en su pantalla | Pausa | El mismo | «No puedes suspender ni revocar la computadora desde la que estás trabajando. Hazlo desde otra PC.» |
+| **Suspender** (activa) | Deja de operar; lo capturado se conserva en su pantalla | Pausa | El mismo | «No puede suspender ni revocar la computadora desde la que está trabajando. Hágalo desde otra PC.» |
 | **Reactivar** (suspendida) | Vuelve a operar | Fin de la pausa | El mismo | «Esta acción no es válida en el estado actual de la PC.» |
 | **Revocar** (activa o suspendida) | Cierra sus sesiones y retira la autorización; pide escribir el nombre | Equipo que ya no se usa | El mismo | El mismo mensaje de la PC en uso |
 | **Editar** (no revocada) | Cambia nombre y tipo, sin tocar la autorización | Corregir datos | El mismo | «Otra persona cambió la PC. Se volvió a leer la lista.» |
@@ -129,7 +129,7 @@ Dirección: `/administracion/autorizaciones`. Muestra las solicitudes que usted 
 | **Estado** (**Todos**, **Pendiente**, **Aprobada**, **Rechazada**, **Vencida**, **Usada**) | Filtra; abre en **Pendiente** | Para revisar | Permiso de autorizar de la acción | «No hay autorizaciones en este estado» |
 | **Actualizar** | Vuelve a leer la lista | Esperando solicitudes | El mismo | **Reintentar** |
 | **Abrir** | Muestra la solicitud | Para resolverla | El mismo | «No existe o no tiene acceso.» |
-| **Aprobar** | Autoriza | Si procede | El mismo, con límite suficiente | «El límite de esa persona no alcanza para autorizar este valor. Pida a alguien con un límite mayor.», «Escribe el motivo de la autorización.» |
+| **Aprobar** | Autoriza | Si procede | El mismo, con límite suficiente | «El límite de esa persona no alcanza para autorizar este valor. Pida a alguien con un límite mayor.», «Escriba el motivo de la autorización.» |
 | **Rechazar** | Niega; el motivo es obligatorio | Si no procede | El mismo | «Escriba el motivo del rechazo.» |
 | **Cerrar** | Sale sin resolver | Para volver | El mismo | — |
 

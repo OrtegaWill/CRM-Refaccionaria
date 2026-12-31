@@ -211,7 +211,7 @@ Muestra **Vehículo actual** o «Sin vehículo registrado».
 | **Quitar vehículo** | Deja la unidad sin vehículo al guardar | Se anotó mal | El de unidades | El cuadro muestra el mensaje |
 | **Guardar vehículo** | Guarda vehículo, **Placa (opcional)** y **Número de serie (opcional)**; avisa «Vehículo guardado» | Al terminar | El de unidades | «Ese número de serie ya pertenece a otra unidad.» <!-- error: aut.unidad.numero_serie_repetido --> |
 
-Si la unidad está de baja: «La unidad está de baja: reactívela antes de cambiar su vehículo.» <!-- error: aut.unidad.unidad_en_baja -->. La placa y el número de serie no son obligatorios. Si el número de serie no tiene 17 caracteres o trae I, O o Q, se avisa y se puede guardar igual. Si para un año no hay motores, se lee «No hay configuraciones registradas para ese año. No se inventa un motor: prueba con otro año.».
+Si la unidad está de baja: «La unidad está de baja: reactívela antes de cambiar su vehículo.» <!-- error: aut.unidad.unidad_en_baja -->. La placa y el número de serie no son obligatorios. Si el número de serie no tiene 17 caracteres o trae I, O o Q, se avisa y se puede guardar igual. Si para un año no hay motores, se lee «No hay configuraciones registradas para ese año. No se inventa un motor: pruebe con otro año.».
 
 ### Cuadro Cambiar propietario
 
@@ -221,7 +221,7 @@ Si la unidad está de baja: «La unidad está de baja: reactívela antes de camb
 |---|---|---|---|---|
 | **Buscar al cliente nuevo** y **Cliente nuevo** | Busque y elija al nuevo dueño | Siempre | El de unidades y el de consultar terceros | «Elija al cliente nuevo.» |
 | **Cambiar propietario** y **Confirmar cambio** | Pregunta con los dos nombres y cambia; avisa «Propietario cambiado» | Al terminar | El de unidades | «La unidad está dada de baja.» <!-- error: ter.unidad.en_baja --> |
-| **Reintentar** | Envía lo mismo sin aplicarlo dos veces | «No sabemos si el cambio se guardó. Reintenta: se envía lo mismo y no se aplica dos veces.» | El de unidades | La pantalla muestra el mensaje |
+| **Reintentar** | Envía lo mismo sin aplicarlo dos veces | «No sabemos si el cambio se guardó. Reintente: se envía lo mismo y no se aplica dos veces.» | El de unidades | La pantalla muestra el mensaje |
 | **Volver a leer** | Lee la unidad otra vez | Otra persona la cambió y no se pudo releer | El de unidades | La pantalla muestra el mensaje |
 
 Sin permiso de consultar terceros se lee «Para buscar al cliente nuevo le falta el permiso ter.tercero.consultar.» (ese permiso es Consultar terceros, contactos, direcciones y unidades). Si cierra sin saber el resultado, el sistema pregunta **Cerrar sin confirmar**; revise la lista antes de repetir.
@@ -252,7 +252,7 @@ Sin permiso de consultar terceros se lee «Para buscar al cliente nuevo le falta
 | **Editar** (o **Enter** en la fila) | Cambia nombre, medida y si está **Activo**; **Guardar cambios** avisa «Cambios guardados» | Corregir o desactivar | El de cada lista | El cuadro muestra el mensaje |
 | **Crear clasificación** o **Crear tipo de unidad** | Guarda; avisa «Creado» | Al terminar | El de cada lista | «Escriba la clave.», «Escriba el nombre.» o «Elija si se mide en kilómetros o en horas.» |
 
-La **Clave** no se cambia después. Nada se borra. Con la lista vacía se lee «Los valores reales son del negocio: crea la primera cuando la tengas.» o «Sin un tipo de unidad no se puede registrar ninguna unidad. Crea el primero.».
+La **Clave** no se cambia después. Nada se borra. Con la lista vacía se lee «Los valores reales son del negocio: cree la primera cuando la tenga.» o «Sin un tipo de unidad no se puede registrar ninguna unidad. Cree el primero.».
 
 ## Importar clientes y proveedores
 
@@ -277,7 +277,7 @@ Todos usan el permiso Importar clientes y proveedores. <!-- permiso: ter.tercero
 | **Columnas de la plantilla** | Muestra cada columna y qué lleva | Al llenar el archivo | Importar | No falla |
 | **Archivo de la plantilla (.csv)** | Elige el archivo | Antes de simular | Importar | «Solo se acepta un archivo .csv. En Excel: Archivo, Guardar como, «CSV UTF-8 (delimitado por comas)».» |
 | **Simular** | Revisa el archivo sin cambiar nada | Siempre antes de aplicar | Importar, crear y editar | «El archivo no es válido: revise que tenga datos, sea CSV y use las columnas de la plantilla.» <!-- error: ter.importacion.archivo_no_valido --> |
-| **Aplicar** | Guarda todo o nada; se habilita tras simular sin errores | Cuando no hay errores | Importar, crear y editar | «El archivo ya no es el que se simuló. Simula de nuevo antes de aplicar.» <!-- error: ter.importacion.simulacion_obsoleta --> |
+| **Aplicar** | Guarda todo o nada; se habilita tras simular sin errores | Cuando no hay errores | Importar, crear y editar | «El archivo ya no es el que se simuló. Simule de nuevo antes de aplicar.» <!-- error: ter.importacion.simulacion_obsoleta --> |
 | **Reintentar el mismo envío** | Repite el envío sin duplicar | «No sabemos si el envío llegó» | Importar | La pantalla muestra el mensaje |
 | **Anteriores** y **Siguientes** | Recorren errores y advertencias | Son muchos | Importar | La pantalla muestra el mensaje |
 | **Ver** | Abre una carga anterior | Revisar un resultado | Importar | La pantalla muestra el mensaje |
@@ -285,7 +285,7 @@ Todos usan el permiso Importar clientes y proveedores. <!-- permiso: ter.tercero
 Otros mensajes del archivo:
 
 - «El archivo supera el máximo de 50,000 filas o 5 MB. Divídalo en varias cargas.» <!-- error: ter.importacion.archivo_demasiado_grande -->
-- «Antes de aplicar hay que simular este archivo. Simula de nuevo.» <!-- error: ter.importacion.simulacion_requerida -->
+- «Antes de aplicar hay que simular este archivo. Simule de nuevo.» <!-- error: ter.importacion.simulacion_requerida -->
 - «El archivo tiene errores: no se aplicó nada.» <!-- error: ter.importacion.con_errores -->
 
 El resultado se titula **Resultado de la simulación**, **Carga en proceso**, **Importación aplicada** o **La carga falló: no se aplicó nada**. El resumen da filas, correctas, con error, con advertencia, terceros creados y actualizados, y filas sin cambio. Las tablas **Errores por fila** y **Advertencias por fila** muestran **Fila** (el encabezado es la 1), **Columna** y **Detalle**. Las advertencias no detienen la carga. Entre los detalles posibles:
@@ -325,4 +325,4 @@ El permiso es Consultar los reportes de ventas de la sucursal. <!-- permiso: rep
 | **Desde (AAAA-MM-DD)** y **Hasta (AAAA-MM-DD)** | Periodo; se escriben o se eligen en el calendario | Siempre | El de ventas | «Escriba la fecha como AAAA-MM-DD.» o «No puede ser anterior a «Desde».» |
 | **Actualizar** | Vuelve a consultar | Lista vacía: «No hay consumos con esos filtros» | El de ventas | La pantalla muestra el mensaje |
 
-Antes de consultar se lee «Elija un cliente para consultar sus consumos.», «Escriba las fechas «Desde» y «Hasta» como AAAA-MM-DD.» o «La fecha «Hasta» no puede ser anterior a «Desde».». Si el cliente tiene muchas unidades: «No se ofrecen todas las unidades del cliente; para las demás consulta todas.». Si una lectura falla pero ya había datos, se lee además «Se muestra lo último que se cargó; puede estar desactualizado.».
+Antes de consultar se lee «Elija un cliente para consultar sus consumos.», «Escriba las fechas «Desde» y «Hasta» como AAAA-MM-DD.» o «La fecha «Hasta» no puede ser anterior a «Desde».». Si el cliente tiene muchas unidades: «No se ofrecen todas las unidades del cliente; para las demás consulte todas.». Si una lectura falla pero ya había datos, se lee además «Se muestra lo último que se cargó; puede estar desactualizado.».

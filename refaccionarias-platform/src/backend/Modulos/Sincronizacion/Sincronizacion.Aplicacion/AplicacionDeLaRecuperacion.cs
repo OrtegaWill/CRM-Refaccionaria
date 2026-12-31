@@ -24,13 +24,13 @@ public enum FinDeAplicacionDeRecuperacion
     /// <summary>Otra aplicación de la recuperación corre en este servidor.</summary>
     Ocupada,
 
-    /// <summary>Habría que saltar folios y no vino la confirmación: salida 3; la serie no se mueve.</summary>
+    /// <summary>Habría que saltar folios y falta la confirmación o la firma de exactamente ese salto: salida 3; la serie no se mueve.</summary>
     FaltaConfirmarElSalto,
 }
 
 /// <summary>
-/// Quién confirma que la corrida salte folios y por qué (Q-131). El comando no tiene sesión: el operador es el texto que se escribe. Hoy el salto no lleva firma de otra
-/// persona (BR-CORE-004 pendiente, IT-1322).
+/// Quién corre el salto de folios y por qué (Q-131). El comando no tiene sesión: el operador es el texto que se escribe. La confirmación sola no basta: el salto exige
+/// además la firma previa de otra persona, dada en la sucursal (BR-CORE-004, DEC-346; IT-1324).
 /// </summary>
 public sealed record ConfirmacionDeSalto(string Operador, string Motivo)
 {
@@ -87,13 +87,16 @@ public sealed record SobresNoRestaurados(string Tipo, int Cuantos, string Razon)
 /// <summary>
 /// Resultado de <c>aplicar-recuperacion</c>, contado en sobres. <see cref="Detenidos"/> son los de operaciones que no se intentaron por compartir agregado con una
 /// detenida antes; <see cref="FoliosSaltados"/> son los folios sin usar que quedan registrados en las series que esta corrida movió. <see cref="NoRestaurados"/>, por tipo, no cuenta como revisión ni cambia cómo terminó.
-/// <see cref="SaltosPendientes"/> solo trae algo cuando terminó en <see cref="FinDeAplicacionDeRecuperacion.FaltaConfirmarElSalto"/>.
+/// <see cref="SaltosPendientes"/> solo trae algo cuando terminó en <see cref="FinDeAplicacionDeRecuperacion.FaltaConfirmarElSalto"/>;
+/// <see cref="SaltoYaFirmado"/> dice entonces que ese mismo salto ya está firmado y solo falta correr con la opción.
 /// </summary>
 public sealed record ResultadoDeAplicacionDeRecuperacion(
     FinDeAplicacionDeRecuperacion Fin, int Aplicados, int Detenidos, long FoliosSaltados, IReadOnlyList<SobreEnRevision> EnRevision,
     IReadOnlyList<SobresNoRestaurados> NoRestaurados)
 {
     public IReadOnlyList<SaltoPendiente> SaltosPendientes { get; init; } = [];
+
+    public bool SaltoYaFirmado { get; init; }
 }
 
 /// <summary>Un rango de folios, con los dos extremos incluidos.</summary>
@@ -111,13 +114,16 @@ internal sealed record RangoDeFolios(long Desde, long Hasta);
 /// Lo fiscal (DEC-310), lo del núcleo y los tipos informativos (DEC-299) no se restauran a propósito mientras no tengan restaurador: se avisan por tipo, no detienen a su
 /// operación ni cuentan como revisión, y siguen <c>recibido</c> para cuando lo haya. Cualquier otro tipo sin restaurador sí es una revisión.
 /// Folios (DEC-308): lo que la operación había usado avanza la serie a ese número más <see cref="SaltoDeFolios"/> (<see cref="IFolios.AvanzarHastaAsync"/> nunca
-/// retrocede). Ningún folio se salta sin <see cref="ConfirmacionDeSalto"/>: sin ella toda la corrida va en una sola transacción, con un punto de retorno y un alcance por
-/// operación (<see cref="OperacionPrestada"/>), y si alguna serie saltó se revierte entera: no queda nada aplicado. En la misma transacción del avance se escribe el asiento <c>enlace</c>/<c>folios_saltados_restauracion</c>. Ese asiento trae la lista completa y vigente de los
+/// retrocede). Toda la corrida va en una sola transacción, con un punto de retorno y un alcance por operación (<see cref="OperacionPrestada"/>). Ningún folio se salta
+/// sin firma previa (BR-CORE-004, DEC-346; IT-1324): se confirma solo si no saltó ninguna serie, o si vino <see cref="ConfirmacionDeSalto"/> y los saltos son
+/// exactamente los de la propuesta firmada de la época vigente, que se gasta en esa misma transacción. Si no, se revierte entera y, en otra transacción y con el mismo
+/// candado, queda propuesto el salto. En la misma transacción del avance se escribe el asiento <c>enlace</c>/<c>folios_saltados_restauracion</c>. Ese asiento trae la lista completa y vigente de los
 /// folios no usados de la serie (<c>rangos</c>) y sustituye al anterior: un folio que se creía sin usar y aparece en una operación posterior sale de la lista. Vale el de
 /// mayor <c>maximoRecuperado</c>. El salto es constante: el mecanismo de parámetros de CORE no lo admite por empresa sin migración (decisión menor A de la ficha).
-/// Orden de bloqueos: candado de la recuperación → sobres de la operación → filas de los módulos → series, por tipo de documento → bitácora.
+/// Orden de bloqueos: candado de la recuperación → propuesta del salto → sobres de la operación → filas de los módulos → series, por tipo de documento → bitácora.
 /// </summary>
-public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, IConsultaDeHistorial historial, ICandadoPorClave candado, IServiceScopeFactory alcances, IReloj reloj)
+public sealed class AplicacionDeLaRecuperacion(
+    IConexionOperacion operacion, IConsultaDeHistorial historial, ICandadoPorClave candado, IServiceScopeFactory alcances, IEventos eventos, IReloj reloj)
 {
     public const string Candado = "syn.aplicacion_recuperacion";
 
@@ -144,6 +150,7 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
     public const string RazonNucleo = "nucleo";
     public const string RazonInformativo = "informativo";
     public const string RazonPc = "pc";
+    public const string RazonSaltoDeFolios = "saltoDeFolios";
 
     private const string NombreDeLaOperacion = "syn.aplicacion_recuperacion";
 
@@ -154,6 +161,10 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
 
     /// <summary>Registro de PCs de la sucursal (decisión del coordinador, 2026-12-30): literales, para que otro tipo <c>syn.pc.*</c> siga siendo una revisión.</summary>
     private static readonly HashSet<string> DePcs = new(["syn.pc.actualizada", "syn.pc.rechazada"], StringComparer.Ordinal);
+
+    /// <summary>Lo que se hizo con la firma de un salto anterior no se restaura (IT-1324): literales, como los de PCs.</summary>
+    private static readonly HashSet<string> DeSaltoDeFolios = new(
+        ["syn.salto_folios.propuesto", "syn.salto_folios.firmado", "syn.salto_folios.usado", "syn.salto_folios.sustituido"], StringComparer.Ordinal);
 
     private static readonly string[] Pendientes = [ReglasDeAplicacion.Recibido, ReglasDeAplicacion.EnRevision];
 
@@ -177,7 +188,7 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
         public static Intento Vacio { get; } = new([], [], false, null, [], []);
     }
 
-    /// <param name="confirmacion">Sin ella no se salta ningún folio; con ella van el operador y el motivo, obligatorios, a cada asiento de folios saltados.</param>
+    /// <param name="confirmacion">Sin ella no se salta ningún folio; con ella y la firma van el operador y el motivo, obligatorios, a cada asiento de folios saltados.</param>
     /// <param name="cancelacion">Cancelación de la corrida.</param>
     public async Task<ResultadoDeAplicacionDeRecuperacion> EjecutarAsync(ConfirmacionDeSalto? confirmacion, CancellationToken cancelacion)
     {
@@ -197,11 +208,29 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
         }
 
         return await candado.EnExclusivaAsync(
-            Candado, enlace.SucursalId.ToString(), ct => confirmacion is null ? AplicarSinSaltarAsync(sql, enlace, ct) : AplicarAsync(sql, enlace, confirmacion, ct),
+            Candado, enlace.SucursalId.ToString(), ct => AplicarYProponerAsync(sql, enlace, confirmacion, ct),
             new ResultadoDeAplicacionDeRecuperacion(FinDeAplicacionDeRecuperacion.Ocupada, 0, 0, 0, [], []), cancelacion);
     }
 
-    private async Task<ResultadoDeAplicacionDeRecuperacion> AplicarAsync(ComandosSql sql, Enlace enlace, ConfirmacionDeSalto? confirmacion, CancellationToken cancelacion)
+    /// <summary>La corrida y, si se revirtió porque el salto no está firmado, la propuesta en una transacción aparte: dentro de la revertida no quedaría.</summary>
+    private async Task<ResultadoDeAplicacionDeRecuperacion> AplicarYProponerAsync(ComandosSql sql, Enlace enlace, ConfirmacionDeSalto? confirmacion, CancellationToken cancelacion)
+    {
+        var resultado = await AplicarEnUnaSolaAsync(sql, enlace, confirmacion, cancelacion);
+        if (resultado.Fin != FinDeAplicacionDeRecuperacion.FaltaConfirmarElSalto)
+        {
+            return resultado;
+        }
+
+        var firmado = false;
+        await EscribirAsync(
+            async ct => firmado = await PropuestasDeSalto.ProponerAsync(
+                sql, eventos, enlace.EmpresaId, enlace.SucursalId, enlace.Id, enlace.Epoca, resultado.SaltosPendientes, reloj.Ahora, ct),
+            cancelacion);
+        return resultado with { SaltoYaFirmado = firmado };
+    }
+
+    private async Task<ResultadoDeAplicacionDeRecuperacion> AplicarAsync(
+        ComandosSql sql, Enlace enlace, ConfirmacionDeSalto? confirmacion, PropuestaFirmada? firmada, CancellationToken cancelacion)
     {
         // El lugar de una operación es el de su primer sobre en orden (época, secuencia): Distinct conserva la primera aparición.
         var operaciones = (await sql.ListarAsync(
@@ -218,7 +247,7 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
         int aplicados = 0, detenidos = 0;
         foreach (var clave in operaciones)
         {
-            var intento = await IntentarAsync(enlace, clave, bloqueadas, vigentes, confirmacion, cancelacion);
+            var intento = await IntentarAsync(enlace, clave, bloqueadas, vigentes, confirmacion, firmada?.AutorizacionId, cancelacion);
             omitidos.AddRange(intento.NoRestaurados);
             if (intento.Detenida)
             {
@@ -247,13 +276,23 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
             }
         }
 
-        if (confirmacion is null && saltos.Count > 0)
+        if (saltos.Count > 0)
         {
-            // Nada de lo anterior queda: AplicarSinSaltarAsync revierte la transacción de la corrida.
-            return new ResultadoDeAplicacionDeRecuperacion(FinDeAplicacionDeRecuperacion.FaltaConfirmarElSalto, 0, 0, 0, [], [])
+            List<SaltoPendiente> porSaltar = [.. saltos.Select(s => new SaltoPendiente(s.Key, Math.Max(s.Value.Antes, s.Value.Maximo + 1), s.Value.Despues - 1))];
+
+            // Solo exactamente lo firmado: las mismas series con los mismos rangos.
+            if (confirmacion is null || firmada is null || !firmada.Series.SequenceEqual(porSaltar))
             {
-                SaltosPendientes = [.. saltos.Select(s => new SaltoPendiente(s.Key, Math.Max(s.Value.Antes, s.Value.Maximo + 1), s.Value.Despues - 1))],
-            };
+                // Nada de lo anterior queda: AplicarEnUnaSolaAsync revierte la transacción de la corrida.
+                return new ResultadoDeAplicacionDeRecuperacion(FinDeAplicacionDeRecuperacion.FaltaConfirmarElSalto, 0, 0, 0, [], []) { SaltosPendientes = porSaltar };
+            }
+
+            await PropuestasDeSalto.UsarAsync(sql, eventos, enlace.EmpresaId, enlace.SucursalId, firmada.Id, confirmacion, reloj.Ahora, cancelacion);
+        }
+        else if (enRevision.Count + detenidos == 0)
+        {
+            // Todo entró sin saltar nada: ya no hay salto que firmar.
+            await PropuestasDeSalto.CerrarAbiertasAsync(sql, eventos, enlace.EmpresaId, enlace.SucursalId, reloj.Ahora, cancelacion);
         }
 
         var folios = saltados.Values.SelectMany(r => r).Sum(r => r.Hasta - r.Desde + 1);
@@ -270,10 +309,10 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
     }
 
     /// <summary>
-    /// Sin confirmación: la misma corrida, con las mismas operaciones, alcances y series, pero dentro de una sola transacción que se confirma únicamente si ninguna serie
-    /// saltó. No hay ensayo aparte que pueda equivocarse: lo que se mira es lo que se confirma, y un solo salto revierte todo, también las revisiones y la bitácora.
+    /// La corrida completa en una sola transacción, que se confirma únicamente si ninguna serie saltó o si saltó exactamente lo firmado. No hay ensayo aparte que pueda
+    /// equivocarse: lo que se mira es lo que se confirma, y revertir revierte todo, también las revisiones y la bitácora. La firma se bloquea antes que nada.
     /// </summary>
-    private async Task<ResultadoDeAplicacionDeRecuperacion> AplicarSinSaltarAsync(ComandosSql sql, Enlace enlace, CancellationToken cancelacion)
+    private async Task<ResultadoDeAplicacionDeRecuperacion> AplicarEnUnaSolaAsync(ComandosSql sql, Enlace enlace, ConfirmacionDeSalto? confirmacion, CancellationToken cancelacion)
     {
         ResultadoDeAplicacionDeRecuperacion? resultado = null;
         _ = await ReintentoDeOperacion.EjecutarAsync(
@@ -281,7 +320,9 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
             (_, c) => operacion.EjecutarAsync(
                 async ct =>
                 {
-                    resultado = await AplicarAsync(sql, enlace, null, ct);
+                    var firmada = confirmacion is null ? null
+                        : await PropuestasDeSalto.FirmadaAsync(sql, enlace.EmpresaId, enlace.SucursalId, enlace.Id, enlace.Epoca, ct);
+                    resultado = await AplicarAsync(sql, enlace, confirmacion, firmada, ct);
                     return resultado.Fin == FinDeAplicacionDeRecuperacion.FaltaConfirmarElSalto ? Resultado.Fallo(ErroresSincronizacion.OperacionDetenida()) : Resultado.Correcto();
                 },
                 c),
@@ -315,27 +356,22 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
     }
 
     /// <summary>
-    /// Una operación, en una transacción y en un alcance propio: restaura todos sus sobres, avanza las series con su asiento y los marca aplicados; si algo falla, se
-    /// revierte completa y regresa por qué. Si la corrida va en una sola transacción (sin confirmación), el alcance sigue siendo propio pero trabaja sobre la conexión de
-    /// la corrida, y revertir la operación es volver al punto de retorno que se pone al empezarla.
+    /// Una operación, en un alcance propio sobre la conexión y la transacción de la corrida: restaura todos sus sobres, avanza las series con su asiento y los marca
+    /// aplicados; si algo falla, vuelve al punto de retorno que se pone al empezarla y regresa por qué.
     /// </summary>
     private async Task<Intento> IntentarAsync(
         Enlace enlace, Guid clave, HashSet<ReferenciaDeEvento> bloqueadas, Dictionary<string, IReadOnlyList<RangoDeFolios>> vigentes, ConfirmacionDeSalto? confirmacion,
-        CancellationToken cancelacion)
+        Guid? autorizacionId, CancellationToken cancelacion)
     {
         await using var alcance = alcances.CreateAsyncScope();
         var proveedor = alcance.ServiceProvider;
-        var enUnaSola = operacion.Transaccion is not null;
-        if (enUnaSola)
-        {
-            // Antes de pedir nada más al alcance: todo lo suyo, contextos de datos incluidos, se monta sobre esta conexión.
-            proveedor.GetRequiredService<OperacionPrestada>().Prestar(operacion);
-        }
+        // Antes de pedir nada más al alcance: todo lo suyo, contextos de datos incluidos, se monta sobre esta conexión.
+        proveedor.GetRequiredService<OperacionPrestada>().Prestar(operacion);
 
         // Lo restaurado no vuelve a salir (§7.2: sin eco).
         proveedor.GetRequiredService<AplicacionEnCurso>().Activa = true;
         var conexion = proveedor.GetRequiredService<IConexionOperacion>();
-        if (enUnaSola && !ReferenceEquals(conexion.Conexion, operacion.Conexion))
+        if (!ReferenceEquals(conexion.Conexion, operacion.Conexion))
         {
             throw new InvalidOperationException("El alcance de la operación no usa la conexión de la corrida: revertirla no revertiría lo suyo.");
         }
@@ -346,10 +382,7 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
         List<IConversorDeEvento> conversores = [.. proveedor.GetServices<IConversorDeEvento>()];
         var sql = new ComandosSql(conexion);
         var intento = Intento.Vacio;
-        if (enUnaSola)
-        {
-            _ = await sql.EjecutarAsync("SAVEPOINT syn_operacion", cancelacion);
-        }
+        _ = await sql.EjecutarAsync("SAVEPOINT syn_operacion", cancelacion);
 
         var resultado = await ReintentoDeOperacion.EjecutarAsync(
             conexion, NombreDeLaOperacion,
@@ -378,7 +411,7 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
                         if (desenlace is null)
                         {
                             desenlace = await AvanzarSerieAsync(
-                                conexion, folios, enlace, tipo, maximo.Numero, maximo.Sobre, vigentes.GetValueOrDefault(tipo) ?? [], intento, confirmacion, ct);
+                                conexion, folios, enlace, tipo, maximo.Numero, maximo.Sobre, vigentes.GetValueOrDefault(tipo) ?? [], intento, confirmacion, autorizacionId, ct);
                         }
                     }
 
@@ -399,16 +432,13 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
                 },
                 c),
             null, cancelacion);
-        if (enUnaSola)
+        if (!resultado.EsCorrecto)
         {
-            if (!resultado.EsCorrecto)
-            {
-                _ = await sql.EjecutarAsync("ROLLBACK TO SAVEPOINT syn_operacion", cancelacion);
-            }
-
-            // Con su propia conexión cada operación empieza con la auditoría vacía; aquí se comparte.
-            conexion.Auditoria.Restaurar(auditoria);
+            _ = await sql.EjecutarAsync("ROLLBACK TO SAVEPOINT syn_operacion", cancelacion);
         }
+
+        // Cada operación empieza con la auditoría limpia; la conexión, y con ella la auditoría, se comparte.
+        conexion.Auditoria.Restaurar(auditoria);
 
         return intento;
     }
@@ -422,6 +452,7 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
         : tipo.StartsWith("core.", StringComparison.Ordinal) ? RazonNucleo
         : Informativos.Contains(tipo) ? RazonInformativo
         : DePcs.Contains(tipo) ? RazonPc
+        : DeSaltoDeFolios.Contains(tipo) ? RazonSaltoDeFolios
         : null;
 
     /// <summary>
@@ -517,12 +548,12 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
 
     /// <summary>
     /// Avanza la serie al máximo de la operación más el salto y, si cambia lo que se sabe sin usar, escribe su asiento en la misma transacción (DEC-308). Si el avance brinca
-    /// folios, el asiento dice cuáles, quién lo confirmó y por qué (la hora es la del asiento). Sin confirmación hace lo mismo y lo anota
-    /// en <see cref="Intento.Saltos"/>: con uno solo, la corrida completa se revierte.
+    /// folios, el asiento dice cuáles, quién lo corrió y por qué (la hora es la del asiento) y lleva la autorización firmada. El salto se anota en
+    /// <see cref="Intento.Saltos"/>: al final se compara con lo firmado y, si no es eso, la corrida completa se revierte.
     /// </summary>
     private async Task<Desenlace?> AvanzarSerieAsync(
         IConexionOperacion conexion, IFolios folios, Enlace enlace, string tipo, long maximo, SobreDeEvento sobre, IReadOnlyList<RangoDeFolios> previos,
-        Intento intento, ConfirmacionDeSalto? confirmacion, CancellationToken ct)
+        Intento intento, ConfirmacionDeSalto? confirmacion, Guid? autorizacionId, CancellationToken ct)
     {
         // Con 0 no avanza nada: bloquea la serie y devuelve su siguiente vigente (lo que ya se vendió queda por debajo).
         var antes = await folios.AvanzarHastaAsync(enlace.SucursalId, tipo, 0, ct);
@@ -565,7 +596,7 @@ public sealed class AplicacionDeLaRecuperacion(IConexionOperacion operacion, ICo
 
         await EscritorDeBitacora.EscribirAsync(
             conexion, ReglasDelEnlace.EntidadDeBitacora, enlace.Id, AccionDeFoliosSaltados, null, EscritorDeBitacora.Serializar(asiento),
-            null, null, null, ct, enlace.EmpresaId, enlace.SucursalId, reloj.Ahora);
+            null, null, salta ? autorizacionId : null, ct, enlace.EmpresaId, enlace.SucursalId, reloj.Ahora);
         return null;
     }
 

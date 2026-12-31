@@ -159,7 +159,7 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
                       Ese código no está en este traspaso. No se sumó nada.
                     }
                     @case ('error') {
-                      {{ l.error?.mensaje }} No se sumó; reintenta o descarta.
+                      {{ l.error?.mensaje }} No se sumó; reintente o descarte.
                     }
                   }
                   @if (l.estado !== 'esperando') {

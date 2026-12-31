@@ -155,7 +155,9 @@ public sealed class RolesDeOrigenPruebas(MySqlDesechable mysql) : PruebaDeIntegr
             "r.es_semilla = 1 AND r.nombre <> 'Administrador de empresa' AND (p.codigo LIKE 'core.%' OR p.codigo LIKE 'syn.%')"
             + " AND NOT ((r.nombre = 'Gerente de sucursal' AND p.codigo = 'syn.emergencia.activar')"
             + " OR (r.nombre = 'Cajero' AND p.codigo = 'syn.emergencia.operar')"
-            + " OR (r.nombre = 'Gerente de sucursal' AND p.codigo = 'syn.version.confirmar'))")); // IT-704, DEC-286
+            + " OR (r.nombre = 'Gerente de sucursal' AND p.codigo = 'syn.version.confirmar')" // IT-704, DEC-286
+            + " OR (r.nombre IN ('Gerente de sucursal', 'Supervisor') AND p.codigo = 'syn.salto_folios.solicitar')"
+            + " OR (r.nombre = 'Gerente de sucursal' AND p.codigo = 'syn.salto_folios.firmar'))")); // IT-1324, DEC-346
     }
 
     [Fact(Timeout = 240_000)]

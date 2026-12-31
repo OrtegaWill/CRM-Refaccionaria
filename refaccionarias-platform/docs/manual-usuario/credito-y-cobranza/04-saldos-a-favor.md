@@ -39,7 +39,7 @@ Para consultar: Registrar abonos, consultarlos y ver saldos a favor. <!-- permis
 | «No puede ser mayor que lo que falta por cobrar.» | Puso más que el pendiente | Bájelo |
 | «El cliente no tiene tanto saldo a favor.» | Puso más que su saldo | Bájelo |
 | «No se pudo leer el saldo a favor del cliente: no se puede aplicar sin verlo.» | No se pudo consultar | Oprima **Volver a leer** |
-| «No se recibió respuesta. No lo captures de nuevo: repite con los mismos datos.» | Se perdió la respuesta | Oprima **Reintentar con los mismos datos** |
+| «No se recibió respuesta. No lo capture de nuevo: repita con los mismos datos.» | Se perdió la respuesta | Oprima **Reintentar con los mismos datos** |
 
 ## Relacionado
 

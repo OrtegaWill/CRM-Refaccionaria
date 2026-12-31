@@ -53,10 +53,10 @@ Solo se revierte si nadie aplicó nada sobre esos saldos. Los motivos de reversa
 | «Escriba la fecha de corte como AAAA-MM-DD.» | Fecha mal escrita | Corríjala |
 | «La fecha de corte no puede ser posterior a hoy.» | Fecha futura | Use una de hoy o anterior |
 | «El archivo no es válido: revise el formato, los encabezados y las columnas.» | No respeta la plantilla | Vuelva a la plantilla |
-| «El archivo es demasiado grande: hasta 5,000 filas y 5 MB. Divídelo en varios.» | Archivo muy grande | Divídalo |
+| «El archivo es demasiado grande: hasta 5,000 filas y 5 MB. Divídalo en varios.» | Archivo muy grande | Divídalo |
 | «El archivo tiene filas con error. No se escribió ninguna partida.» | Hay errores por fila | Corrija y simule otra vez |
 | «Antes de aplicar hay que simular este archivo.» | No se simuló | Oprima **Simular** |
-| «La simulación ya no sirve para este archivo y esta fecha de corte. Simula otra vez.» | Cambió el archivo o la fecha | Simule otra vez |
+| «La simulación ya no sirve para este archivo y esta fecha de corte. Simule otra vez.» | Cambió el archivo o la fecha | Simule otra vez |
 | «Escriba los totales de control del sistema anterior.» | Faltan totales | Escríbalos |
 | «Los totales de control no coinciden con la suma del archivo. No se escribió nada.» | No cuadra | Revise el archivo y los totales; la pantalla muestra ambos |
 | «No hay un cliente de la empresa con esa clave.» <!-- error: fin.saldo_inicial.cliente_no_encontrado --> | Clave desconocida | Corrija la clave |
@@ -64,7 +64,7 @@ Solo se revierte si nadie aplicó nada sobre esos saldos. Los motivos de reversa
 | «El vencimiento es anterior a la fecha del documento.» <!-- error: fin.saldo_inicial.vence_anterior --> | Vencimiento mal puesto | Corríjalo |
 | «La misma referencia de este cliente y tipo ya está antes en el archivo.» <!-- error: fin.saldo_inicial.referencia_repetida --> | Renglón repetido | Quítelo |
 | «Esa partida ya está cargada. Para corregirla, reviértala primero.» <!-- error: fin.saldo_inicial.ya_cargado --> | Ya existe | Revierta antes |
-| «Ya se aplicó algo sobre estos saldos. Primero revierte esos abonos o aplicaciones.» | Hay abonos sobre ellos | Revierta lo que la pantalla lista en «Revierte antes» |
+| «Ya se aplicó algo sobre estos saldos. Primero revierta esos abonos o aplicaciones.» | Hay abonos sobre ellos | Revierta lo que la pantalla lista en «Revierta antes» |
 | «Eso ya no se puede revertir: la carga no está aplicada o la partida ya estaba revertida.» | Ya no procede | Revise el estado |
 | «No sabemos si se aplicó. Reintente: se vuelve a enviar exactamente lo mismo.» | Se perdió la respuesta | Oprima **Reintentar** |
 

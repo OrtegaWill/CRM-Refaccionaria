@@ -786,7 +786,7 @@ export class ConteoDetalle {
     const reemplazo = escrita ? aCantidad(escrita) : undefined;
     if (reemplazo === null) {
       this.errorCantidad.set(
-        errorDeCantidad(escrita, 'Escriba una cantidad válida; el cero también se escriba.'),
+        errorDeCantidad(escrita, 'Escriba una cantidad válida; el cero también se escribe.'),
       );
       return;
     }
@@ -894,7 +894,7 @@ export class ConteoDetalle {
     const n = aCantidad(texto);
     if (n === null) {
       this.aviso.set(
-        errorDeCantidad(texto, 'Escriba una cantidad válida; el cero también se escriba.'),
+        errorDeCantidad(texto, 'Escriba una cantidad válida; el cero también se escribe.'),
       );
       this.pendientes.update((l) => [...l]);
       return;

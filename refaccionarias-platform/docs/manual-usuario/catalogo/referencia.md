@@ -2,7 +2,7 @@
 
 [Volver al capítulo](README.md)
 
-Las pestañas principales del catálogo son **Conceptos**, **Listas de precios** e **Importación**; las demás pantallas de este capítulo están en **Más opciones**. La pestaña abierta siempre se ve arriba. Solo aparecen las que su usuario tiene permiso de usar. Si no puede ver ninguna, aparece «No tienes subsecciones de Catálogo disponibles», con el botón **Volver al inicio**. Si entra a una pantalla sin permiso, el botón **Volver al inicio** lo regresa al inicio.
+Las pestañas principales del catálogo son **Conceptos**, **Listas de precios** e **Importación**; las demás pantallas de este capítulo están en **Más opciones**. La pestaña abierta siempre se ve arriba. Solo aparecen las que su usuario tiene permiso de usar. Si no puede ver ninguna, aparece «No tiene subsecciones de Catálogo disponibles», con el botón **Volver al inicio**. Si entra a una pantalla sin permiso, el botón **Volver al inicio** lo regresa al inicio.
 
 ## Lo común a las pantallas con tabla
 
@@ -246,7 +246,7 @@ Primero pide «Elija una lista o un concepto». Después muestra **Código**, **
 | **Cancelar** (en un precio programado) | Pide un motivo opcional y con **Cancelar precio** lo anula | Precio programado mal capturado | Administrar listas de precios y precios <!-- permiso: cat.precio.administrar --> | «Solo se puede cancelar un precio programado que aún no entra en vigor.» <!-- error: cat.precio.no_cancelable --> |
 | **Simular** (cambio masivo) | Muestra cuántos precios cambiarían y cuáles se omiten, sin cambiar nada | Siempre antes de aplicar | Administrar listas de precios y precios <!-- permiso: cat.precio.administrar --> | «El alcance elegido no alcanza ningún concepto.» <!-- error: cat.precio.cambio_masivo_vacio --> |
 | **Aplicar** (cambio masivo) | Cambia todos los precios simulados, o ninguno | Después de revisar la simulación | Administrar listas de precios y precios <!-- permiso: cat.precio.administrar --> | «Los datos cambiaron desde la simulación. Simule de nuevo antes de aplicar.» <!-- error: cat.precio.simulacion_obsoleta --> |
-| **Autorizar**, **Esperar a otra persona**, **Cancelar** (autorización) | Aprueba aquí, deja la solicitud pendiente o desiste | Precio bajo el costo | Autorizar un precio por debajo del costo <!-- permiso: cat.precio.autorizar --> | «La solicitud quedó pendiente. Cuando otra persona la autorice, vuelve a guardar con los mismos datos y la operación termina.» |
+| **Autorizar**, **Esperar a otra persona**, **Cancelar** (autorización) | Aprueba aquí, deja la solicitud pendiente o desiste | Precio bajo el costo | Autorizar un precio por debajo del costo <!-- permiso: cat.precio.autorizar --> | «La solicitud quedó pendiente. Cuando otra persona la autorice, vuelva a guardar con los mismos datos y la operación termina.» |
 
 ### Campos y filtros
 
@@ -309,8 +309,8 @@ Filtro **Lista de precios** (con **Todas las listas**). En el formulario: **List
 | «La variación mínima no baja de -100 %.», «La variación mínima no puede pasar de la máxima.» | Corrija el rango |
 | «Use AAAA-MM-DD o AAAA-MM-DD HH:mm.» | Corrija la fecha |
 | «No hay cambios que guardar.» | Cambie algo o cancele |
-| «Esa lista (y categoría) ya tiene política: cámbiala desde la lista.» | Use **Editar** |
-| «Otra persona cambió esta política mientras la editabas», con los valores vigentes | Revise sus valores y guarde de nuevo |
+| «Esa lista (y categoría) ya tiene política: cámbiela desde la lista.» | Use **Editar** |
+| «Otra persona cambió esta política mientras usted la editaba: ahora va de …», con los valores vigentes | Revise sus valores y guarde de nuevo |
 | «Otra persona cambió esta política y no se pudo volver a leer. Cierre y abra la lista.» | Cierre y vuelva a abrir |
 
 ### Atajos de teclado

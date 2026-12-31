@@ -2,7 +2,7 @@
 
 > **Documento interno del equipo; no se envía al contador como cuestionario.** Encargo de Ortega del 2026-12-30: «analiza las preguntas para el contador; las que puedas responder con tus sugerencias hazlo para disminuir la lista» y «las preguntas que respondas tú y no necesiten del contador quítalas del archivo y aplica tus sugerencias». Las que sí requieren al contador quedaron en `docs/cuestionario-contador-por-temas.md`. La aplicación a especificaciones y fichas se registra como **DEC-359** (PR aparte).
 
-Cada respuesta de este documento es una **Respuesta del coordinador, autorizada por Ortega el 2026-12-30; revisable por el contador antes del timbrado productivo.** Ninguna habilita el timbrado productivo: siguen DEC-295 (proveedor solo en demostración), DEC-310, DEC-311 y DEC-358. No se cita ningún artículo ni regla que el repositorio no cite ya, y ningún dato del negocio aparece aquí: todos los importes son inventados y los únicos RFC son los genéricos públicos del SAT.
+Cada respuesta de este documento es una **Respuesta del coordinador, autorizada por Ortega el 2026-12-30; revisable por el contador antes del timbrado productivo.** *(Cerrado por DEC-360 (d): se comprueban en la certificación; no queda nada pendiente del contador.)* Ninguna habilita el timbrado productivo: siguen DEC-295 (proveedor solo en demostración), DEC-310, DEC-311 y DEC-358. No se cita ningún artículo ni regla que el repositorio no cite ya, y ningún dato del negocio aparece aquí: todos los importes son inventados y los únicos RFC son los genéricos públicos del SAT.
 
 **Clases.** **A** respondida por el coordinador (decisión de producto, diseño, configuración o política; ya decidida por Ortega o una DEC; ya respondida por el contador el 6-dic; o dato técnico del catálogo o de la guía que el repositorio ya cita). **B** respondida con salvaguarda: se construye con un comportamiento conservador y la parte fiscal queda como **validación diferida** (no bloquea la construcción; bloquea solo el encendido productivo). **C** requiere al contador: sigue en el cuestionario.
 
@@ -16,10 +16,10 @@ Cada respuesta de este documento es una **Respuesta del coordinador, autorizada 
 | 4 | T2 Receptor | A | RFC, nombre tal como la constancia, régimen, código postal y uso; validación de catálogo y compatibilidad |
 | 5 | T2 Receptor | A | Solo al cliente de la venta, salvo público en general; extranjeros fuera de E1 |
 | 34 | T2 Receptor | A | Genéricos: solo `XAXX010101000` y `XEXX010101000` |
-| 6 | T3 Impuestos | **C** | Tratamiento de impuestos por familia: lo llena el contador (D2) |
+| 6 | T3 Impuestos | **C → cerrada** | Tratamiento de impuestos por familia: lo llena el contador (D2). **Cerrada por las respuestas del 30-dic** (DEC-360) |
 | 7 | T3 Claves | B | Clave por categoría y excepciones por producto; sin clave genérica; faltantes listados |
 | 8 | T3 Importación | A | No importa (DEC-168): fuera de E1 |
-| 9 | T4 Formas | **C** | Resuelta por DEC-354 salvo (a) saldo a favor y (b) anticipos, que siguen con el contador |
+| 9 | T4 Formas | **C → cerrada** | Resuelta por DEC-354 salvo (a) saldo a favor y (b) anticipos, que siguen con el contador. **Cerrada por las respuestas del 30-dic** (DEC-360) |
 | 10 | T4 Formas | A | Primero se cobra y después se factura |
 | 11 | T5 Individual | B | Precio neto por concepto; el ticket muestra el descuento (DEC-245); B4 del contador sigue abierta |
 | 12 | T5 Individual | B | Línea con 100 % de descuento: la factura individual no se emite y la venta se lista |
@@ -30,22 +30,22 @@ Cada respuesta de este documento es una **Respuesta del coordinador, autorizada 
 | 15 | T6 Global | B | Mensual, propuesta por el sistema y confirmada por una persona; ventas tardías listadas, nunca solas al periodo siguiente |
 | 16 | T6 Global | A | Valores fijos de la guía; un concepto por tasa y por abono; partir en orden cronológico; forma por parte |
 | 30 | T6 Global | B | DEC-354; por parte; varios abonos de una venta con formas distintas → la persona elige entre las usadas |
-| 31 | T6 Global | **C** | Venta sin impuestos con objetos de impuesto distintos: cómo se presenta en la global |
+| 31 | T6 Global | **C → cerrada** | Venta sin impuestos con objetos de impuesto distintos: cómo se presenta en la global. **Cerrada por las respuestas del 30-dic** (DEC-360) |
 | 18 | T7 Crédito | A | Sí, como iteración propia: un complemento por abono, sin sustitución (DEC-356) |
 | 19 | T7 Crédito | A | Flujo de efectivo: en la global solo lo cobrado (DEC-353) |
 | 17 | T8 Regularización | A | Cancelar la global con motivo 04, reexpedir y emitir la nominativa (DEC-355) |
 | 36 | T8 Regularización | B | Se regularizan todas las globales afectadas; los pagos anteriores quedan bloqueados hasta la 38 |
-| 37 | T8 Regularización | **C** | DEC-355 (7) exige validación del contador antes de programar |
-| 38 | T8 Regularización | **C** | Tratamiento de los pagos anteriores: sin propuesta fiscal |
-| 39 | T8 Regularización | **C** | Orden de los pasos, plazos y relación |
-| 41 | T8 Regularización | **C** | Propuesta cerrada por Ortega (DEC-358); relaciones por validar |
+| 37 | T8 Regularización | **C → cerrada** | DEC-355 (7) exige validación del contador antes de programar. **Cerrada por las respuestas del 30-dic** (DEC-360) |
+| 38 | T8 Regularización | **C → cerrada** | Tratamiento de los pagos anteriores: sin propuesta fiscal. **Cerrada por las respuestas del 30-dic** (DEC-360) |
+| 39 | T8 Regularización | **C → cerrada** | Orden de los pasos, plazos y relación. **Cerrada por las respuestas del 30-dic** (DEC-360) |
+| 41 | T8 Regularización | **C → cerrada** | Propuesta cerrada por Ortega (DEC-358); relaciones por validar. **Cerrada por las respuestas del 30-dic** (DEC-360) |
 | 20 | T9 Devoluciones | B | Nota de crédito: relación 01, uso `G02`, forma de la factura; factura no pagada no se da en E1 |
 | 21 | T9 Devoluciones | A | Cubierta por 40A/40B (camino 2 antes y camino 1 después, DEC-357); no es respuesta propia |
 | 40 | T9 Devoluciones | A | Cubierta por 40A/40B; el principio de DEC-357 (0) no se repite |
-| 40A | T9 Devoluciones | **C** | DEC-355 (7) exige validación del contador antes de programar |
-| 40B | T9 Devoluciones | **C** | Ídem; reparto entre globales y venta por cobros |
+| 40A | T9 Devoluciones | **C → cerrada** | DEC-355 (7) exige validación del contador antes de programar. **Cerrada por las respuestas del 30-dic** (DEC-360) |
+| 40B | T9 Devoluciones | **C → cerrada** | Ídem; reparto entre globales y venta por cobros. **Cerrada por las respuestas del 30-dic** (DEC-360) |
 | 24 bis | T9 Devoluciones | B | Devolución que queda en 0.00: se registra sin egreso y se lista (excepción diferida a BR-FIS-003, pendiente del contador) |
-| 22 | T10 Cancelación | **C** | Plazos legales de la cancelación y del motivo 04 |
+| 22 | T10 Cancelación | **C → cerrada** | Plazos legales de la cancelación y del motivo 04. **Cerrada por las respuestas del 30-dic** (DEC-360) |
 | 23 | T10 Cancelación | A | Primero se cancelan las notas, después se sustituye la factura; el sistema lo impone |
 | 24 | T11 Redondeo | B | Método de DEC-142 y Guía de llenado; validación en la certificación |
 | 25 | T11 Redondeo | B | Tolerancia de $0.01 por comprobante (decisión de Ortega, DEC-245); B5 del contador sigue abierta |
@@ -59,7 +59,9 @@ Cada respuesta de este documento es una **Respuesta del coordinador, autorizada 
 
 **Contradicciones encontradas con lo aprobado (pasadas a C, no aplicadas):** responder aquí las preguntas 37, 38, 39, 40A, 40B y 41 contradiría DEC-355 (7) («Validación del contador antes de programar») y DEC-358 («el contador la confirma»); por eso siguen en el cuestionario aunque Ortega ya aprobó sus propuestas. En la 30, sumar varios abonos de una venta es «propuesta del coordinador, pendiente del contador, no se programa» (DEC-354 (3 bis)): la respuesta de abajo **no** la programa y usa la elección humana.
 
-**Validaciones diferidas** (clase B): no son preguntas nuevas. Se revisan con el contador en la corrida de certificación (pregunta 29) y se marcan en la ficha de encendido; mientras no se revisen, el timbrado productivo no se enciende.
+**Actualización DEC-360 (2026-12-30):** las diez preguntas de clase C (6, 9, 22, 31, 37, 38, 39, 41, 40A y 40B) quedan **cerradas por las respuestas del 30-dic** del contador; no queda ninguna pregunta para el contador y no se le envía nada. La respuesta B de la 20 queda **sustituida** en la relación fija 01 y en la espera del egreso de `PPD` (DEC-360 (4)); la de la 36, en el bloqueo de los pagos anteriores (DEC-360 (6)).
+
+**Validaciones diferidas** (clase B): no son preguntas nuevas. ~~Se revisan con el contador en la corrida de certificación~~ **Cerradas por DEC-360 (d):** se comprueban en la corrida de certificación con sus casos CP-FIS (pregunta 29) y se marcan en la ficha de encendido; no son tareas del contador.
 
 ---
 

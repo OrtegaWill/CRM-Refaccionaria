@@ -24,7 +24,7 @@ El vendedor, con **Crear, corregir y cerrar cotizaciones; calcular precios para 
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Hay una venta en curso: lo que juntaste para cotizar sigue guardado. Termina o cancela esta venta y vuelve a abrir Venta.» | Hay otro ticket. | Termínelo y vuelva. |
+| «Hay una venta en curso: lo que usted juntó para cotizar sigue guardado. Termine o cancele esta venta y vuelva a abrir Venta.» | Hay otro ticket. | Termínelo y vuelva. |
 
 ## Relacionado
 

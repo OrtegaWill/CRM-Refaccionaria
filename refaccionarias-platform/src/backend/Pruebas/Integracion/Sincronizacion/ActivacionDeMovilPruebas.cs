@@ -472,7 +472,8 @@ public sealed class ActivacionDeMovilPruebas(MySqlDesechable mysql) : PruebaDeIn
         Assert.Equal(HttpStatusCode.Created, registrada.Estado);
         Assert.Equal(["movil|*", "tableta|*"], await Leer(e.Cadena, TiposNuevos));
 
-        // Volver a una versión sin 0029 empieza por revertir las posteriores, en orden inverso: syn/0030 (IT-861b) primero.
+        // Volver a una versión sin 0029 empieza por revertir las posteriores, en orden inverso: syn/0031 (IT-1324) y syn/0030 (IT-861b).
+        await ReversaAsync(e.Cadena, "0031_salto_de_folios");
         await ReversaAsync(e.Cadena, "0030_proteccion_enclave");
         Assert.Equal(["0"], await Leer(e.Cadena, "SELECT COUNT(*) FROM syn_migracion WHERE orden = 30"));
 
@@ -492,7 +493,7 @@ public sealed class ActivacionDeMovilPruebas(MySqlDesechable mysql) : PruebaDeIn
         // Repetida no falla ni cambia nada, y la versión nueva vuelve a aplicar 0029 sobre lo que quedó.
         await ReversaAsync(e.Cadena);
         Assert.Equal(["movil|-"], await Leer(e.Cadena, TiposNuevos));
-        Assert.Equal(["syn:0029", "syn:0030"], await new EjecutorMigraciones(e.Cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos));
+        Assert.Equal(["syn:0029", "syn:0030", "syn:0031"], await new EjecutorMigraciones(e.Cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos));
         Assert.Equal(["movil|*", "tableta|*"], await Leer(e.Cadena, TiposNuevos));
     }
 

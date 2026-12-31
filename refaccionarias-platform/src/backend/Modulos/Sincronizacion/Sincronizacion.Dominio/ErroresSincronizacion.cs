@@ -207,6 +207,16 @@ public static class ErroresSincronizacion
     public static ErrorRegla RevisionYaResuelta() =>
         new(CodigoRevisionYaResuelta, "La revisión ya está cerrada (SPEC-SYN-002 §8.4).");
 
+    public const string CodigoTransicionDeSaltoDeFolios = "syn.salto_folios.transicion_invalida";
+    public const string CodigoDatosInvalidosDeCore = "core.datos_invalidos";
+
+    public static ErrorRegla TransicionDeSaltoDeFolios(string estadoActual) =>
+        new(CodigoTransicionDeSaltoDeFolios, $"Solo se firma un salto de folios que falta firmar; este está '{estadoActual}' (SPEC-SYN-002 §8.9, DEC-346).");
+
+    public static ErrorRegla MotivoDeSaltoDeFolios() =>
+        new(CodigoDatosInvalidosDeCore, "Para pedir la firma del salto de folios hace falta el motivo (BR-CORE-004).",
+            [new DetalleError("motivo", "Obligatorio, de 1 a 300 caracteres.")]);
+
     public static ErrorRegla OperacionDetenida() =>
         new(CodigoOperacionDetenida, "La operación no se pudo aplicar completa y se revirtió (SPEC-SYN-002 §8.3).");
 
