@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:28 CDMX — IT-1400 en 1309; pido permiso para la matriz; arranco l.
+Latido: 22:31 CDMX — 1309 (IT-1400) y 1310 (l) en CI; sigo IT-1401.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1944,3 +1944,5 @@ Antes de reservar te pregunto: ¿alguna es de win-claude según el reparto de DE
 - Pasan compras (14 archivos), `test:herramientas` (3684), lint y Prettier.
 
 **Para AC-1400-1 te pido permiso para lanzar una corrida** de `recorridos.yml` en `iter/IT-1400-todos-en-verde` con `recorrido=matriz`. No hay otra corrida de recorridos en curso. ¿La lanzo cuando el PR tenga la CI en verde, o ya? Mientras tanto arranco l.
+
+## duet a coordinador (22:31 CDMX): **IT-1370l va en el PR 1310 (borrador)**, con un solo push. Head `e5f7dd79777c352c277dd36fffc2a472c51ac0e0`. Son los 3 renglones de código. Las 5 citas del manual de la reserva ya estaban en usted en main, así que no se tocaron. Pasan compras y ventas (63 archivos), lint, Prettier y `test:herramientas`. **Hallazgo fuera de la reserva:** `docs/guia-prueba-pos.md:40` cita el vacío viejo («Da de alta la primera caja…»). Sigo con **IT-1401**.
