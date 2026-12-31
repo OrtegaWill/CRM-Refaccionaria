@@ -1,6 +1,7 @@
 Refaccionaria Centro
 En línea
 Sin respaldo
+Central no configurado
 Comandos
 Ctrl K
 supervisor1
@@ -19,6 +20,7 @@ Reportes
 Admi­nis­tra­ción
 Administración
 Usuarios
+PCs
 Autorizaciones
 Bitácora
 Más opciones
@@ -38,257 +40,257 @@ USUARIO
 ACCIÓN
 ENTIDAD
 DETALLE
-30/12/26, 05:45
-Miguel Ángel Torres Vega
-registrar
-pos_pago
-Ver
-30/12/26, 05:45
-Miguel Ángel Torres Vega
-confirmar
-ven_documento
-Ver
-30/12/26, 05:45
-Miguel Ángel Torres Vega
-alta
-ter_tercero
-Ver
-30/12/26, 05:45
-Miguel Ángel Torres Vega
-abrir
-pos_turno
-Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
 alta
-ter_tercero
+pc
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
 alta
-ter_tercero
+pc
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+desactivar
+usuario
+Ver
+31/12/26, 02:31
 Ramiro Elizondo Cantú
 alta
-ter_tercero
+usuario
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-ter_tercero
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-ter_tercero
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-ter_tercero
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-ter_tercero
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-ter_tercero
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-ter_tercero
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-ter_tercero
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-ter_tercero
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-ter_tercero
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-ter_tercero
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-ter_tercero
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-ter_tercero
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-crear
-fin_linea_credito
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-ter_tercero
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-crear
-fin_linea_credito
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-ter_tercero
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-crear
-fin_linea_credito
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-ter_tercero
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-crear
-fin_linea_credito
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-ter_tercero
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-fijar_umbrales
-inv_producto_almacen
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-fijar_umbrales
-inv_producto_almacen
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-fijar_umbrales
-inv_producto_almacen
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-registrar_manual
-inv_movimiento
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-precio
-cat_concepto
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-precio
-cat_concepto
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-cat_concepto
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-registrar_manual
-inv_movimiento
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-precio
-cat_concepto
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-precio
-cat_concepto
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-cat_concepto
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-registrar_manual
-inv_movimiento
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-registrar_manual
-inv_movimiento
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-precio
-cat_concepto
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-precio
-cat_concepto
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-cat_concepto
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-registrar_manual
-inv_movimiento
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-precio
-cat_concepto
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-precio
-cat_concepto
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-alta
-cat_concepto
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-registrar_manual
-inv_movimiento
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-precio
-cat_concepto
+permisos
+rol
 Ver
-30/12/26, 05:45
+31/12/26, 02:31
 Ramiro Elizondo Cantú
-precio
-cat_concepto
+permisos
+rol
 Ver
-Página 1 de 8 · 389 registros
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+Página 1 de 10 · 500 registros
 Primero
 Anterior
 Siguiente
