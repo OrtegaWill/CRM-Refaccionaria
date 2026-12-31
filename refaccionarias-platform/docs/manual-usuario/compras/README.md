@@ -45,7 +45,7 @@ Para recibir después, abra la compra en la lista y siga [Recibir en partes, cor
 - «Ese producto no maneja existencias: no entra a una compra de mercancía.» Quítelo de la compra. <!-- error: BR-CAT-005 -->
 - «No hay un almacén de destino definido. Elija uno o pida al administrador que lo configure.» <!-- error: com.almacen.no_definido -->
 - «Agregue al menos un producto.» <!-- error: com.compra.sin_lineas -->
-- «Hay un producto elegido sin agregar: agrégalo o quítalo antes de registrar.» Pulse **Agregar producto** o **Quitar el producto elegido**.
+- «Hay un producto elegido sin agregar: agréguelo o quítelo antes de registrar.» Pulse **Agregar producto** o **Quitar el producto elegido**.
 - Si aparece «No sabemos si la compra quedó registrada», no la capture otra vez. Pulse **Reintentar con los mismos datos** o **Consultar si ya se registró**.
 
 ## Relacionado

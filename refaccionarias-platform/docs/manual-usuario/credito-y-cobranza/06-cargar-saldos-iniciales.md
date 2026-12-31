@@ -53,7 +53,7 @@ Solo se revierte si nadie aplicó nada sobre esos saldos. Los motivos de reversa
 | «Escriba la fecha de corte como AAAA-MM-DD.» | Fecha mal escrita | Corríjala |
 | «La fecha de corte no puede ser posterior a hoy.» | Fecha futura | Use una de hoy o anterior |
 | «El archivo no es válido: revise el formato, los encabezados y las columnas.» | No respeta la plantilla | Vuelva a la plantilla |
-| «El archivo es demasiado grande: hasta 5,000 filas y 5 MB. Divídelo en varios.» | Archivo muy grande | Divídalo |
+| «El archivo es demasiado grande: hasta 5,000 filas y 5 MB. Divídalo en varios.» | Archivo muy grande | Divídalo |
 | «El archivo tiene filas con error. No se escribió ninguna partida.» | Hay errores por fila | Corrija y simule otra vez |
 | «Antes de aplicar hay que simular este archivo.» | No se simuló | Oprima **Simular** |
 | «La simulación ya no sirve para este archivo y esta fecha de corte. Simule otra vez.» | Cambió el archivo o la fecha | Simule otra vez |

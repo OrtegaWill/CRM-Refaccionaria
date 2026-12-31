@@ -6,7 +6,7 @@
 - **Qué es esta entrega:** el instalador de pruebas con la autorización de equipos (fase 1) y el rediseño de pantallas en **PC con Windows** (DEC-319, DEC-323). La Mac se prueba aparte, con las pruebas de la Fase 0 (sección G).
 - **Datos:** todos ficticios. Donde ves `<servidor>:<puerto>`, `<código>` o `<huella>`, es lo que muestra el instalador o la pantalla. No escribas datos reales en ningún campo de prueba.
 - **Este documento no repite pasos.** Cada paso remite al guion o guía que lo detalla. Si una remisión dice **[PENDIENTE DE FUSIÓN]**, ese paso no se puede hacer hasta que ese PR esté en `main`.
-- **Dónde está cada cosa:** la autorización de PCs (Administración > PCs con «Autorizar de nuevo», el guion `autorizar-equipo.ps1` y la guía `docs/guias/autorizar-equipos.md`) está fusionada en la rama `integra/autorizacion-fase1` y llega a `main` con el PR 855 **[PENDIENTE DE FUSIÓN]**. El instalador de esta entrega sale de `main` después de esa fusión; por eso las secciones C y D solo se pueden hacer con ese instalador.
+- **Dónde está cada cosa:** la autorización de PCs (Administración > PCs con «Autorizar de nuevo», el guion `autorizar-equipo.ps1` y la guía `docs/guias/autorizar-equipos.md`) está fusionada en la rama `integra/autorizacion-fase1` y llegó a `main` con el PR 855 (fusionado). El instalador de esta entrega sale de `main` después de esa fusión; por eso las secciones C y D solo se pueden hacer con ese instalador.
 
 ## Palabras que verás
 - **Suma SHA-256:** huella de control del paquete; sirve para saber que no se alteró al bajarlo.
@@ -30,7 +30,7 @@ Sigue la sección A de `docs/guias/lista-verificacion-post-instalacion.md`: el p
 1. Instala la sucursal con el instalador de la primera entrega. Sigue la sección B de la lista de verificación.
    - Debes ver: código de salida 0, y el instalador te muestra **una sola vez** la contraseña temporal del administrador, el **código de activación de la primera PC** (8 dígitos, un solo uso, vence en 15 minutos) y la huella de la autoridad local. Anótalos en el momento.
    - Si el código venció antes de usarlo, se pide otro con `comando.ps1 codigo-primera-pc` (lo explica `refaccionarias-platform/instalador/LEEME.md`, en «Código de la primera PC»).
-2. Confirma con las pruebas de humo posteriores a la instalación (IT-931, PR 786): **[PENDIENTE DE FUSIÓN]**. Mientras no esté en `main`, marca este paso como «no probado» y sigue con C.
+2. Confirma con las pruebas de humo posteriores a la instalación (IT-931, PR 786, fusionado en `main`).
    - Debes ver: la lista de humo sale toda en PASA.
 
 ## C. Autorizar la primera PC
@@ -50,9 +50,9 @@ Sigue la sección A de `docs/guias/lista-verificacion-post-instalacion.md`: el p
 ## D. Revocar y autorizar de nuevo (necesita una segunda PC con Windows)
 Una PC no se puede revocar a sí misma (en su propia fila no aparece «Revocar»), así que esta sección usa una segunda PC. Si no tienes otra, marca D como «no probado».
 1. En la primera PC, en Administración > PCs, pulsa **«Registrar PC»**, dale nombre y tipo, y luego **«Generar código»** en su fila. En la segunda PC repite C.1 a C.3 con ese código.
-   - Debes ver: al generar, el aviso «Anótalo ahora» con el código y «Vence el …»; después, la segunda PC queda **«Activa»** en la lista.
+   - Debes ver: al generar, el aviso «Anótelo ahora» con el código y «Vence el …»; después, la segunda PC queda **«Activa»** en la lista.
 2. Desde la primera PC, pulsa **«Revocar»** en la fila de la segunda y confirma (sección 6 del guion de autorización).
-   - Debes ver: la fila queda en Estado **«Revocada»**. En la segunda PC, al volver a abrir la aplicación, «Este equipo no puede entrar» con el aviso «Se retiró la autorización de este equipo. Para usarlo otra vez, pide un código nuevo.» Si entra, es FALLA.
+   - Debes ver: la fila queda en Estado **«Revocada»**. En la segunda PC, al volver a abrir la aplicación, «Este equipo no puede entrar» con el aviso «Se retiró la autorización de este equipo. Para usarlo otra vez, pida un código nuevo.» Si entra, es FALLA.
    - Remite: IT-846 (PR 737, fusionado en `integra/autorizacion-fase1`).
 3. En la fila de la segunda PC pulsa **«Autorizar de nuevo»**, confirma con «Generar código» y, en la segunda PC, corre otra vez `autorizar-equipo.ps1` con ese código (pasos 5.2 y 6.4 del guion de autorización; sección 4 de la guía).
    - Debes ver: es **la misma fila** (no aparece una PC nueva): vuelve a **«Activa»** con el mismo nombre y tipo, y su **«Historial»** conserva lo anterior. La segunda PC vuelve a entrar.
@@ -72,7 +72,7 @@ Para cada pantalla, mira en claro y luego en oscuro. La referencia detallada es 
 | 1 | Encabezado (en cualquier pantalla) | Logo, nombre del negocio, «Comandos» con Ctrl K, avisos, usuario, tema, bloquear y cerrar sesión; como máximo cinco estatus a la vista y el resto en «Más (n)»; el encabezado queda fijo al bajar | Sección 2 del guion de rediseño |
 | 2 | Venta | Al abrir, «Los más vendidos de los últimos 90 días» (20 artículos); flechas y doble clic funcionan; Enter con la búsqueda vacía no agrega nada | Sección 4 del guion de rediseño |
 | 3 | Seguimiento > Por seguir | En «Documento», la opción «Todos» junta cotizaciones y presupuestos, con la columna «Documento» | Sección 5 del guion de rediseño |
-| 4 | Caja > Mi turno | Cuatro indicadores: «Cobros del turno», «Pendientes de cobro que dejaste», «Entradas» y «Salidas y retiros» (estos dos con su nota de movimientos) | Sección 6 del guion de rediseño (IT-881, PR 727, fusionado) |
+| 4 | Caja > Mi turno | Cuatro indicadores: «Cobros del turno», «Pendientes de cobro que usted dejó», «Entradas» y «Salidas y retiros» (estos dos con su nota de movimientos) | Sección 6 del guion de rediseño (IT-881, PR 727, fusionado) |
 | 5 | Administración | Pestañas y tablas con el mismo aspecto que el resto; la lista de Administración > PCs cuadra con las secciones C y D | Sección 3 del guion de rediseño y sección 7 del guion de autorización |
 
 Para cada pantalla también comprueba: títulos y cifras sin cortar con «…»; tablas con encabezado fijo y 50 filas por página; texto legible en tema oscuro (secciones 3 y 10 del guion de rediseño).

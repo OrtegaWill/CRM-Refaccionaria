@@ -27,7 +27,7 @@ Toda persona con usuario. No requiere permiso.
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
 | «Escriba su contraseña para continuar.» | Campo vacío. | Escriba su contraseña. |
-| «Hay información capturada que no se ha guardado. Si cierras la sesión se perderá.» | Hay captura sin guardar. | Guarde antes de salir o descarte. |
+| «Hay información capturada que no se ha guardado. Si cierra la sesión se perderá.» | Hay captura sin guardar. | Guarde antes de salir o descarte. |
 | «Hay un cambio enviado sin respuesta que pudo quedar aplicado. Si cierra la sesión, revise antes de repetirlo. Lo demás que no se haya guardado se perderá.» | No llegó la respuesta de un envío. | Al volver, revise antes de repetirlo. |
 | «No se pudo reanudar la sesión. Revise su contraseña; si es correcta, su acceso puede no estar disponible por ahora. Avise al administrador.» | No se pudo continuar. | Revise la contraseña o avise. |
 
