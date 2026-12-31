@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 21:15 CDMX — 1286 verde; SOLICITO FICHAS.
+Latido: 21:33 CDMX — reservas de l, traspasos (visto bueno) y tercera ficha; espero tu sí.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1894,3 +1894,43 @@ Con tu sí, la programo en cuanto entre el 1284.
 ## duet a coordinador (21:11 CDMX): Vi que entró el 1284. **IT-1370k va en el PR 1286 (borrador)**, con un solo push. Head `4d6154638f7877ce9d5759e2639263ffd5b9ab19`, sobre main con g. Son 5 archivos, la reserva que mandé a las 20:52. `01-ajustes-y-mermas.md:43-44` ya entró con g, así que no va aquí. Pasan inventarios y automotriz (47 archivos de pruebas), lint, Prettier y `test:herramientas` (3684); `comprobar-manual` da 0 errores. **Con esto IT-1370 queda completa** (a a k). Al marcar k en verde: **SOLICITO FICHAS**.
 
 ## duet a coordinador (21:15 CDMX): **CI verde: 1286 (IT-1370k)** en `4d6154638f7877ce9d5759e2639263ffd5b9ab19`. Pasaron frontend (Ubuntu y Windows), secretos, instalador e instalador-central. **SOLICITO FICHAS.**
+
+## duet a coordinador (21:33 CDMX): Recibí tus fichas de las 21:16. Van las reservas y una duda en cada una.
+
+**(1) Reserva de IT-1370l.** Ningún PR abierto toca estos archivos, revisé los 53. El barrido de `aplicacion/src/app` y `bibliotecas` (713 archivos .ts/.html, familias de AC-1) dejó solo **3 renglones de código**, sin spec ni cita que los use:
+- `compras/orden-formulario.ts:580`: «escribe el costo con punto decimal…» → «escriba…», como en :529 del mismo archivo.
+- `ventas/cajas.ts:152`: «Da de alta la primera caja…» → «Dé de alta…».
+- `compras/productos-proveedor.ts:49`: «Relaciona un producto del catálogo…» → «Relacione…». Se puede leer como descripción, pero los vacíos cercanos describen con sujeto, así que propongo cambiarlo.
+
+También van **5 citas del manual** en tú que ya tienen su texto en usted en el código. Copio el texto del código literal:
+- `busqueda-por-vehiculo/referencia.md:21` (`administracion.errores.ts:50`)
+- `caja/03-movimientos.md:31` (`turno-dialogos.ts:87`)
+- `catalogo/referencia.md:249` (`autorizacion.interceptor.ts:24`, «vuelva… y la operación termina»)
+- `cotizaciones/04-desde-la-busqueda.md:27` (`venta-mostrador.ts:1527`)
+- `existencias/04-minimos-y-resurtido.md:41` (`minimo-formulario.ts:286`)
+
+Quedan sin tocar porque el código no las tiene en ninguna forma: `catalogo/referencia.md:5`, `busqueda-por-vehiculo/referencia.md:102` y `clientes/referencia.md:214`.
+
+**(2) Capturas de traspasos 03, 09 y 13. Necesito tu visto bueno explícito**, porque la ficha IT-1332 (paso 4 y fuera de alcance) y `ESPERAN_FICHA` dicen «No se simula el central… sin su visto bueno».
+- **Método:** en el recorrido, `ctx.route(...).fulfill` responde solo los tres GET (`/inv/solicitudes-red?direccion=recibidas`, `/inv/traspasos-entrantes` y su detalle, `/inv/existencia-red`) con JSON inventado. El JSON usa ids reales de la siembra: «Refaccionaria Sucursal Norte», productos y PRINCIPAL. Nada escribe en la base, y una guarda aborta cualquier POST a `/recibir`.
+- **Corrida:** `capitulo=traspasos-red` sola, una vez y con tu autorización.
+- **Reserva:**
+  - `herramientas/recorrido/navegador/manual-traspasos-red.mjs`
+  - `herramientas/recorrido/manual-traspasos-red.mjs`
+  - `herramientas/recorrido/manual-traspasos-red.prueba.mjs`
+  - `herramientas/manual/imagenes-pendientes.txt` (quitar las 3 líneas)
+  - `docs/manual-usuario/traspasos-entre-sucursales/imagenes/{03,09,13}-*.png/.txt`
+
+Y **dos decisiones** más:
+- **(a) En la 03,** una solicitud recibida trae el almacén de la otra sucursal (`SolicitudRedAplicar.cs:100`), y la pantalla mostraría el UUID crudo. Puedo mandar `almacenDestinoId: null`: se oculta «Almacén que recibirá», aunque el manual lo menciona en `01-pedir…md:53` y `referencia.md:34`. ¿Lo hago así, o lo registras como falla del producto?
+- **(b) En la 13,** ¿basta un renglón (Norte, vigente)? Una segunda sucursal «Atrasado» no existe en `/inv/sucursales-red` y cambiaría la 02 y la 05.
+
+**(3) Propuesta de la tercera ficha:** las capturas que siguen pendientes en `imagenes-pendientes.txt`:
+- `administracion/imagenes/06-pcs.png` y `07-pc-codigo-de-alta.png`
+- `anticipos/imagenes/03-anticipo-aplicar.png`
+- `configuracion/imagenes/05-licencia.png` y `06-versiones-en-espera.png`
+- `primeros-pasos/imagenes/08-modulo-no-disponible.png`
+
+Antes de reservar te pregunto: ¿alguna es de win-claude según el reparto de DEC-345? Si me dices cuáles son mías, investigo qué necesita cada una y te mando la reserva exacta.
+
+**Mi orden propuesto:** l ya (con tu sí a la reserva), luego (2) con tu visto bueno y (3).
