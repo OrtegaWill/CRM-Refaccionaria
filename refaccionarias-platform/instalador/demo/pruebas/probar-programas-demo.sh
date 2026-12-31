@@ -57,11 +57,20 @@ for prog in unzip zip openssl sha256sum tar; do
   if [ "$rc" = 2 ] && grep -q "Falta el programa '$prog'" <<< "$out" && [ ! -e "$T/rs-$prog" ]; then pasa "regenerar-demo.sh sin $prog: sale 2 antes de compilar y nombra el programa"
   else falla "regenerar-demo.sh sin $prog debía salir 2 con «Falta el programa '$prog'» (salió $rc; ${out:0:120})"; fi
 done
-# Solo linux-x64: zip y unzip no se piden. Se ve porque la primera falta es otra (dotnet ausente), no zip ni unzip.
-R="$(regenerar lx linux-x64 zip unzip dotnet)"; rc="${R%%|*}"; out="${R#*|}"
-if [ "$rc" = 2 ] && grep -q "Falta el programa 'dotnet'" <<< "$out" && ! grep -qE "Falta el programa '(zip|unzip)'" <<< "$out"; then
-  pasa "regenerar-demo.sh con --rids linux-x64 no pide zip ni unzip (la primera falta es dotnet)"
-else falla "regenerar-demo.sh con --rids linux-x64 sin zip/unzip debía quejarse solo de dotnet (salió $rc; ${out:0:120})"; fi
+# Solo linux-x64: zip y unzip no se piden. Se prueba así: sin zip ni unzip en el PATH pero con todo lo demás, un «dotnet» de relleno que deja una
+# marca y sale 1. Si el guion pidiera zip/unzip, saldría 2 con «Falta el programa» sin llegar a dotnet (no habría marca).
+rm -rf "$T/r-lx"; camino "$T/r-lx" zip unzip
+MARCA="$T/marca-dotnet"; rm -f "$MARCA"
+printf '#!/bin/sh\necho llamado > "%s"\nexit 1\n' "$MARCA" > "$T/r-lx/dotnet"; chmod +x "$T/r-lx/dotnet"
+OUT="$(PATH="$T/r-lx" "$BASH_BIN" "$DEMO/regenerar-demo.sh" --semilla 1 --fin 2026-01-31 --version 0.0.0-t --salida "$T/rs-lx" --rids linux-x64 2>&1)"; RC=$?
+if [ -f "$MARCA" ] && [ "$RC" = 1 ] && ! grep -q "Falta el programa" <<< "$OUT"; then
+  pasa "regenerar-demo.sh con --rids linux-x64 y sin zip ni unzip llega a dotnet (no los pide)"
+else falla "regenerar-demo.sh con --rids linux-x64 sin zip/unzip debía llegar a dotnet (marca=$([ -f "$MARCA" ] && echo si || echo no); salió $RC; ${OUT:0:120})"; fi
+# Control del caso anterior: con win-x64 y los mismos programas, sí los pide y NO llega a dotnet.
+rm -f "$MARCA"
+OUT="$(PATH="$T/r-lx" "$BASH_BIN" "$DEMO/regenerar-demo.sh" --semilla 1 --fin 2026-01-31 --version 0.0.0-t --salida "$T/rs-lx2" --rids "linux-x64 win-x64" 2>&1)"; RC=$?
+if [ ! -f "$MARCA" ] && [ "$RC" = 2 ] && grep -q "Falta el programa 'zip'" <<< "$OUT"; then pasa "(control) con win-x64 y sin zip se detiene con «Falta el programa 'zip'» sin llegar a dotnet"
+else falla "(control) con win-x64 sin zip debía detenerse en la comprobación (salió $RC; ${OUT:0:120})"; fi
 
 if [ "$FALLAS" = 0 ]; then echo "Todas las pruebas de programas del demo pasaron."; exit 0; fi
 echo "$FALLAS pruebas fallaron." >&2; exit 1
