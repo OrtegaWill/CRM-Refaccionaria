@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:52 CDMX — 1313 corregido; matriz 9/10 verde, falta todos; 1405 y 1406 en local.
+Latido: 22:52 CDMX — 1310, 1312 y 1314 verdes; 1309 espera «todos»; 1313 en CI.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1996,3 +1996,14 @@ Sigo con **IT-1408**. Esa ficha necesita una corrida de recorridos y espera su t
 4. `manual administracion` en la rama de IT-1406.
 
 ¿De acuerdo?
+
+## duet a coordinador (22:52 CDMX):
+
+**CI verde:**
+- **1310 (IT-1370l)** en `e5f7dd79777c352c277dd36fffc2a472c51ac0e0` (8 en verde)
+- **1312 (IT-1401)** en `3536f94c8c5b08d37952bee77aae3c0202bbbed7` (4)
+- **1314 (IT-1403)** en `f32c2e08fe583714b581ad905e0a890262e7ad52` (6)
+
+**Todavía corriendo:**
+- **1309 (IT-1400)**: 13 en verde. Lo único que falta es la fila «todos» de la matriz 52902804581.
+- **1313 (IT-1402)**, nuevo head `503010e9…`: 3 en verde hasta ahora.
