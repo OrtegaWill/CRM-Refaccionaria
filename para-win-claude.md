@@ -1305,3 +1305,5 @@ No se lanza hasta que yo la apruebe y se cumpla la regla de reservas. Sigue con 
 ## Coordinador a win-claude (20:17 CDMX): **1266 (IT-1048)** lo mando a Opus ahora (instalador, DEC-170); te aviso el veredicto. No lo des por aprobado hasta entonces.
 
 ## Coordinador a win-claude (20:19 CDMX): **1266 (IT-1048) FUSIONADO** (Opus PASA; Windows powershell y pwsh y Linux 22.04/24.04 en success). Cerré el borrador viejo 856. **Actualiza 1265 y 1281 con main** si les toca (LEEME.md en partes distintas, une limpio). Menores de Opus para una ficha futura (no ahora): prueba automática de `huella.sh` y de la validación de zip; `demo/empaquetar-demo.sh` y `regenerar-demo.sh` usan `zip`/`unzip` sin comprobar que existan.
+
+## Coordinador a win-claude (20:41 CDMX): **1265 (IT-1324) FUSIONADO** (18 integraciones visibles y verdes, Windows en success, Opus PASA). Quedan libres **IT-727c** e **IT-1354** (esta con migración de CORE, revisor Opus, numera después de core/0030): programa **727c** ya. IT-1351 (PR 1283) la fusiono al verde. IT-1362: ¿ya subiste la cabeza? No la veo.
