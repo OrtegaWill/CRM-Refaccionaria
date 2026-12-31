@@ -19,7 +19,7 @@ Pantallas de acceso del portal central como biblioteca (alias `@portal`). La mon
 | `sesiones`       | Mis sesiones: ver y cerrar las otras                                                                      | completa        |
 | `codigos`        | Códigos de recuperación nuevos, una vez                                                                   | completa        |
 | `empresas`       | Listar, crear y editar empresas (IT-644, carga diferida)                                                  | completa        |
-| `sucursales`     | Filtrar por empresa, crear y editar; código, suspender y revocar enlace                                   | completa        |
+| `sucursales`     | Filtrar por empresa, crear, editar y adoptar; código, suspender y revocar enlace                          | completa        |
 | `invitar`        | Invitar administrador; el código se muestra una vez                                                       | completa        |
 | `revisiones`     | Cola de revisión: filtrar, reintentar y descartar con nota (IT-665)                                       | completa        |
 | `altas-urgentes` | Altas urgentes: lista, detalle, adoptar y unir (IT-689, IT-815)                                           | completa        |
@@ -45,6 +45,17 @@ pantalla de sesión completa).
 `POST …/suspender-enlace` y `…/revocar-enlace` `{}` → `{ enlaceId, sucursalId, estado, version }`; `POST /invitaciones`
 `{ correo }` → 201 `{ id, codigo, venceEn }`. Revocar e invitar piden sesión reciente (el interceptor repite el segundo
 factor). Estas rutas no leen `Idempotency-Key`: no se manda.
+
+Adoptar sucursal existente (IT-727c; `pantallas/adoptar-sucursal.ts`, dentro de `sucursales`):
+`POST /sucursales/adoptar` `{ ficha }` (el objeto JSON de la ficha, no su texto; cuerpo de 8 KB como máximo) → 201
+`{ empresa, sucursal }`, o 200 con lo mismo si esa ficha ya estaba adoptada. Errores: 404 `core.no_existe` (ficha de otra
+organización), 409 `core.adopcion.identificador_en_uso` y `…organizacion_con_datos`, 422 `core.datos_invalidos` (campo
+`ficha` o el dato). El resumen lo comprueba solo el servidor. Nada se envía antes de confirmar; sin respuesta la ficha
+queda fija y repetir no duplica.
+
+**Solo lectura:** con `lineaBasePendiente` en `true` (listas de `/empresas` y `/sucursales`; las respuestas de alta y
+edición no lo traen) no se editan la empresa ni la sucursal, no se ofrece «Código: nueva» ni otra sucursal en esa
+empresa; «Código: adoptar» sigue. El servidor responde 409 `core.adopcion.linea_base_pendiente`.
 
 ## Reglas y trampas
 

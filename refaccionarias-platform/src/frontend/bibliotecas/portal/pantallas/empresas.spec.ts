@@ -217,4 +217,18 @@ describe('Portal: empresas (IT-644; SPEC-SYN-003 §6 y §7.1)', () => {
     expect(m.raiz().querySelector('form')).toBeNull();
     expect(m.raiz().ownerDocument.activeElement?.textContent?.trim()).toBe('Nueva empresa');
   });
+
+  for (const pendiente of [true, false])
+    it(`AC-727c-17: con lineaBasePendiente en ${pendiente}, la empresa ${pendiente ? 'es de solo lectura' : 'se edita'}`, async () => {
+      const m = await montarPortal('/portal/empresas');
+      m.ctl.expectOne(`${P}/empresas`).flush({
+        elementos: [{ ...empresa('e-1', 'Alfa Ficticia', 1), lineaBasePendiente: pendiente }],
+      });
+      await m.listo();
+      expect(!!m.raiz().querySelector('[data-solo-lectura]')).toBe(pendiente);
+      expect(!m.boton('Editar')).toBe(pendiente);
+      expect(m.raiz().textContent?.includes('Precios con impuesto: No')).toBe(pendiente);
+      expect(m.boton('Nueva empresa')).toBeDefined();
+      expect(await violacionesAxe(m.raiz())).toEqual([]);
+    });
 });

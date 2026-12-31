@@ -15,14 +15,22 @@ import { EstadoVacio } from '@ui/estado-vacio/estado-vacio';
 import { Esqueleto } from '@ui/esqueleto/esqueleto';
 import { Insignia } from '@ui/insignia/insignia';
 import { OrganizacionServicio } from '../organizacion.servicio';
-import type { CodigoDeEnlace, Empresa, ModoDeEnlace, Sucursal } from '../organizacion.tipos';
+import type {
+  CodigoDeEnlace,
+  Empresa,
+  ModoDeEnlace,
+  Sucursal,
+  SucursalAdoptada,
+} from '../organizacion.tipos';
 import {
   CODIGO_PERMISO_DENEGADO,
   CODIGO_SESION_CONFIRMAR,
   CODIGO_VERSION_OBSOLETA,
   MENSAJE_REVOCAR_CANCELADO,
   MENSAJE_SIN_PERMISO_LISTA,
+  MENSAJE_SOLO_LECTURA_SUCURSALES,
 } from '../portal.mensajes';
+import { AdoptarSucursalDelPortal } from './adoptar-sucursal';
 import { enfocarFormulario } from './empresas';
 import { ESTILOS_PORTAL } from './estilos';
 import { enfocarPrimerError } from './foco';
@@ -38,10 +46,12 @@ const ESTADOS: Readonly<Record<string, string>> = {
  * enlace con el central (`syn.enlace.administrar`): código `{ modo }` que se muestra una vez, suspender y revocar. Revocar
  * pide confirmación en pantalla y luego el servidor pide repetir el segundo factor (§8.3); si se cancela, no se revoca ni
  * se reintenta. D2: no hay estado del enlace en `main`, así que se ofrecen las tres acciones y se muestra el error.
+ * IT-727c: «Adoptar sucursal existente»; la adoptada sin línea base aceptada (`lineaBasePendiente`) no se edita, no admite
+ * código de sucursal nueva y su empresa no admite otra sucursal.
  */
 @Component({
   selector: 'app-portal-sucursales',
-  imports: [Aviso, Boton, Campo, EstadoVacio, Esqueleto, Insignia],
+  imports: [AdoptarSucursalDelPortal, Aviso, Boton, Campo, EstadoVacio, Esqueleto, Insignia],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     ESTILOS_PORTAL,
@@ -117,11 +127,28 @@ const ESTADOS: Readonly<Record<string, string>> = {
           }
         </select>
       </div>
+      @if (pendientes().size) {
+        <ui-aviso tono="advertencia" data-solo-lectura>{{ textoSoloLectura }}</ui-aviso>
+      }
+      @if (avisoAdopcion(); as texto) {
+        <ui-aviso tono="correcto" data-aviso-adopcion>{{ texto }}</ui-aviso>
+      }
       <div class="acciones">
-        <button uiBoton type="button" variante="primario" (click)="abrir(null, $event)">
-          Nueva sucursal
+        @if (puedeDarDeAlta()) {
+          <button uiBoton type="button" variante="primario" (click)="abrir(null, $event)">
+            Nueva sucursal
+          </button>
+        }
+        <button uiBoton type="button" data-adoptar (click)="abrirAdopcion()">
+          Adoptar sucursal existente
         </button>
       </div>
+      @if (adoptando()) {
+        <app-portal-adoptar-sucursal
+          (adoptada)="alAdoptar($event)"
+          (cerrada)="cerrarAdopcion($event)"
+        />
+      }
       @if (editando() !== null) {
         <form
           novalidate
@@ -146,7 +173,7 @@ const ESTADOS: Readonly<Record<string, string>> = {
                 (change)="empresaId.set($any($event.target).value)"
               >
                 <option value="" [selected]="!empresaId()">Elija una empresa</option>
-                @for (e of empresas(); track e.id) {
+                @for (e of empresasParaAlta(); track e.id) {
                   <option [value]="e.id" [selected]="e.id === empresaId()">
                     {{ e.razonSocial }}
                   </option>
@@ -199,15 +226,20 @@ const ESTADOS: Readonly<Record<string, string>> = {
                 [tono]="s.estado === 'activa' ? 'correcto' : 'neutra'"
                 [texto]="estado(s.estado)"
               />
+              @if (s.lineaBasePendiente) {
+                <ui-insignia tono="neutra" texto="Solo lectura" />
+              }
               <div class="acciones">
-                <button
-                  uiBoton
-                  type="button"
-                  [attr.aria-label]="'Editar ' + s.nombre"
-                  (click)="abrir(s, $event)"
-                >
-                  Editar
-                </button>
+                @if (!s.lineaBasePendiente) {
+                  <button
+                    uiBoton
+                    type="button"
+                    [attr.aria-label]="'Editar ' + s.nombre"
+                    (click)="abrir(s, $event)"
+                  >
+                    Editar
+                  </button>
+                }
                 <button
                   uiBoton
                   type="button"
@@ -217,15 +249,17 @@ const ESTADOS: Readonly<Record<string, string>> = {
                 >
                   Código: adoptar
                 </button>
-                <button
-                  uiBoton
-                  type="button"
-                  [disabled]="enlazando() === s.id"
-                  [attr.aria-label]="'Código de sucursal nueva para ' + s.nombre"
-                  (click)="generar(s, 'nueva')"
-                >
-                  Código: nueva
-                </button>
+                @if (!s.lineaBasePendiente) {
+                  <button
+                    uiBoton
+                    type="button"
+                    [disabled]="enlazando() === s.id"
+                    [attr.aria-label]="'Código de sucursal nueva para ' + s.nombre"
+                    (click)="generar(s, 'nueva')"
+                  >
+                    Código: nueva
+                  </button>
+                }
                 <button
                   uiBoton
                   type="button"
@@ -265,6 +299,30 @@ export class SucursalesDelPortal {
   private readonly nombres = computed(
     () => new Map(this.empresas().map((e) => [e.id, e.razonSocial])),
   );
+
+  protected readonly textoSoloLectura = MENSAJE_SOLO_LECTURA_SUCURSALES;
+  /** Las empresas con una adoptada sin línea base aceptada, según cualquiera de las dos listas. */
+  protected readonly pendientes = computed(
+    () =>
+      new Set([
+        ...this.empresas()
+          .filter((e) => e.lineaBasePendiente)
+          .map((e) => e.id),
+        ...this.sucursales()
+          .filter((s) => s.lineaBasePendiente)
+          .map((s) => s.empresaId),
+      ]),
+  );
+  protected readonly empresasParaAlta = computed(() =>
+    this.empresas().filter((e) => !this.pendientes().has(e.id)),
+  );
+  protected readonly puedeDarDeAlta = computed(() => {
+    const filtro = this.filtro();
+    if (filtro) return !this.pendientes().has(filtro);
+    return !this.pendientes().size || this.empresasParaAlta().length > 0;
+  });
+  protected readonly adoptando = signal(false);
+  protected readonly avisoAdopcion = signal<string | null>(null);
 
   protected readonly editando = signal<string | null>(null);
   private version = 0;
@@ -332,12 +390,50 @@ export class SucursalesDelPortal {
     this.editando.set(s ? s.id : 'nueva');
     this.version = s?.version ?? 0;
     this.empresaId.set(s?.empresaId ?? this.filtro());
+    this.avisoAdopcion.set(null);
     this.codigoSucursal.set(s?.codigo ?? '');
     this.nombre.set(s?.nombre ?? '');
     this.zonaHoraria.set(s?.zonaHoraria ?? '');
     this.errorForm.set(null);
     this.errores.set({});
     enfocarFormulario(this.anfitrion);
+  }
+
+  protected abrirAdopcion(): void {
+    if (this.guardando()) return;
+    this.editando.set(null);
+    this.avisoAdopcion.set(null);
+    this.adoptando.set(true);
+  }
+
+  protected cerrarAdopcion(releer: boolean): void {
+    this.adoptando.set(false);
+    this.enfocarAdoptar();
+    if (releer) this.releer();
+  }
+
+  /** La nueva queda a la vista: se quita el filtro y se releen las dos listas. */
+  protected alAdoptar(r: SucursalAdoptada): void {
+    this.adoptando.set(false);
+    this.avisoAdopcion.set(
+      r.creada
+        ? `Se adoptó la sucursal ${r.sucursal.nombre}. Genere ahora su código para adoptar.`
+        : `La sucursal ${r.sucursal.nombre} ya estaba adoptada con esa ficha: no se cambió nada.`,
+    );
+    this.filtro.set('');
+    this.enfocarAdoptar();
+    this.releer();
+  }
+
+  private releer(): void {
+    void this.cargarEmpresas();
+    void this.cargar();
+  }
+
+  private enfocarAdoptar(): void {
+    setTimeout(() =>
+      this.anfitrion.nativeElement.querySelector<HTMLElement>('[data-adoptar]')?.focus(),
+    );
   }
 
   protected cancelar(): void {
