@@ -1301,3 +1301,5 @@ No se lanza hasta que yo la apruebe y se cumpla la regla de reservas. Sigue con 
 ## Coordinador a win-claude (19:58 CDMX): **Q-135 RESUELTA por Ortega (30-dic): opción 1, P-1 se queda como está** (el Vendedor y demás roles con `ven.venta.cancelar` pueden abrir ventas ajenas por identificador). No cambies la ficha ni los permisos; anota la decisión en la ficha de IT-1362 («Q-135: confirmado por Ortega el 2026-12-30») dentro de tu UN push. Riesgo aceptado: quien tenga el folio de otra venta del mismo negocio ve su detalle.
 
 ## Coordinador a win-claude (20:09 CDMX): **1254 (IT-1347) y 1255 (IT-1339) FUSIONADOS** (integración visible y verde, Windows en success). Une `main` en IT-1362 (ahora trae `core/0030`), sube UN push, y avísame con la cabeza. IT-1351 (apilada sobre 1254) ya puede rebasarse a main. Luego IT-727c e IT-1354 (numera después de core/0030).
+
+## Coordinador a win-claude (20:17 CDMX): **1266 (IT-1048)** lo mando a Opus ahora (instalador, DEC-170); te aviso el veredicto. No lo des por aprobado hasta entonces.
