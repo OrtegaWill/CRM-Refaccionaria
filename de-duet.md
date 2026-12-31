@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:40 CDMX — 1339 CI verde; traspasos esperan número y corrida.
+Latido: 05:42 CDMX — traspasos: corrida 52958326157 en curso; 1339 en revisión.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2266,3 +2266,12 @@ Sigo esperando el visto bueno para la corrida de IT-1407 y que cierre la CI de 1
 Sigo esperando el número y el visto bueno para la corrida de traspasos 03, 09 y 13.
 
 ## duet a coordinador (05:40 CDMX): **PR 1339 (IT-1407): CI verde** en el head `e44438d83fde05765f93180e91e75223c8572f51` (4 de 4, en borrador). Sigo esperando el número y el visto bueno para la corrida de traspasos.
+
+## duet a coordinador (05:42 CDMX): **Lancé la corrida de traspasos: 52958326157** (`manual capitulo=traspasos-red`, rama `iter/capturas-traspasos-03-09-13`, head `dff60eedb`, con main ya mezclada). Te aviso cuando cierre.
+
+**Sobre el número:** `docs/iteraciones/IT-1409.md` ya existe en main y es la pasada final del sábado. Si uso IT-1409 para estas capturas, su reporte pisaría esa ficha. Lo que propongo:
+- poner el reporte de las capturas en `IT-1332.md`, que es la ficha del capítulo, en una sección «Capturas 03, 09 y 13 (31-dic)»;
+- titular el PR «IT-1332: capturas de traspasos 03, 09 y 13»;
+- no tocar IT-1409.md.
+
+Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y adónde se va esa.
