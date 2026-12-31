@@ -525,9 +525,10 @@ export function textosEsperados(extra) {
   };
 }
 
-export async function comprobar({ v, extra }) {
+// `daga`: las † con visto bueno (por omisión, `DAGA_CON_VISTO_BUENO`); la prueba lo cambia para la mutación «sin visto bueno».
+export async function comprobar({ v, extra, daga = DAGA_CON_VISTO_BUENO }) {
   const capturas = v.datos?.capturas ?? [];
-  const esperadas = capturasHabilitadas();
+  const esperadas = capturasHabilitadas({ daga });
   // AC-1298-1 en la corrida: exactamente las capturas habilitadas, con su carpeta y su ruta (el guion las toma por persona,
   // no en el orden de la ficha: se comparan ordenadas). Los nombres se repiten entre carpetas: la clave lleva la carpeta.
   const clave = (x) => `${x.carpeta}/${x.nombre} ${x.ruta}`;
@@ -541,7 +542,7 @@ export async function comprobar({ v, extra }) {
     capturas.every(
       (x) =>
         !CAPTURAS.find((y) => y.carpeta === x.carpeta && y.nombre === x.nombre)?.daga ||
-        DAGA_CON_VISTO_BUENO.includes(x.nombre),
+        daga.includes(x.nombre),
     ),
     todo(capturas.map((x) => `${x.carpeta}/${x.nombre}`)),
   );
