@@ -1,0 +1,91 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Administración
+Usuarios
+Autorizaciones
+Bitácora
+Catálogos
+Más opciones
+Catálogos generales
+Nuevo elemento
+Monedas
+Formas de pago
+Motivos
+Divisiones territoriales
+Todos
+Activos
+Inactivos
+Ver 50 filas
+CLAVE
+DESCRIPCIÓN
+TIPO
+ESTADO
+ACCIONES
+AJU
+Diferencia encontrada en el conteo
+Ajuste de inventario
+Activo
+Editar
+CAN
+Error de captura en la venta
+Cancelación de venta
+Activo
+Editar
+DAN
+El cliente ya no necesita la pieza
+Devolución de anticipo
+Activo
+Editar
+DEV
+Pieza no corresponde a la unidad
+Devolución de venta
+Activo
+Editar
+ENT
+Existencia inicial
+Ajuste de inventario
+Activo
+Editar
+GAS
+Pago de gastos menores autorizado
+Movimiento de caja
+Activo
+Editar
+MER
+Pieza golpeada en el manejo
+Ajuste de inventario
+Activo
+Editar
+PER
+El cliente consiguió mejor precio
+Pérdida de cotización
+Activo
+Editar
+RET
+Envío de efectivo a la caja fuerte
+Movimiento de caja
+Activo
+Editar
+Página 1 de 1 · 9 elementos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
