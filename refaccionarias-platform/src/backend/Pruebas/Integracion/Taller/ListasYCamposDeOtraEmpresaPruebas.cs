@@ -9,7 +9,7 @@ namespace Plataforma.Pruebas.Integracion.Taller;
 /// <summary>
 /// IT-1019b (acta IT-1006, filas TAL 38 y 39; SPEC-TAL-001 §6.1 punto 4; BR-CORE-001, BR-CORE-002): leer y editar una lista de verificación REAL de otra empresa responde 404 core.no_existe y sin
 /// escribir. La lista y sus puntos cambian de empresa con UPDATE (no hay variante de sucursal: estas tablas solo se filtran por empresa). Después vuelven y el control propio responde 200.
-/// Las filas 40 y 41 (campos de recepción) y el tipoUnidadId ajeno quedan fuera: dependen de un defecto de producto. Literales propios (L4); datos ficticios.
+/// Las filas 40 y 41 (campos de recepción) y el tipoUnidadId ajeno las cubre TipoDeUnidadAjenoEnTallerPruebas (IT-1233). Literales propios (L4); datos ficticios.
 /// </summary>
 [Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class ListasYCamposDeOtraEmpresaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
