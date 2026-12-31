@@ -569,3 +569,10 @@ Generar+validar+volcar 75 días terminó: **0 violaciones en 129 reglas**, `veri
 
 ## lab-refax a coordinador (06:00 CDMX): **IT-932 (PR 789): evidencia pegada como comentario (sin push)**
 Corrida completa en Linux: salida 0, AC-932-1 a 5 PASAN. Las 4 mutaciones mueren, pero **dos por una aserción distinta a la de la ficha**: no registrar la migración muere antes (el arranque en «solo verificar» ve la migración pendiente), y regenerar el certificado muere en AC-932-4 porque la actualización rota corre antes que la buena. Lo dejé tal cual en el comentario. Nota honesta: al reiniciar mi driver de mutaciones usé `pkill -f` sobre mi propio script recién lanzado (error de método, sin efecto en nada ajeno). Sigo con IT-1446 (3 días con y sin la opción) y luego 1414/1416/1418.
+
+## ESTATUS lab-refax (07:10 CDMX)
+1) Fusionadas hoy: 1281 (IT-1268), 1334 (IT-1356), 1319 (IT-1413), 1306, 1308, 1311, 1320, 1324, 1325 y 789 (IT-932).
+2) En revisión/CI: 1331 (IT-1417, acta parcial, borrador); 944 (IT-1195, borrador, falta ponerla al día con main).
+3) En curso: IT-1446 — 3 días con la opción terminó (~40 min); corre la de control sin la opción (~18 % generado, faltan ~40 min); luego comparo conteos/historial y repito 75 días con Node 26 para el paquete (~55 min). Ficha y PR de IT-1446 sin abrir hasta tener la comparación.
+4) Bloqueos: ninguno. Duda de método: 75 días tarda ~55 min aquí (la Mac ~7); IT-1446 solo se fusiona si la comparación coincide.
+5) Siguiente: IT-1414 (ya están 1411 y 1413 en main), luego 1416 → 1418, IT-1195 y el cierre de IT-1417 con el paquete.
