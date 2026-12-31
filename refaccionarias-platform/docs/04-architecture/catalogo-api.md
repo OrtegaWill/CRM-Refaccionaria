@@ -319,6 +319,19 @@ Toda escritura de VEN, POS, FIN y COM acepta `Idempotency-Key` y, además, lleva
 
 **Identificador repetido (DEC-219 H-34 A).** Nunca duplica. En `POST /ven/documentos`, `/pos/ventas`, `/com/compras`, `/com/compras/{id}/recepciones`, `/com/recepciones/{id}/corregir` y `/com/devoluciones`, repetir el identificador del documento con el mismo contenido, con otra clave o sin ella, devuelve lo guardado; con otro contenido, 409 (`ven.documento.ya_confirmado`, `com.compra.ya_registrada`, `com.recepcion.ya_registrada` o `com.devolucion.ya_registrada`). En `/pos/ventas` los pagos son parte del contenido: otros `pagoId` para un documento ya cobrado, 409 `ven.documento.ya_confirmado`; un `pagoId` registrado en otro documento, 409 `pos.pago.ya_registrado`. `POST /ven/cotizaciones` hace lo mismo con `cotizacionId` (409 `ven.cotizacion.ya_creada`). `POST /ven/documentos/{id}/cancelar` devuelve lo guardado al repetir el `cancelacionId` de un documento ya cancelado; con otro, 422 `ven.documento.cancelado`. En cobros, abonos, reembolsos, anticipos (recibir, aplicar y devolver), devoluciones de venta, saldo a favor aplicado, movimientos de caja, arqueos y cortes, el identificador ya usado responde 409 aunque el contenido sea igual.
 
+**Contrato en proceso C8, formas de pago de un abono (DEC-356 punto 4; aprobado como criterio, borrador del contrato; sin construir: IT-1363, no lanzar).** No es HTTP. Se declara en `Finanzas.Contratos` y lo implementa POS.
+
+```csharp
+public sealed record FormaDePagoDeAbono(Guid PagoId, string FormaClave, decimal ImporteNeto);
+public interface IFormasDePagoDeAbonos
+{ Task<IReadOnlyList<FormaDePagoDeAbono>> PorPagosAsync(Guid empresaId, Guid sucursalId, IReadOnlyCollection<Guid> pagoIds, CancellationToken c); }
+```
+
+- **Errores:** ninguno hacia el llamador. Un `PagoId` desconocido, ajeno o compensado se omite; FIS lo trata como forma sin resolver.
+- **Idempotencia:** solo lectura, sin bloqueos; la misma entrada da el mismo resultado. Corre en la conexión del llamador (ADR-005).
+- **Quién llama:** FIS, con los `PagoIds` que FIN le entrega en la operación 3 de C7 (SPEC-FIS-004 §5.1 y §5.2). FIN no lee `pos_pago` ni importa de POS.
+- **Orden actual de POS:** el abono se registra en FIN antes de escribir `pos_pago` (`Caja/Caja.Aplicacion/Abonos.cs:209-226`), así que las formas se resuelven al armar la global o el complemento.
+
 ### Contrato: venta de mostrador con cobro — `POST /api/v1/pos/ventas`
 
 El cuerpo es el de `POST /api/v1/ven/documentos` más `pagos`. **La terminal nunca manda precio ni descuento:** el servidor calcula siempre (SPEC-VEN-001 §5 y §10); la terminal manda `totalEsperado`, el total que vio el cliente. Si no coincide con el calculado, 422 `ven.calculo.desactualizado` con el cálculo, y la terminal vuelve a pedir confirmación con otra clave (SC-015, DEC-131). La terminal genera `documentoId` y un `lineaId` por línea (UUID versión 7) y los guarda en su diario antes de enviar.
