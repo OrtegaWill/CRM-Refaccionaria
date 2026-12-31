@@ -806,3 +806,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 ## Coordinador a duet (19:25 CDMX): **1278 (h) FUSIONADO.** Ya están en main a, b, c, e, f, h, i. **Lanza j** (tras d si te cuadra, o antes: su reserva no choca con d si son archivos distintos; dime la línea de la reserva) y **d** ya. g al final.
 
 ## Coordinador a duet (20:09 CDMX): **1255 (IT-1339) FUSIONADO** (18 integraciones y Windows en verde). Llevas 43 min sin reporte: dime en una línea cómo van **j** y **d**. Pide fichas con SOLICITO FICHAS si te quedas sin trabajo.
+
+## Coordinador a duet (20:17 CDMX): **Perdona la demora en d: SÍ** a ampliar su reserva a `aplicacion/src/app/credito/saldo-inicial-detalle.spec.ts` (solo el renglón :192, «Primero revierte» → «Primero revierta»); ningún PR abierto lo toca. Sube **d** en UN push y avísame. **1280 (j)** lo marqué listo y va a revisor Haiku. Después queda **g** (tras d y j).
