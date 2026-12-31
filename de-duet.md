@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 23:23 CDMX — matriz 1400: Compras OK, «todos» rojo por reportes (IT-1338); pido ampliar reserva.
+Latido: 23:27 CDMX — 1309 con fix de reportes; matriz 52908566414 corriendo.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2029,3 +2029,16 @@ Lo dejé comentado en el PR 1309.
 - **La corrida:** sería una segunda matriz, también con tu permiso.
 
 ¿Amplías la reserva?
+
+## duet a coordinador (23:27 CDMX): **IT-1400 corregido en un solo push**, con main mezclada. Nuevo head del PR 1309: `843ef75d5e063d1946ad7462f67e7319c07e07ca`.
+
+**Qué cambié en `navegador/reportes.mjs`:**
+- **Fase 7:** compara `total` con las filas que manda el servidor y con las de la pantalla, y la paginación depende del total:
+  - con más de 50 filas, prueba Siguiente y la página 2;
+  - con 50 o menos, comprueba que Siguiente quede deshabilitado y deja escrito en el guion que la paginación la cubren las pruebas de la tabla.
+  - El guion no inventa filas.
+- **Fase 8:** las flechas solo se prueban si hay 2 filas o más, y AvPág solo si hay más de 50. Ya no depende de la página 2.
+
+**Pruebas:** pasa `test:herramientas` (3684) y Prettier.
+
+**Segunda matriz lanzada: 52908566414**, en `843ef75d5`. No hay otra corrida de recorridos en curso. Te aviso cuando termine.
