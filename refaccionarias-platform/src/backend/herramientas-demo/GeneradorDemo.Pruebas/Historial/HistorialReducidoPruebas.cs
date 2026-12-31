@@ -193,10 +193,21 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
     {
         var a = Conteos(h.SalidaA);
         var b = Conteos(h.SalidaB);
-        foreach (var clave in new[] { "ven_documento", "ven_documento_linea", "pos_pago", "pos_turno", "pos_corte", "cat_concepto", "ter_tercero" })
-        {
-            Assert.Equal(a[clave], b[clave]);
-        }
+        // AC-DEMO-11 (IT-1423): conteos.json completo, las mismas claves y los mismos valores. B corre de una vez; A corre tres veces (cortada a media jornada,
+        // reanudada y repetida sobre la base ya completa). Solo se excluyen las claves que dependen del número de corridas; más de 5 no se admiten.
+        string[] excluidas =
+        [
+            // Cada corrida registra su propia PC del generador, porque la llave de la anterior ya no existe (PreparacionDeSesion): A tiene dos más que B.
+            "syn_dispositivo",
+            // Cada corrida que llega al final lee otro aviso del vendedor (OperacionesDePantallas.AvisosAsync): A llega dos veces y B una (hallazgo, IT-1423).
+            "core_aviso_lectura",
+        ];
+        Assert.Equal(a.Keys.Order(StringComparer.Ordinal), b.Keys.Order(StringComparer.Ordinal));
+        var distintas = a.Keys.Except(excluidas).Where(k => a[k] != b[k]).Order(StringComparer.Ordinal).Select(k => $"{k}: A={a[k]} B={b[k]}").ToList();
+        Assert.True(distintas.Count == 0, "conteos.json distinto: " + string.Join("; ", distintas));
+        // Las excluidas quedan acotadas a lo que explica su motivo.
+        Assert.Equal(2, a["syn_dispositivo"] - b["syn_dispositivo"]);
+        Assert.InRange(a["core_aviso_lectura"] - b["core_aviso_lectura"], 0, 1);
 
         Assert.Equal(await ConteosDelHistorial.TotalesPorDiaAsync(h.MySql.CadenaDe(h.BaseA), default), await ConteosDelHistorial.TotalesPorDiaAsync(h.MySql.CadenaDe(h.BaseB), default));
         Assert.Equal(h.VentasAntesDeReanudar, a["ven_documento"]);
