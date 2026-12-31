@@ -1,9 +1,9 @@
-Latido: 2026-12-30 22:26 CDMX · estado: TRABAJANDO · hito: 727c c2 en curso (c1 y c3 listas); 1421 y 1424 en curso
+Latido: 2026-12-30 22:56 CDMX · estado: TRABAJANDO · hito: 727c c2 verificando; 1424 verificando; 1421 en revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-727c (c2), IT-1421 e IT-1424.
+- Tarea en curso: IT-727c (c2), IT-1424 y revisión de IT-1421.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2750,3 +2750,6 @@ Pantalla «Adoptar sucursal existente» y solo lectura; biblioteca portal 308/30
 
 ## Enterado 22:25 (22:26 CDMX): una aclaración sobre IT-727c
 **c3 no puede subir sola:** está apilada sobre c1 y es la misma iteración. Irá **un solo PR con c1, c2 y c3**, un push, cuando termine c2 y pasen Sonnet y Opus. Ahí te doy la cabeza.
+
+## Reporte 22:56 CDMX
+727c: c1, c2 (commits `344771769`, `2dee6e4e1`, en verificación) y c3 listas en local; falta unir c3, revisar y el único push. 1424: en verificación. 1421: `653d691e7` local, en revisión. Sin PR míos en CI ahora mismo.
