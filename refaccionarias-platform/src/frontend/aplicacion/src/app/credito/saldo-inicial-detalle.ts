@@ -385,7 +385,7 @@ const OBLIGA_A_RELEER = new Set([
         <ui-aviso tono="peligro" data-error>
           {{ e.mensaje }}
           @if (pendientes().length) {
-            <p>Revierte antes:</p>
+            <p>Revierta antes:</p>
             <ul data-pendientes>
               @for (p of pendientes(); track $index) {
                 <li data-pendiente>{{ describir(p) }}</li>

@@ -47,7 +47,7 @@ const MEDIDAS: OpcionSegmentada<MedidaDeUso>[] = [
           {{ e.mensaje }}
           @if (existente(); as x) {
             <span data-existente>
-              La unidad ya existe a nombre de {{ x }}. Para pasarla a otro cliente usa «Cambiar
+              La unidad ya existe a nombre de {{ x }}. Para pasarla a otro cliente use «Cambiar
               propietario» en la lista de unidades.
             </span>
           }

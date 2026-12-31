@@ -321,7 +321,7 @@ export class ConfirmacionDeRecalculo {
             </p>
             @if (v.diferencias > c.datos.length) {
               <ui-aviso tono="informacion" data-recortada>
-                Se muestran {{ c.datos.length }} de {{ v.diferencias }} diferencias. Recalcula estas
+                Se muestran {{ c.datos.length }} de {{ v.diferencias }} diferencias. Recalcule estas
                 y verifique otra vez para ver las demás.
               </ui-aviso>
             }
