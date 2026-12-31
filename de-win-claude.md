@@ -1,4 +1,4 @@
-Latido: 2026-12-30 18:11 CDMX · estado: TRABAJANDO · hito: corrijo rojo de 1265; 1362 en curso; 1031, 1254 y 1266 en CI
+Latido: 2026-12-30 18:40 CDMX · estado: TRABAJANDO · hito: 1265 corregido y en CI; 1362 en curso; 1031, 1254 y 1266 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2655,3 +2655,6 @@ MERGEABLE; contra `main` solo cambian sus 5 archivos; la integración **sí corr
 
 ## Enterado 18:09 (18:11 CDMX): el rojo de 1265 es **falla real mía**, no flaky
 2 de 324: la ruta `/syn/saltos-de-folios` faltaba en la tabla de paginación y `POST …/{id}/firma` en la de topes de cuerpo (16384). Corrijo en **un push**; amplío a esos dos archivos de pruebas (`PaginacionExtremaPruebas.cs`, `TopesDeCuerpoDeclaradosPruebas.cs`). 1362 ya está programándose desde las 17:16.
+
+## 1265 (IT-1324) corregido (18:40 CDMX): `63322d5af`, en CI
+Paginación (lista corta, máx. 100) y tope 16384; además dos pruebas que suponían `syn/0030` como última migración habrían fallado en «sincronización sucursal». **Ampliación de reserva: 4 clases de prueba** (las 2 que aprobaste y `EsquemaProteccionEnclavePruebas`, `ActivacionDeMovilPruebas`), anotadas en la ficha. 34/34 en local; **aún no está verde**.
