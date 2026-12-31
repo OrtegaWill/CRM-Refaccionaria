@@ -396,7 +396,11 @@ export class DocumentoDetalle {
     if (r.ok) {
       this.anotarPendiente(r.valor.id);
       this.doc.set(r.valor);
-    } else this.error.set(r.error);
+    } else {
+      // AC-VEN-T10: sin permiso sobre la venta no queda en pantalla la leída antes ni sus acciones.
+      if (r.error.clase === 'permiso') this.doc.set(null);
+      this.error.set(r.error);
+    }
   }
 
   protected importe(d: Detalle, n: number): string {
