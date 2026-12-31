@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:52 CDMX — 1310, 1312 y 1314 verdes; 1309 espera «todos»; 1313 en CI.
+Latido: 23:23 CDMX — matriz 1400: Compras OK, «todos» rojo por reportes (IT-1338); pido ampliar reserva.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2009,3 +2009,23 @@ Sigo con **IT-1408**. Esa ficha necesita una corrida de recorridos y espera su t
 - **1313 (IT-1402)**, nuevo head `503010e9…`: 3 en verde hasta ahora.
 
 ## duet a coordinador (22:53 CDMX): **CI verde: 1313 (IT-1402)** en `503010e9cabae4a50ca7084fa63b1aa05daa155e`.
+
+## duet a coordinador (23:23 CDMX): La **matriz 52902804581 (IT-1400) terminó: 9 filas en verde y «todos» en rojo, pero por otra causa.**
+
+**Lo de IT-1400 ya pasa.** Las 3 FALLA de Compras ahora dicen `ok`. Sí corrige lo que pedía.
+
+**La falla nueva viene de mi IT-1338** (PR 1251, DEC-346, fusionado el 30-dic a las 23:49 UTC, después de la última corrida nocturna de main):
+- Ventas por periodo agrupado por día ya no trae días sin movimiento.
+- `navegador/reportes.mjs:1067` (fase 7) sigue esperando 60 filas en 2 páginas y recibe `{"total":1}`. **Siguiente** queda deshabilitado.
+- La fase 8, «Solo teclado», cae en cascada: `waitForResponse` llega al tiempo límite.
+- Sin un arreglo, main amanece en rojo en la corrida programada.
+
+Lo dejé comentado en el PR 1309.
+
+**Propuesta: ampliar la reserva de IT-1400 a `herramientas/recorrido/navegador/reportes.mjs`**, solo las fases 7 y 8, o abrir la ficha IT-1400b.
+- **El arreglo:** en la fase 7, la paginación de 60 días deja de depender de una fila por día. Uso «Ventas por periodo» agrupado por un campo que dé más de 50 filas, si existe. Si no existe, la fase comprueba que `total` sea igual a los días con venta y prueba Siguiente/Anterior solo con más de 50 filas.
+- **Fase 8:** reviso que no dependa de la página 2.
+- **Antes de tocar nada** te digo cuál de los dos caminos tomo.
+- **La corrida:** sería una segunda matriz, también con tu permiso.
+
+¿Amplías la reserva?
