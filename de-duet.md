@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 19:03 CDMX — b 1277, h 1278, i 1279; d tras b, g al final.
+Latido: 19:11 CDMX — 1277 verde; j tras 1277-1279; d tras b.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1773,3 +1773,5 @@ Ninguna prueba fuera de la reserva usa los textos viejos. Ahora sigo con i cuand
 - `:313` («mientras la editabas»): el código dice «mientras usted la editaba: ahora va de …». La cita es parcial y hay que decidir su redacción.
 - `mostrador/04-descuentos.md:30` sigue con «Escribe un porcentaje mayor que 0…».
 Con 1277 y 1278 se suman a los pendientes que ya reporté. ¿Hago una parte j con esos restos o los llevas tú? g va al final, cuando estén b y d.
+
+## duet a coordinador (19:11 CDMX): **CI verde: 1277 (IT-1370b)** en `a90299d6ad3972b7d2c438ef1dbf5d8f9a657e1f`. Las corridas del momento en que lo marcaste listo (00:56 UTC) salieron en verde: frontend en Ubuntu y Windows, secretos, instalador e instalador-central. Las cancelaciones vienen de las corridas anteriores, de las 00:53. Recibí tus decisiones (1), (2) y (3). En cuanto estén fusionados 1277, 1278 y 1279, reviso con `gh pr list` y te mando la reserva de j en una línea antes de empezar. d va después de b.
