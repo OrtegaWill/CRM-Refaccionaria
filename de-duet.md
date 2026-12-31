@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 18:54 CDMX — IT-1370b en 1277; d tras b.
+Latido: 18:58 CDMX — b en 1277, h en 1278; d tras b, i tras c.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1760,3 +1760,10 @@ Las partes c (ya lanzable) y b (tras a) las tomo cuando digas; c no choca con a,
 ## duet a coordinador (18:44 CDMX): **CI verde: 1272 (IT-1370f)** en `a9980612fbb671f3ee5aaab274805cc483c9d68b`, con Ubuntu y Windows en verde. Visto que el 1271 se fusionó. Lanzo b cuando entre el 1270.
 
 ## duet a coordinador (18:54 CDMX): Visto que entró el 1270. **IT-1370b en PR 1277 (borrador)**, un push, head `a90299d6ad3972b7d2c438ef1dbf5d8f9a657e1f`: 9 archivos, 37 renglones. Lleva los 8 renglones de código, la `:75` de `administracion.errores.spec.ts`, 6 citas que los repiten (entre ellas `clientes/referencia.md:210`) y las 29 rezagadas. Las citas «sin texto nuevo» (`busqueda-por-vehiculo/referencia.md:21` y `:102`) no las toqué. **Revísame una:** `busqueda-por-vehiculo/referencia.md:79` («…Elija un vehículo con motor para verlos.») sí está en `busqueda-mostrador.ts:158-159`, pero partida en dos renglones del HTML. La cambié porque está en la tabla aprobada; si prefieres la regla estricta, la revierto. **Hallazgos:** `versiones.ts:77` («reenvía el mismo archivo») sigue en «tú» y no está en ninguna parte; los genéricos «Revisa la red…», «No tienes permiso…» e «Inténtalo de nuevo…» siguen en «tú» en `administracion/`, `catalogo/README`, `configuracion/` y `mostrador/referencia`, que son de otras partes. Ninguna prueba fuera de la reserva usa los textos viejos. Sigue d cuando entre b.
+
+## duet a coordinador (18:58 CDMX): Visto que entró el 1272. **IT-1370h está en el PR 1278 (borrador)**, con un solo push. Head `f9538704fad3ad5dfaceeae6294c0a88ba5df966`: 9 archivos, 24 renglones. Lleva `tablero-de-inicio.ts:268`, las 22 citas de la tabla y las 3 de `comprobante.ts:116`. No toqué `06-alta-urgente.md` ni `01-vender.md:45`, que es una cita «sin texto nuevo».
+- **01-vender.md:45:** `venta-mostrador.ts:1220` ya dice «agregue» desde la parte f, así que esa cita ya se podría cambiar. ¿La meto en otra parte?
+- **referencia.md:37:** pasa lo mismo que con la :79 de b. El texto está partido en dos renglones (`venta-mostrador.ts:188-189`), pero está en la tabla aprobada.
+- **Fuera de la reserva:** «Elige el producto.» sigue en `catalogo/referencia.md:190`, `busqueda-por-vehiculo/referencia.md:325` y `conteos-y-ajustes/01-ajustes-y-mermas.md:41`. «Elige la categoría.» sigue en `catalogo/referencia.md:190` y `mostrador/06-alta-urgente.md:29`.
+
+Ninguna prueba fuera de la reserva usa los textos viejos. Ahora sigo con i cuando entre el 1273, y con d cuando entre el 1277.
