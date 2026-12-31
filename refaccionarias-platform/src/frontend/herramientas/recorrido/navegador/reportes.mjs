@@ -1064,18 +1064,35 @@ export async function recorrer({ navegador, siembra: s }) {
         },
         { nota: '60 días por día' },
       );
-      D.estados['60 días por día: 60 registros en 2 páginas'] = {
-        ok: q.cuerpo.total === 60 && q.pantalla.filas.length === 50,
-        detalle: { total: q.cuerpo.total, filas: q.pantalla.filas.length },
+      // Desde IT-1338 (DEC-346), agrupado por día solo trae los días con venta: el recorrido no inventa filas. Se compara el
+      // total con lo que la pantalla muestra y se prueba Siguiente solo si hay más de 50; si no, la paginación queda cubierta
+      // por las pruebas del componente de tabla (bibliotecas/ui) y el botón debe estar deshabilitado.
+      const total = q.cuerpo?.total ?? 0;
+      const enPantalla = q.pantalla?.filas.length ?? 0;
+      const conPaginas = total > 50;
+      D.estados['60 días por día: una fila por cada día con venta (sin días vacíos)'] = {
+        ok:
+          total >= 1 &&
+          (q.cuerpo?.datos.length ?? -1) === Math.min(total, 50) &&
+          enPantalla === Math.min(total, 50),
+        detalle: { total, filas: enPantalla },
       };
-      const q2 = await consultar(a, 'admin', def, () => a.locator('[data-siguiente]').click(), {
-        nota: 'página 2',
-      });
-      D.estados['página 2 trae las 10 filas restantes'] = {
-        ok: q2.pantalla.filas.length === 10 && q2.cuerpo.pagina === 2,
-        detalle: q2.pantalla.filas.length,
-      };
-      await foto(a, 'R13-ventas-60-dias-pagina-2');
+      if (conPaginas) {
+        const q2 = await consultar(a, 'admin', def, () => a.locator('[data-siguiente]').click(), {
+          nota: 'página 2',
+        });
+        D.estados['página 2 trae las filas restantes'] = {
+          ok: q2.pantalla.filas.length === Math.min(total - 50, 50) && q2.cuerpo.pagina === 2,
+          detalle: q2.pantalla.filas.length,
+        };
+        await foto(a, 'R13-ventas-60-dias-pagina-2');
+      } else {
+        const deshabilitado = await a.locator('[data-siguiente]').isDisabled();
+        D.estados['con 50 filas o menos, Siguiente está deshabilitado'] = {
+          ok: deshabilitado,
+          detalle: { total, deshabilitado },
+        };
+      }
       // Se baja el máximo en línea a un día: lo largo se exporta.
       const baja = await ponerParametro(s, 'rep.periodo_maximo_dias', '1');
       D.estados['se bajó rep.periodo_maximo_dias a 1'] = {
@@ -1234,15 +1251,27 @@ export async function recorrer({ navegador, siembra: s }) {
       await a.keyboard.press('Tab');
       enFila = await a.evaluate(() => document.activeElement?.matches('tr[data-fila]') ?? false);
     }
-    await a.keyboard.press('ArrowDown');
-    const fila2 = await a.evaluate(() => document.activeElement?.getAttribute('data-fila'));
-    const pag = a.waitForResponse(esConsulta('ventas'), { timeout: ESPERA_MS * 2 });
-    await a.keyboard.press('PageDown');
-    const rp = await pag;
-    await asentar(a);
-    D.teclado['la tabla se recorre con flechas y AvPág cambia de página'] = {
-      ok: llegoATabla && enFila && fila2 === '1' && /pagina=2/.test(rp.url()),
-      detalle: { llegoATabla, enFila, fila2, url: rp.url() },
+    // Desde IT-1338 (DEC-346) la consulta trae solo los días con venta: las flechas y AvPág se prueban si hay con qué.
+    const totalTeclado = (await rq.json().catch(() => null))?.total ?? 0;
+    let fila2 = null;
+    if (totalTeclado >= 2) {
+      await a.keyboard.press('ArrowDown');
+      fila2 = await a.evaluate(() => document.activeElement?.getAttribute('data-fila'));
+    }
+    let urlPagina = null;
+    if (totalTeclado > 50) {
+      const pag = a.waitForResponse(esConsulta('ventas'), { timeout: ESPERA_MS * 2 });
+      await a.keyboard.press('PageDown');
+      urlPagina = (await pag).url();
+      await asentar(a);
+    }
+    D.teclado['la tabla se recorre con flechas y AvPág cambia de página (si hay más de una)'] = {
+      ok:
+        llegoATabla &&
+        enFila &&
+        (totalTeclado < 2 || fila2 === '1') &&
+        (totalTeclado <= 50 || /pagina=2/.test(urlPagina ?? '')),
+      detalle: { llegoATabla, enFila, totalTeclado, fila2, url: urlPagina },
     };
     // Encabezado ordenable con Enter y panel con Esc: el foco regresa al botón.
     await a.locator('[data-mis-exportaciones]').focus();
