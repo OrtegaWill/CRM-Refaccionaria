@@ -72,7 +72,7 @@ describe('mensajes de módulo: códigos agregados (IT-345)', () => {
     [
       MENSAJES_AUT,
       'aut.version.pendiente',
-      'Ya hay otra versión pendiente. Espera a que termine, o actívala o descártala antes de cargar otra.',
+      'Ya hay otra versión pendiente. Espere a que termine, o actívela o descártela antes de cargar otra.',
     ],
     [
       MENSAJES_REP,

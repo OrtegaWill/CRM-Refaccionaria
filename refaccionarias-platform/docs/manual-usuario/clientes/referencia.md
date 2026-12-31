@@ -207,7 +207,7 @@ Muestra **Vehículo actual** o «Sin vehículo registrado».
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Elegir vehículo** o **Cambiar vehículo** | Pide **Marca**, **Modelo**, **Año** y **Motor** en ese orden | Anotar qué vehículo es | El de unidades | «El vehículo elegido ya no existe. Elige otro.» <!-- error: aut.unidad.configuracion_no_valida --> |
+| **Elegir vehículo** o **Cambiar vehículo** | Pide **Marca**, **Modelo**, **Año** y **Motor** en ese orden | Anotar qué vehículo es | El de unidades | «El vehículo elegido ya no existe. Elija otro.» <!-- error: aut.unidad.configuracion_no_valida --> |
 | **Quitar vehículo** | Deja la unidad sin vehículo al guardar | Se anotó mal | El de unidades | El cuadro muestra el mensaje |
 | **Guardar vehículo** | Guarda vehículo, **Placa (opcional)** y **Número de serie (opcional)**; avisa «Vehículo guardado» | Al terminar | El de unidades | «Ese número de serie ya pertenece a otra unidad.» <!-- error: aut.unidad.numero_serie_repetido --> |
 
