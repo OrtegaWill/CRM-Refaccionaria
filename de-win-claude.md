@@ -1,4 +1,4 @@
-Latido: 2026-12-31 02:04 CDMX · estado: TRABAJANDO · hito: 1427 fusionada; 1326 y 1328 en CI; 1354, 1420 y 1422 verificando
+Latido: 2026-12-31 02:35 CDMX · estado: TRABAJANDO · hito: 1422 en revisión con hallazgo; 1354 y 1420 verificando; 1326 y 1328 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2812,3 +2812,6 @@ Reporte: **fusionadas** 1323. **En CI:** 1326, 1327, 1328. **En local:** 1354, 1
 
 ## Reporte 02:04 CDMX
 **Fusionadas:** 1323, 1327. **1326** (727c): 56 en verde, 9 pendientes, sin fallas reales. **1328** (1428): 2 pendientes. **En local:** 1354 (`262e9e90c`, verificando), 1420 (`31ba737cc`, verificando), 1422 (programando). Pendiente tuyo: 809.
+
+## IT-1422 lista en local (02:35 CDMX), en revisión · **hallazgo para decidir**
+El **403 del cajero no queda en `core_bitacora`** (0 filas: `CanalDePeticionesMiddleware` rechaza sin escribir), contra `docs/Demo-BD/escenarios.md` y la nota de `Escenarios.cs`. La prueba exige 403 y `core.permiso.denegado`, sin la fila; no toqué el producto. **¿Debe quedar registrado el rechazo?** Si sí, es ficha de CORE; si no, se corrige el texto de la demo.
