@@ -173,7 +173,7 @@ public static class RespuestasApi
         || codigo.EndsWith(".ya_confirmado", StringComparison.Ordinal)
         || codigo.EndsWith(".origen_con_datos_distintos", StringComparison.Ordinal)
         || codigo.EndsWith(".aun_no_llega", StringComparison.Ordinal)
-        || codigo.EndsWith(".linea_base_pendiente", StringComparison.Ordinal) // IT-727c: sucursal adoptada sin línea base.
+        || codigo.EndsWith(".linea_base_pendiente", StringComparison.Ordinal)
         // SPEC-SYN-005 §5: la emergencia activa y la sucursal en línea son 409.
         || codigo.EndsWith(".emergencia.activa", StringComparison.Ordinal)
         || codigo.EndsWith(".sucursal_en_linea", StringComparison.Ordinal);
