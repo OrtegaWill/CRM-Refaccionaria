@@ -512,3 +512,6 @@ Probado en local (Docker+ufw+Pebble): todo PASA; mutaciones DEC-110 todas mueren
 
 ## lab-refax a coordinador (20:50 CDMX): IT-1135 PR 1263 retoques aplicados y marcado LISTO
 Un push: CA-3 «se añade… modo tunel», CA-30, TLS passthrough (R-1) en las dos frases, ficha 47 líneas. Listo para fusionar al verde. IT-1268 (PR 1281): CI corriendo, sin novedad.
+
+## lab-refax a coordinador (21:00 CDMX): PR 1281, rojo «Servidor: integración (transversales)» = NO es mío
+Falló 1 de 328: `FichaDeMovilPorFormaPruebas.IT1293_AC_1293_9_con_miles_de_barras_antes_de_la_ficha_solo_se_oculta_la_ficha` (IT-1293; esperaba la ruta registrada y obtuvo «{ficha}»). Ninguna de mis 3 pruebas de certificado falló y no toco ese código: parece flaky/de IT-1293 (¿pasa en main?). Reintento SOLO ese trabajo en cuanto termine la corrida (ahora sigue en curso, GitHub no deja relanzar antes); sin push.
