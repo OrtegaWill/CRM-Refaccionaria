@@ -42,7 +42,7 @@ Mensajes al guardar:
 - «Elija una de las opciones de la lista.»
 - «El valor está fuera del rango permitido para este parámetro.»
 - «Eso ya no está disponible: no existe, está inactivo o es de otra empresa o sucursal. Elija otro de la lista.»
-- Si no hay nada que elegir: «Todavía no hay almacén que elegir. Créalo primero en Existencias → Almacenes.» (o el texto equivalente para almacén no vendible o lista de precios).
+- Si no hay nada que elegir: «Todavía no hay almacén que elegir. Créelo primero en Existencias → Almacenes.» (o el texto equivalente para almacén no vendible o lista de precios).
 - En una lista por nombre puede verse «Consultando el nombre…», «No se pudo leer el nombre», «Ya no está disponible» o «Valor guardado: …».
 - Al guardar o quitar: «Parámetro guardado» o «Excepción quitada».
 
