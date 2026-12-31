@@ -1,0 +1,52 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+almacenista1
+Inicio
+Existen­cias
+Compras
+Catálogo
+Taller
+Reportes
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Más opciones
+Conteos
+Abrir conteo
+Almacén
+Todos los almacenes
+Estado
+Todos
+Ver 50 filas
+FOLIO
+ALMACÉN
+TIPO
+ESTADO
+ABIERTO POR
+ABIERTO EL
+S1N-000001
+PRINCIPAL · Almacén principal
+Completo
+Abierto
+Benito Ramírez Olguín
+2026-12-31 06:08
+Página 1 de 1 · 1 conteos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Abrir conteo
+Almacén
+BODEGA · Bodega trasera
+Tipo de conteo
+Completo (todo lo que tiene saldo)
+Ubicación
+Todo el almacén
+Cancelar
+Abrir conteo

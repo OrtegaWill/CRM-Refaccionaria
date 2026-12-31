@@ -1,0 +1,66 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+cajero2
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Catálogo
+Clientes
+Crédito
+Taller
+Reportes
+Ventas
+Documentos
+Devoluciones
+Anticipos
+Más opciones
+Anticipos
+Folio
+ Solo con saldo
+Recibir anticipo
+Ver 50 filas
+FOLIO
+CLIENTE
+IMPORTE
+SALDO
+ESTADO
+RECIBIDO
+ACCIONES
+S1B-000001
+Elena Pérez Chávez
+$1,500.00
+$1,100.00
+Vigente
+2026-12-31 06:08
+Ver
+Página 1 de 1 · 1 anticipos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Anticipo S1B-000001
+Cliente
+Elena Pérez Chávez
+Importe
+$1,500.00
+Aplicado
+$400.00
+Devuelto
+$0.00
+Saldo
+$1,100.00
+2026-12-31 06:09 · Aplicación · $400.00
+En dinero
+A saldo a favor
+Importe a devolver
+Motivo de la devolución
+Elija un motivo
+Observaciones
+Reimprimir comprobante
+Cerrar
+Devolver

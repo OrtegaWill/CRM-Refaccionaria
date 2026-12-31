@@ -1,0 +1,85 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+almacenista1
+Inicio
+Existen­cias
+Compras
+Catálogo
+Taller
+Reportes
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Más opciones
+Traspasos
+Solicitar traspaso
+Estado
+Todos
+Origen
+Todos los almacenes
+Destino
+Todos los almacenes
+Ver 50 filas
+FOLIO
+ORIGEN → DESTINO
+ESTADO
+PRODUCTOS
+SOLICITÓ
+ENVIADO EL
+S1T-000004
+PRINCIPAL · Almacén principal → BODEGA · Bodega trasera
+Recibido parcial
+1
+Benito Ramírez Olguín
+2026-12-31 06:08
+S1T-000003
+PRINCIPAL · Almacén principal → BODEGA · Bodega trasera
+Enviado
+1
+Benito Ramírez Olguín
+2026-12-31 06:08
+S1T-000002
+PRINCIPAL · Almacén principal → BODEGA · Bodega trasera
+Autorizado
+1
+Benito Ramírez Olguín
+S1T-000001
+PRINCIPAL · Almacén principal → BODEGA · Bodega trasera
+Solicitado
+1
+Benito Ramírez Olguín
+Página 1 de 1 · 4 traspasos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Traspaso S1T-000003
+
+Enviado
+
+Folio
+S1T-000003
+Origen
+PRINCIPAL · Almacén principal
+Destino
+BODEGA · Bodega trasera
+Motivo
+Surtir la bodega trasera
+Solicitó
+Benito Ramírez Olguín
+Enviado
+Benito Ramírez Olguín · 2026-12-31 06:08
+Código de barras o código
+Producto	Solicitada	Enviada	Recibida	Dañada	Diferencia
+ILV-1064 · Filtro de combustible elemento cartucho 13 L Ilvanto	5	5	0	0	5
+
+Recibida ahora
+Dañada ahora
+Cancelar
+Confirmar recepción

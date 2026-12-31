@@ -1,0 +1,77 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+almacenista1
+Inicio
+Existen­cias
+Compras
+Catálogo
+Taller
+Reportes
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Más opciones
+Traspasos
+Solicitar traspaso
+Estado
+Todos
+Origen
+Todos los almacenes
+Destino
+Todos los almacenes
+Ver 50 filas
+FOLIO
+ORIGEN → DESTINO
+ESTADO
+PRODUCTOS
+SOLICITÓ
+ENVIADO EL
+S1T-000004
+PRINCIPAL · Almacén principal → BODEGA · Bodega trasera
+Recibido parcial
+1
+Benito Ramírez Olguín
+2026-12-31 06:08
+S1T-000003
+PRINCIPAL · Almacén principal → BODEGA · Bodega trasera
+Enviado
+1
+Benito Ramírez Olguín
+2026-12-31 06:08
+S1T-000002
+PRINCIPAL · Almacén principal → BODEGA · Bodega trasera
+Autorizado
+1
+Benito Ramírez Olguín
+S1T-000001
+PRINCIPAL · Almacén principal → BODEGA · Bodega trasera
+Solicitado
+1
+Benito Ramírez Olguín
+Página 1 de 1 · 4 traspasos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Solicitar traspaso
+Almacén de origen
+PRINCIPAL · Almacén principal
+Almacén de destino
+BODEGA · Bodega trasera
+Motivo (opcional)
+Productos
+Buscar producto
+Producto
+Elija un concepto
+Cantidad
+Agregar producto
+Producto	Cantidad	Acciones
+FNV-1085 · Cruceta de cardán serie 1710 Fenvik	3	Quitar
+Cancelar
+Solicitar traspaso

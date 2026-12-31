@@ -1,0 +1,74 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+almacenista1
+Inicio
+Existen­cias
+Compras
+Catálogo
+Taller
+Reportes
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Más opciones
+Ajustes y mermas
+Solicitar ajuste
+Estado
+Todos
+Clase
+Todas
+Almacén
+Todos los almacenes
+Ver 50 filas
+FOLIO
+CLASE
+ALMACÉN
+ESTADO
+LÍNEAS
+SOLICITÓ
+SOLICITADO EL
+S1J-000002
+Merma
+PRINCIPAL · Almacén principal
+Solicitado
+1
+Benito Ramírez Olguín
+2026-12-31 06:08
+S1J-000001
+Ajuste
+PRINCIPAL · Almacén principal
+Autorizado
+1
+Benito Ramírez Olguín
+2026-12-31 06:08
+Página 1 de 1 · 2 ajustes
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Solicitar ajuste
+Clase
+Ajuste (entrada o salida)
+Almacén
+PRINCIPAL · Almacén principal
+Motivo
+Diferencia encontrada en el conteo
+Observaciones
+Líneas
+Buscar producto
+Producto
+Elija un concepto
+Sentido
+Entrada
+Cantidad
+Agregar línea
+Producto	Sentido	Cantidad	Acciones
+KLM-1015 · Amortiguador de cabina ojo-perno 310 mm Kalmeda	Entrada	2	Quitar
+Cancelar
+Solicitar ajuste

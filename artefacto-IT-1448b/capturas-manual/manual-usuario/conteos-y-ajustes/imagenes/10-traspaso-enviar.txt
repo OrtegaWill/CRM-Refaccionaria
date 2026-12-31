@@ -1,0 +1,81 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+almacenista1
+Inicio
+Existen­cias
+Compras
+Catálogo
+Taller
+Reportes
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Más opciones
+Traspasos
+Solicitar traspaso
+Estado
+Todos
+Origen
+Todos los almacenes
+Destino
+Todos los almacenes
+Ver 50 filas
+FOLIO
+ORIGEN → DESTINO
+ESTADO
+PRODUCTOS
+SOLICITÓ
+ENVIADO EL
+S1T-000004
+PRINCIPAL · Almacén principal → BODEGA · Bodega trasera
+Recibido parcial
+1
+Benito Ramírez Olguín
+2026-12-31 06:08
+S1T-000003
+PRINCIPAL · Almacén principal → BODEGA · Bodega trasera
+Enviado
+1
+Benito Ramírez Olguín
+2026-12-31 06:08
+S1T-000002
+PRINCIPAL · Almacén principal → BODEGA · Bodega trasera
+Autorizado
+1
+Benito Ramírez Olguín
+S1T-000001
+PRINCIPAL · Almacén principal → BODEGA · Bodega trasera
+Solicitado
+1
+Benito Ramírez Olguín
+Página 1 de 1 · 4 traspasos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Traspaso S1T-000002
+
+Autorizado
+
+Folio
+S1T-000002
+Origen
+PRINCIPAL · Almacén principal
+Destino
+BODEGA · Bodega trasera
+Motivo
+Surtir la bodega trasera
+Solicitó
+Benito Ramírez Olguín
+Producto	Solicitada	Enviada	Recibida	Dañada	Diferencia
+SLK-1148 · Loderas 24 x 36 in con logotipo genérico Solkara	4	0	0	0	0
+
+Enviar ahora
+Cancelar
+Confirmar envío

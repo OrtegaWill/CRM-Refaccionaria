@@ -1,0 +1,66 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Más opciones
+Resurtido
+Almacén
+Todos los almacenes
+Ver 50 filas
+PRODUCTO
+ALMACÉN
+EXISTENCIA
+DISPONIBLE
+EN TRÁNSITO
+MÍNIMO
+PUNTO DE REORDEN
+MÁXIMO
+CANTIDAD SUGERIDA
+TVN-1008 · Tambor de freno 16.5 x 8 5/8 in 10 birlos Torvanta
+PRINCIPAL · Almacén principal
+16
+16
+0
+10
+60
+80
+64
+VCP-1036 · Anillos de pistón estándar 125 mm Vectrapes
+PRINCIPAL · Almacén principal
+23
+23
+0
+8
+50
+70
+47
+Página 1 de 1 · 2 productos
+Primero
+Anterior
+Siguiente
+Último
+
+La sugerencia no descuenta lo pendiente de recibir: Compras lo toma de esta lista y lo descuenta.
+
+Ctrl K Comandos
