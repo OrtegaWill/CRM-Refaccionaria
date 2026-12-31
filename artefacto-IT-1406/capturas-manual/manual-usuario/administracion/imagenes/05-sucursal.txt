@@ -1,0 +1,50 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Central no configurado
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Administración
+Usuarios
+PCs
+Autorizaciones
+Bitácora
+Sucursales y empresa
+Más opciones
+Sucursales y empresa
+Nueva sucursal
+Alt N
+Sucursales
+Empresa y organización
+Ver 50 filas
+CÓDIGO
+NOMBRE
+ESTADO
+ZONA HORARIA
+ACCIONES
+S1
+Refaccionaria Sucursal Centro
+Activa
+America/Mexico_City (hereda)
+Abrir
+Página 1 de 1 · 1 sucursales
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Alt N Nueva sucursal

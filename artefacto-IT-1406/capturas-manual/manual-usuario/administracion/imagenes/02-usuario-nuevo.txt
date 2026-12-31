@@ -1,0 +1,97 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Central no configurado
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Administración
+Usuarios
+PCs
+Autorizaciones
+Bitácora
+Más opciones
+Usuarios
+Nuevo usuario
+Alt N
+Usuarios activos
+7
+pueden entrar al sistema
+PCs autorizadas
+1
+PC activa
+Autorizaciones pendientes
+0
+nada por resolver
+Buscar por nombre o acceso en esta página
+Alt B
+Todos
+Activos
+Bloqueados
+Desactivados
+Ver 50 filas
+NOMBRE
+ACCESO
+ESTADO
+ACCIONES
+Ramiro Elizondo Cantú
+admin
+Activo
+Abrir
+Benito Ramírez Olguín
+almacenista1
+Activo
+Abrir
+Ernesto Ibarra Solís
+auxiliar1
+Desactivado
+Abrir
+Diana Paola Ruiz Herrera
+cajero1
+Activo
+Abrir
+Miguel Ángel Torres Vega
+cajero2
+Activo
+Abrir
+Carmen Aguilar Duarte
+comprador1
+Activo
+Abrir
+Laura Méndez Ortiz
+supervisor1
+Activo
+Abrir
+José Luis Navarro Campos
+vendedor1
+Activo
+Abrir
+Página 1 de 1 · 8 usuarios
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Alt N Nuevo usuario
+Alt B Buscar en la lista
+Nuevo usuario
+Nombre
+Nombre de acceso
+
+El servidor genera una contraseña temporal y se la muestra una sola vez al terminar.
+
+Cancelar
+Crear usuario

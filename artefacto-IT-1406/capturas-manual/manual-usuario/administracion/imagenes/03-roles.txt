@@ -1,0 +1,98 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Central no configurado
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Administración
+Usuarios
+PCs
+Autorizaciones
+Bitácora
+Roles
+Más opciones
+Roles
+Nuevo rol
+Alt N
+Ver 50 filas
+NOMBRE
+ORIGEN
+ACCIONES
+Administrador de empresa
+Semilla (plataforma)
+Ver
+Administrador de empresa
+De la empresa
+Abrir
+Administrador de empresa de Sucursal Centro
+De la empresa
+Abrir
+Administrativo
+Semilla (plataforma)
+Ver
+Almacenista
+Semilla (plataforma)
+Ver
+Almacenista de Sucursal Centro
+De la empresa
+Abrir
+Asesor de mostrador con descuento
+De la empresa
+Abrir
+Asesor de servicio
+Semilla (plataforma)
+Ver
+Cajero
+Semilla (plataforma)
+Ver
+Cajero de Sucursal Centro
+De la empresa
+Abrir
+Comprador
+Semilla (plataforma)
+Ver
+Comprador de Sucursal Centro
+De la empresa
+Abrir
+Dirección (consulta)
+Semilla (plataforma)
+Ver
+Gerente de sucursal
+Semilla (plataforma)
+Ver
+Jefe de taller
+Semilla (plataforma)
+Ver
+Mecánico
+Semilla (plataforma)
+Ver
+Supervisor
+Semilla (plataforma)
+Ver
+Vendedor
+Semilla (plataforma)
+Ver
+Vendedor de Sucursal Centro
+De la empresa
+Abrir
+Página 1 de 1 · 19 roles
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Alt N Nuevo rol

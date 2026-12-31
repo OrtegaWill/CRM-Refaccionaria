@@ -1,0 +1,53 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Central no configurado
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Administración
+Usuarios
+PCs
+Autorizaciones
+Bitácora
+Más opciones
+Autorizaciones
+Actualizar
+Estado
+Pendiente
+Ver 50 filas
+ACCIÓN
+DETALLE
+SOLICITANTE
+VALOR
+SOLICITADA
+VENCE
+ESTADO
+ACCIONES
+Descuento a mano sobre el límite de quien vende, en un producto de una venta.
+KLM-1015 Amortiguador de cabina ojo-perno 310 mm Kalmeda: Cantidad 2 PZA; precio de lista 930.00; descuento pedido 5 %
+José Luis Navarro Campos
+5 %
+31/12/26, 02:32
+31/12/26, 03:02
+Pendiente
+Abrir
+Página 1 de 1 · 1 autorizaciones
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos

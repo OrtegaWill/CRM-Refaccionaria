@@ -1,0 +1,298 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Central no configurado
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Administración
+Usuarios
+PCs
+Autorizaciones
+Bitácora
+Más opciones
+Bitácora
+Desde
+Hasta
+Usuario
+Entidad
+Acción
+Consultar
+Ver 50 filas
+
+El rango es obligatorio y de 31 días como máximo.
+
+FECHA
+USUARIO
+ACCIÓN
+ENTIDAD
+DETALLE
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+alta
+pc
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+alta
+pc
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+desactivar
+usuario
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+alta
+usuario
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+31/12/26, 02:31
+Ramiro Elizondo Cantú
+permisos
+rol
+Ver
+Página 1 de 10 · 500 registros
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
