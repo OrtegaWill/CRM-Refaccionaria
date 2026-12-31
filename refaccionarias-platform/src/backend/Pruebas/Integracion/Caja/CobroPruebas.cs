@@ -413,7 +413,7 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
         var cambio = await e.ReemplazarAsync($"/api/v1/cat/conceptos/{muelle}", m.T.Admin, new { nombre = "Muelle renombrado", codigo = "MUE-3H", version = concepto.Cuerpo.GetProperty("version").GetInt32() });
         Assert.True(cambio.Estado == HttpStatusCode.OK, cambio.Texto);
 
-        var venta = await e.ObtenerAsync($"/api/v1/ven/documentos/{documento}", m.T.Admin);
+        var venta = await e.ObtenerAsync($"/api/v1/ven/documentos/{documento}", m.Cajero);
         Assert.True(venta.Estado == HttpStatusCode.OK, venta.Texto);
         Assert.Equal("Muelle delantero 3 hojas", venta.Cuerpo.GetProperty("lineas")[0].GetProperty("descripcion").GetString());
         var reimpresion = await e.ObtenerAsync($"/api/v1/pos/comprobantes/{documento}?copia=true", m.Cajero);

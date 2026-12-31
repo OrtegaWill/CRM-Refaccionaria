@@ -231,7 +231,8 @@ public sealed class ConfirmacionDeVentaPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.False(sinPermiso.Cuerpo.GetProperty("lineas")[0].TryGetProperty("costoUnitario", out _));
         Assert.False(sinPermiso.Cuerpo.GetProperty("lineas")[0].TryGetProperty("margen", out _));
         Assert.DoesNotContain("61.23", sinPermiso.Texto, StringComparison.Ordinal);
-        var conPermiso = (await e.ObtenerAsync($"/api/v1/ven/documentos/{documentoId}", t.Admin)).Cuerpo.GetProperty("lineas")[0];
+        var conCosto = await e.UsuarioAsync("consulta-costo", "rep.ventas.consultar", "cat.costo.consultar");
+        var conPermiso = (await e.ObtenerAsync($"/api/v1/ven/documentos/{documentoId}", conCosto)).Cuerpo.GetProperty("lineas")[0];
         Assert.Equal((61.2345m, 38.7655m), (conPermiso.GetProperty("costoUnitario").GetDecimal(), conPermiso.GetProperty("margen").GetDecimal()));
         var autorizacion = Assert.Single(conPermiso.GetProperty("autorizaciones").EnumerateArray());
         Assert.Equal(("ven.margen.autorizar", requiere.Propiedad("solicitudId"), "Persona autoriza-margen", false), (
