@@ -56,7 +56,6 @@ describe('banderas de la copia del recorrido', () => {
         ['manual', '--capitulo', 'administracion,caja'],
         ['manual', '--capitulo', 'caja,administracion'],
         ['manual', '--capitulo', 'caja'],
-        ['manual', '--capitulo', 'primeros-pasos'],
         ['manual', '--capitulo', 'ventas'],
         ['manual', '--capitulo'],
         ['manual', '--capitulo', '--capturas', 'administracion'],
@@ -88,8 +87,25 @@ describe('banderas de la copia del recorrido', () => {
         expect(banderasDelRecorrido([r], ['--capitulo', 'caja']).pcConParDeClaves).toBe(true);
       }
     });
+    it('IT-1407 (AC-1407-1): con exactamente primeros-pasos también la enciende; con otra lista, no', () => {
+      expect(conPc(['manual', '--capitulo', 'primeros-pasos'])).toBe(true);
+      expect(conPc(['manual', '--capitulo', 'primeros-pasos,primeros-pasos'])).toBe(true);
+      for (const argv of [
+        ['manual'],
+        ['manual', '--capitulo', 'primeros-pasos,caja'],
+        ['manual', '--capitulo', 'caja,primeros-pasos'],
+        ['manual', '--capitulo', 'administracion,primeros-pasos'],
+        ['manual', 'primeros-pasos'],
+      ])
+        expect(conPc(argv), argv.join(' ')).toBe(false);
+      // Lo de IT-1406 sigue igual.
+      expect(conPc(['manual', '--capitulo', 'administracion'])).toBe(true);
+      expect(
+        banderasDelRecorrido(['rediseno'], ['--capitulo', 'primeros-pasos']).pcConParDeClaves,
+      ).toBe(false);
+    });
     it('la lista del argumento se lee como en manual.mjs', () => {
-      expect(CAPITULOS_CON_PC).toEqual(['administracion']);
+      expect(CAPITULOS_CON_PC).toEqual(['administracion', 'primeros-pasos']);
       expect(capitulosDelArgumento(['manual'])).toBe(null);
       expect(capitulosDelArgumento(['--capitulo', 'a, b,a'])).toEqual(['a', 'b']);
     });
