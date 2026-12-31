@@ -1002,7 +1002,7 @@ La ruta y sus errores faltan en `catalogo-api.md`.
 
 ## Enmienda DEC-355: regularización fiscal de una venta incluida en una global, y devoluciones (precisa §6.1 puntos 1, 9 y 13, F6 y F7) (2026-12-30)
 
-**Borrador: requiere validación del contador antes del timbrado productivo.** Criterio de Ortega (DEC-355, con los ajustes (a) a (d) aprobados). No se programa hasta que el contador valide las preguntas 37 a 41 del cuestionario y Ortega apruebe esta enmienda (regla dura 1). Ficha: IT-1359, «No lanzar». Marcas: «decisión de Ortega», «**propuesta del coordinador**» (Ortega aún no la revisa) y «**pendiente del contador**». No cambia ninguna BR ni CP-FIS-52; tampoco el comportamiento actual mientras no se programe.
+**Borrador: requiere validación del contador antes del timbrado productivo.** Criterio de Ortega (DEC-355, con los ajustes (a) a (d) aprobados). No se programa hasta que ~~el contador valide las preguntas 37 a 41 del cuestionario y~~ Ortega apruebe esta enmienda (la validación del contador queda **cerrada por DEC-360**) (regla dura 1). Ficha: IT-1359, «No lanzar». Marcas: «decisión de Ortega», «**propuesta del coordinador**» (Ortega aún no la revisa) y «**pendiente del contador**». No cambia ninguna BR ni CP-FIS-52; tampoco el comportamiento actual mientras no se programe.
 
 ### 1. Qué no cambia
 - Facturar directamente a nombre del cliente una venta que ampara una global vigente sigue impedido: `POST /comprobantes` responde 409 `BR-FIS-002` (CP-FIS-52).
@@ -1107,9 +1107,9 @@ Son distintas de la solicitud de factura: no cancelan ni reexpiden la global.
 **Rutas** (base `/api/v1/fis/regularizaciones`): `POST` (preparar, con `regularizacionId`), `GET` y `GET /{id}`, `POST /{id}/autorizar`, `POST /{id}/pasos`, `POST /{id}/cerrar` y `POST /{id}/descartar`. Antes de autorizar, el descarte es libre con `fis.regularizacion.preparar`; después, desde `incompleta`, requiere las autorizaciones de Ortega y del contador (§6). **Precisado por DEC-360 (a):** solo la de Ortega registrada, de un usuario distinto de quien preparó.
 
 **Errores y avisos propuestos:**
-- 422 `fis.regularizacion.pendiente_del_contador` (ya en SPEC-FIS-004).
-- 409 `fis.regularizacion.periodo_en_curso`: el grupo del periodo ya está autorizado.
-- 422 `fis.regularizacion.plazo_sin_configurar`.
+- 422 `fis.regularizacion.pendiente_del_contador` (ya en SPEC-FIS-004). **Sustituido por DEC-360 (6):** retirado.
+- 409 `fis.regularizacion.periodo_en_curso`: el grupo del periodo ya está autorizado. **Sustituido por DEC-360 (2):** la solicitud entra a un grupo nuevo del periodo; no se rechaza.
+- 422 `fis.regularizacion.plazo_sin_configurar`. **Sustituido por DEC-360 (3):** retirado; la fecha límite se calcula.
 - 422 `fis.regularizacion.egreso_sin_autorizacion`: faltan la autorización de Ortega o la del contador. **Retirado por DEC-360** (no hay ruta `egreso`).
 - 422 `fis.regularizacion.descarte_sin_autorizacion` (**DEC-360 (a)**): «Para descartar esta regularización falta la autorización de Ortega registrada por un usuario distinto de quien la preparó.»
 - 409 `fis.regularizacion.venta_retenida`: la venta pertenece a una global cancelada en regularización (§6).
@@ -1150,7 +1150,7 @@ Faltan en `catalogo-api.md`, `catalogo-tablas.md` y `permisos.md` hasta aprobars
 | CP-FIS-462 | **Cancelación sin confirmación:** con el paso de cancelación «solicitada» y sin acuse, `cerrar` responde 422 `fis.regularizacion.sin_confirmacion`; la global original sigue amparando la venta (`ampara_activo`) |
 | CP-FIS-463 | **Reintento duplicado:** el mismo `regularizacionId`, la misma autorización o el mismo paso enviados dos veces (y diez a la vez): una regularización, una autorización, un paso, un evento de cada uno |
 | CP-FIS-464 | **Regularización incompleta:** cancelación confirmada y reexpedición rechazada: estado `incompleta`, aviso en `GET /preparacion`, `cerrar` rechazado; el importe queda «en regularización», nunca con dos documentos ni sin estado |
-| CP-FIS-465 | **Plazo vencido:** con el plazo configurado y vencido, la propuesta sale por la ruta `egreso`; autorizar sin la autorización de Ortega o sin la del contador responde 422 `fis.regularizacion.egreso_sin_autorizacion`. Sin plazo configurado: `fis.regularizacion.plazo_sin_configurar` |
+| CP-FIS-465 | **Sustituido por DEC-360 (por CP-FIS-531).** **Plazo vencido:** con el plazo configurado y vencido, la propuesta sale por la ruta `egreso`; autorizar sin la autorización de Ortega o sin la del contador responde 422 `fis.regularizacion.egreso_sin_autorizacion`. Sin plazo configurado: `fis.regularizacion.plazo_sin_configurar` |
 | CP-FIS-466 | **Global agrupada:** tres solicitudes del mismo periodo forman un grupo, con una cancelación y una reexpedición; con el grupo autorizado, una cuarta responde 409 `fis.regularizacion.periodo_en_curso` y la global reexpedida no se cancela otra vez |
 | CP-FIS-467 | Sin `fis.regularizacion.autorizar`: 403 y nada escrito; con él, bitácora de FIS y de CORE con el usuario de la sesión, aunque el cuerpo traiga otro |
 | CP-FIS-468 | Venta con filas `cobro` en dos globales de periodos distintos: la propuesta lista las dos y cada importe; `autorizar` responde 422 `fis.regularizacion.pendiente_del_contador` (§4) |
@@ -1346,7 +1346,7 @@ Antes de armar: (i) el comprobante relacionado está `timbrado` y ampara hoy la 
 | CP-FIS-506 | Escenario 1: tras registrar los tres pasos, la cadena venta → original (cancelada) → reexpedida → nominativa se lee completa; XML y UUID originales sin cambio |
 | CP-FIS-507 | Caso A: devolución de una venta que siguió en la reexpedida: el egreso se relaciona con la reexpedida, nunca con la original |
 | CP-FIS-508 | Caso B: devolución de la venta regularizada: el egreso se relaciona con la nominativa |
-| CP-FIS-509 | Caso C: global con un egreso vivo: la propuesta de regularización lo lista; autorizar sin las dos autorizaciones de la cancelación y reemisión del egreso responde 422 `fis.regularizacion.egreso_sin_autorizacion`; nunca se cambia su UUID ni su relación |
+| CP-FIS-509 | **Sustituido por DEC-360 (actualizado por CP-FIS-535; sin `fis.regularizacion.egreso_sin_autorizacion`).** Caso C: global con un egreso vivo: la propuesta de regularización lo lista; autorizar sin las dos autorizaciones de la cancelación y reemisión del egreso responde 422 `fis.regularizacion.egreso_sin_autorizacion`; nunca se cambia su UUID ni su relación |
 | CP-FIS-510 | Escenario 10: cancelar la global con egresos vivos: 422 `fis.comprobante.con_relacionados` (como hoy) |
 | CP-FIS-511 | Escenario 9: forzar el armado de un egreso con la global cancelada y sin reexpedida: espera; ninguna relación con el UUID cancelado |
 | CP-FIS-512 | §7: ninguna ruta acepta un `relacionadoId` elegido por el usuario para el egreso |
@@ -1399,7 +1399,7 @@ F6, F7, F9, F10 y F12 no cambian aquí (DEC-353 a DEC-358; F10 (a) y (b) y F12 s
 1. **Parámetro nuevo** `fis.linea_cero_omitir` (empresa, `false`). Con `false`, igual que hoy (`ArmadorDeIngreso.cs:10`). Con `true`, la factura individual omite la línea de importe cero. No se enciende sin el contador.
 2. **Estado «sin egreso por importe cero»** (excepción a BR-FIS-003, regla dura 9; ~~pendiente del contador~~ **cerrada por DEC-360 (d):** se aplica). Si el egreso de una devolución daría total 0.00, no se arma; se registra la devolución, se guarda el estado con motivo `fis.nota_credito.importe_cero` y aparece en la lista de pendientes fiscales. Desde la lista se puede emitir después con el mismo identificador (idempotente).
 3. **PDF:** clave y descripción del catálogo vigente (`fis_catalogo_valor`) para régimen del emisor y del receptor, uso, forma y método de pago, unidad y objeto de impuesto (`Impresion/GeneradorDePdfDeComprobante.cs:128` y `:132`). Sin descripción en el catálogo, solo la clave.
-4. **Egreso de una factura `PPD` con saldo:** `fis.nota_credito.en_espera` con motivo nuevo `credito_por_validar` (`EmisionDeNotasDeCredito.cs:27`), mientras `fis.facturar_credito` siga apagado en productivo.
+4. **Egreso de una factura `PPD` con saldo:** **Sustituido por DEC-360 (4):** se emite con relación 03 y no hay motivo `credito_por_validar`. Texto anterior: `fis.nota_credito.en_espera` con motivo nuevo `credito_por_validar` (`EmisionDeNotasDeCredito.cs:27`), mientras `fis.facturar_credito` siga apagado en productivo.
 5. **Alcance E1** (sin código nuevo salvo el rechazo a extranjeros y el motivo visible, en IT-1365): una operación que pida moneda distinta de `MXN`, retenciones, impuestos locales, comercio exterior o carta porte no se arma y aparece en «ventas sin comprobante». Antes de facturar servicios del taller (E2) se revisan retenciones con el contador. La factura a un receptor `XEXX010101000` responde 422 con motivo «extranjero fuera de E1» (hoy se acepta: `Fiscal.Aplicacion/Emisor.cs:13`).
 
 ### 4. Casos de aceptación
@@ -1498,4 +1498,4 @@ CP-FIS-52 (sin nominativa directa); permisos separados (DEC-356 (3)); retención
 
 **Mutaciones que deben morir** (DEC-110): (1) un concepto por venta con varios objetos (CP-FIS-527); (2) excluir la venta mixta o sin IVA (CP-FIS-527); (3) usar `01` por omisión (CP-FIS-527, 528); (4) emitir la global con un producto sin tratamiento (CP-FIS-528); (5) ejecutar el grupo 2 antes de concluir el 1 (CP-FIS-529); (6) emitir la nominativa con una reexpedida sin confirmar (CP-FIS-530); (7) bloquear solo la global vencida y seguir con las otras (CP-FIS-531); (8) tipo de persona por el régimen actual (CP-FIS-543); (9) bloquear el complemento fuera de plazo (CP-FIS-532); (10) tomar la relación del parámetro (CP-FIS-533); (11) dejar en espera el egreso de `PPD` sin complemento en vuelo (CP-FIS-534); (12) relacionar el egreso nuevo con la global cancelada (CP-FIS-535); (13) usar la 17 en un descuento (CP-FIS-537); (14) emitir egreso por lo absorbido por la cuenta por cobrar (CP-FIS-539); (15) registrar relación 04 en la reexpedida (CP-FIS-540); (16) heredar `01` (o `03`, `04`, 0 %, exento) de la categoría (CP-FIS-528).
 
-**Documentos afectados al aprobarse la ficha:** `catalogo-api.md`, `catalogo-tablas.md`, `permisos.md` (permiso de la acción masiva), `09-testing/casos-prueba.md` y `matriz-trazabilidad.md` (CP-FIS-527 a 546).
+**Documentos afectados al aprobarse la ficha:** `catalogo-api.md`, `catalogo-tablas.md`, `permisos.md` (permiso de la acción masiva), `09-testing/casos-prueba.md` y `matriz-trazabilidad.md` (CP-FIS-527 a 544; CP-FIS-545 a 547 están en SPEC-FIS-005 §10).
