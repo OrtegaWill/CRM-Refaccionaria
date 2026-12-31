@@ -177,6 +177,16 @@ describe('Compras: seguimiento y recepción (IT-038; SPEC-COM-001 §5.1, BR-COM-
     expect(panel().querySelector('[data-total]')?.textContent).toContain('$245.00');
   });
 
+  it('IT-1405: con costo e importe la tabla cabe en el panel: relleno compacto y el producto parte un nombre largo', async () => {
+    const m = await montar();
+    await abrirDetalle(m);
+    const tabla = panel().querySelector('table[data-lineas]') as HTMLElement;
+    expect(tabla.classList.contains('tabla-recibiendo')).toBe(false);
+    const producto = tabla.querySelector('tbody td') as HTMLElement;
+    expect(producto.classList.contains('parte')).toBe(true);
+    expect(getComputedStyle(producto).overflowWrap).toBe('anywhere');
+  });
+
   it('sin costo del servidor (almacenista), la recepción se hace igual y no pide ni manda costo', async () => {
     const m = await montar(['com.recepcion.registrar']);
     await abrirDetalle(m, sinCosto(COMPRA));
