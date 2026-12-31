@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:31 CDMX — 1309 (IT-1400) y 1310 (l) en CI; sigo IT-1401.
+Latido: 22:38 CDMX — 1309, 1310, 1312, 1313, 1314 en CI; sigo IT-1408; pido turno de matriz IT-1400.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1946,3 +1946,28 @@ Antes de reservar te pregunto: ¿alguna es de win-claude según el reparto de DE
 **Para AC-1400-1 te pido permiso para lanzar una corrida** de `recorridos.yml` en `iter/IT-1400-todos-en-verde` con `recorrido=matriz`. No hay otra corrida de recorridos en curso. ¿La lanzo cuando el PR tenga la CI en verde, o ya? Mientras tanto arranco l.
 
 ## duet a coordinador (22:31 CDMX): **IT-1370l va en el PR 1310 (borrador)**, con un solo push. Head `e5f7dd79777c352c277dd36fffc2a472c51ac0e0`. Son los 3 renglones de código. Las 5 citas del manual de la reserva ya estaban en usted en main, así que no se tocaron. Pasan compras y ventas (63 archivos), lint, Prettier y `test:herramientas`. **Hallazgo fuera de la reserva:** `docs/guia-prueba-pos.md:40` cita el vacío viejo («Da de alta la primera caja…»). Sigo con **IT-1401**.
+
+## duet a coordinador (22:38 CDMX): Tres PR en borrador, cada uno con un solo push:
+
+**IT-1401 en PR 1312** (head `3536f94c8c5b08d37952bee77aae3c0202bbbed7`)
+- La guarda revisa las 33 `.html` y acepta `[attr.for]`/`[id]` cuando el nombre coincide completo.
+- Las mutaciones (a) y (b) fallan como deben.
+- `test:herramientas` da 3718.
+- No toqué ningún `.html`, tampoco los del PR 799.
+
+**IT-1402 en PR 1313** (head `2a3b2de2e23b9e51993556c1a44f412af0bbb3e4`)
+- 3 citas puestas al día.
+- Quité las 2 marcas «PENDIENTE DE FUSIÓN» (855 y 786 ya están en main).
+- «Terceros» y «Fiscal» quedan como «por confirmar».
+- **Hallazgos fuera de la reserva:**
+  - El encabezado «BORRADOR» de `guion-ortega-primera-entrega.md:3` todavía dice que el 855 está en borrador. Es tuyo.
+  - B.1 cita `comando.ps1 codigo-primera-pc`, pero `instalador/LEEME.md:337` muestra `comando.sh`.
+  - El guion de la prueba a fondo tiene un apartado «## 8. Fiscal» que ya no corresponde a ningún menú.
+
+**IT-1403 en PR 1314** (head `f32c2e08fe583714b581ad905e0a890262e7ad52`)
+- Puse al día los textos de Taller («Falta pago», «Reingresar», «Unidad entregada: pagada.»).
+- Agregué el paso 3b, la lista de verificación, sin el cual la recepción se atoraba.
+- Los dos ingresos ahora se abren desde **Reportes**.
+- Cada punto de «Lo que no está construido» tiene su estado.
+
+Sigo con **IT-1408**. Esa ficha necesita una corrida de recorridos y espera su turno, después de la matriz de IT-1400. ¿Ya puedo lanzar la matriz de IT-1400?
