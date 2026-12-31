@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using MySqlConnector;
 using Plataforma.Anfitrion.Central;
+using Plataforma.Core.Contratos;
 using Plataforma.Anfitrion.Sucursal.Arranque;
 using Plataforma.Pruebas.Integracion.Base;
 using Xunit;
@@ -360,6 +361,54 @@ public sealed class ComandosDelCentralPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(
             "revise la configuración de la base.",
             ComandosDelCentral.MensajeSeguro(new InvalidOperationException("No se pudo abrir con " + forma + " en la cadena.")));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_727c_13_la_ficha_crea_la_organizacion_y_la_invitacion_juntas_o_ninguna()
+    {
+        var admin = await MySql.CrearBaseVaciaAsync();
+        var organizacion = Guid.Parse("00000000-0000-7000-8000-0000007270d1");
+        var ficha = new FichaDeAdopcion(
+            new(organizacion, "Organización Ficticia de Ficha"), new(Guid.CreateVersion7(), "Razón Ficticia Reservada", "FIC030303CCC", "MXN", "UTC", true),
+            new(Guid.CreateVersion7(), "MTZ", "Matriz Ficticia", null)).Escribir();
+        var salida = new StringWriter();
+        var errores = new StringWriter();
+        Task<int> InvitarAsync(string texto, string correo, params string[] demas) => ComandosDelCentral.EjecutarAsync(
+            ["invitar-administrador", "--correo", correo, "--ficha", "-", .. demas], new StringReader(texto), salida, errores, Configurar(admin));
+
+        // La invitación falla después de crear la organización: no queda nada (una sola transacción).
+        Assert.Equal(ComandosDelCentral.Fallido, await InvitarAsync(ficha, "correo-sin-arroba"));
+        Assert.Equal(0L, await NumeroAsync(admin, "SELECT COUNT(*) FROM core_organizacion"));
+
+        // AC-04: la ficha alterada se rechaza sin escribir nada.
+        Assert.Equal(ComandosDelCentral.Fallido, await InvitarAsync(ficha.Replace("\"MTZ\"", "\"MTY\"", StringComparison.Ordinal), Correo));
+        Assert.Contains("core.datos_invalidos", errores.ToString(), StringComparison.Ordinal);
+        Assert.Equal(0L, await NumeroAsync(admin, "SELECT COUNT(*) FROM core_organizacion"));
+        Assert.Equal(ComandosDelCentral.UsoIncorrecto, await InvitarAsync(ficha, Correo, "--nombre", "Otra Ficticia"));
+        Assert.Equal(ComandosDelCentral.UsoIncorrecto, await InvitarAsync(ficha, Correo, "--organizacion", organizacion.ToString()));
+
+        Assert.Equal(ComandosDelCentral.Correcto, await InvitarAsync(ficha, Correo));
+        Assert.Contains("Organización creada: " + organizacion, salida.ToString(), StringComparison.Ordinal);
+        Assert.Equal(1L, await NumeroAsync(admin, $"SELECT COUNT(*) FROM core_organizacion WHERE id = UUID_TO_BIN('{organizacion}') AND nombre = 'Organización Ficticia de Ficha'"));
+        Assert.Equal(1L, await NumeroAsync(admin, $"SELECT COUNT(*) FROM core_invitacion WHERE organizacion_id = UUID_TO_BIN('{organizacion}') AND tipo = 'organizacion'"));
+
+        // Repetirlo solo invita.
+        Assert.Equal(ComandosDelCentral.Correcto, await InvitarAsync(ficha, Correo));
+        Assert.Equal(1L, await NumeroAsync(admin, "SELECT COUNT(*) FROM core_organizacion"));
+        Assert.Equal(2L, await NumeroAsync(admin, "SELECT COUNT(*) FROM core_invitacion"));
+
+        // Otra organización con el mismo nombre y otro identificador: se niega y remite a reinstalar.
+        var otra = new FichaDeAdopcion(
+            new(Guid.CreateVersion7(), "Organización Ficticia de Ficha"), new(Guid.CreateVersion7(), "Razón Ficticia Reservada", "FIC030303CCC", "MXN", "UTC", true),
+            new(Guid.CreateVersion7(), "MTZ", "Matriz Ficticia", null)).Escribir();
+        Assert.Equal(ComandosDelCentral.Fallido, await InvitarAsync(otra, Correo));
+        Assert.Contains("Reinstale el central", errores.ToString(), StringComparison.Ordinal);
+        Assert.Equal(1L, await NumeroAsync(admin, "SELECT COUNT(*) FROM core_organizacion"));
+        Assert.Equal(2L, await NumeroAsync(admin, "SELECT COUNT(*) FROM core_invitacion"));
+
+        // Nada de la ficha sale por la consola.
+        Assert.DoesNotContain("Razón Ficticia Reservada", salida.ToString() + errores, StringComparison.Ordinal);
+        Assert.DoesNotContain("FIC030303CCC", salida.ToString() + errores, StringComparison.Ordinal);
     }
 
     [Theory]

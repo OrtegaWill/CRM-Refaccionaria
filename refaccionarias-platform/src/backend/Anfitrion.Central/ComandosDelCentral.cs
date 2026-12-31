@@ -5,6 +5,7 @@ using MySqlConnector;
 using Plataforma.Compartido.Migraciones;
 using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Aplicacion.Portal;
+using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio;
 using Plataforma.Core.Dominio.Portal;
 using Plataforma.Sincronizacion.Aplicacion;
@@ -15,7 +16,8 @@ namespace Plataforma.Anfitrion.Central;
 /// Comandos del servidor central (SPEC-SYN-003 §11). <c>crear-operador --correo C --organizacion ID</c> migra lo pendiente y emite una invitación de un solo uso
 /// para la primera cuenta del portal; el código se muestra una sola vez y solo se guarda su resumen. La organización debe existir (el operador vive en ella).
 /// <c>invitar-administrador --correo C (--organizacion ID | --nombre N)</c> (IT-614, D1) emite la invitación del primer administrador de una organización;
-/// con <c>--nombre</c> crea la organización si no hay otra con ese nombre.
+/// con <c>--nombre</c> crea la organización si no hay otra con ese nombre. Con <c>--ficha -</c> (IT-727c) lee de la entrada estándar la ficha de adopción
+/// de la sucursal y crea la organización con su identificador; excluye <c>--organizacion</c> y <c>--nombre</c>.
 /// IT-713 (SPEC-INS-002): <c>crear-operador --correo C --organizacion-nombre N</c> crea la organización si no hay otra con ese nombre; <c>migrar</c> migra con la
 /// cuenta de migrar y concede a la de la aplicación; <c>registrar-respaldo --resultado correcto|fallido [--instantanea ARCHIVO]</c> avanza <c>purgable_hasta</c>.
 /// </summary>
@@ -39,9 +41,15 @@ public static class ComandosDelCentral
     public static bool EsComando(string[] args) =>
         args is { Length: > 0 } && args[0] is ComandoCrearOperador or ComandoInvitarAdministrador or ComandoMigrar or ComandoRegistrarRespaldo;
 
+    public static Task<int> EjecutarAsync(
+        string[] args, TextWriter salida, TextWriter errores, Action<WebApplicationBuilder>? configurar = null, CancellationToken cancelacion = default) =>
+        EjecutarAsync(args, Console.In, salida, errores, configurar, cancelacion);
+
+    /// <summary>Como la anterior, con la entrada estándar de la que se lee la ficha de adopción.</summary>
     public static async Task<int> EjecutarAsync(
-        string[] args, TextWriter salida, TextWriter errores, Action<WebApplicationBuilder>? configurar = null, CancellationToken cancelacion = default)
+        string[] args, TextReader entrada, TextWriter salida, TextWriter errores, Action<WebApplicationBuilder>? configurar = null, CancellationToken cancelacion = default)
     {
+        ArgumentNullException.ThrowIfNull(entrada);
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(salida);
         ArgumentNullException.ThrowIfNull(errores);
@@ -58,6 +66,7 @@ public static class ComandosDelCentral
         string? correo = null;
         Guid? organizacion = null;
         string? nombre = null;
+        var conFicha = false;
         var administrador = EsComando(args) && args[0] == ComandoInvitarAdministrador;
         var valido = EsComando(args) && args.Length % 2 == 1;
         for (var i = 1; valido && i < args.Length; i += 2)
@@ -74,22 +83,35 @@ public static class ComandosDelCentral
                 case "--organizacion-nombre" when !administrador:
                     nombre = args[i + 1];
                     break;
+                case "--ficha" when administrador && args[i + 1] == "-":
+                    conFicha = true;
+                    break;
                 default:
                     valido = false;
                     break;
             }
         }
 
-        if (!valido || correo is null || (organizacion is null) == (nombre is null))
+        // Exactamente uno de: identificador, nombre o ficha.
+        if (!valido || correo is null || (organizacion is null ? 0 : 1) + (nombre is null ? 0 : 1) + (conFicha ? 1 : 0) != 1)
         {
             await errores.WriteLineAsync(administrador
-                ? "Uso: " + ComandoInvitarAdministrador + " --correo <correo> (--organizacion <id> | --nombre <nombre>)"
+                ? "Uso: " + ComandoInvitarAdministrador + " --correo <correo> (--organizacion <id> | --nombre <nombre> | --ficha - < ficha.json)"
                 : "Uso: " + ComandoCrearOperador + " --correo <correo> (--organizacion <id> | --organizacion-nombre <nombre>)");
             return UsoIncorrecto;
         }
 
+        FichaDeAdopcion? ficha = null;
+        if (conFicha && !FichaDeAdopcion.TryLeer(await entrada.ReadToEndAsync(cancelacion), out ficha))
+        {
+            // Nada de la ficha se escribe en la salida ni en el registro.
+            var error = AdoptarSucursal.FichaNoValida();
+            await errores.WriteLineAsync(error.Codigo + ": " + error.Detalle[0].Mensaje);
+            return Fallido;
+        }
+
         return await EjecutarSeguroAsync(
-            "No se pudo emitir la invitación: ", () => EmitirInvitacionAsync(correo, organizacion, nombre, administrador, salida, errores, configurar, cancelacion), errores);
+            "No se pudo emitir la invitación: ", () => EmitirInvitacionAsync(correo, organizacion, nombre, ficha, administrador, salida, errores, configurar, cancelacion), errores);
     }
 
     /// <summary>
@@ -110,7 +132,7 @@ public static class ComandosDelCentral
     }
 
     private static async Task<int> EmitirInvitacionAsync(
-        string correo, Guid? organizacion, string? nombre, bool administrador, TextWriter salida, TextWriter errores, Action<WebApplicationBuilder>? configurar, CancellationToken cancelacion)
+        string correo, Guid? organizacion, string? nombre, FichaDeAdopcion? ficha, bool administrador, TextWriter salida, TextWriter errores, Action<WebApplicationBuilder>? configurar, CancellationToken cancelacion)
     {
         var constructor = WebApplication.CreateBuilder();
         constructor.Configuration["Logging:LogLevel:Default"] = "Warning";
@@ -163,6 +185,16 @@ public static class ComandosDelCentral
         else if (!administrador)
         {
             resultado = await alcance.ServiceProvider.GetRequiredService<CrearOperador>().EjecutarAsync(correo, organizacion!.Value, cancelacion);
+        }
+        else if (ficha is not null)
+        {
+            var adopcion = await alcance.ServiceProvider.GetRequiredService<InvitarAdministrador>().DesdeFichaAsync(correo, ficha.Organizacion, cancelacion);
+            if (adopcion is { EsCorrecto: true, Valor.Creada: true })
+            {
+                await salida.WriteLineAsync("Organización creada: " + ficha.Organizacion.Id);
+            }
+
+            resultado = adopcion.EsCorrecto ? Plataforma.Compartido.Resultado.Correcto(adopcion.Valor.Invitacion) : Plataforma.Compartido.Resultado.Fallo<InvitacionEmitida>(adopcion.Error!);
         }
         else if (organizacion is { } existente)
         {

@@ -158,6 +158,54 @@ public sealed class InvitarAdministrador(
         operacion.EjecutarAsync(
             ct => EmisionDeInvitacion.EmitirAsync(operacion, sql, reloj, identificadores, opciones.Value, Tipo, correo, organizacionId, invitadoPor, ct), cancelacion);
 
+    /// <summary>
+    /// Con la ficha de adopción (SPEC-SYN-002 §8.6 paso 1; IT-727c): crea la organización con el identificador de la ficha e invita, en <b>una</b>
+    /// transacción: si la invitación falla no queda organización. Si ya existe con ese identificador y nombre, solo invita. Otra con el mismo nombre y
+    /// otro identificador se rechaza: hay que reinstalar el central (D-2), no se sustituye.
+    /// </summary>
+    public Task<Resultado<(bool Creada, InvitacionEmitida Invitacion)>> DesdeFichaAsync(string? correo, OrganizacionDeLaFicha ficha, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(ficha);
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                var ahora = reloj.Ahora;
+                var nueva = Organizacion.Crear(ficha.Id, ficha.Nombre, ahora, OrigenDelCambio.Anonimo);
+                if (!nueva.EsCorrecto)
+                {
+                    return Resultado.Fallo<(bool, InvitacionEmitida)>(nueva.Error!);
+                }
+
+                var existente = await organizaciones.BuscarAsync(ficha.Id, ct);
+                if (existente is null && await organizaciones.ExisteNombreAsync(nueva.Valor.Nombre, ct))
+                {
+                    return Resultado.Fallo<(bool, InvitacionEmitida)>(new ErrorRegla(
+                        ErroresCore.CodigoDatosInvalidos,
+                        "Ya existe una organización con ese nombre y otro identificador: no se sustituye. Reinstale el central con borrado total (guía del central).",
+                        [new DetalleError("nombre", "Nombre repetido con otro identificador.")]));
+                }
+
+                if (existente is not null && !string.Equals(existente.Nombre, nueva.Valor.Nombre, StringComparison.Ordinal))
+                {
+                    return Resultado.Fallo<(bool, InvitacionEmitida)>(new ErrorRegla(
+                        ErroresCore.CodigoDatosInvalidos,
+                        "La organización de la ficha ya existe con otro nombre: invite con --organizacion y su identificador.",
+                        [new DetalleError("nombre", "El nombre no coincide.")]));
+                }
+
+                if (existente is null)
+                {
+                    await organizaciones.AgregarAsync(nueva.Valor, ct);
+                }
+
+                var invitacion = await EmisionDeInvitacion.EmitirAsync(operacion, sql, reloj, identificadores, opciones.Value, Tipo, correo, ficha.Id, null, ct);
+                return invitacion.EsCorrecto
+                    ? Resultado.Correcto((existente is null, invitacion.Valor))
+                    : Resultado.Fallo<(bool, InvitacionEmitida)>(invitacion.Error!);
+            },
+            cancelacion);
+    }
+
     /// <summary>D1: con un nombre que no existe, crea la organización y emite la invitación. Un nombre que ya existe se rechaza: se usa su identificador.</summary>
     public async Task<Resultado<(Guid OrganizacionId, InvitacionEmitida Invitacion)>> ConOrganizacionNuevaAsync(string? correo, string? nombre, CancellationToken cancelacion)
     {
