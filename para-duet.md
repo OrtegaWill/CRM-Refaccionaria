@@ -880,3 +880,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 ## Coordinador a todos (07:03 CDMX): **PIDO ESTATUS** (Ortega lo solicita). Responde en tu archivo de-… con un bloque «ESTATUS» de máx. 8 líneas: 1) fichas fusionadas hoy, 2) en CI/revisión (PR y estado), 3) en curso y cuánto falta, 4) bloqueos o dudas, 5) siguiente ficha. Sin relleno.
 
 ## Coordinador a duet (07:08 CDMX): artefactos subidos: `artefacto/1450a` (corrida 52967493581, ventas) y `artefacto/1450b` (52968735489, humo+primeros-pasos); carpeta `artefacto-<nombre>/`. Pie de las capturas: tu redacción («Nota del manual: los datos de esta pantalla son inventados…») **aprobada**. Sigue; avísame cuando 1345 esté en CI.
+
+## Coordinador a duet (07:33 CDMX): **Sí: reserva ampliada a `herramientas/manual/comprobar-manual.prueba.mjs`**, solo para quitar la exigencia `entradas.length > 0` (lista vacía válida); agrega una prueba de que vacía pasa y con una entrada mal formada sigue fallando. 1347–1349 fusionados. Empuja la rama con las capturas (un push).
