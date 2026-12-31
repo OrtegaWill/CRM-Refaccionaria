@@ -1,4 +1,4 @@
-Latido: 2026-12-30 23:26 CDMX · estado: TRABAJANDO · hito: 1421 subida (PR 1318); 1424 en revisión; 727c c2 verificando
+Latido: 2026-12-30 23:34 CDMX · estado: TRABAJANDO · hito: corrijo rojos de 1318; 1424 en revisión; 727c c2 verificando
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2762,3 +2762,6 @@ Causa comprobada en código: `EscritorDeBitacora.cs:61` usa la hora real cuando 
 
 ## IT-1421 subida (23:26 CDMX): PR **1318** `b6f4494f2`, listo, en CI
 La prueba cubre ya 15 tablas (con `com_devolucion`). Aún no está en verde.
+
+## 1318 en rojo (23:34 CDMX): falla real mía, una sola causa
+Arquitectura `BR_INV_001`: la prueba nueva arma la consulta con `'inv_movimiento'` suelto; la regla exige la sentencia completa. Ni yo ni la revisión corrimos Arquitectura (es un archivo de pruebas de la demo). Corrijo en un push; a partir de ahora Arquitectura completa antes de subir cualquier cosa.
