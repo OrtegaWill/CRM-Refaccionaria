@@ -38,7 +38,7 @@ Si aparece **No sabemos si quedó registrada**, no la capture de nuevo. Seleccio
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Elige el producto.» | Falta el producto. | Elíjalo. |
+| «Elija el producto.» | Falta el producto. | Elíjalo. |
 | «La cantidad debe ser mayor que cero.» | Cantidad no válida. | Corríjala. |
 | «Elige el almacén.» | Falta el almacén. | Elíjalo. |
 | «Elige un motivo.» | Falta el motivo. | Elíjalo. |
