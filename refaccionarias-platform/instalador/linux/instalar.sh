@@ -8,6 +8,8 @@ PAQUETE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$PAQUETE/lib/comun.sh"
 # shellcheck source=lib/cifrado.sh
 . "$PAQUETE/lib/cifrado.sh"
+# shellcheck source=lib/red-publica.sh
+. "$PAQUETE/lib/red-publica.sh"
 
 ayuda() { cat <<'AYUDA'
 Uso: sudo ./instalar.sh --sucursal-nombre N --sucursal-codigo C --direccion D \
@@ -43,6 +45,16 @@ Si la base ya tiene datos, se respalda en <carpeta>/respaldos antes de migrar; s
 Autoridad local (DEC-212, N-03): solo admite los nombres de --direccion, localhost y las IP locales (10/8, 127/8, 172.16/12, 192.168/16) o dadas.
   --renovar-autoridad    crea una autoridad nueva (con otros nombres, o para limitar una creada antes de DEC-212). Después hay que volver a
                          correr confiar-pc en CADA PC: la autoridad anterior deja de servir
+Red (SPEC-INS-001, enmienda DEC-342; solo Linux):
+  --red local|publico    local (por omisión): autoridad propia y confiar-pc en cada PC. publico: servidor en internet (VPS) con certificado público
+                         renovado solo, SIN proxy delante. Una sucursal ya instalada sin --red sigue como estaba. Cambiar de una a otra exige --cambiar-red
+  En publico (todo obligatorio; sin una de estas condiciones se niega con 3 y no cambia nada):
+  --direccion DOMINIO    UN solo dominio público que resuelva a una IP pública de este equipo
+  --correo-certificado C correo para el aviso de la autoridad de certificados
+  --permitir-desde L     lista de IP o rangos que pueden llegar al 443 (203.0.113.7,198.51.100.0/24). Sin lista no se instala; no admite 0.0.0.0/0 ni ::/0
+  --confirmo-sin-internet "SIN INTERNET NO SE VENDE"   sin internet las PC de este servidor NO venden; hay que escribir esa frase (sin terminal, aquí)
+  Requisito: ufw o firewalld ACTIVO y negando por omisión la entrada, en IPv4 e IPv6. El instalador no lo activa. Detalle en el LEEME.
+  --acme-url URL --acme-raiz ARCHIVO   (pruebas) emisor ACME propio y su raíz; sin ellos se usa Let's Encrypt
 Versiones del central (SPEC-SYN-002 §8.5; ver LEEME, «Clave pública de versiones»):
   --clave-publica-versiones ARCHIVO   clave PÚBLICA (PEM) con la que esta sucursal verifica las versiones que publica el central. Sin ella la
                          instalación funciona, pero toda versión se rechaza. Al reinstalar o actualizar sin la opción se conserva la instalada
@@ -69,6 +81,7 @@ DIRECCION=""; SUC_NOMBRE=""; SUC_CODIGO=""; ORG=""; RAZON=""; FISCAL=""; MONEDA=
 PC_NOMBRE=""; PC_TIPO=""; ADMIN_USU=""; ADMIN_NOM=""; EMITIR=0; MYSQL_ANF=""; MYSQL_PUERTO=""; MYSQL_ADMIN_USU=""; PAQUETE_MYSQL=""; MYSQL_HOST_USU=""
 RESP_DESTINO=""; RESP_HORA="02:00"; RESP_DIAS=14; RESTAURAR_BASE=""; CONFIRMO_BASE=0; RENOVAR_AUTORIDAD=0
 ARCHIVO_CLAVE_VERSIONES=""; CLAVE_VERSIONES_DADA=0; CLAVE_VERSIONES=""
+RED=""; RED_DADA=0; CAMBIAR_RED=0; PERMITIR_DESDE=""; PERMITIR_DADA=0; CORREO_CERT=""; CORREO_DADO=0; ACME_URL=""; ACME_RAIZ=""; CONFIRMO_SIN_INTERNET=""
 MODO_DADO=""; MODO_PARAM=0; OPCIONES_DADAS=(); JUNTO_DEMO=0   # DEC-257: modo de instalación (1, 2 o 3)
 PUERTO_DADO=0; RESP_DESTINO_DADO=0; RESP_HORA_DADA=0; RESP_DIAS_DADO=0   # DEC-209 (R5): lo omitido al actualizar se toma de lo instalado
 while [ $# -gt 0 ]; do
@@ -77,12 +90,15 @@ while [ $# -gt 0 ]; do
     --emitir-codigo) EMITIR=1; shift; continue;;
     --confirmo-base-con-datos) CONFIRMO_BASE=1; shift; continue;;
     --renovar-autoridad) RENOVAR_AUTORIDAD=1; shift; continue;;
+    --cambiar-red) CAMBIAR_RED=1; shift; continue;;
     --junto-a-otra-instalacion) JUNTO_DEMO=1; OPCIONES_DADAS+=("$1"); shift; continue;;   # solo lo usa el modo 3
   esac
   [ $# -ge 2 ] || { echo "Falta el valor de $1" >&2; exit 2; }
   OPCIONES_DADAS+=("$1")
   case "$1" in
     --modo) MODO_DADO="$2"; MODO_PARAM=1;;
+    --red) RED="$2"; RED_DADA=1;; --permitir-desde) PERMITIR_DESDE="$2"; PERMITIR_DADA=1;; --correo-certificado) CORREO_CERT="$2"; CORREO_DADO=1;;
+    --acme-url) ACME_URL="$2";; --acme-raiz) ACME_RAIZ="$2";; --confirmo-sin-internet) CONFIRMO_SIN_INTERNET="$2";;
     --carpeta) CARPETA="$2";; --puerto) PUERTO="$2"; PUERTO_DADO=1;; --mysql) MYSQL_MODO="$2";; --nombre-servicio) SERVICIO="$2";;
     --base-datos) BASE="$2";; --direccion) DIRECCION="$2";; --sucursal-nombre) SUC_NOMBRE="$2";; --sucursal-codigo) SUC_CODIGO="$2";;
     --organizacion) ORG="$2";; --razon-social) RAZON="$2";; --identificador-fiscal) FISCAL="$2";; --moneda) MONEDA="$2";;
@@ -195,6 +211,52 @@ if [ -f "$MARCA_ACTUALIZACION" ]; then
     MODO=recuperar
   fi
 fi
+# ---------------------------------------------------------------- red: local o publico (IT-1268; enmienda DEC-342). Todo se decide antes de cambiar nada.
+niega_red() { printf 'NO SE INSTALÓ: %s\nNo se cambió nada.\n' "$*" >&2; exit 3; }
+valor_param() { { sed -n "s/^$1=//p" "$CONF/parametros-instalacion.env" 2> /dev/null || true; } | head -1; }
+RED_GUARDADA="local"; [ -z "$INSTALADO_VERSION" ] || { r="$(valor_param RED)"; [ -z "$r" ] || RED_GUARDADA="$r"; }   # CA-35: sin RED guardada, local
+if [ "$RED_DADA" = 1 ]; then
+  case "$RED" in local|publico) ;; *) echo "--red debe ser local o publico" >&2; exit 2;; esac
+else
+  RED="$RED_GUARDADA"
+fi
+if [ -n "$INSTALADO_VERSION" ] && [ "$RED" != "$RED_GUARDADA" ] && [ "$CAMBIAR_RED" = 0 ]; then
+  niega_red "esta sucursal está instalada como '$RED_GUARDADA' y se pidió '$RED'. Para cambiarla repita con --cambiar-red (las PC tendrán que autorizarse de nuevo; ver el LEEME)."
+fi
+[ "$CAMBIAR_RED" = 0 ] || [ -n "$INSTALADO_VERSION" ] || { echo "--cambiar-red solo sirve en una sucursal ya instalada" >&2; exit 2; }
+if [ "$RED" = local ]; then
+  [ "$PERMITIR_DADA" = 0 ] && [ "$CORREO_DADO" = 0 ] && [ -z "$ACME_URL$ACME_RAIZ$CONFIRMO_SIN_INTERNET" ] \
+    || { echo "--permitir-desde, --correo-certificado, --acme-url, --acme-raiz y --confirmo-sin-internet solo se usan con --red publico" >&2; exit 2; }
+fi
+if [ "$RED" = publico ]; then
+  # Lo omitido al actualizar o repetir es lo instalado (como el puerto y el respaldo, DEC-209).
+  [ "$PERMITIR_DADA" = 1 ] || { PERMITIR_DESDE="$(valor_param PERMITIR_DESDE)"; }
+  [ "$CORREO_DADO" = 1 ] || { CORREO_CERT="$(valor_param CORREO_CERT)"; }
+  [ -n "$ACME_URL" ] || ACME_URL="$(valor_param ACME_URL)"; [ -n "$ACME_RAIZ" ] || ACME_RAIZ="$(valor_param ACME_RAIZ)"
+  [ -n "$DIRECCION" ] && [[ "$DIRECCION" != *,* ]] && rp_dominio_valido "$DIRECCION" \
+    || { echo "--direccion en publico lleva UN solo dominio público (no una IP, ni localhost, ni .local, ni varias separadas por coma): '$DIRECCION'" >&2; exit 2; }
+  rp_correo_valido "$CORREO_CERT" || { echo "--correo-certificado es obligatorio en publico y debe ser un correo válido" >&2; exit 2; }
+  [ "$PUERTO" = 443 ] || { echo "En publico el puerto es el 443 (https://<dominio>); --puerto $PUERTO no se admite" >&2; exit 2; }
+  [ -z "$ACME_URL" ] || [[ "$ACME_URL" =~ ^https://[A-Za-z0-9.:/_-]+$ ]] || { echo "--acme-url debe ser una dirección https" >&2; exit 2; }
+  [ -z "$ACME_RAIZ" ] || [ -f "$ACME_RAIZ" ] || { echo "--acme-raiz: no existe $ACME_RAIZ" >&2; exit 2; }
+  [ "$MODO_PARAM" = 0 ] || [ "$MODO_DADO" != 3 ] || niega_red "el modo 3 (demostración) no se instala en publico: la demo es para una PC de pruebas, no para internet."
+  # Controles que no se negocian: ninguno tiene opción que lo salte.
+  [ -n "${PERMITIR_DESDE//[[:space:],]/}" ] || niega_red "falta --permitir-desde: sin la lista de IP o rangos que pueden llegar al 443 no se instala (sin excepciones)."
+  LISTA_PERMITIDA="$(rp_lista_permitida "$PERMITIR_DESDE" 2>&1)" || niega_red "--permitir-desde: $LISTA_PERMITIDA."
+  PERMITIR_DESDE="$(tr '\n' ',' <<< "$LISTA_PERMITIDA" | sed 's/,$//')"
+  causa="$(rp_cortafuegos_comprobar "$PUERTO" 2>&1)" || niega_red "$causa. En publico el cortafuegos debe estar ACTIVO y negar por omisión la entrada (IPv4 e IPv6), sin una regla que abra el $PUERTO a todos; el instalador no lo activa. Antes de activarlo, permita el SSH (por ejemplo: ufw allow from <su IP> to any port 22 proto tcp; ufw default deny incoming; ufw enable)."
+  rp_dominio_resuelve_a_ip_publica_aqui "$DIRECCION" || niega_red "el dominio '$DIRECCION' no resuelve a una IP pública de ESTE equipo (revise el DNS; con una IP privada o de otro equipo la autoridad de certificados no puede validarlo)."
+  if puerto_ocupado 80 && ! systemctl is-active --quiet "$SERVICIO-emisor.service" 2> /dev/null; then niega_red "el puerto 80 lo ocupa otro programa; el emisor de certificados lo necesita libre."; fi
+  if [ "$MODO" = nueva ] || [ "$CAMBIAR_RED" = 1 ]; then
+    FRASE="SIN INTERNET NO SE VENDE"
+    if [ -z "$CONFIRMO_SIN_INTERNET" ] && [ -t 0 ]; then
+      echo "En esta modalidad, si el servidor pierde internet, las PC NO podrán vender (se pierde la venta sin conexión)."
+      printf 'Para seguir escriba exactamente %s: ' "$FRASE"; IFS= read -r CONFIRMO_SIN_INTERNET || true
+    fi
+    [ "$CONFIRMO_SIN_INTERNET" = "$FRASE" ] || niega_red "falta la confirmación: sin internet las PC de este servidor no venden. Repita con --confirmo-sin-internet \"$FRASE\" (o escríbala cuando se pida)."
+  fi
+fi
+
 # ---------------------------------------------------------------- modo de instalación (DEC-257, DEC-258)
 # Solo una instalación NUEVA elige modo, antes de cambiar nada. Reinstalar, actualizar o recuperar nunca preguntan ni cargan la demo.
 MODO_INST=""
@@ -575,13 +637,20 @@ emitir_certificado_servidor() {  # la emisión es la común (lib/comun.sh), la m
   CERT_CAMBIO=1
 }
 CERT_CAMBIO=0; AUTORIDAD_SIN_LIMITE=0; AUTORIDAD_RENOVADA=0
+if [ "$RED" = publico ]; then
+  HUELLA_CA=""; VENCE_CA=""   # en publico no hay autoridad local
+fi
 # DEC-212 (N-03): la autoridad solo admite los nombres y rangos locales de la sucursal (nameConstraints crítica). Se crea si falta o si se pide
 # con --renovar-autoridad; una autoridad creada antes (sin la lista de nombres) se conserva y se avisa: reemplazarla obliga a repetir confiar-pc.
-if [ "$RENOVAR_AUTORIDAD" = 1 ] && [ -s "$CA_CRT" ]; then
+if [ "$RED" = publico ]; then
+  :   # el certificado público lo emite y lo renueva el emisor (más abajo, preparar_certificado_publico)
+elif [ "$RENOVAR_AUTORIDAD" = 1 ] && [ -s "$CA_CRT" ]; then
   info "N-03: se reemplaza la autoridad local por --renovar-autoridad. Las PC dejan de confiar en el servidor hasta volver a correr confiar-pc."
   rm -f "$SEC/autoridad-local.key" "$SEC/autoridad-local.srl" "$CA_CRT" "$NOMBRES_CA"; AUTORIDAD_RENOVADA=1
 fi
-if [ ! -s "$SEC/autoridad-local.key" ] || [ ! -s "$CA_CRT" ]; then
+if [ "$RED" = publico ]; then
+  :
+elif [ ! -s "$SEC/autoridad-local.key" ] || [ ! -s "$CA_CRT" ]; then
   info "Creando la autoridad local de la sucursal (la llave no sale de este servidor; solo admite: $(nombres_autoridad "${HOSTS_VERIFICACION[@]}" | tr '\n' ' '))"
   nombres_autoridad "${HOSTS_VERIFICACION[@]}" > "$PKI/.autoridad.nombres"
   ( umask 077
@@ -593,6 +662,7 @@ if [ ! -s "$SEC/autoridad-local.key" ] || [ ! -s "$CA_CRT" ]; then
 elif [ ! -s "$NOMBRES_CA" ]; then
   AUTORIDAD_SIN_LIMITE=1
 fi
+if [ "$RED" = local ]; then
 renovar=0
 [ -s "$PKI/servidor.pfx" ] || renovar=1
 [ "$(cat "$PKI/servidor.san" 2>/dev/null || true)" = "$SAN_TEXTO" ] || renovar=1
@@ -601,6 +671,156 @@ if [ "$renovar" = 1 ]; then info "Emitiendo el certificado del servidor para: $S
 HUELLA_CA="$(openssl x509 -in "$CA_CRT" -noout -fingerprint -sha256 | cut -d= -f2)"
 VENCE_CERT="$(date -u -d "$(openssl x509 -in "$PKI/servidor.crt" -noout -enddate | cut -d= -f2)" +%F)"
 VENCE_CA="$(date -u -d "$(openssl x509 -in "$CA_CRT" -noout -enddate | cut -d= -f2)" +%F)"
+fi
+
+
+# ---------------------------------------------------------------- publico: emisor de certificados, cortafuegos y conversión (IT-1268)
+# Un Caddy aparte usa SOLO el puerto 80 (y solo mientras valida; sin proxy: Kestrel sirve el 443, ADR-018 decisión 12) para obtener y renovar el
+# certificado público; una tarea de root lo convierte en pki/servidor.pfx, que el servidor toma sin reiniciar y entrega con su cadena completa.
+USUARIO_EMISOR="$SERVICIO-emisor"; UNIDAD_EMISOR="$SERVICIO-emisor.service"; PUERTO_LOCAL_EMISOR=18443
+abrir_publico() {  # ufw: cada rango al 443 y el 80 para el emisor; se anota para que desinstalar.sh cierre solo lo que se abrió
+  local r reglas; reglas="$(ufw show added 2> /dev/null || true)"
+  while IFS= read -r r; do
+    [ -n "$r" ] || continue
+    if ! grep -qxF "ufw allow from $r to any port $PUERTO proto tcp comment '$SERVICIO'" <<< "$reglas"; then
+      ufw allow from "$r" to any port "$PUERTO" proto tcp comment "$SERVICIO" > /dev/null || die "ufw no pudo permitir $r al puerto $PUERTO."
+    fi
+    grep -qxF "ufwdesde $PUERTO $SERVICIO $r" "$CONF/cortafuegos.abierto" 2> /dev/null || ( umask 077; printf 'ufwdesde %s %s %s\n' "$PUERTO" "$SERVICIO" "$r" >> "$CONF/cortafuegos.abierto" )
+  done <<< "$LISTA_PERMITIDA"
+  if ! grep -qxF "ufw allow 80/tcp comment '$SERVICIO'" <<< "$reglas"; then ufw allow 80/tcp comment "$SERVICIO" > /dev/null || die "ufw no pudo abrir el puerto 80 para el emisor de certificados."; fi
+  anotar_puerto "ufw 80 $SERVICIO"
+  info "ufw: el 443 solo para: $(tr '\n' ' ' <<< "$LISTA_PERMITIDA"); el 80, para el emisor de certificados."
+}
+localizar_caddy_emisor() {  # imprime la ruta del Caddy del emisor, con la suma comprobada
+  local linea archivo url suma origen tmp bin="$CARPETA/emisor/caddy"
+  [ -x "$bin" ] && { printf '%s' "$bin"; return 0; }
+  linea="$(descarga caddy-linux "$PAQUETE/descargas.txt")"; IFS='|' read -r archivo url suma <<< "$linea"
+  [ -n "$archivo" ] || die "Falta caddy-linux en descargas.txt."
+  origen="$CARPETA/descargas/$archivo"; mkdir -p "$CARPETA/descargas"
+  [ -f "$origen" ] || { info "Descargando Caddy ($archivo)..." >&2; curl -fsSL --retry 4 --retry-delay 5 --retry-all-errors -o "$origen.parcial" "$url" || die "No se pudo descargar Caddy."; mv "$origen.parcial" "$origen"; }
+  verificar_suma "$origen" "$suma"
+  tmp="$(mktemp -d)"; tar -xzf "$origen" -C "$tmp" caddy || die "El archivo de Caddy no trae el binario."
+  install -m 755 -o root -g root "$tmp/caddy" "$bin"; rm -rf "$tmp"
+  printf '%s' "$bin"
+}
+preparar_certificado_publico() {
+  local bin caddyfile unidad temporizador conv recargar=0 i f hecho=0
+  [ -z "$INSTALADO_VERSION" ] || [ "$RED_GUARDADA" = publico ] || { rm -f "$PKI/servidor.pfx" "$PKI/servidor.crt" "$PKI/servidor.san"; CERT_CAMBIO=1; }   # de local a público: el servidor no adopta en caliente uno que vence antes
+  abrir_publico
+  install -d -m 755 -o root -g root "$CARPETA/emisor"
+  bin="$(localizar_caddy_emisor)" || die "No se pudo preparar el emisor de certificados (Caddy)."
+  [ -x "$bin" ] || die "El Caddy del emisor no quedó instalado en $bin."
+  getent passwd "$USUARIO_EMISOR" > /dev/null || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$USUARIO_EMISOR"
+  install -d -m 755 -o root -g root "$CARPETA/emisor"
+  install -d -m 700 -o "$USUARIO_EMISOR" -g "$USUARIO_EMISOR" "$CARPETA/emisor/datos" "$CARPETA/emisor/config"
+  # El sitio de Caddy vive en un puerto local y solo en 127.0.0.1; el 80 es de otro sitio que responde 404 a todo menos a la validación.
+  caddyfile="# Emisor de certificados de la sucursal (IT-1268). Lo escribe instalar.sh; no se edita a mano. Solo obtiene y renueva el certificado.
+{
+	admin off
+	auto_https disable_redirects
+	storage file_system $CARPETA/emisor/datos
+	cert_issuer acme {
+		$( [ -z "$ACME_URL" ] || echo "dir $ACME_URL" )
+		$( [ -z "$ACME_RAIZ" ] || echo "trusted_roots $CARPETA/emisor/acme-raiz.pem" )
+		email $CORREO_CERT
+		disable_tlsalpn_challenge
+	}
+}
+$DIRECCION:$PUERTO_LOCAL_EMISOR {
+	bind 127.0.0.1
+	respond 404
+}
+# El 80 lo escucha el emisor y a todo lo que no sea una validación responde 404 vacío: ni la aplicación ni la API. (Con el sitio solo en 127.0.0.1,
+# el 80 también quedaba solo en 127.0.0.1 y la autoridad de certificados no podía validar.)
+http://:80 {
+	respond 404
+}"
+  # El emisor corre sin privilegios: su configuración y la raíz de su emisor van en su carpeta (la configuración de la instalación es solo de root).
+  if [ -n "$ACME_RAIZ" ]; then
+    [ "$ACME_RAIZ" = "$CARPETA/emisor/acme-raiz.pem" ] || { install -m 644 -o root -g root "$ACME_RAIZ" "$CARPETA/emisor/acme-raiz.pem" && ACME_RAIZ="$CARPETA/emisor/acme-raiz.pem"; recargar=1; }
+  fi
+  escribir_si_cambia "$CARPETA/emisor/emisor.Caddyfile" 644 root:root "$caddyfile" && recargar=1
+  escribir_si_cambia "$CONF/emisor.conf" 600 root:root "SERVICIO=$(printf '%q' "$SERVICIO")
+DOMINIO=$(printf '%q' "$DIRECCION")" || true
+  unidad="[Unit]
+Description=Emisor del certificado público de la sucursal ($SERVICIO)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=$USUARIO_EMISOR
+Environment=XDG_DATA_HOME=$CARPETA/emisor/datos XDG_CONFIG_HOME=$CARPETA/emisor/config
+ExecStart=$bin run --config $CARPETA/emisor/emisor.Caddyfile --adapter caddyfile
+Restart=on-failure
+RestartSec=10
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=$CARPETA/emisor
+
+[Install]
+WantedBy=multi-user.target"
+  escribir_si_cambia "/etc/systemd/system/$UNIDAD_EMISOR" 644 root:root "$unidad" && recargar=1
+  # La conversión (root): el instalador la corre una vez y el temporizador cada hora.
+  mkdir -p "$CARPETA/lib"; chmod 755 "$CARPETA/lib"
+  for f in renovar-certificado-publico.sh lib/comun.sh; do
+    if ! cmp -s "$PAQUETE/$f" "$CARPETA/$f" 2> /dev/null; then
+      cp "$PAQUETE/$f" "$CARPETA/$f.nuevo"; chown root:root "$CARPETA/$f.nuevo"; chmod 700 "$CARPETA/$f.nuevo"; mv -f "$CARPETA/$f.nuevo" "$CARPETA/$f"
+    fi
+    chown root:root "$CARPETA/$f"; chmod 700 "$CARPETA/$f"
+  done
+  conv="[Unit]
+Description=Conversión del certificado público al servidor.pfx de la sucursal ($SERVICIO)
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=$CARPETA/renovar-certificado-publico.sh
+Nice=10
+IOSchedulingClass=idle"
+  temporizador="[Unit]
+Description=Conversión horaria del certificado público de la sucursal ($SERVICIO)
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=300
+Persistent=true
+
+[Install]
+WantedBy=timers.target"
+  escribir_si_cambia "/etc/systemd/system/$SERVICIO-certificado-publico.service" 644 root:root "$conv" && recargar=1
+  escribir_si_cambia "/etc/systemd/system/$SERVICIO-certificado-publico.timer" 644 root:root "$temporizador" && recargar=1
+  [ "$recargar" = 0 ] || systemctl daemon-reload
+  systemctl enable "$UNIDAD_EMISOR" > /dev/null 2>&1
+  if systemctl is-active --quiet "$UNIDAD_EMISOR"; then [ "$recargar" = 0 ] || systemctl restart "$UNIDAD_EMISOR"; else systemctl start "$UNIDAD_EMISOR"; fi
+  # Primera emisión (o certificado ausente): Kestrel necesita el PFX para arrancar. Se espera al emisor y se convierte.
+  if [ ! -s "$PKI/servidor.pfx" ]; then
+    info "Pidiendo el certificado público de $DIRECCION (el emisor usa el puerto 80; puede tardar un par de minutos)"
+    for i in $(seq 1 90); do
+      if "$CARPETA/renovar-certificado-publico.sh" > /dev/null 2>&1; then hecho=1; break; fi
+      systemctl is-active --quiet "$UNIDAD_EMISOR" || { sleep 2; continue; }
+      sleep 2
+    done
+    if [ "$hecho" = 0 ]; then
+      journalctl -u "$UNIDAD_EMISOR" -n 25 --no-pager >&2 || true
+      die "No se obtuvo el certificado público de $DIRECCION en 3 minutos. Revise que el DNS apunte a este equipo, que el puerto 80 llegue desde internet (cortafuegos del proveedor) y los límites de la autoridad de certificados; el registro del emisor está arriba. Repita el instalador cuando esté corregido."
+    fi
+    CERT_CAMBIO=1
+  else
+    "$CARPETA/renovar-certificado-publico.sh" > /dev/null 2>&1 || info "AVISO: la conversión del certificado público no adoptó uno nuevo (ver $CARPETA/registro/renovar-certificado.log)."
+  fi
+  systemctl enable "$SERVICIO-certificado-publico.timer" > /dev/null 2>&1
+  systemctl is-active --quiet "$SERVICIO-certificado-publico.timer" || systemctl start "$SERVICIO-certificado-publico.timer"
+  VENCE_CERT="$(date -u -d "$(openssl x509 -in "$PKI/servidor.crt" -noout -enddate | cut -d= -f2)" +%F)"
+  info "Certificado público vigente hasta el $VENCE_CERT; el emisor lo renueva solo y la tarea horaria lo convierte para el servidor."
+}
+quitar_emisor_publico() {  # al volver a local (--cambiar-red): el emisor y la tarea ya no hacen falta; las reglas de ufw se dejan (más estrictas) y se avisa
+  local u
+  for u in "$UNIDAD_EMISOR" "$SERVICIO-certificado-publico.timer" "$SERVICIO-certificado-publico.service"; do systemctl disable --now "$u" 2> /dev/null || true; done
+}
 
 # ---------------------------------------------------------------- cortafuegos: solo el puerto elegido
 # IT-496: solo se anota lo que abre este instalador (gestor puerto servicio [zona]); desinstalar.sh no cierra nada que no esté anotado.
@@ -635,7 +855,7 @@ abrir_puerto() {
     info "No hay un cortafuegos activo (ufw o firewalld); no se cambió nada."
   fi
 }
-abrir_puerto
+if [ "$RED" = publico ]; then preparar_certificado_publico; else [ "$RED_GUARDADA" != publico ] || [ -z "$INSTALADO_VERSION" ] || quitar_emisor_publico; abrir_puerto; fi
 
 # ---------------------------------------------------------------- clave pública de versiones del central (IT-516)
 # Vive en pki/ (el respaldo y la restauración ya la llevan). La dada reemplaza; sin la opción se conserva la instalada.
@@ -711,27 +931,31 @@ exec runuser -u $SERVICIO -- \"$SERVIDOR_BIN\" \"\$@\""
 }
 
 # ---------------------------------------------------------------- verificación (§5)
-curl_ca() { curl -fsS --max-time 10 --cacert "$CA_CRT" "$@"; }
+curl_ca() {
+  if [ "$RED" = publico ]; then curl -fsS --max-time 10 ${ACME_RAIZ:+--cacert "$ACME_RAIZ"} "$@"; else curl -fsS --max-time 10 --cacert "$CA_CRT" "$@"; fi
+}
 esperar_salud() {  # segundos
-  local i salud
+  local i salud h_local=localhost
+  [ "$RED" != publico ] || h_local="$DIRECCION"   # el certificado público lleva solo el dominio, no «localhost»
   for i in $(seq 1 "$1"); do
     # Un servidor que se cae al arrancar (migración rota, configuración mala) y se reinicia varias veces no se espera más.
     [ "$(systemctl show -p NRestarts --value "$UNIDAD" 2>/dev/null || echo 0)" -ge 2 ] && return 1
     systemctl is-active --quiet "$UNIDAD" || { sleep 1; continue; }
-    salud="$(curl_ca --connect-to "localhost:$PUERTO:127.0.0.1:$PUERTO" "https://localhost:$PUERTO/api/v1/core/salud" 2>/dev/null || true)"
+    salud="$(curl_ca --connect-to "$h_local:$PUERTO:127.0.0.1:$PUERTO" "https://$h_local:$PUERTO/api/v1/core/salud" 2>/dev/null || true)"
     printf '%s' "$salud" | grep -q '"estado":"ok"' && return 0
     sleep 1
   done
   return 1
 }
 verificar_instalacion() {
-  local h
+  local h h_local=localhost
+  [ "$RED" != publico ] || h_local="$DIRECCION"
   esperar_salud 60 || { journalctl -u "$UNIDAD" -n 30 --no-pager >&2 || true; return 1; }
   for h in "${HOSTS_VERIFICACION[@]}"; do
     curl_ca --connect-to "$h:$PUERTO:127.0.0.1:$PUERTO" "https://$h:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || { echo "Salud no responde ok en $h (¿el certificado lleva ese nombre?)" >&2; return 1; }
     curl_ca --connect-to "$h:$PUERTO:127.0.0.1:$PUERTO" "https://$h:$PUERTO/" | grep -ci '<html' > /dev/null || { echo "La aplicación web no responde en $h" >&2; return 1; }
   done
-  curl_ca --connect-to "localhost:$PUERTO:127.0.0.1:$PUERTO" "https://localhost:$PUERTO/una/ruta/de/la/aplicacion" | grep -ci '<html' > /dev/null || { echo "La aplicación web no cae a index.html" >&2; return 1; }
+  curl_ca --connect-to "$h_local:$PUERTO:127.0.0.1:$PUERTO" "https://$h_local:$PUERTO/una/ruta/de/la/aplicacion" | grep -ci '<html' > /dev/null || { echo "La aplicación web no cae a index.html" >&2; return 1; }
   systemctl is-enabled --quiet "$UNIDAD" || { echo "El servicio no está habilitado para arrancar con el sistema" >&2; return 1; }
   [ "$MYSQL_MODO" = existente ] || systemctl is-enabled --quiet "$UNIDAD_MYSQL" || { echo "MySQL no está habilitado para arrancar con el sistema" >&2; return 1; }
   return 0
@@ -935,7 +1159,7 @@ configurar_primera_vez() {  # comando "primera-configuracion": organización, em
 # Parámetros de la instalación (sin secretos): con ellos restaurar.sh reinstala un equipo nuevo sin volver a pedirlos.
 guardar_parametros() {
   local p="" k v
-  for k in SUC_NOMBRE SUC_CODIGO DIRECCION ORG RAZON FISCAL MONEDA ZONA PRECIOS PC_NOMBRE PC_TIPO ADMIN_USU ADMIN_NOM PUERTO MYSQL_MODO SERVICIO BASE MYSQL_PUERTO MYSQL_ANF RESP_DESTINO RESP_HORA RESP_DIAS; do
+  for k in RED PERMITIR_DESDE CORREO_CERT ACME_URL ACME_RAIZ SUC_NOMBRE SUC_CODIGO DIRECCION ORG RAZON FISCAL MONEDA ZONA PRECIOS PC_NOMBRE PC_TIPO ADMIN_USU ADMIN_NOM PUERTO MYSQL_MODO SERVICIO BASE MYSQL_PUERTO MYSQL_ANF RESP_DESTINO RESP_HORA RESP_DIAS; do
     v="${!k}"; p="$p$k=$v"$'\n'
   done
   escribir_si_cambia "$CONF/parametros-instalacion.env" 600 root:root "${p%$'\n'}" || true
@@ -1133,7 +1357,7 @@ cargar_catalogos
 # ---------------------------------------------------------------- respaldo programado: con el servicio ya sano (el primer respaldo informa a su base)
 guardar_parametros
 configurar_respaldo
-configurar_renovacion_certificado
+[ "$RED" = publico ] || configurar_renovacion_certificado
 flock -u 8; exec 8>&-
 PRIMER_RESPALDO_FALLO=0
 if [ -n "$RESP_DESTINO" ] && [ "$RESPALDO_CAMBIO" = 1 ]; then
@@ -1151,16 +1375,24 @@ fi
 
 echo
 info "Instalación terminada. Versión $VERSION, servicio $SERVICIO, https://${HOSTS_VERIFICACION[0]}:$PUERTO/"
+if [ "$RED" = publico ]; then
+  echo "Sucursal en servidor público: https://$DIRECCION/ (certificado público; las PC NO necesitan confiar-pc)."
+  echo "Solo pueden llegar al 443 las IP o rangos de --permitir-desde: $(tr '\n' ' ' <<< "$LISTA_PERMITIDA")"
+  echo "RECUERDE: sin internet las PC de este servidor NO venden. Si cambió de local a público, autorice de nuevo cada PC (ver LEEME.md)."
+else
 echo "Autoridad local (copie a las PCs el archivo, nunca la llave): $CA_CRT"
 echo "Huella SHA-256 de la autoridad (compárela en la PC antes de confiar): $HUELLA_CA"
 echo "Siguiente paso en cada PC: confiar-pc (ver LEEME.md)."
+fi
 if [ -n "$CLAVE_VERSIONES" ]; then
   info "Clave pública de versiones del central configurada (SHA-256 $(huella_clave_publica "$CLAVE_VERSIONES"))."
 else
   info "Sin clave pública de versiones: esta sucursal rechazará toda versión que publique el central. Para ponerla, vuelva a correr este instalador con --clave-publica-versiones ARCHIVO."
 fi
 # DEC-314 (ADR-018 decisión 9): una tarea diaria renueva el certificado del servidor; el instalador solo lo hace si falta, cambió la dirección o vence en menos de 30 días.
-echo "Certificado del servidor vigente hasta el $VENCE_CERT (autoridad local: hasta el $VENCE_CA). Se renueva solo cada día desde 60 días antes; si la renovación falla, revise el registro de la tarea (LEEME, «Vigencia y renovación del certificado del servidor»)."
+if [ "$RED" = publico ]; then echo "Certificado público vigente hasta el $VENCE_CERT. El emisor lo renueva solo y una tarea horaria lo convierte; si falla, deja el aviso en registro/alertas.log."
+else echo "Certificado del servidor vigente hasta el $VENCE_CERT (autoridad local: hasta el $VENCE_CA). Se renueva solo cada día desde 60 días antes; si la renovación falla, revise el registro de la tarea (LEEME, «Vigencia y renovación del certificado del servidor»)."
+fi
 if [ "$AUTORIDAD_RENOVADA" = 1 ]; then
   echo "AVISO (N-03): la autoridad local es NUEVA. Corra confiar-pc en CADA PC con el archivo y la huella de arriba; hasta entonces no abren la aplicación con confianza." >&2
 fi

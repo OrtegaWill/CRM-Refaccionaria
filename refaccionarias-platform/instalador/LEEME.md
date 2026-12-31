@@ -226,6 +226,30 @@ Si la tarea falla (la salida es distinta de 0 y el registro lo dice), el certifi
 
 La autoridad no cambia (salvo con `--renovar-autoridad`, ver «Autoridad local y sus nombres»). Si el certificado ya venció, el procedimiento es el mismo. No se emite otro código de activación (salvo con `--emitir-codigo` · `-EmitirCodigo`). Desinstalar quita la tarea; reinstalar no la duplica.
 
+## Sucursal en servidor público (`--red publico`; IT-1268, DEC-342)
+
+Solo en **Linux**. La sucursal va en un servidor con IP pública (un VPS) con certificado público renovado solo y **sin proxy delante**: Kestrel sigue sirviendo el 443 y recibe directo el certificado del equipo (ADR-018). La sucursal en Windows no tiene este modo: `-Red publico` sale con 2.
+
+**Lo que cambia para el negocio:** **sin internet, las PC de este servidor no venden.** Una sucursal en red local sí vende sin internet; esta no. Para un mostrador se recomienda la red local. El instalador pide escribir `SIN INTERNET NO SE VENDE` (o `--confirmo-sin-internet "SIN INTERNET NO SE VENDE"`).
+
+```
+sudo ./instalar.sh --red publico --direccion sucursal.ejemplo.mx --correo-certificado operador@ejemplo.mx \
+     --permitir-desde 203.0.113.7,198.51.100.0/24,2001:db8::/32 [datos del negocio y el resto de las opciones de siempre]
+```
+
+**Controles que no se saltan** (si falta uno, sale con **3** sin cambiar nada; ninguna opción lo omite):
+- `--permitir-desde` es **obligatoria**: la lista de IP o rangos (IPv4 e IPv6) que pueden llegar al 443. No admite `0.0.0.0/0` ni `::/0`. La **VPN o las IP fijas son del cliente**: si las PC tienen IP que cambian, use VPN en vez de ampliar la lista.
+- **ufw activo** y negando por omisión la entrada, **con IPv6 cubierto** (`IPV6=yes` en `/etc/default/ufw`), y **sin** una regla previa que abra el 443 a cualquiera. El instalador **no activa** el cortafuegos: si está apagado, se niega y dice cómo (permita antes el SSH: `ufw allow from <su IP> to any port 22 proto tcp; ufw default deny incoming; ufw enable`). **De momento solo se admite ufw** (firewalld, nftables o iptables a mano no se pueden comprobar y se niegan).
+- `--direccion` lleva **un solo dominio público** que resuelva a una **IP pública de este equipo** (no una IP, ni `localhost`, ni `.local`). `--correo-certificado` es obligatorio. El puerto es el 443.
+- El 80 queda abierto en el cortafuegos solo para el emisor de certificados (Let's Encrypt no publica desde qué IP valida). **En el 80 solo contesta el emisor**: atiende la validación y a todo lo demás responde 404 vacío; ni la aplicación ni la API contestan ahí.
+- El modo 3 (demostración) no se instala en `publico`.
+
+**Qué se instala:** un Caddy aparte (`<carpeta>/emisor`, usuario `<servicio>-emisor`) que **solo** obtiene y renueva el certificado, por el puerto 80; una tarea de root (`<servicio>-certificado-publico.timer`, cada hora) que lo convierte en `pki/servidor.pfx` con **la hoja y su intermedio**, que el servidor toma sin reiniciar. **No hay autoridad local ni `confiar-pc`**: las PC abren `https://<dominio>` sin advertencia; el equipo autorizado sigue siendo la barrera principal (las contraseñas de mostrador son de 4 a 8 caracteres). Si la renovación falla, el servidor conserva el certificado vigente y, cuando le quedan **menos de 14 días**, la tarea falla y deja el aviso en `registro/alertas.log` (revise también `journalctl -u <servicio>-emisor`).
+
+**Repetir y cambiar de red:** repetir sin `--red` conserva lo instalado, con la lista y el correo guardados. Una sucursal instalada **antes** de esta versión (sin `RED` guardada) sigue como `local`. Cambiar de una red a otra exige `--cambiar-red`; **de local a público hay que autorizar de nuevo cada PC**, porque su llave pertenece a la dirección anterior (ADR-016 §4), y en las PC con certificado repetir el guion de autorizar (la política del navegador es por dirección, ADR-018). El servicio se reinicia en ese paso. De público a local se detienen el emisor y la tarea; las reglas de ufw que se abrieron se dejan (son más estrictas) y se cierran con `desinstalar.sh`.
+
+**Límites:** `restaurar.sh` reinstala como `local`; para una restauración en público se pasan las opciones de red al instalador a mano. Let's Encrypt, el DNS y un VPS reales se comprueban a mano, con acta, en la primera instalación: la CI usa un emisor de prueba (Pebble) cuya raíz solo vale ahí (`--acme-url` y `--acme-raiz` son para esas pruebas). Prueba: `pruebas/probar-sucursal-publica-linux.sh`.
+
 ## Dos cuentas de base de datos (IT-055)
 
 El instalador crea **dos cuentas** en MySQL para la base de la sucursal (modelo-fisico.md §6, BR-INV-001, BR-CORE-003):

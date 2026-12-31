@@ -182,3 +182,10 @@ reactivar lo devuelve. Detener el servicio de la sucursal 20 min → el portal p
    con IP pública por NAT el instalador se niega con ACME. Confirmar con `ip addr` antes de instalar.
 10. **H-10 · Baja · Monitoreo.** Sin avisos por correo; la alerta del certificado queda en `registro/alertas.log`
     (`INS/central/LEEME.md:102-107`). El umbral de 20 min para «Sin conexión» es técnico revisable.
+
+## 9. Sucursal en un servidor público (VPS) con un central en red local o público (IT-1268, C2 y C3)
+
+La sucursal instalada con `--red publico` (guía `instalacion-sucursal-linux.md`, sección 8 bis) enlaza igual que las demás: **la sucursal siempre inicia la conexión**.
+- **C2, central en red local:** el VPS debe alcanzar el central por la ruta (VPN del cliente) o por un reenvío con filtro por IP de origen (matriz B1/B2 de la guía del central); `confiar-central.sh` en el VPS con la **huella** que dio el central por otro medio. Lo de la VPN y el router es del cliente.
+- **C3, central público:** el central se instaló con `--red publico`: el enlace usa su certificado público, sin `confiar-central`.
+- **Pendiente:** la prueba automática de C2 y C3 (`probar-red-local-extremo.sh`) no se hizo en IT-1268; hoy esas combinaciones se comprueban a mano, con acta. Una VPN y un router reales siempre se comprueban a mano.

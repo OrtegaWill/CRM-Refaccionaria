@@ -83,8 +83,8 @@ cp "$instalador/LEEME.md" "$raiz/LEEME.md"
 cp "$aqui/descargas.txt" "$raiz/descargas.txt"
 if [ "$rid" = linux-x64 ]; then
   mkdir -p "$raiz/lib"
-  cp "$instalador/linux/instalar.sh" "$instalador/linux/desinstalar.sh" "$instalador/linux/confiar-pc.sh" "$instalador/linux/confiar-central.sh" "$instalador/linux/respaldo.sh" "$instalador/linux/restaurar.sh" "$instalador/linux/restablecer-limpia.sh" "$instalador/linux/renovar-certificado.sh" "$raiz/"
-  cp "$instalador/linux/lib/comun.sh" "$instalador/linux/lib/cifrado.sh" "$raiz/lib/"
+  cp "$instalador/linux/instalar.sh" "$instalador/linux/desinstalar.sh" "$instalador/linux/confiar-pc.sh" "$instalador/linux/confiar-central.sh" "$instalador/linux/respaldo.sh" "$instalador/linux/restaurar.sh" "$instalador/linux/restablecer-limpia.sh" "$instalador/linux/renovar-certificado.sh" "$instalador/linux/renovar-certificado-publico.sh" "$raiz/"
+  cp "$instalador/linux/lib/comun.sh" "$instalador/linux/lib/cifrado.sh" "$instalador/linux/lib/red-publica.sh" "$raiz/lib/"
   chmod 755 "$raiz"/*.sh "$raiz/servidor/Plataforma.Anfitrion.Sucursal"
 else
   mkdir -p "$raiz/lib"

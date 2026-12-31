@@ -300,6 +300,29 @@ Firefox usa su propio almacén: en `about:config` ponga `security.enterprise_roo
 
 Si la tarea de renovación falla: `sudo tail -n 5 /opt/plataforma/registro/renovar-certificado.log`.
 
+## 8 bis. Sucursal en un servidor público (VPS): `--red publico` (IT-1268)
+
+Solo en Linux. Es **otra modalidad**, no la normal: la sucursal está en internet, con certificado público (sin `confiar-pc` en las PC) y **sin internet las PC no venden**. Para un mostrador se recomienda la red local de las secciones anteriores. Todo el detalle está en `instalador/LEEME.md`, «Sucursal en servidor público»; aquí, lo que se hace.
+
+**Antes de empezar (del cliente, no del instalador):**
+1. El **dominio** (uno solo, público) debe resolver, en el DNS, a la **IP pública** de este servidor.
+2. El proveedor del VPS debe dejar llegar el puerto 80 (lo necesita la autoridad de certificados para validar) y el 443.
+3. Un **cortafuegos ufw activo** que niegue por omisión la entrada, **con IPv6** (`IPV6=yes` en `/etc/default/ufw`) y **sin** una regla que abra el 443 a todos. El instalador no lo activa. Antes de activarlo deje entrar su SSH: `sudo ufw allow from <su IP> to any port 22 proto tcp; sudo ufw default deny incoming; sudo ufw enable`. **De momento solo se admite ufw**: con firewalld, nftables o iptables a mano el instalador se niega y lo dice.
+4. La **lista de IP o rangos** que pueden llegar al 443 (las IP fijas de la tienda o las de su VPN). Si las PC tienen IP que cambian, use una VPN; no amplíe la lista. No se admite `0.0.0.0/0` ni `::/0`.
+
+**Instalar:**
+```
+sudo ./instalar.sh --red publico --direccion <dominio> --correo-certificado <correo> \
+     --permitir-desde <ip1>,<rango2> --confirmo-sin-internet "SIN INTERNET NO SE VENDE" [los datos del negocio de siempre]
+```
+Si falta o falla alguna condición, sale con **3** y **no cambia nada**; el mensaje dice cuál. Si el puerto 80 o el DNS no llegan, el instalador espera hasta tres minutos el certificado y se detiene mostrando el registro del emisor; corrija y repita (es repetible).
+
+**Después:** las PC abren `https://<dominio>` sin advertencia; el equipo autorizado entra y uno no autorizado no. No hay autoridad local ni `confiar-pc`. El certificado se renueva solo (un emisor aparte, solo por el puerto 80) y una tarea cada hora lo convierte para el servidor, **sin reiniciarlo**. Si la renovación falla y al certificado vigente le quedan menos de 14 días, la tarea falla y deja el aviso en `<carpeta>/registro/alertas.log`: revíselo (y `journalctl -u plataforma-sucursal-emisor`).
+
+**Pasar de local a público (`--cambiar-red`):** se reinstala con las opciones de arriba y `--cambiar-red`. **Hay que autorizar de nuevo cada PC**: su llave pertenece a la dirección anterior; en las PC con certificado se repite el guion de autorizar. El servicio se reinicia en ese paso.
+
+**Límites y lo que no cubre la CI:** `restaurar.sh` reinstala como `local` (para público, pase las opciones a mano al instalador). La CI prueba todo con un emisor ACME de prueba (Pebble) y direcciones de documentación; **Let's Encrypt, el DNS y un VPS reales se comprueban a mano, con acta**, en la primera instalación (guarde el resultado en `docs/aceptacion/`).
+
 ## 9. Activación de la primera PC y licencia
 
 **Validación:** validada en CI (Ubuntu 26.04) — `probar-linux.sh` (el instalador emite el código de la primera PC).
