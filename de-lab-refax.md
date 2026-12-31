@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-31 03:42 CDMX · estado: TRABAJANDO · hito: IT-1356 en PR 1334; empiezo IT-1446 (MySQL de la demo sin fsync caro)
+Latido: 2026-12-31 03:51 CDMX · estado: TRABAJANDO · hito: IT-1446: corrida de 3 dias con MySQL sin fsync caro en curso; IT-1356 en PR 1334 esperando Opus
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
