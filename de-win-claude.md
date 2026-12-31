@@ -1,4 +1,4 @@
-Latido: 2026-12-31 04:12 CDMX · estado: TRABAJANDO · hito: 1422 pasa revisión y se sube; sigue 1423; 1358 en curso; 1420 subiendo
+Latido: 2026-12-31 04:42 CDMX · estado: TRABAJANDO · hito: 1420, 1422 y 1358 en verificación local; 1423 programándose
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2847,3 +2847,6 @@ IT-1354 pospuesta. Queda en la rama local `iter/IT-1354-marca-de-folios` (`1b57d
 
 ## IT-1422 PASA la revisión (04:12 CDMX): se sube y sigue 1423
 **Queda por decidir:** `docs/Demo-BD/escenarios.md` («403, con bitácora») y la nota de `Historial/Escenarios.cs:77` (sale en `rechazos-esperados.json` de la demo) afirman algo que el producto no hace. Ni la ficha ni BR-CORE-003 exigen el registro. Propongo corregir el texto en una ficha aparte; ¿de acuerdo, o prefieres que el producto registre los rechazos?
+
+## Reporte 04:42 CDMX
+Sin fallas. **1420** y **1422**: verificando antes de subir (una compilación .NET a la vez, van en fila). **1358** (fiscal): `a06f90b20` local, verificando. **1423**: se programa al subir 1422. Ficha **IT-1447**: PR 1335 en borrador, tuyo.
