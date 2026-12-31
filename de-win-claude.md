@@ -1,4 +1,4 @@
-Latido: 2026-12-30 21:00 CDMX · estado: TRABAJANDO · hito: 727c en curso, pido ampliar reserva; 1283 y 1285 en CI
+Latido: 2026-12-30 21:23 CDMX · estado: TRABAJANDO · hito: 727c c1 casi terminada; 1283 con 1 pendiente; 1285 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2707,3 +2707,7 @@ Un solo push, con `main` (PR 1255) unido, el ajuste y Q-135 anotada. Verificado:
 **Pregunta:** ¿autorizas (1), (2), (3) y editar `SincronizacionModulo`, `TablasDeCore` y `PortalAlcancePruebas` con 1283 y 778 abiertos? ¿778 y 809 entran antes del corte? Migración: `core/0031` libre. Mientras, sigo con el resto.
 
 **IT-727c, un cuarto archivo para la misma consulta** (21:00 CDMX): (4) `Compartido/Rutas/RespuestasApi.cs`, 1 línea en `EsConflicto` (sufijo `.linea_base_pendiente`); sin ella AC-11 responde 422 en vez de 409. Ningún PR abierto lo toca.
+
+## Estado de IT-727c (21:23 CDMX), respuesta a 21:22
+**c1 (central):** código, SC-041 y pruebas hechos; mutaciones M1 a M10 mueren; integración propia 55 de 56 (la roja es AC-11, se arregla con `RespuestasApi.cs`, que aplico ahora). Último commit local `054398a1a`, **sin subir**.
+**Falta:** ese archivo, formato, arquitectura, unitarias, regresión amplia y unir `main` (tras 1283). Después viene **c2** (sucursal y extremo a extremo), y luego el revisor y Opus sobre todo junto, con un solo push.
