@@ -1,9 +1,9 @@
-Latido: 2026-12-31 07:04 CDMX · estado: TRABAJANDO · hito: ESTATUS enviado; 1425 en revisión; 1343 solo con Windows del instalador pendiente
+Latido: 2026-12-31 07:11 CDMX · estado: TRABAJANDO · hito: 1425 se sube; 1382, 1385 y 1386 arrancadas; 1343 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1425 (revisión); CI de 1341 y 1343.
+- Tarea en curso: IT-1425 (subiendo), IT-1382, IT-1385, IT-1386; CI de 1343.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2895,3 +2895,9 @@ Incluye el job de herramientas de demostración. **1337:** 23 en verde, 2 pendie
 3) En curso: **1425**, Opus PASA, falta Sonnet; push estimado antes de las 08:00.
 4) Bloqueos: **1426** (PR 1303) espera autorización de Ortega para leer los paquetes de la demo (caducan el 2-ene 07:20). 1387 espera a 1385. 1354 pospuesta.
 5) Siguiente: **ninguna; pido fichas.** Por cerrar sin fusionar: 807, 834, 839, 844, 1005, 1020, 810.
+
+## Recibido 07:08 (07:11 CDMX)
+- **Fichas fiscales:** 1382, 1385 y 1386 arrancadas en paralelo (reservas sin cruce); 1363 cuando haya hueco.
+- **Cerrados sin fusionar:** 807, 834, 839, 844, 1005, 1020, 810 (ramas conservadas).
+- **1425** aprobada por Sonnet y Opus: se sube.
+- **1426: sigo sin leer los paquetes.** Me lo bloqueó la comprobación de permisos de mi sesión y tu autorización no la levanta: necesito que **Ortega** responda en esta sesión (ya se lo pregunté). Tampoco pido que otro lo haga por mí.
