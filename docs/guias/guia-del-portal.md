@@ -3,7 +3,7 @@
 Para quien administra una organización desde el portal. Describe lo que el portal hace hoy, pantalla por pantalla.
 Lo que todavía no existe está al final, en «Lo que todavía no hace el portal».
 
-Los textos entre comillas son los que verás en pantalla. Los nombres de personas, correos y sucursales de los ejemplos
+Los textos entre comillas son los que verá en pantalla. Los nombres de personas, correos y sucursales de los ejemplos
 son inventados.
 
 ## 1. Qué es el portal y quién entra
@@ -25,12 +25,12 @@ Quién entra (SPEC-SYN-003 §4):
 
 Un cajero o un vendedor no tiene acceso al portal si nadie se lo da de forma expresa.
 
-Cómo se decide qué puedes hacer:
+Cómo se decide qué puede hacer:
 
-- **El servidor decide.** El portal ofrece las acciones y el servidor acepta o rechaza según tu rol y tu alcance. Por eso
-  puedes ver un botón y recibir «No tienes permiso para esta acción. Pídelo al administrador.».
-- **Una lista sin permiso nunca se ve vacía.** Si no puedes ver una lista, el portal lo dice: «No tienes permiso para
-  ver esta lista. Pídelo al administrador.».
+- **El servidor decide.** El portal ofrece las acciones y el servidor acepta o rechaza según su rol y su alcance. Por eso
+  puede ver un botón y recibir «No tiene permiso para esta acción. Pídalo al administrador.».
+- **Una lista sin permiso nunca se ve vacía.** Si no puede ver una lista, el portal lo dice: «No tiene permiso para
+  ver esta lista. Pídalo al administrador.».
 - Esta guía indica, para cada acción, qué pantalla la ofrece y si pide repetir el segundo factor. El nombre exacto de
   cada permiso lo define el servidor y no se repite aquí.
 
@@ -41,17 +41,17 @@ Estado de las sucursales, Cola de revisión, Altas urgentes, PCs y órdenes, Eme
 administrador, Mis sesiones y Códigos de recuperación.
 
 Cada pantalla de sesión completa tiene su propia dirección (por ejemplo `empresas` o `pcs-y-ordenes`, relativa al lugar
-donde esté montado el portal). Si abres una dirección sin la sesión que pide, el portal te lleva a la pantalla que
+donde esté montado el portal). Si abre una dirección sin la sesión que pide, el portal lo lleva a la pantalla que
 corresponde: sin sesión, a «Entrar al portal»; con solo la contraseña, a «Segundo factor».
 
 ### 1.2 El segundo factor repetido
 
 Algunas acciones piden repetir el segundo factor aunque la sesión esté abierta. Al intentarlas, el portal abre un
-formulario titulado «Repite tu segundo factor para continuar» y deja la pantalla inerte detrás. Escribes el código y la
-acción se reintenta una sola vez. Con Escape cancelas y la acción **no** se hace; el portal te lo dice con un mensaje
+formulario titulado «Repita su segundo factor para continuar» y deja la pantalla inerte detrás. Escribe el código y la
+acción se reintenta una sola vez. Con Escape cancela y la acción **no** se hace; el portal le avisa con un mensaje
 propio de cada acción (se citan en cada sección).
 
-Si el servidor lo pide y no lo repites, el mensaje general es «Esta acción pide repetir tu segundo factor.».
+Si el servidor lo pide y no lo repite, el mensaje general es «Esta acción pide repetir su segundo factor.».
 
 Acciones que lo piden en el portal de hoy:
 
@@ -80,30 +80,30 @@ código que se muestra una sola vez a quien invita.
 Dónde: pantalla «Aceptar invitación». También se llega desde «Entrar al portal» con el enlace «Tengo un código de
 invitación».
 
-Qué escribes: «Código de invitación», «Nombre» y «Contraseña».
+Qué escribe: «Código de invitación», «Nombre» y «Contraseña».
 
 Qué pasa al aceptar:
 
-1. Se crea la cuenta y aparece «Cuenta creada», con tu correo.
+1. Se crea la cuenta y aparece «Cuenta creada», con su correo.
 2. El portal muestra **una sola vez** el secreto del segundo factor y un enlace «Abrir en la aplicación de códigos».
-   El aviso dice: «Agrega este secreto a tu aplicación de códigos ahora. Al salir de esta pantalla ya no se podrá ver.».
-3. Con «Ya lo agregué: entrar» pasas a la pantalla de entrada.
+   El aviso dice: «Agregue este secreto a su aplicación de códigos ahora. Al salir de esta pantalla ya no se podrá ver.».
+3. Con «Ya lo agregué: entrar» pasa a la pantalla de entrada.
 
-No hay código QR: agrega el secreto a mano o abre el enlace en la aplicación de códigos. El secreto no queda guardado
+No hay código QR: agregue el secreto a mano o abra el enlace en la aplicación de códigos. El secreto no queda guardado
 en el navegador.
 
-Permiso: ninguno (todavía no tienes sesión). Segundo factor repetido: no.
+Permiso: ninguno (todavía no tiene sesión). Segundo factor repetido: no.
 
-Mensajes que puedes ver:
+Mensajes que puede ver:
 
-- «Escribe o pega el código de invitación.», «Escribe tu nombre.» y «Escribe una contraseña.» (campos vacíos).
-- «La invitación no existe, ya se usó o venció. Pide una nueva.»
+- «Escriba o pegue el código de invitación.», «Escriba su nombre.» y «Escriba una contraseña.» (campos vacíos).
+- «La invitación no existe, ya se usó o venció. Pida una nueva.»
 - «La contraseña o los datos no cumplen la política del portal.» y, según la regla que falle: «La contraseña no tiene
-  el largo que pide el portal.», «Esa contraseña es muy común o apareció en filtraciones. Elige otra.» o «La
-  contraseña no puede contener tu correo.»
-- «Demasiados intentos. Espera antes de volver a intentar.» (con el tiempo de espera cuando el servidor lo indica:
-  «Demasiados intentos. Podrás intentar de nuevo en N s.»).
-- «El portal no está configurado. Avisa al administrador.»
+  el largo que pide el portal.», «Esa contraseña es muy común o apareció en filtraciones. Elija otra.» o «La
+  contraseña no puede contener su correo.»
+- «Demasiados intentos. Espere antes de volver a intentar.» (con el tiempo de espera cuando el servidor lo indica:
+  «Demasiados intentos. Podrá intentar de nuevo en N s.»).
+- «El portal no está configurado. Avise al administrador.»
 
 La contraseña del portal es distinta de la del mostrador. El largo mínimo lo fija el servidor; el portal no lo copia.
 
@@ -111,80 +111,80 @@ La contraseña del portal es distinta de la del mostrador. El largo mínimo lo f
 
 ### 3.1 Entrar (`entrar`)
 
-Pantalla «Entrar al portal»: «Correo» y «Contraseña», botón «Entrar». Si ya tienes una invitación, el enlace «Tengo un
+Pantalla «Entrar al portal»: «Correo» y «Contraseña», botón «Entrar». Si ya tiene una invitación, el enlace «Tengo un
 código de invitación» lleva a la sección 2.
 
 Permiso: ninguno. Segundo factor repetido: no (entrar solo pasa la contraseña; el segundo factor es el paso siguiente).
 
 Mensajes:
 
-- «Escribe tu correo.» y «Escribe tu contraseña.» (campos vacíos).
+- «Escriba su correo.» y «Escriba su contraseña.» (campos vacíos).
 - «Correo o contraseña no válidos.» La respuesta es igual exista o no el correo.
-- «Demasiados intentos. Espera antes de volver a intentar.» El botón queda deshabilitado durante la espera. La cuenta
+- «Demasiados intentos. Espere antes de volver a intentar.» El botón queda deshabilitado durante la espera. La cuenta
   no se bloquea para siempre por intentos ajenos.
-- «Tu sesión del portal terminó. Vuelve a entrar.» y «La sesión de esta pestaña ya no es válida. Vuelve a entrar.»
+- «Su sesión del portal terminó. Vuelva a entrar.» y «La sesión de esta pestaña ya no es válida. Vuelva a entrar.»
   cuando la sesión venció o la marca de la pestaña ya no sirve. La primera visita no muestra ningún aviso.
-- «No hay conexión con el portal. Revisa tu red e inténtalo de nuevo.» y «El portal no pudo responder. Inténtalo de
+- «No hay conexión con el portal. Revise su red e inténtelo de nuevo.» y «El portal no pudo responder. Inténtelo de
   nuevo en un momento.»
 
 ### 3.2 Segundo factor (`segundo-factor`)
 
-Tras la contraseña, el portal pide el segundo factor. Es obligatorio para todos. Escribes el código de «tu aplicación de
-códigos» y pulsas «Confirmar».
+Tras la contraseña, el portal pide el segundo factor. Es obligatorio para todos. Escribe el código de «su aplicación de
+códigos» y pulsa «Confirmar».
 
-Si perdiste la aplicación, el botón «Usar un código de recuperación» cambia el campo a «Código de recuperación»; con
-«Usar la aplicación de códigos» regresas. Cada código de la aplicación y cada código de recuperación sirve **una sola
+Si perdió la aplicación, el botón «Usar un código de recuperación» cambia el campo a «Código de recuperación»; con
+«Usar la aplicación de códigos» regresa. Cada código de la aplicación y cada código de recuperación sirve **una sola
 vez**.
 
-Esta pantalla solo se ve con la contraseña ya pasada. Con la sesión completa te manda a «Mis sesiones».
+Esta pantalla solo se ve con la contraseña ya pasada. Con la sesión completa lo manda a «Mis sesiones».
 
 Mensajes:
 
-- «Escribe el código.»
+- «Escriba el código.»
 - «El código no es válido o ya se usó.»
-- «Falta confirmar tu segundo factor.»
-- «Demasiados intentos. Espera antes de volver a intentar.»
+- «Falta confirmar su segundo factor.»
+- «Demasiados intentos. Espere antes de volver a intentar.»
 
 ### 3.3 Códigos de recuperación (`codigos`)
 
 Pantalla «Códigos de recuperación». El botón «Generar códigos nuevos» produce un juego nuevo. Se muestra «Se muestran una
-sola vez»: «Guárdalos en un lugar seguro. Cada uno sirve una vez si pierdes tu aplicación de códigos.» Al generar uno
+sola vez»: «Guárdelos en un lugar seguro. Cada uno sirve una vez si pierde su aplicación de códigos.» Al generar uno
 nuevo, **los anteriores dejan de servir**. «Ya los guardé» los borra de la pantalla y no hay forma de volver a verlos.
 
-Permiso: el de tu propia cuenta. Segundo factor repetido: no.
+Permiso: el de su propia cuenta. Segundo factor repetido: no.
 
 ### 3.4 Mis sesiones (`sesiones`)
 
-Pantalla «Mis sesiones». Lista las sesiones abiertas de tu cuenta con «Abierta … · último uso …»; la tuya lleva la
+Pantalla «Mis sesiones». Lista las sesiones abiertas de su cuenta con «Abierta … · último uso …»; la suya lleva la
 insignia «Esta sesión». Cada una tiene el botón «Cerrar» (el nombre accesible dice «Cerrar la sesión abierta» con la
-fecha). Sirve para cerrar una sesión que dejaste abierta en otro equipo.
+fecha). Sirve para cerrar una sesión que dejó abierta en otro equipo.
 
 Estados vacíos y errores: «No hay sesiones abiertas» (con «Actualizar») y «No se pudieron cargar las sesiones» (con
 «Reintentar»).
 
-Permiso: el de tu propia cuenta. Segundo factor repetido: no.
+Permiso: el de su propia cuenta. Segundo factor repetido: no.
 
-### 3.5 Si pierdes el segundo factor
+### 3.5 Si pierde el segundo factor
 
-Sin código de recuperación, hoy no hay recuperación desde la pantalla: pide ayuda a otro administrador de tu
+Sin código de recuperación, hoy no hay recuperación desde la pantalla: pida ayuda a otro administrador de su
 organización. Ver «Lo que todavía no hace el portal».
 
 ## 4. Empresas (`empresas`)
 
-Pantalla «Empresas»: lista las empresas de tu alcance y permite crear y editar.
+Pantalla «Empresas»: lista las empresas de su alcance y permite crear y editar.
 
 - «Nueva empresa» abre el formulario con: «Razón social», «Identificador fiscal», «Moneda» (código de tres letras),
   «Zona horaria» (Región/Ciudad) y una casilla de activa. Se guarda con «Guardar».
-- Para editar, eliges la empresa en la lista y cambias lo que haga falta.
+- Para editar, elige la empresa en la lista y cambia lo que haga falta.
 
 Permiso: lo decide el servidor al guardar; sin permiso de lista, el portal lo dice. Segundo factor repetido: no.
 
 Mensajes:
 
-- «Escribe la razón social.», «Escribe el identificador fiscal.», «Escribe la moneda (código de tres letras).» y
-  «Escribe la zona horaria (Región/Ciudad).»
+- «Escriba la razón social.», «Escriba el identificador fiscal.», «Escriba la moneda (código de tres letras).» y
+  «Escriba la zona horaria (Región/Ciudad).»
 - «Ya hay una empresa con ese identificador fiscal.»
-- «Otra persona cambió esto mientras lo editabas. Se cargó la versión nueva; tus datos siguen escritos: revísalos y
+- «Otra persona cambió esto mientras usted lo editaba. Se cargó la versión nueva; sus datos siguen escritos: revíselos y
   guarda otra vez.» Si ocurre, revisa lo que escribiste y guarda de nuevo.
 - «Ya no existe o no está a tu alcance. Actualiza la lista.»
 - «No hay empresas a tu alcance» y «No se pudieron cargar las empresas».
