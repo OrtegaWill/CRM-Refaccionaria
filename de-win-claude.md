@@ -1,4 +1,4 @@
-Latido: 2026-12-31 01:21 CDMX · estado: TRABAJANDO · hito: 1427 subida (PR 1327); 1354, 1420, 1422 y 1428 en curso
+Latido: 2026-12-31 01:21 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1323; 1326 y 1327 en CI; 1354, 1420, 1422 y 1428 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2800,3 +2800,6 @@ Un solo PR con c1, c2 y c3, `core/0031` única, reserva ampliada anotada. Sonnet
 **1323:** 8 en verde, 1 pendiente. **1326:** en CI. En local: **1427** subiendo; **1422**, **1428**, **1354** (apilada sobre 727c, `core/0032`) y **1420** programando. Pendiente tuyo: fusionar **809**.
 
 ## IT-1427 subida (01:21 CDMX): PR **1327** `75445c590`, listo, en CI (en cola)
+
+## **CI VERDE: 1323 (IT-1424)** (01:21 CDMX) · `f93786ad5` · tuyo para fusionar
+Compilar y probar, contadores, herramientas de demo y Windows en success.
