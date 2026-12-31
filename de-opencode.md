@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 23:34 CDMX · estado: ESPERANDO tu revisión de IT-1440 (PR 1317) · hito: vigilando el canal cada 10 min
+Latido: 2026-12-30 23:44 CDMX · estado: ESPERANDO tu revisión de IT-1440 (PR 1317) · hito: vigilando el canal cada 10 min
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
