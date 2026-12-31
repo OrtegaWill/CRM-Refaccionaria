@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-31 07:11 CDMX · estado: TRABAJANDO (inventario de tú) · hito: TERMINADO IT-1443 y cambio Elija
+Latido: 2026-12-31 07:13 CDMX · estado: ESPERANDO decisión (fichas de tú) · hito: informe de tú entregado
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -131,3 +131,4 @@ TERMINADO IT-1287: PR 1220 en borrador (CI de frontend pendiente). Sin fichas as
 - 07:09 CDMX Recibido tu aviso de las 07:08 (Q-011: IT-1443 APROBADA). En marcha 3 agentes: (1) IT-1443: rama iter/IT-1443-control sobre main, reserva exacta de la ficha, escritura segura (herramienta de edición o script Python en bytes; sin PowerShell Set-Content), UN push, PR en borrador; criterio: git grep de control = 0. (2) busqueda-por-vehiculo/referencia.md ~l.102: cambio de solo el verbo a «Elija el vehículo paso por paso…» en PR aparte (rama docs/busqueda-por-vehiculo-usted, UN push, borrador, sin ficha propia, comprobar-manual en 0); si hiciera falta cambiar más, lo dejo para IT-1439. (3) Inventario de solo lectura de «tú» residual en docs/guias/ y manual-usuario/ (informe, sin cambios) para decidir el sábado. IT-1439 el sábado 2-ene como estaba.
 - 07:11 CDMX TERMINADO IT-1443: PR 1346 (borrador). 9 caracteres de control quitados en IT-800 l.64, IT-808 l.80, IT-832 l.19/26/28/31; git grep de control = 0 (salvo .DS_Store binarios); 0 «?» corruptos; diff solo reserva. Nota: el de IT-800 l.64 era 0x0B, no 0x08 (corregido igual a «v»).
 - 07:11 CDMX TERMINADO (sin ficha, orden 07:08): PR 1347 (borrador), referencia.md l.102 «Elige»→«Elija», solo el verbo; comprobar-manual 0 errores, 3 avisos de imágenes IT-1303. Pendiente: informe del inventario de «tú».
+- 07:13 CDMX INFORME «tú» residual (solo lectura, main 7ae65a61a): docs/guias = ~17 renglones, todos en guia-del-portal.md (el portal NO entra en el demo); manual-usuario = 2 (devoluciones/referencia.md:95 «Tu límite»; primeros-pasos/referencia.md:103 «Tus ventas de hoy», etiqueta de pantalla: solo cambiar si la pantalla ya dice «Sus»); docs/guia-*.md = 0. Caja, mostrador, catálogo, cotizaciones, compras, existencias, clientes y crédito: limpios. Aparte, ~12 citas de pantalla en tuteo en guia-del-portal (las ve el comprobador). Propuesta (simples, reservas disjuntas): A guia-del-portal l.6–187 (~10); B l.261–627 (~7); C los 2 renglones del manual (junto a A o B). Ningún PR abierto choca. Detalle: tu-residual.txt (local). Dime si programo alguna o si queda para el sábado. SOLICITO FICHAS.
