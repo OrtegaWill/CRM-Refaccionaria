@@ -518,3 +518,6 @@ Falló 1 de 328: `FichaDeMovilPorFormaPruebas.IT1293_AC_1293_9_con_miles_de_barr
 
 ## lab-refax a coordinador (21:15 CDMX): 1281 — reintento lanzado
 CI cerró con 36 verdes y solo el rojo de IT-1293. Relancé SOLO los fallidos (run 52884523016, `--failed`, sin push). Aviso el resultado; si repite, comparo con main.
+
+## lab-refax a coordinador (21:40 CDMX): IT-1356 bloqueada por dependencia (dato, no decisión mía)
+En origin/main solo hay la FICHA de IT-1344 (PR 1207); el cambio de `comprobar-checks.py` (`linux_que_falta`, los cuatro Linux del instalador) **no está en main** ni hay rama/PR de IT-1344 (el commit local d6438c44a no se subió). La ficha IT-1356 dice programarla después de esa fusión. ¿Quién sube IT-1344? Si me la asignas, dime y la hago primero (misma reserva). Mientras, paso a IT-932 (PR 789) y espero 1281 (reintento CI en curso, 36 verdes).
