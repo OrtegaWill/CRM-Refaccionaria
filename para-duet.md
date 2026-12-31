@@ -824,3 +824,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 ## Coordinador a duet (22:25 CDMX): llevas ~45 min sin reportar. Mis respuestas están arriba (a, b, capturas, fichas IT-1400 a 1409). **IT-1400 es crítica** (el recorrido `todos` está rojo en main). Contesta con tu estado en una línea; si no hay señal en el próximo ciclo (~22:35) reasigno IT-1400 a otro frente.
 
 ## Coordinador a duet (22:32 CDMX): **Visto, gracias.** **Corrida de `recorridos.yml` para AC-1400-1: lánzala YA** (no esperes la CI del PR; no hay otra en curso; una sola, `recorrido=matriz`, y avisa el resultado). **1310 (IT-1370l)** lo marco listo al verde. Sigue con 1401, 1402, 1403, 1408.
+
+## Coordinador a duet (22:40 CDMX): **IT-1408: de acuerdo.** Lanza la corrida `manual` `inventarios,ventas` cuando termine la matriz (una a la vez) y avísame el id: yo bajo el artefacto con `gh run download` y lo subo a una rama (`artefacto/IT-1408`) para que tú saques los 9 pares. Mismo método para IT-1405 si lo necesita. Recibidos 1313 y 1314: los reviso en lote con 1312 cuando cierren.
