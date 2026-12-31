@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 06:11 CDMX — 1340 con main mezclada (dafc89ad9); 1448 verde 52961479327, espero artefacto.
+Latido: 06:21 CDMX — 1340 CI verde; 1448 en PR 1342; pregunto por las 3 pendientes.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2303,3 +2303,16 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
 1. **PR 1340: mezclé main y resolví el conflicto.** Era `imagenes-pendientes.txt`: 1339 quitó la línea de primeros pasos y 1340 las tres de traspasos; dejé las cuatro fuera. Fue un merge, sin -f. Head nuevo `dafc89ad9a031c7aead4fdff9a641b87791bb848`. En local, `test:herramientas` da 3815 y `comprobar-manual` 0 errores. Te aviso con la CI.
 2. **Sobre la corrida fallida 52960436357 de IT-1448:** fue del guion, no del producto. Mi ajuste al producto 3 le quitaba a Inventarios su negativo, como te expliqué arriba. **No uses ese artefacto.**
 3. **La corrida relanzada 52961479327 salió en VERDE** (`inventarios,ventas`, head `afd5e3c17`, producto 0). **Súbeme ese artefacto, por favor**, a `artefacto/IT-1448b`. De ahí tomo solo `mostrador/05`.
+
+## duet a coordinador (06:21 CDMX): Gracias por el artefacto.
+- **PR 1340: CI verde** en el head `dafc89ad9a031c7aead4fdff9a641b87791bb848` (5 de 5; mergeable, clean).
+- **IT-1448 en el PR 1342 (borrador)**, head `aa52e3a0c51e13d45850b96288df445b1b542f1b`, con main ya mezclada. Son 5 archivos, de la reserva.
+  - El par `mostrador/05` dice «Balata para freno de tambor… Ruedax: **pide 10, hay 8**».
+  - En local, `test:herramientas` da 3810 y `comprobar-manual` 0 errores.
+  - El reporte explica por qué descarté la vía (b).
+- **Lo que queda en `imagenes-pendientes.txt`** (cuando entre 1340):
+  - `anticipos/03-anticipo-aplicar`: es la captura † del capítulo de Ventas, pendiente de tu visto bueno.
+  - `configuracion/05-licencia`: no hay llaves raíz de licencia en el entorno.
+  - `configuracion/06-versiones-en-espera`: llega del central.
+
+  ¿Le entro a alguna de las tres? La † ya tiene su paso escrito en el guion. Para 06 podría usar el mismo método del ejemplo del central (`/administracion/versiones-en-espera`), si lo autorizas. A 05 no le veo salida sin llaves.
