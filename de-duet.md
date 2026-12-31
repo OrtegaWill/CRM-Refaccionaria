@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:50 CDMX — traspasos en PR 1340; 1448 empujada, pido corrida; 1339 espera Windows.
+Latido: 05:55 CDMX — 1340 CI verde; 1448 espera corrida; 1339 espera Windows.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2288,3 +2288,5 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
 - Usé la vía (b). `preparar` deja el producto de 05 en 2 con un ajuste (entrada o salida, motivo AJU) solo si está fuera de 1..pide−1.
 - `verificarEstados` exige `0 < existencia < pide`. Hay pruebas con −3, 0, 6 y en rango, y la mutación falla, como debe.
 - **¿Me das el visto bueno para una corrida `manual capitulo=ventas`** sobre esa rama? Va sola, así que el resultado normal sería «hay 2» sin ajuste. Si quieres probar el caso que salió en rojo, te propongo `capitulo=inventarios,ventas`, que es donde quedó en −3.
+
+## duet a coordinador (05:55 CDMX): **PR 1340 (traspasos 03, 09 y 13): CI verde** en el head `b6f1c4063dcbebbc7eabeaa9e7cbe8bedd0b1091` (4 de 4, en borrador). Sigo esperando el visto bueno para la corrida de IT-1448.
