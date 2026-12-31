@@ -51,14 +51,14 @@ Ventas en espera
 Alt+E
 Alejandro García Díaz
 F3
-Amortiguador de eje delantero ojo-perno 500 mm Brintor
-BRN-1022
-$1,550.00 c/u
-$9,300.00
+Balata para freno de tambor 16.5 x 7 in eje delantero Ruedax
+RDX-1001
+$1,285.00 c/u
+$12,850.00
 −
-Cantidad de BRN-1022
+Cantidad de RDX-1001
 +
-Faltan 6
+Faltan 2
 Descuento
 o precio
 Quitar
@@ -69,15 +69,15 @@ Sin unidad
 El cliente no tiene unidades registradas.
 
 Subtotal
-$8,017.24
+$11,077.59
 Descuento
 $0.00
 Impuestos
-$1,282.76
+$1,772.41
 Total
-$9,300.00
+$12,850.00
 
-Total $9,300.00
+Total $12,850.00
 
 Vender
 A crédito
@@ -107,7 +107,7 @@ Productos sin existencia suficiente
 
 No hay existencia suficiente. Decida qué hacer con cada producto.
 
-Amortiguador de eje delantero ojo-perno 500 mm Brintor: pide 6, hay -3
+Balata para freno de tambor 16.5 x 7 in eje delantero Ruedax: pide 10, hay 8
  Vender solo lo disponible
  Quitar de la venta
 Cancelar

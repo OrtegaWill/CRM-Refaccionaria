@@ -50,8 +50,11 @@ export const IMPORTE_DEL_ANTICIPO_NUEVO = '800.00';
 export const DIAS_VENCIDA = 10;
 
 /**
- * Qué producto del plan (`planDeSiembra().productos`, por índice) sirve a cada estado, con su cantidad. El 3 tiene solo 2 piezas
- * en el almacén de venta (sin existencia suficiente); los demás tienen de sobra. Ninguno de los tickets que se capturan usa los
+ * Qué producto del plan (`planDeSiembra().productos`, por índice) sirve a cada estado, con su cantidad. IT-1448: el de la
+ * captura 05 es el 0, con 8 piezas en el almacén de venta, y se piden 10 (sin existencia suficiente, pero en positivo). Era el
+ * 3, con 2 piezas, pero el capítulo de Inventarios lo deja en negativo (su `USO.negativo`) y, en una corrida con los dos, la
+ * captura decía «hay -3»; el 0 no lo vende ni lo ajusta ningún otro capítulo (Catálogo solo lo muestra). Los demás tienen de
+ * sobra. Ninguno de los tickets que se capturan usa los
  * productos de las reglas (22 y 23), para que el descuento que se ve sea solo el que se da a mano.
  */
 export const USO = Object.freeze({
@@ -62,7 +65,7 @@ export const USO = Object.freeze({
     [12, 1],
   ],
   descuento: 6,
-  sinExistencia: [3, 6],
+  sinExistencia: [0, 10],
   cotizacionNueva: [
     [21, 2],
     [15, 1],
@@ -143,7 +146,8 @@ export function verificarEstados(l, { hoy = diaDeLaSucursal() } = {}) {
   es('turno del cajero', l.turno?.estado, 'abierto');
   if (!(l.conExistencia?.length > 0) || l.conExistencia.some((x) => !(x.existencia >= x.pide)))
     p.push(`productos con existencia suficiente: ${todo(l.conExistencia)}`);
-  if (!(l.sinExistencia?.existencia < l.sinExistencia?.pide))
+  // IT-1448: positiva y menor que lo pedido (BR-INV-006: el manual no muestra una existencia negativa ni en cero).
+  if (!(l.sinExistencia?.existencia > 0 && l.sinExistencia?.existencia < l.sinExistencia?.pide))
     p.push(`producto sin existencia suficiente: ${todo(l.sinExistencia)}`);
   if (!l.enEspera) p.push('venta en espera: no está en la lista');
   const cobrada = (que, d) => {
