@@ -14,6 +14,7 @@
 | Enmienda DEC-356 (2026-12-30; decisión de Ortega; **Borrador: requiere validación del contador antes del timbrado productivo**) | Permisos `fis.regularizacion.preparar` y `fis.regularizacion.autorizar` aprobados y separados (quien prepara no autoriza) y estado «en regularización» por importe aprobado; las ventas «retenidas» siguen como propuesta. La nominativa facturada completa no admite descuento por liquidación en la primera versión (aviso antes de cobrar). Sección «Enmienda DEC-356» |
 | Enmienda DEC-357 (2026-12-30; decisión de Ortega con cinco precisiones aprobadas; **Borrador: requiere validación del contador antes del timbrado productivo**; ficha IT-1364, no lanzar) | Devoluciones de ventas de público en general y la global. **Sustituye a F6 para la global:** antes de generarla, la global lleva el importe neto y no hay egreso; después, egreso relacionado con la global solo por lo incorporado; varias globales con reparto proporcional (propuesta); lo no incorporado se ajusta en cuentas por cobrar o saldo a favor; egreso ≠ reembolso. La nominativa sigue con BR-FIS-003. Sección «Enmienda DEC-357» |
 | Enmienda DEC-358 (2026-12-30; propuesta cerrada por Ortega con siete ajustes; **Borrador: requiere validación del contador antes del timbrado productivo**; extensión de IT-1364, no lanzar) | Relaciones fiscales y efectos de los egresos (pregunta 41): trazabilidad completa sin modificar comprobantes; el egreso va al comprobante vigente donde quedó la operación (reexpedida o nominativa), nunca a un UUID cancelado; egresos previos contra una global que se regulariza se listan y se agrupan como pasos con autorización; relaciones 01, 03 y 04 por validar; FIN solo expone datos, sin libro contable. Matriz de cumplimiento, doce escenarios y CP-FIS-506 a 521. Sección «Enmienda DEC-358» |
+| Enmienda DEC-360 (2026-12-30; **Aprobada** por Ortega sobre las respuestas del contador del mismo día; fichas IT-1359, IT-1364 e IT-1365, siguen «No lanzar»; sin timbrado productivo, DEC-295) | Cierra las preguntas 37, 38, 39, 41, 40A, 40B, 9, 6, 22 y 31. Global con un concepto por (venta o aplicación, `ObjetoImp`, impuesto/factor/tasa), ninguna venta omitida, perfil IVA 16 % de instalación y `fis.global.producto_sin_tratamiento`; grupo de regularización por periodo; plazo del 04 calculado y bloqueo total si vence; sin egreso como alternativa al 04; reexpedida sin relación 04; relación del egreso por regla (03/01); nominativa `PPD` con complementos de pagos anteriores o `PUE` si ya está pagada; saldo a favor con clave 17. Sección «Enmienda DEC-360». Lo vigente de las enmiendas anteriores no se reescribe: se marca «precisado» o «sustituido por DEC-360» |
 
 ## 1. Objetivo
 
@@ -567,6 +568,8 @@ El esquema se comprueba con los `.xsd` oficiales incrustados en el ensamblado, s
 
 *Para el contador [CONT]:* los centavos de `Impuestos` se reparten entre todos los traslados con tasa a la vez, sean IVA o IEPS. En un empate de residuos entre los dos, el centavo va al de la tasa menor (por ejemplo, a un IEPS de 8 % antes que a un IVA de 16 %). Falta que confirme que así debe declararse.
 
+**DEC-360 (2026-12-30; respuestas 6 y 31 del contador):** en la global, un concepto por (venta, `ObjetoImp`, impuesto/factor/tasa) y no un concepto por venta con varios traslados; los centavos de la venta se reparten entre sus conceptos con el mismo mayor residuo de este punto. `ObjetoImp` `01` nunca por omisión: `02` con desglose (incluye tasa 0 % y exento), `03` solo con fundamento, `04` cuando corresponda. Perfil predeterminado IVA `002`/`Tasa`/`0.160000`/`02`; un tratamiento distinto exige `fundamento` por producto, sin heredar de la familia. Detalle: «Enmienda DEC-360» §1.
+
 #### 11. Contado, crédito y forma de pago
 
 | Situación del documento al facturar | Método y forma | Fuente |
@@ -600,6 +603,7 @@ El esquema se comprueba con los `.xsd` oficiales incrustados en el ensamblado, s
 - **Partes:** más de `fis.global_maximo_documentos` ventas se parten por `FechaLocal` y folio (T8) [PAC] [CONT].
 - **Emitir:** una transacción por parte, igual que una individual. Si otra persona factura una de esas ventas en ese momento, la llave única la detiene y la global responde 409 con la propuesta nueva.
 - **Tardías:** una venta que queda sin amparar después de emitida la global de su periodo aparece en `GET /documentos-sin-comprobante` y no se mete sola en el periodo siguiente (F5).
+- **DEC-360 (2026-12-30; respuesta 31):** una venta **nunca** se omite por tener objetos de impuesto distintos o no causar IVA (sustituye, en la global, «sin impuestos correspondidos» de «Qué no entra» y la exclusión de `SeleccionDeGlobal.cs:178-180`). Si alguna venta del periodo tiene un producto sin tratamiento fiscal, esa global no se emite (422 `fis.global.producto_sin_tratamiento`, con la lista); las ventas y la caja siguen. Saldo a favor: clave 17 (se retira «pendiente del contador»). Detalle: «Enmienda DEC-360» §1 y §5.
 
 #### 13. Nota de crédito, cancelación y sustitución
 
@@ -625,7 +629,7 @@ El esquema se comprueba con los `.xsd` oficiales incrustados en el ensamblado, s
 - Orden: valida estado `timbrado`, motivo, permiso con su límite (428 si lo excede; sin límite en el rol no hay tope, que es lo que CORE guarda para «S»), y que no haya relacionados vivos: si hay egresos, 422 `fis.comprobante.con_relacionados` con su lista (punto 2, regla 5). Pasa a `cancelacionEnProceso` y entra a la cola. Antes de enviar, y siempre tras `NoSeSabe`, se consulta el estado por folio fiscal: si ya está cancelado, se toma como hecho. Pedir dos veces no cancela dos veces.
 - **El comprobante sigue vigente hasta el acuse.** `EnProceso` se consulta cada hora las primeras 24 y después cada 6. Si el receptor rechaza o el PAC dice que no procede, vuelve a `timbrado` con el motivo visible y se puede pedir otra vez.
 - Cancelar una factura no cancela la venta, ni al revés.
-- El plazo legal (S6, art. 29-A: el mes de la declaración anual) **avisa y no bloquea**: depende del tipo de contribuyente. Lo resuelve el PAC [CONT].
+- El plazo legal (S6, art. 29-A: el mes de la declaración anual) **avisa y no bloquea**: depende del tipo de contribuyente. Lo resuelve el PAC [CONT]. **DEC-360 (respuesta 22):** fuera de una regularización sigue avisando sin bloquear; dentro de una regularización con motivo 04 la fecha límite se calcula y, vencida, bloquea («Enmienda DEC-360» §3). Tipo de relación de un egreso: por regla (§4 de esa enmienda), no por parámetro.
 
 **Corregir y sustituir (01).** Si el total pasa el límite de cancelación del rol, sustituir pide autorización, igual que cancelar (DEC-204). `POST /{id}/sustituir` crea otro `ingreso` de la misma venta con `papel = 'sustituye'`, `sustituye_a_id` y relación 04. **El original no se toca hasta que el sustituto está `timbrado`**; en ese momento, y en la misma transacción, se encola la cancelación del original con motivo 01 y el folio del sustituto. Al llegar el acuse, también en una transacción: original `cancelado` y `activo = 0`; sustituto, de `sustituye` a `ampara`.
 
@@ -1405,3 +1409,92 @@ F6, F7, F9, F10 y F12 no cambian aquí (DEC-353 a DEC-358; F10 (a) y (b) y F12 s
 - **CP-FIS-526:** el PDF de una factura con régimen, uso, forma y unidad muestra clave y descripción del catálogo cargado.
 
 Mutaciones que deben morir (DEC-110): sumar los abonos por clave en CP-FIS-522; timbrar un egreso de 0.00 en CP-FIS-523; ajustar con `e` = 0.02 en CP-FIS-525.
+
+## Enmienda DEC-360: respuestas del contador del 30-dic (cierra las preguntas 37, 38, 39, 41, 40A, 40B, 9, 6, 22 y 31; precisa las enmiendas DEC-355 a DEC-359 y §6.1 puntos 10, 12 y 13) (2026-12-30)
+
+**Aprobada por Ortega** («se aprueban las decisiones», 2026-12-30) sobre las respuestas del contador del mismo día. Las diez preguntas quedan cerradas: ninguna parte de esta enmienda espera al contador. **No se programa** sin autorización expresa de Ortega (fichas IT-1359, IT-1364 e IT-1365, «No lanzar»; DEC-310). **Sin timbrado productivo:** el PAC sigue en demostración (DEC-295) y el paso a producción lo configura Ortega. Lo vigente de las enmiendas anteriores no se reescribe: donde esta enmienda decide otra cosa, se indica «sustituye» con la referencia. Importes inventados.
+
+### 1. Global con objetos e impuestos distintos (D1; respuestas 31 y 6)
+- **Concepto:** uno por (venta o aplicación de cobro, `ObjetoImp`, impuesto / tipo de factor / tasa), con importe mayor que cero. Valores fijos de `ValoresDeLaGlobal` (clave, unidad, descripción, cantidad 1). `NoIdentificacion` = **folio de la venta** en todos los conceptos de esa venta, también en los de una aplicación de cobro.
+- **Centavos:** el `Subtotal` y los `Impuestos` de la venta se reparten entre sus conceptos con el mayor residuo ya construido (`Fiscal.Dominio/Armado/ArmadorDeGlobal.cs:110`, `Repartir`; empate: tasa menor). Σ conceptos de la venta = total de la venta.
+- **Hoy (leído en `main`, 2026-12-30):** la global arma **un concepto por venta** con todos sus traslados (`ArmadorDeGlobal.cs:72-107`, `ConceptoDeVenta`) y `ObjetoImp` `02` si hay algún traslado (`:106`), aunque una línea no lleve impuesto; una venta sin impuestos con líneas de objetos distintos queda fuera (`Fiscal.Aplicacion/Globales/SeleccionDeGlobal.cs:178-180`; `ArmadorDeGlobal.cs:34-36`, BR-FIS-005). **Cambia:** se parte la venta en conceptos y nunca se omite.
+- **`ObjetoImp`:** `01` no objeto; `02` sí objeto con desglose (incluye tasa 0 % y exento); `03` solo con fundamento; `04` cuando corresponda. **`01` nunca por omisión.**
+- **Perfil predeterminado:** IVA `002`, `Tasa`, `0.160000`, `ObjetoImp` `02`, traslado desglosado. Valor de **instalación** de `cat.importacion.impuestos_por_omision` (`database/migrations/cat/0007_impuestos_en_la_importacion.sql:12`; hoy vacío) = el impuesto IVA 16 % de la empresa. **Acción masiva** «asignar el perfil predeterminado a los productos sin tratamiento», con permiso y bitácora (el permiso lo fija la ficha en `permisos.md`); solo afecta a ventas nuevas (BR-VEN-007, BR-CAT-002).
+- **Tratamiento distinto:** por producto, con `fundamento` obligatorio (texto, en FIS: `fis_clave_concepto`; CAT no guarda nada fiscal mexicano, regla dura 2); sin herencia de la familia. *Contradicción anotada:* hoy el `objeto_impuesto` se toma del renglón del concepto o, si no tiene, de su categoría (`FacturaGlobal.cs:476-499`); la ficha lo cambia solo con autorización de Ortega.
+- **Producto sin tratamiento:** si una venta del periodo lo tiene, **esa global no se emite**: 422 `fis.global.producto_sin_tratamiento`, «No se puede emitir la factura global del periodo: {n} producto(s) no tienen tratamiento fiscal. Asígneles uno y vuelva a intentarlo.», con `productos: [ { conceptoId, clave, descripcion, ventas } ]`. Ventas, caja y facturas individuales de otras ventas siguen; los productos aparecen en pendientes fiscales (SPEC-FIS-005 §6.4).
+
+### 2. Grupo de regularización (D2; respuestas 37 y 39)
+Precisa «Enmienda DEC-355» §6 (agrupación). Tabla nueva propuesta `fis_regularizacion_grupo` (emisor, periodo, número, estado); `fis_regularizacion` agrega `grupo_id` y `padre_id`.
+
+| Estado del grupo | Qué significa | Pasa a |
+|---|---|---|
+| `abierto` | Recibe solicitudes del periodo | `congelado` (al autorizar) |
+| `congelado` | Autorizado; no admite solicitudes | `en_ejecucion` |
+| `en_ejecucion` | Pasos 2 a 7 del orden (§3) | `concluido`, `incompleto` |
+| `concluido` | Todo confirmado y relacionado. Final | — |
+| `incompleto` | Un paso falló; alerta | `en_ejecucion` (paso reintentado) |
+
+- Solicitud con el grupo `congelado` o posterior → **grupo nuevo** del mismo periodo, que se ejecuta solo con el anterior `concluido` (sustituye el 409 `fis.regularizacion.periodo_en_curso` de la enmienda DEC-355 §9: ya no se rechaza, se encola).
+- **Venta con abonos en varios periodos:** regularización **padre** con una hija por periodo, cada una en el grupo de su periodo; la nominativa sale solo con **todas** las reexpedidas confirmadas.
+- Desde la autorización, los abonos nuevos de esa venta no se incorporan a la global del mes: quedan `en_espera` de su complemento (§6).
+
+### 3. Plazos y orden (D3; respuestas 39 y 22)
+- **Fecha límite del 04:** último día del mes de la declaración anual (art. 29-A del CFF) del año siguiente al año de la fecha de la global: persona física 30 de abril; moral 31 de marzo. Tipo de persona: longitud del RFC del emisor **guardado en el comprobante** (13 = física, 12 = moral); un cambio de régimen no lo altera. Fin del día en la zona de la sucursal. Ejemplo: global de diciembre de 2026 de persona física → límite 30-abr-2027 23:59:59.
+- **Vencida cualquier global** del grupo o de la regularización padre: 422 `fis.regularizacion.plazo_vencido`, «El plazo para cancelar la factura global {serie}-{folio} venció el {fecha}. No se puede regularizar esta operación; la factura global sigue vigente.», con `globales: [ { id, fechaComprobante, fechaLimite } ]`. No se emite nominativa ni egreso que simule. Sustituye la ruta `egreso` y los errores `fis.regularizacion.plazo_sin_configurar` y `fis.regularizacion.egreso_sin_autorizacion` de la ruta (enmienda DEC-355 §5 y §9; CP-FIS-465).
+- **Aceptación:** `fis.cancelacion.dias_aceptacion` (empresa, 3; días hábiles lunes a viernes) solo como aviso «Han pasado {n} días hábiles sin respuesta a la cancelación de {serie}-{folio}; consulte su estado con el proveedor.». El estado lo da el PAC. Se guardan fecha de solicitud, de respuesta, acuse y estado definitivo.
+- Cancelaciones 01 a 03 fuera de regularización: sin cambio (avisa, no bloquea).
+- **Orden de ejecución** (sustituye el «pendiente del contador» de la enmienda DEC-355 §2 y §6): 1 identificar; 2 cancelar los egresos relacionados vigentes de la global (solo esos); 3 cancelar la global con 04; 4 esperar la confirmación efectiva; 5 reexpedir la global del mismo periodo sin las operaciones; 6 nominativas; 7 complementos; 8 cerrar con todo confirmado y relacionado. Entre 4 y 5 la global queda **`cancelada_pendiente_de_reexpedir`**, con alerta de máxima prioridad «La factura global {serie}-{folio} está cancelada y falta reexpedirla. Reexpídala de inmediato.» repetida cada `fis.alerta_cola_horas`. La retención de las demás ventas (enmienda DEC-355 §6) se conserva.
+- **Reexpedida sin relacionados:** no lleva relación CFDI 04 ni ninguna otra (sustituye la enmienda DEC-358, ajuste 3, y CP-FIS-517). Un paso registrado con `CfdiRelacionados` responde 422 `fis.regularizacion.paso_no_coincide`. La nominativa tampoco se relaciona con la global cancelada.
+
+### 4. Relación del egreso por regla (D4; respuestas 41, 40A y 40B)
+
+| Egreso | Comprobante relacionado | Tipo de relación |
+|---|---|---|
+| Devolución | Nominativa vigente | 03 |
+| Devolución | Global vigente (original o reexpedida) | 01 |
+| Descuento o bonificación | El vigente | 01 |
+
+- `fis.egreso_tipo_relacion` (`Fiscal.Contratos/DeclaracionFiscal.cs:55`; lectura `EmisionDeNotasDeCredito.cs:211-212`) queda como antecedente sin uso; sustituye el valor de instalación `01` de la enmienda DEC-359 §2 y la fila F13 en lo que toca a la relación.
+- **Caso C** (egreso emitido contra la global antes de regularizarla): pasos agrupados de la misma regularización, con la autorización `fis.regularizacion.autorizar` (sin autorización del contador): cancelar el egreso → cancelar la global → reexpedir → reemitir el egreso contra el comprobante vigente (nominativa si la operación pasó a ella; reexpedida si permanece). Precisa la enmienda DEC-358 ajuste 5 y CP-FIS-509.
+- **Nominativa `PPD` con saldo:** el egreso se emite (03). El saldo anterior del siguiente complemento descuenta los egresos vigentes (SPEC-FIS-003 §6.3). «En espera» solo mientras haya un complemento `pendiente` o `porConfirmar` de esa factura. Sustituye el motivo `credito_por_validar` de la enmienda DEC-359 §3 punto 4.
+- **40B:** la devolución reduce primero la cuenta por cobrar (VEN, `DevolverVenta.cs:232-235`); el excedente lleva egreso sin pasar de lo incorporado; reparto entre globales proporcional a lo documentado en cada una, mayor residuo (la propuesta de la enmienda DEC-357 §3 punto 3 queda **decidida**). Global en regularización: el egreso espera a que concluya. IVA del egreso con el tratamiento original.
+- **40A:** se cierra la enmienda DEC-357 §1 (A) tal cual.
+
+### 5. Saldo a favor y anticipos (D5; respuesta 9)
+- `fis_forma_pago` origen `saldoFavor` → clave **17** del catálogo cargado (`fis_catalogo_valor`, `c_FormaPago`), fijada en la instalación con `fis.emisor.administrar`. Cuenta solo el saldo a favor exigible registrado por FIN (aplicación `saldoFavor`). Los descuentos comerciales no usan la 17. Se retira `fis.global.pendiente_del_contador` (DEC-354) para este origen; si la 17 no está configurada, se comporta como cualquier forma sin correspondencia.
+- Anticipos: forma real del cobro (`pos_pago`, C8). Sin factura de anticipo en E1. Relación 07 + egreso forma `30` `PUE`: documentada, inactiva (solo con una factura de anticipo, que E1 no emite). Riesgo: el anticipo cobrado no entra a ningún comprobante hasta aplicarse.
+
+### 6. Pagos anteriores al emitir la nominativa (respuesta 38)
+- Al emitir se decide con los abonos **confirmados en ese momento**: con saldo, `PPD` / `99` por el total y un complemento por abono anterior con su fecha, importe y forma reales (`por_abono`, DEC-356); sin saldo, `PUE` con la forma de DEC-354 (2), sin complementos.
+- Complemento fuera del plazo ordinario (SPEC-FIS-003 §6.5): se emite con marca `fuera_de_plazo_ordinario` y bitácora, sin bloquear.
+- Se retira `fis.regularizacion.pendiente_del_contador`; CP-FIS-423, CP-FIS-468 y CP-FIS-516 quedan **sustituidos** por CP-FIS-530, 532 y 541.
+
+### 7. Qué no cambia
+CP-FIS-52 (sin nominativa directa); permisos separados (DEC-356 (3)); retención de las ventas de la global (enmienda DEC-355 §6); registro manual de la primera versión (§7 de esa enmienda); BR-FIS-001 a 005. *Contradicción anotada:* el descarte desde `incompleta` sigue pidiendo autorización de Ortega y del contador (enmienda DEC-355 §6, CP-FIS-476 b); lo decide Ortega.
+
+### 8. Casos de certificación (integración con el simulador; importes escritos a mano, L4)
+
+| Caso | Pasa si |
+|---|---|
+| CP-FIS-527 | **Venta mixta.** Venta de 1,310.00: línea de 1,160.00 al 16 % (base 1,000.00, IVA 160.00) y línea de 150.00 `ObjetoImp` `01` con fundamento. La global lleva dos conceptos con `NoIdentificacion` = folio: `02` por 1,000.00 con traslado 160.00 y `01` por 150.00 sin traslados; Σ = 1,310.00; la venta no está en `excluidos` |
+| CP-FIS-528 | **Producto sin tratamiento.** Periodo con una venta de un producto sin tratamiento: 422 `fis.global.producto_sin_tratamiento` con ese producto; no se crea comprobante ni fila de cola; la venta se registró y cobró sin error |
+| CP-FIS-529 | **Grupo congelado y solicitud tardía.** Grupo de marzo autorizado (`congelado`); una solicitud nueva de marzo crea el grupo 2 de marzo, que no ejecuta ningún paso hasta que el 1 queda `concluido`; la reexpedida del grupo 1 no se cancela mientras tanto |
+| CP-FIS-530 | **Venta con dos periodos.** Venta de 11,600.00 con abonos de 3,000.00 (enero) y 2,000.00 (febrero): una regularización padre con dos hijas en los grupos de enero y febrero; la nominativa no se emite con solo la de enero confirmada; con las dos, `PPD` por 11,600.00 y dos complementos (insoluto final 6,600.00); un abono de marzo registrado tras autorizar no entra a la global de marzo |
+| CP-FIS-531 | **Plazo vencido.** Persona física, global de enero de 2026 y fecha de hoy 1-may-2027: 422 `fis.regularizacion.plazo_vencido` con la fecha 30-abr-2027; con dos globales y solo una vencida, se bloquea toda la regularización; ningún egreso ni nominativa; la global sigue `timbrado`. Moral (RFC de 12): límite 31-mar |
+| CP-FIS-532 | **Complemento fuera de plazo.** Complemento de un abono de enero emitido en marzo: se emite con `fuera_de_plazo_ordinario` y bitácora; nada se bloquea |
+| CP-FIS-533 | **Relación por regla.** Devolución contra nominativa → egreso con relación 03; contra global → 01; cambiar `fis.egreso_tipo_relacion` no cambia ninguna de las dos |
+| CP-FIS-534 | **Egreso contra `PPD` con saldo.** Nominativa `PPD` de 11,600.00 con 5,000.00 pagados; devolución de 1,160.00: egreso 03 emitido; el siguiente complemento toma saldo anterior 5,440.00; con un complemento `porConfirmar`, el egreso espera y se emite al timbrarse |
+| CP-FIS-535 | **Caso C.** Global con un egreso vivo y una regularización: los pasos son cancelar el egreso, cancelar la global, reexpedir y reemitir el egreso contra la nominativa (si la venta salió) o la reexpedida (si permanece); el UUID y el XML del egreso original no cambian; nunca hay un egreso nuevo contra la global cancelada |
+| CP-FIS-536 | **Saldo a favor con 17.** Venta de 1,000.00 con 700.00 de saldo a favor exigible y 300.00 en efectivo: forma `17`; la global no queda «pendiente del contador» |
+| CP-FIS-537 | **Descuento promocional sin 17.** Venta con descuento comercial: precio neto por concepto; ninguna forma `17` en el comprobante |
+| CP-FIS-538 | **Anticipo sin factura.** Venta liquidada con un anticipo cobrado en transferencia: forma `03` (la real del cobro); no se emite factura de anticipo ni relación 07 ni egreso forma `30` |
+| CP-FIS-539 | **Devolución a crédito.** Venta de 1,160.00 de público en general con 400.00 incorporados y 760.00 por cobrar; devolución de 232.00: la cuenta por cobrar baja a 528.00 y no hay egreso; devolución de 1,000.00: egreso de 240.00 (nunca más de 400.00) |
+| CP-FIS-540 | **Motivo 04 ≠ relación 04.** La cancelación registra motivo 04; la reexpedida registrada no tiene ningún `CfdiRelacionados`; un XML de reexpedida con relación 04 → 422 `fis.regularizacion.paso_no_coincide`; la nominativa no relaciona la global cancelada |
+| CP-FIS-541 | **`PUE` si ya está pagada.** Venta totalmente cobrada antes de emitir la nominativa: `PUE` con la forma de mayor importe por clave; ningún complemento; con empate, la elige una persona |
+| CP-FIS-542 | **Orden y estado.** Tras confirmar la cancelación 04, la global queda `cancelada_pendiente_de_reexpedir` y la alerta se repite cada `fis.alerta_cola_horas`; la nominativa no se puede registrar antes de la reexpedida |
+| CP-FIS-543 | **Tipo de persona fijo.** Cambiar el régimen del emisor después de timbrar no cambia la fecha límite de una global ya timbrada |
+| CP-FIS-544 | **Aceptación como aviso.** Cancelación sin respuesta tras 3 días hábiles (sábado y domingo no cuentan): aviso, sin cambiar el estado; el estado solo cambia con el acuse del PAC |
+
+**Mutaciones que deben morir** (DEC-110): (1) un concepto por venta con varios objetos (CP-FIS-527); (2) excluir la venta mixta o sin IVA (CP-FIS-527); (3) usar `01` por omisión (CP-FIS-527, 528); (4) emitir la global con un producto sin tratamiento (CP-FIS-528); (5) ejecutar el grupo 2 antes de concluir el 1 (CP-FIS-529); (6) emitir la nominativa con una reexpedida sin confirmar (CP-FIS-530); (7) bloquear solo la global vencida y seguir con las otras (CP-FIS-531); (8) tipo de persona por el régimen actual (CP-FIS-543); (9) bloquear el complemento fuera de plazo (CP-FIS-532); (10) tomar la relación del parámetro (CP-FIS-533); (11) dejar en espera el egreso de `PPD` sin complemento en vuelo (CP-FIS-534); (12) relacionar el egreso nuevo con la global cancelada (CP-FIS-535); (13) usar la 17 en un descuento (CP-FIS-537); (14) emitir egreso por lo absorbido por la cuenta por cobrar (CP-FIS-539); (15) registrar relación 04 en la reexpedida (CP-FIS-540).
+
+**Documentos afectados al aprobarse la ficha:** `catalogo-api.md`, `catalogo-tablas.md`, `permisos.md` (permiso de la acción masiva), `09-testing/casos-prueba.md` y `matriz-trazabilidad.md` (CP-FIS-527 a 546).
