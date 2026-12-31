@@ -295,7 +295,7 @@ VEN, POS y FIN: rutas construidas (§10), incluidas las de `/ven/anticipos`. FIS
 | `/fin/saldos-iniciales` | `GET /plantilla`; `POST` (multiparte; simular y aplicar), `GET`; `GET /{id}`; `POST /{id}/revertir` y `/partidas/{partidaId}/revertir`. `PUT`, `PATCH` y `DELETE`: 405 (SPEC-FIN-001 §14.4). Con FIN apagado responden los tres `GET` (plantilla, lista y detalle), con el mismo permiso (DEC-224 H-23 A, IT-362); los `POST`, 403 `core.modulo.deshabilitado`, aunque lista y detalle puedan traer `acciones: ["revertir"]` | `fin.saldo_inicial.cargar`; revertir, además la autorización `fin.saldo_inicial.autorizar_reversa` |
 | `/fis/receptores/{terceroId}` | `GET`, `PUT` | `fis.factura.emitir` |
 | `/fis/comprobantes` | `POST` (documentoId); `GET`; `GET /{id}`, `/{id}/pdf`, `/{id}/xml`; `POST /revisar`, `/{id}/descartar`, `/{id}/reintentar`; `POST /{id}/cancelar`, `/{id}/sustituir`, `/{id}/verificar`, `/{id}/resolver` | emitir, revisar, descartar y reintentar, `fis.factura.emitir`; consultar, `fis.comprobante.consultar`; cancelar, sustituir, verificar y resolver, `fis.factura.cancelar` |
-| `/fis/globales` | `GET /propuesta`; `POST` (periodo), `GET`. Además `GET /fis/documentos-sin-comprobante` | `fis.global.emitir` |
+| `/fis/globales` | `GET /propuesta`; `POST` (periodo; `formasElegidas` en un empate de forma de pago), `GET`. Además `GET /fis/documentos-sin-comprobante` | `fis.global.emitir`; `formasElegidas` exige además `fis.global.elegir_forma_pago` (DEC-354) |
 | `/fis/cola` | `GET`; `POST /reanudar` | `fis.comprobante.consultar`; reanudar, `fis.emisor.administrar` |
 | `/fis/emisor`, `/fis/sucursal`, certificados, claves y catálogos | Lista completa en §10 | Ver §10 |
 
@@ -1101,8 +1101,8 @@ De `Fiscal.Api/RutasDeFiscal.cs` en `main` (`3108e309`, 2026-12-04); no entran e
 | GET | `/comprobantes/{id}/xml` | `fis.comprobante.consultar` | No |
 | GET | `/comprobantes/{id}/pdf` | `fis.comprobante.consultar` | No |
 | GET | `/documentos/{documentoId}` | `fis.comprobante.consultar` | No |
-| GET | `/globales/propuesta` | `fis.global.emitir` | No |
-| POST | `/globales` | `fis.global.emitir` | Sí |
+| GET | `/globales/propuesta` (con `formasPorParte`: `formaPago`, `formaPagoPendiente`, `opcionesFormaPago`; DEC-354) | `fis.global.emitir` | No |
+| POST | `/globales` (`formasElegidas: [{ parte, formaPago }]`; 422 `fis.forma_pago.empate_sin_seleccion`, `fis.forma_pago.seleccion_no_valida`, `fis.global.sin_cobros`; DEC-354) | `fis.global.emitir` (y `fis.global.elegir_forma_pago` para elegir) | Sí |
 | GET | `/globales` | `fis.global.emitir` | No |
 | GET | `/documentos-sin-comprobante` | `fis.global.emitir` | No |
 | POST | `/cola/reanudar` | `fis.emisor.administrar` | Sí |

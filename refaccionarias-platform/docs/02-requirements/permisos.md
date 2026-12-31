@@ -155,6 +155,7 @@ Precios de sucursal, V2 (SC-036; DEC-243, SPEC-CAT-002 §5 y §9): `cat.precio_s
 | `fis.factura.emitir` | | S | S | S | S | | | S | S | | | |
 | `fis.factura.cancelar` | A | L | | | | | | S | | | | |
 | `fis.global.emitir` | | | | | | | | S | | | | |
+| `fis.global.elegir_forma_pago` (elegir la forma de pago de la global cuando hay empate; DEC-354) | | | | | | | | S | | | | |
 | `fis.emisor.administrar` | S | | | | | | | | | | | |
 | `fis.clave.administrar` | S | | | | | | | S | | | | |
 | `fis.comprobante.consultar` | | S | S | S | S | | | S | S | | | |

@@ -7,7 +7,7 @@ using Plataforma.Ventas.Contratos;
 
 namespace Plataforma.Fiscal.Aplicacion.Globales;
 
-/// <summary>Un periodo cerrado con ventas que deben ir a la global y sin global viva. <see cref="Limite"/> son las 24 horas desde el cierre; <see cref="Vencido"/>, si ya pasaron.</summary>
+/// <summary>Un periodo cerrado con ventas que deben ir a la global y sin global viva, o con partes detenidas por un empate de forma de pago (DEC-354). <see cref="Limite"/> son las 24 horas desde el cierre; <see cref="Vencido"/>, si ya pasaron.</summary>
 public sealed record AvisoDeGlobalDto(string Codigo, string Mensaje, DateOnly Desde, DateOnly Hasta, DateTimeOffset Limite, bool Vencido, int Documentos, decimal Total);
 
 /// <summary>Reglas puras del aviso del plazo de la global (SPEC-FIS-001 §6.1 puntos 2 y 12: 24 horas desde el cierre del periodo, y se avisa antes).</summary>
@@ -79,10 +79,17 @@ public sealed class AvisosDeGlobal(ComandosSql sql, IReloj reloj, IParametros pa
         foreach (var (desde, hasta) in PlazoDeLaGlobal.UltimosCerrados(periodicidad, hoy))
         {
             var cierre = PlazoDeLaGlobal.Cierre(hasta, zona);
-            if (!PlazoDeLaGlobal.TocaAvisar(cierre, ahora, horas)
-                || await sql.ContarAsync(
-                    "SELECT COUNT(*) FROM fis_comprobante WHERE empresa_id = @e AND global_viva_sucursal = @s AND periodo_desde = @desde AND periodo_hasta = @hasta",
-                    cancelacion, ("@e", empresaId), ("@s", sucursalId), ("@desde", Utiles.Dia(desde)), ("@hasta", Utiles.Dia(hasta))) > 0)
+            if (!PlazoDeLaGlobal.TocaAvisar(cierre, ahora, horas))
+            {
+                continue;
+            }
+
+            // Con global viva solo falta lo que se retuvo por un empate; lo que llegó después es tardío (F5) y no tiene plazo de esta global.
+            var vivas = await sql.ListarAsync(
+                "SELECT parte, global_partes_retenidas FROM fis_comprobante WHERE empresa_id = @e AND global_viva_sucursal = @s AND periodo_desde = @desde AND periodo_hasta = @hasta",
+                l => (Parte: l.GetInt32(0), Retenidas: Utiles.TextoONulo(l, 1)), cancelacion, ("@e", empresaId), ("@s", sucursalId), ("@desde", Utiles.Dia(desde)), ("@hasta", Utiles.Dia(hasta)));
+            var retenidas = PartesRetenidas.Pendientes(vivas).SelectMany(r => r.Documentos).ToHashSet();
+            if (vivas.Count > 0 && retenidas.Count == 0)
             {
                 continue;
             }
@@ -97,7 +104,8 @@ public sealed class AvisosDeGlobal(ComandosSql sql, IReloj reloj, IParametros pa
 
             // Cuentan las que entran y las que solo esperan una clave: esas también deben ir a la global.
             var sinClaves = seleccion.Excluidas.Where(x => x.Motivo == ErroresFiscales.CodigoClavesFaltantes).Select(x => x.DocumentoId).ToHashSet();
-            var pendientes = seleccion.Incluidas.Select(v => v.Documento).Concat(ventas.Where(v => sinClaves.Contains(v.Documento.Id))).ToList();
+            var pendientes = seleccion.Incluidas.Select(v => v.Documento).Concat(ventas.Where(v => sinClaves.Contains(v.Documento.Id)))
+                .Where(v => vivas.Count == 0 || retenidas.Contains(v.Documento.Id)).ToList();
             if (pendientes.Count == 0)
             {
                 continue;

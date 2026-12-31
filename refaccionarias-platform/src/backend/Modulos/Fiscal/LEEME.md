@@ -65,7 +65,7 @@ Rutas `/api/v1/fis` (21, `no-store`): `GET|PUT /emisor`, `GET|PUT /sucursal`, `G
 
 ## Factura global y ventas sin comprobante (IT-092, iteración G)
 - Rutas (`fis.global.emitir`): `GET /globales/propuesta?desde&hasta`, `POST /globales` (idempotente; `{ globalId, desde, hasta, totalEsperado, documentosEsperados }` → 201 `{ globalId, yaExistia, partes }`, 409 `fis.global.propuesta_desactualizada` con `propuesta`), `GET /globales` (lista de `tipo=global`), `GET /documentos-sin-comprobante?desde&hasta` (`{ datos: [ { documentoId, folio, fechaLocal, total, motivo } ] }`; `motivo` nulo = entraría a la global).
-- Código: `Globales/SeleccionDeGlobal` (puro: periodo, qué entra con su motivo, partes, venta mayor) y `Globales/FacturaGlobal` (propuesta, emisión, sin comprobante). Usa C1 `PorFechaLocalAsync` en lotes de 500 y `SolicitarComprobante.FormaDePagoAsync` (forma de la venta mayor de cada parte, S4).
+- Código: `Globales/SeleccionDeGlobal` (puro: periodo, qué entra con su motivo, partes, venta mayor) y `Globales/FacturaGlobal` (propuesta, emisión, sin comprobante). Usa C1 `PorFechaLocalAsync` en lotes de 500 y `SolicitarComprobante.MedirFormasAsync` (forma del comprobante mayor de cada parte, S4 y DEC-354).
 - `fis/0003`: `fis_comprobante.parte` y `global_viva_sucursal` (generada) con única `(global_viva_sucursal, periodo_desde, periodo_hasta, parte)`; parámetros `fis.global_periodicidad` (lista `diaria`/`mensual`, vacío = sin global; semanal fuera por F5), `fis.global_automatica` (`false`, sin uso aún) y `fis.global_maximo_documentos` (1000).
 - Claves: periodicidad por descripción en `c_Periodicidad` («Diario», «Mensual»), mes `MM` evaluado en `c_Meses`, año del periodo. `fis_comprobante.periodicidad` guarda la clave del SAT. `documento_folio` se llena por venta.
 - Orden de bloqueos al emitir: `core_idempotencia` → `core_serie_folio` (`fis.global`) → única `ampara_activo` por venta → única de global viva → bandeja de eventos. La carrera revierte al punto `fis_global` y responde la propuesta nueva.
@@ -73,6 +73,15 @@ Rutas `/api/v1/fis` (21, `no-store`): `GET|PUT /emisor`, `GET|PUT /sucursal`, `G
 - Periodo con global viva: `POST /globales` con ventas tardías responde 422 `fis.global.periodo_ya_emitido`; cómo ampararlas está por definir (F5). `formaPago` de la propuesta es nulo si las partes difieren. El objeto de impuesto se evalúa al día de la expedición.
 - Pruebas: `Pruebas/Integracion/Fiscal/FacturaGlobalPruebas` (CP-FIS-69, 70, 81) y `Pruebas/Unitarias/Fiscal/{SeleccionDeGlobal,ArmadoDeGlobal,PlazoDeLaGlobal}Pruebas`.
 - Pendiente: emisión automática (`fis.global_automatica`) y mutación 12.
+
+## Forma de pago sin desempate silencioso (IT-1358, DEC-354)
+- Reglas puras en `Globales/SeleccionDeGlobal.cs` (`ReglasDeFormaDePago`, `Mayores`, `PartesRetenidas`); la global por cobros las reutiliza. Cada comprobante: las claves que cubrieron su mayor importe (`MedirFormasAsync`). La global: la de su comprobante mayor, nunca la suma del periodo.
+- Empate (dentro del comprobante, o entre mayores con claves distintas): individual 422 `fis.forma_pago.empate_sin_seleccion`; en la global la parte queda `formaPagoPendiente` y se elige con `formasElegidas` y `fis.global.elegir_forma_pago` (bitácora `fis.global.forma_elegida` en CORE; en `fis_bitacora`, operación `elegirForma`). Elegir fuera o sin empate: `fis.forma_pago.seleccion_no_valida`. `fis.forma_pago.requerida` queda para «sin pagos conocidos».
+- Detención acotada: las partes sin empate salen. Lo retenido se guarda en `global_partes_retenidas` de las que salieron (`fis/0011`): solo eso se emite después, con su número de parte; lo llegado después sigue siendo `fis.global.periodo_ya_emitido`. El aviso de plazo cuenta lo retenido. Si todas las partes están empatadas no se guarda nada.
+- `tarjeta` (valor de prueba) sin clave en `fis_forma_pago`: empate entre `04` y `28` si decide; nunca se convierte.
+- Periodo sin ningún cobro: `fis.global.sin_cobros`; con cobros y todo excluido: `fis.global.sin_documentos`.
+- `forma_pago_origen`: `regla` o `elegida` (solo en la global). Las columnas de `fis/0011` viajan al central (`Sincronizacion/AplicadorDeFiscalTablas`): toda columna nueva de `fis_comprobante` va en esa lista.
+- Pendiente: desactivar `tarjeta` (migración de CORE); pantallas (IT-1398b): `facturar-dialogo`, `cancelar-sustituir` y `factura-consolidada` deben tratar `empate_sin_seleccion` como `requerida`.
 
 ## Avisos de preparación y cuentas de la cola (IT-112; punto 8 y punto 14)
 - `GET /preparacion`, `cola`: `pendientes` = entradas vivas de `fis_cola` de la sucursal en `pendiente` o `enviando`; `porConfirmar` = en `porConfirmar` (suman el `total` de `GET /cola`); `masAntiguaEn` = `creado_en` de la viva más antigua. `detenida` y `motivo` son de la empresa.

@@ -13,6 +13,9 @@ public static class PermisosDeFiscal
     public const string FacturaCancelar = "fis.factura.cancelar";
     public const string GlobalEmitir = "fis.global.emitir";
 
+    /// <summary>Elegir la forma de pago de una global cuando hay empate (DEC-354 punto 3).</summary>
+    public const string GlobalElegirFormaPago = "fis.global.elegir_forma_pago";
+
     /// <summary>Emisor, sucursal fiscal, certificado y credenciales del proveedor. Alcance de empresa.</summary>
     public const string EmisorAdministrar = "fis.emisor.administrar";
 
@@ -22,7 +25,7 @@ public static class PermisosDeFiscal
     /// <summary>Consultar y descargar comprobantes.</summary>
     public const string ComprobanteConsultar = "fis.comprobante.consultar";
 
-    public static IReadOnlyList<string> Todos { get; } = [FacturaEmitir, FacturaCancelar, GlobalEmitir, EmisorAdministrar, ClaveAdministrar, ComprobanteConsultar];
+    public static IReadOnlyList<string> Todos { get; } = [FacturaEmitir, FacturaCancelar, GlobalEmitir, GlobalElegirFormaPago, EmisorAdministrar, ClaveAdministrar, ComprobanteConsultar];
 }
 
 /// <summary>Parámetros de FIS que ya tienen definición (<c>database/migrations/fis</c>). El resto del punto 5 llega con la iteración que los usa.</summary>
@@ -99,6 +102,7 @@ public static class DeclaracionFiscal
             new(PermisosDeFiscal.FacturaEmitir, "Facturar una venta y capturar los datos fiscales del receptor", RolesSemilla: [Administrador, Gerente, Supervisor, Vendedor, Cajero, Administrativo, Asesor]),
             new(PermisosDeFiscal.FacturaCancelar, "Cancelar o sustituir una factura, hasta el límite por importe del rol", AdmiteLimite: true, RolesSemilla: [Administrador, GerenteConLimite, Administrativo]),
             new(PermisosDeFiscal.GlobalEmitir, "Emitir la factura global del periodo", RolesSemilla: [Administrador, Administrativo]),
+            new(PermisosDeFiscal.GlobalElegirFormaPago, "Elegir la forma de pago de la factura global cuando hay empate", RolesSemilla: [Administrador, Administrativo]),
             new(PermisosDeFiscal.EmisorAdministrar, "Administrar el emisor, el certificado de sello y las credenciales del proveedor", ExigeAlcanceDeEmpresa: true, RolesSemilla: [Administrador]),
             new(PermisosDeFiscal.ClaveAdministrar, "Administrar las claves del SAT por concepto y categoría y las correspondencias de unidades, impuestos y formas de pago", RolesSemilla: [Administrador, Administrativo]),
             new(PermisosDeFiscal.ComprobanteConsultar, "Consultar y descargar comprobantes fiscales", RolesSemilla: [Administrador, Gerente, Supervisor, Vendedor, Cajero, Administrativo, Asesor]),

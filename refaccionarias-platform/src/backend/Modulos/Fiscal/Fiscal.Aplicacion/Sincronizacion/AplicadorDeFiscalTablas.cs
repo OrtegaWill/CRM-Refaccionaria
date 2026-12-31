@@ -63,7 +63,7 @@ public static class TablasDeFiscalReplicadas
             Columnas(
                 "id:g sucursal_id:g tipo:t estado:t requiere_atencion:b atencion_motivo:t ambiente:t proveedor:t proveedor_documento_id:t serie:t folio:t fecha:h zona_horaria:t "
                 + "emisor_rfc:t emisor_nombre:t emisor_regimen:t lugar_expedicion:t receptor_tercero_id:g receptor_rfc:t receptor_nombre:t receptor_regimen:t receptor_codigo_postal:t "
-                + "uso_cfdi:t forma_pago:t metodo_pago:t moneda:t subtotal:d descuento:d impuestos:d total:d ajuste_total:d certificado_id:g certificado_numero:t catalogo_version_id:g "
+                + "uso_cfdi:t forma_pago:t forma_pago_origen:t forma_pago_elegida_por:g forma_pago_elegida_en:f global_partes_retenidas:t metodo_pago:t moneda:t subtotal:d descuento:d impuestos:d total:d ajuste_total:d certificado_id:g certificado_numero:t catalogo_version_id:g "
                 + "armado_numero:n periodo_desde:D periodo_hasta:D periodicidad:t parte:n sustituye_a_id:g reintento_de_id:g uuid:t timbrado_en:f certificado_sat:t rechazo_codigo:t "
                 + "rechazo_mensaje:t cancelacion_motivo:t cancelacion_id:g cancelacion_sustituto_uuid:t cancelacion_solicitada_en:f cancelado_en:f cancelacion_rechazo:t" + Auditoria),
             [

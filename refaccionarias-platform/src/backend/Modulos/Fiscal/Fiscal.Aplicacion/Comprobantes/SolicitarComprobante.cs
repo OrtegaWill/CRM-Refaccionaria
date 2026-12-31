@@ -8,6 +8,7 @@ using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
+using Plataforma.Fiscal.Aplicacion.Globales;
 using Plataforma.Fiscal.Aplicacion.Proveedores;
 using Plataforma.Fiscal.Contratos;
 using Plataforma.Fiscal.Dominio.Armado;
@@ -550,8 +551,8 @@ public sealed partial class SolicitarComprobante(
     }
 
     /// <summary>
-    /// Punto 11. Crédito habilitado: <c>PPD</c> y <c>99</c>. Contado pagado: <c>PUE</c> y la forma con que se pagó la mayor parte, sumando por clave del SAT los pagos de C2, el saldo a
-    /// favor y los anticipos de C1 según <c>fis_forma_pago</c>. Empate o sin pagos conocidos: la elige la persona entre las opciones.
+    /// Punto 11. Crédito habilitado: <c>PPD</c> y <c>99</c>. Contado pagado: <c>PUE</c> y la forma que cubrió el mayor importe (<see cref="MedirFormasAsync"/>). Con empate la elige la
+    /// persona entre las empatadas, sin desempate silencioso (DEC-354); sin pagos conocidos, entre las configuradas. Pedir otra forma, o una sin empate, se rechaza.
     /// </summary>
     internal async Task<Resultado<FormaElegida>> FormaDePagoAsync(SesionActual sesion, DocumentoParaIntegracion integrado, string? pedida, CancellationToken ct)
     {
@@ -560,12 +561,50 @@ public sealed partial class SolicitarComprobante(
             return Resultado.Correcto(new FormaElegida(FormaPorDefinir, MetodoCredito));
         }
 
+        var medidas = await MedirFormasAsync(sesion, integrado, ct);
+        if (!medidas.EsCorrecto)
+        {
+            return Resultado.Fallo<FormaElegida>(medidas.Error!);
+        }
+
+        var (ganadoras, configuradas) = (medidas.Valor.Ganadoras, medidas.Valor.Configuradas);
+        if (ganadoras.Count == 0)
+        {
+            return pedida is not null && configuradas.Contains(pedida, StringComparer.Ordinal)
+                ? Resultado.Correcto(new FormaElegida(pedida, MetodoContado))
+                : Resultado.Fallo<FormaElegida>(ErroresFiscales.FormaPagoRequerida(configuradas));
+        }
+
+        if (ganadoras is [var unica])
+        {
+            return pedida is null || string.Equals(pedida, unica, StringComparison.Ordinal)
+                ? Resultado.Correcto(new FormaElegida(unica, MetodoContado))
+                : Resultado.Fallo<FormaElegida>(ErroresFiscales.FormaPagoSeleccionNoValida(ganadoras));
+        }
+
+        if (pedida is null)
+        {
+            return Resultado.Fallo<FormaElegida>(ErroresFiscales.FormaPagoEmpate(ganadoras));
+        }
+
+        return ganadoras.Contains(pedida, StringComparer.Ordinal)
+            ? Resultado.Correcto(new FormaElegida(pedida, MetodoContado))
+            : Resultado.Fallo<FormaElegida>(ErroresFiscales.FormaPagoSeleccionNoValida(ganadoras));
+    }
+
+    /// <summary>
+    /// Las claves que cubrieron el mayor importe de una venta: los pagos de C2, el saldo a favor y los anticipos de C1 sumados por clave del SAT según <c>fis_forma_pago</c>. La
+    /// tarjeta histórica sin clave configurada no se convierte: queda entre crédito y débito, si están vigentes en el catálogo cargado (DEC-354 punto 5).
+    /// </summary>
+    internal async Task<Resultado<FormasMedidas>> MedirFormasAsync(SesionActual sesion, DocumentoParaIntegracion integrado, CancellationToken ct)
+    {
         var correspondencias = await sql.ListarAsync(
             "SELECT origen, forma_clave, clave_sat FROM fis_forma_pago WHERE empresa_id = @e", l => Tuple.Create(l.GetString(0), l.GetString(1), l.GetString(2)), ct, ("@e", sesion.EmpresaId));
         string? Sat(string origen, string forma) => correspondencias.FirstOrDefault(c => c.Item1 == origen && c.Item2 == forma)?.Item3;
 
         var sumas = new Dictionary<string, decimal>(StringComparer.Ordinal);
         var sinCorrespondencia = new List<object>();
+        var tarjetaSinClave = 0m;
         void Sumar(string origen, string forma, decimal importe)
         {
             if (importe <= 0)
@@ -576,6 +615,10 @@ public sealed partial class SolicitarComprobante(
             if (Sat(origen, forma) is { } clave)
             {
                 sumas[clave] = sumas.GetValueOrDefault(clave) + importe;
+            }
+            else if (origen == "forma" && forma == ReglasDeFormaDePago.TarjetaHistorica)
+            {
+                tarjetaSinClave += importe;
             }
             else
             {
@@ -593,22 +636,33 @@ public sealed partial class SolicitarComprobante(
 
         Sumar("saldoFavor", string.Empty, integrado.ImporteSaldoFavor);
         Sumar("anticipo", string.Empty, integrado.ImporteAnticipos);
+
+        var candidatas = new List<string>();
+        if (tarjetaSinClave > 0)
+        {
+            var version = await catalogos.VigenteAsync(ct);
+            foreach (var clave in version is null ? [] : ReglasDeFormaDePago.ClavesDeTarjetaHistorica)
+            {
+                if ((await catalogos.EvaluarUnaAsync(version!.Id, CatalogosDelSat.FormaPago, clave, integrado.FechaLocal, ct)).Estado == EstadoDeClave.Vigente)
+                {
+                    candidatas.Add(clave);
+                }
+            }
+
+            if (candidatas.Count == 0)
+            {
+                sinCorrespondencia.Add(new { origen = "forma", forma = ReglasDeFormaDePago.TarjetaHistorica });
+            }
+        }
+
         if (sinCorrespondencia.Count > 0)
         {
-            return Resultado.Fallo<FormaElegida>(ErroresFiscales.ClavesFaltantes(sinCorrespondencia));
+            return Resultado.Fallo<FormasMedidas>(ErroresFiscales.ClavesFaltantes(sinCorrespondencia));
         }
 
-        var mayor = sumas.Count == 0 ? 0m : sumas.Values.Max();
-        var opciones = sumas.Count == 0 ? correspondencias.Select(c => c.Item3).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList()
-            : sumas.Where(s => s.Value == mayor).Select(s => s.Key).Order(StringComparer.Ordinal).ToList();
-        if (opciones.Count == 1 && sumas.Count > 0)
-        {
-            return Resultado.Correcto(new FormaElegida(opciones[0], MetodoContado));
-        }
-
-        return pedida is not null && opciones.Contains(pedida, StringComparer.Ordinal)
-            ? Resultado.Correcto(new FormaElegida(pedida, MetodoContado))
-            : Resultado.Fallo<FormaElegida>(ErroresFiscales.FormaPagoRequerida(opciones));
+        return Resultado.Correcto(new FormasMedidas(
+            ReglasDeFormaDePago.Ganadoras(sumas, tarjetaSinClave, candidatas),
+            [.. correspondencias.Select(c => c.Item3).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)]));
     }
 
     /// <summary><c>fis.ajuste_centavos_maximo</c> en pesos; vacío o ilegible: sin ajuste (null).</summary>
@@ -714,6 +768,9 @@ public sealed partial class SolicitarComprobante(
     private sealed record ClaveLeida(Guid? ConceptoId, Guid? CategoriaId, string ClaveProducto, string? ClaveUnidad, string? ObjetoImpuesto);
 
     internal sealed record FormaElegida(string Forma, string Metodo);
+
+    /// <summary><see cref="Ganadoras"/> vacía: no se conocen los pagos; <see cref="Configuradas"/> son las claves de <c>fis_forma_pago</c> de la empresa.</summary>
+    internal sealed record FormasMedidas(IReadOnlyList<string> Ganadoras, IReadOnlyList<string> Configuradas);
 
     internal sealed record Sustitucion(Guid OriginalId, string OriginalUuid);
 }
