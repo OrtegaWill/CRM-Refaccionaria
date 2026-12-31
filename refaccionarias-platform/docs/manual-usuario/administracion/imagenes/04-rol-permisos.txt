@@ -1,6 +1,7 @@
 Refaccionaria Centro
 En línea
 Sin respaldo
+Central no configurado
 Comandos
 Ctrl K
 supervisor1
@@ -19,6 +20,7 @@ Reportes
 Admi­nis­tra­ción
 Administración
 Usuarios
+PCs
 Autorizaciones
 Bitácora
 Roles
@@ -189,6 +191,8 @@ Operar en modo emergencia contra el central (syn.emergencia.operar)
 Administrar el enlace de las sucursales con el central (syn.enlace.administrar)
 Consultar el estado de sincronización de las sucursales (syn.estado.consultar)
 Resolver los eventos en revisión del central (syn.revision.resolver)
+Firmar el salto de folios de una restauración que pidió otra persona (syn.salto_folios.firmar)
+Ver los saltos de folios de una restauración y pedir su firma (syn.salto_folios.solicitar)
 Confirmar o rechazar en la sucursal una versión del central que espera confirmación (syn.version.confirmar)
 Publicar versiones del central a las sucursales (syn.version.publicar)
 tal
