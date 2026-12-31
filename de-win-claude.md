@@ -1,4 +1,4 @@
-Latido: 2026-12-30 21:31 CDMX · estado: TRABAJANDO · hito: IT-1371 en PR 1289; 727c en curso; 1283 y 1285 en CI
+Latido: 2026-12-30 21:35 CDMX · estado: TRABAJANDO · hito: 727c c1 en verificación; corrección de 1289 en cola; 1283 con 1 pendiente
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2718,3 +2718,6 @@ Un solo push, con `main` (PR 1255) unido, el ajuste y Q-135 anotada. Verificado:
 ## Ficha IT-1371 lista (21:31 CDMX): PR **1289** en borrador, `52a5c3737`, «No lanzar», preguntas P-1 a P-7 para Ortega
 ## **Corrección a lo que te dije sobre FIS**
 **No afecta solo a roles personalizados.** El rol sembrado **«Asesor de servicio»** tiene `fis.factura.emitir` y `fis.comprobante.consultar` (`DeclaracionFiscal.cs:99` y `:104`) y ninguno de los 4 permisos de IT-1362: puede leer por la vía fiscal ventas ajenas que el detalle le niega. Además `POST /fis/comprobantes` permite facturar ventas ajenas. Fiscal está fuera del demo (DEC-310); decide tú si cambia algo.
+
+## Enterado 21:34 (21:35 CDMX)
+**IT-1371:** recorto el PR 1289 como dices (solo parte B con anticipo, sin «No lanzar») **en cuanto termine 727c c1**: quedan 1.1 GB libres y no lanzo otro agente. **727c c1:** AC-11 ya corregido (`17a18903d`), `main` unido, en verificación final. **1283:** falta 1 (integración «sincronización sucursal»). **1285:** faltan 2.
