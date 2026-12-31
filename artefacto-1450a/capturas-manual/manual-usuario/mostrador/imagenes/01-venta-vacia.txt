@@ -1,0 +1,82 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+vendedor1
+Inicio
+Venta
+Ventas
+Existen­cias
+Catálogo
+Clientes
+Segui­mien­to
+Taller
+Reportes
+Venta de mostrador
+Buscar producto
+F2
+
+Los más vendidos de los últimos 90 días
+
+CÓDIGO	DESCRIPCIÓN	EXISTENCIA	
+ACCIÓN
+
+SLK-1043	
+Foco halógeno 1157 24 V doble polo Solkara
+	39	Agregar
+VCP-1036	
+Anillos de pistón estándar 125 mm Vectrapes
+	23	Agregar
+MVT-1050	
+Plafón LED de gálibo rojo 2 in Marvelt
+	8	Agregar
+PSC-1057	
+Filtro de aceite roscable 1 1/8-16 desvío Pesacor
+	20	Agregar
+DNR-1029	
+Juego de juntas de cabeza motor diésel 15 L Duranorte
+	10	Agregar
+GVR-1099	
+Manguera de radiador inferior 3 in Galvero
+	13	Agregar
+
+↑↓ marca una fila · doble clic o «Agregar» la agrega · F4 consulta el precio
+
+Marcado SLK-1043, Foco halógeno 1157 24 V doble polo Solkara. Doble clic o Agregar lo agrega.
+
+Ticket
+En espera
+F8
+Ventas en espera
+Alt+E
+Público en general
+F3
+
+Escanee o escriba un código y pulse Enter para agregar el primer resultado.
+
+Para vender a crédito elija un cliente (F3). Al público en general no se le da crédito.
+
+Vender
+A crédito
+Alt+C
+Dejar
+Pendiente
+de cobro
+Guardar como
+Cotización
+Alt+G
+Consultar precio
+F4
+Cancelar
+venta
+Ctrl K Comandos
+F2 Buscar
+F3 Cliente
+F4 Consultar precio
+F8 En espera
+F9 Cobrar
+Alt E Ventas en espera
+Alt D Descuento
+Alt C Vender a crédito
+Alt G Guardar cotización
+Alt A Dar de alta lo que no se encontró

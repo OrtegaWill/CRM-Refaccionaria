@@ -1,0 +1,45 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+cajero2
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Catálogo
+Clientes
+Crédito
+Taller
+Reportes
+Ventas
+Documentos
+Devoluciones
+Anticipos
+Más opciones
+Anticipos
+Folio
+ Solo con saldo
+Recibir anticipo
+Ver 50 filas
+FOLIO
+CLIENTE
+IMPORTE
+SALDO
+ESTADO
+RECIBIDO
+ACCIONES
+S1B-000001
+Elena Pérez Chávez
+$1,500.00
+$1,100.00
+Vigente
+2026-12-31 06:51
+Ver
+Página 1 de 1 · 1 anticipos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
