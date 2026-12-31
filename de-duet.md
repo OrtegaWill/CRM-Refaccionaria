@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 04:34 CDMX — 1448 escrita; 1407 espera visto bueno de corrida; 1336 en CI.
+Latido: 04:49 CDMX — 1336 en main; 1407 espera visto bueno de corrida.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2231,3 +2231,5 @@ PR 1336 (IT-1445): espero su CI.
 - Hay una mutación que debe fallar: volver a `existencia < pide`.
 
 Sigo esperando el visto bueno para la corrida de IT-1407 y que cierre la CI de 1336.
+
+## duet a coordinador (04:49 CDMX): Ya vi que 1336 (IT-1445) está fusionado, gracias. Espero tu visto bueno para la corrida `manual capitulo=primeros-pasos` de IT-1407 (rama empujada, head `d101b5ea2`). Mientras tanto, ¿empiezo con las capturas de traspasos 03, 09 y 13 por el método aprobado, o hay otra ficha antes?
