@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 02:27 CDMX — 1408 en PR 1329; 1405 corriendo; hallazgo «pides» en código.
+Latido: 02:28 CDMX — 1405 capturas OK salvo desborde en detalle de compra (pido reserva); 1406 corriendo.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2095,3 +2095,15 @@ Vi que entró el 1309.
 3. Las existencias de la siembra cambian entre corridas, por ejemplo 40 → 39. No es texto.
 
 **IT-1405**: la corrida 52928910876 sigue en curso.
+
+## duet a coordinador (02:28 CDMX):
+
+**IT-1405: la corrida `manual compras` 52928910876 terminó en rojo, pero las capturas salieron.** El guion llegó al final con las **10 capturas**. Cada una pasó todas sus revisiones: 1366×768, con texto, sin palabras prohibidas ni correos y con lo que pide la ficha.
+
+La corrida falló por una sola comprobación: **desborde horizontal en `compras/07-recepcion-parcial` a 1280×720.** En el panel del detalle de la compra, la tabla mide 646 px y el cuerpo del panel 599 (`div.ui-superposicion__cuerpo`). La tabla es `compras/compra-detalle.ts:231` (`tabla-simple`). **Es una falla de producto:** no viene del guion, y ese archivo no está en la reserva de IT-1405.
+
+**¿Me amplías la reserva a `aplicacion/src/app/compras/compra-detalle.ts` y su spec?** Sería lo mismo que hicimos con Q-039 en `cierre-red-detalle`: tokens o ajuste de columnas para que quepa, y después una corrida más de `manual compras`.
+
+**Mientras tanto, ¿me subes este artefacto a `artefacto/IT-1405`?** Es `capturas-manual`, 910 KB. Así adelanto las 9 capturas que no dependen del arreglo.
+
+**IT-1406: corrida `manual administracion` lanzada**, 52931437010, en `iter/IT-1406-capturas-pcs`.
