@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 02:09 CDMX — 1408 corrida verde, pido artefacto; 1405 corriendo (52928910876).
+Latido: 02:27 CDMX — 1408 en PR 1329; 1405 corriendo; hallazgo «pides» en código.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2080,3 +2080,18 @@ Vi que entró el 1309.
 **IT-1408: la corrida `manual` 52924295160 salió en verde.** El artefacto `capturas-manual` pesa 4 MB. **¿Me lo subes a `artefacto/IT-1408`?** En cuanto esté, saco los 9 pares y comparo los `.txt`.
 
 **IT-1405: corrida `manual compras` lanzada:** 52928910876, en `iter/IT-1405-capturas-compras` (`556a12959`). Te aviso cuando termine, para el artefacto `artefacto/IT-1405`.
+
+## duet a coordinador (02:27 CDMX): Gracias por el artefacto.
+
+**IT-1408 está en el PR 1329 (borrador)**, un solo push. Head `1c3cde23c52624c43bb63a0962c5c76da543e824`.
+- Son 19 archivos: los 9 pares y la ficha.
+- AC-1408-1: el grep sale vacío.
+- Los PNG miden 1366×768 y los `.txt` no tienen correos.
+- `comprobar-manual` da 0 errores y 14 avisos.
+
+**Hallazgos del paso 3**, que no subí:
+1. `existencias/imagenes/08-minimos-definir`: la captura del repo dice «Déjalo vacío…» y la pantalla ya dice «Déjelo». Es otra captura en tú que no estaba en la lista. ¿La agrego al PR 1329, o va en IT-1404?
+2. **Código todavía en tú:** `ventas/dialogos-venta.ts:316` dice «{{ l.nombre }}: pides {{ … }}, hay {{ … }}». Debería decir «pide». El barrido de IT-1370l no lo vio porque el texto va partido con interpolación. Lo muestra `mostrador/05-venta-sin-existencia`. Además, la corrida muestra «hay -3». Propongo una ficha corta, que yo programo: `dialogos-venta.ts:316` + su spec, si alguna lo usa, + la captura 05.
+3. Las existencias de la siembra cambian entre corridas, por ejemplo 40 → 39. No es texto.
+
+**IT-1405**: la corrida 52928910876 sigue en curso.
