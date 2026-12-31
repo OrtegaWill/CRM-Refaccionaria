@@ -181,7 +181,7 @@ public sealed class FormaDePagoDeLaGlobalPruebas(MySqlDesechable mysql) : Prueba
         var r = await EmitirAsync(w, 696m, 5);
         Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
         Assert.Equal("28", await FormaDeAsync(w, 1));
-        Assert.Equal(1, await w.E.ContarAsync("fis_comprobante", "forma_pago_elegida_por IS NULL AND forma_pago_elegida_en IS NULL AND global_partes_retenidas IS NULL"));
+        Assert.Equal(1, await w.E.ContarAsync("fis_comprobante", "forma_pago_origen = 'regla' AND forma_pago_elegida_por IS NULL AND forma_pago_elegida_en IS NULL AND global_partes_retenidas IS NULL"));
         Assert.Equal(0, await w.E.ContarAsync("core_bitacora", "accion = 'fis.global.forma_elegida'"));
     }
 

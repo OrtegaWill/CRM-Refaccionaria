@@ -1,5 +1,5 @@
 -- fis/0011: forma de pago de la factura global por el comprobante mayor (DEC-354, IT-1358). Aditiva: columnas nulas, sin tocar datos.
--- forma_pago_origen: 'elegida' cuando una persona resolvió un empate; con su usuario y momento.
+-- forma_pago_origen: 'regla' si salió del comprobante mayor; 'elegida' si una persona resolvió un empate, con su usuario y momento.
 -- global_partes_retenidas: en las globales que sí salieron, las partes del mismo periodo detenidas por un empate, con sus ventas. Las distingue de una venta que llegó tarde.
 
 ALTER TABLE fis_comprobante

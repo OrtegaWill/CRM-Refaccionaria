@@ -21,7 +21,7 @@ public sealed record CuentasDeFiscal() : CuentasDelModulo(
         "0008_tolerancia_de_centavos:6af430dfbabf",
         "0009_emisor_en_proveedor:1283a0f7e3d0",
         "0010_certificado_opcional_si_sella_el_proveedor:e4b643669a27",
-        "0011_eleccion_de_forma_de_la_global:b179884f60e0",
+        "0011_eleccion_de_forma_de_la_global:0ff8209678d2",
     ],
 
     // Revisar antes de facturar (IT-132) es de solo lectura y por contrato no pide idempotencia (SPEC-FIS-001 §6.1 punto 6).

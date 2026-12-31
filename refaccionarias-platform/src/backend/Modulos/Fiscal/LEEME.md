@@ -80,7 +80,8 @@ Rutas `/api/v1/fis` (21, `no-store`): `GET|PUT /emisor`, `GET|PUT /sucursal`, `G
 - Detención acotada: las partes sin empate salen. Lo retenido se guarda en `global_partes_retenidas` de las que salieron (`fis/0011`): solo eso se emite después, con su número de parte; lo llegado después sigue siendo `fis.global.periodo_ya_emitido`. El aviso de plazo cuenta lo retenido. Si todas las partes están empatadas no se guarda nada.
 - `tarjeta` (valor de prueba) sin clave en `fis_forma_pago`: empate entre `04` y `28` si decide; nunca se convierte.
 - Periodo sin ningún cobro: `fis.global.sin_cobros`; con cobros y todo excluido: `fis.global.sin_documentos`.
-- Pendiente: `forma_pago_origen = regla` (hoy queda nulo) y las columnas nuevas en la réplica al central (`Sincronizacion/AplicadorDeFiscalTablas`); desactivar `tarjeta` (migración de CORE); pantallas (IT-1398b): `facturar-dialogo`, `cancelar-sustituir` y `factura-consolidada` deben tratar `empate_sin_seleccion` como `requerida`.
+- `forma_pago_origen`: `regla` o `elegida` (solo en la global). Las columnas de `fis/0011` viajan al central (`Sincronizacion/AplicadorDeFiscalTablas`): toda columna nueva de `fis_comprobante` va en esa lista.
+- Pendiente: desactivar `tarjeta` (migración de CORE); pantallas (IT-1398b): `facturar-dialogo`, `cancelar-sustituir` y `factura-consolidada` deben tratar `empate_sin_seleccion` como `requerida`.
 
 ## Avisos de preparación y cuentas de la cola (IT-112; punto 8 y punto 14)
 - `GET /preparacion`, `cola`: `pendientes` = entradas vivas de `fis_cola` de la sucursal en `pendiente` o `enviando`; `porConfirmar` = en `porConfirmar` (suman el `total` de `GET /cola`); `masAntiguaEn` = `creado_en` de la viva más antigua. `detenida` y `motivo` son de la empresa.

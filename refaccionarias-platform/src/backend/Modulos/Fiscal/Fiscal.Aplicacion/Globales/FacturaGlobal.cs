@@ -663,7 +663,7 @@ public sealed class FacturaGlobal(
             "ajuste_total, certificado_id, certificado_numero, catalogo_version_id, armado_numero, periodo_desde, periodo_hasta, periodicidad, parte, creado_en, creado_por, dispositivo_id, version, " +
             "forma_pago_origen, forma_pago_elegida_por, forma_pago_elegida_en, global_partes_retenidas) " +
             "VALUES (@id, @e, @s, @tipo, 'pendiente', 0, @amb, @prov, @serie, @folio, @fecha, @zona, @erfc, @enom, @ereg, @lugar, NULL, @rrfc, @rnom, @rreg, @rcp, @uso, @forma, @metodo, @moneda, " +
-            "@sub, 0, @imp, @total, 0, @cert, @certnum, @cat, 1, @desde, @hasta, @periodicidad, @parte, @ahora, @u, @dsp, 1, IF(@elegida IS NULL, NULL, 'elegida'), @elegida, IF(@elegida IS NULL, NULL, @ahora), @retenidas)",
+            "@sub, 0, @imp, @total, 0, @cert, @certnum, @cat, 1, @desde, @hasta, @periodicidad, @parte, @ahora, @u, @dsp, 1, IF(@elegida IS NULL, 'regla', 'elegida'), @elegida, IF(@elegida IS NULL, NULL, @ahora), @retenidas)",
             ct,
             [.. origen, .. es, ("@id", id), ("@tipo", Tipo), ("@amb", c.Emisor.Ambiente), ("@prov", c.Emisor.Proveedor), ("@serie", serie), ("@folio", folio), ("@fecha", c.Fecha), ("@zona", c.Zona),
                 ("@erfc", c.Emisor.Rfc), ("@enom", comprobante.Encabezado.Emisor.Nombre), ("@ereg", c.Emisor.Regimen), ("@lugar", c.CodigoPostal), ("@rrfc", receptor.Rfc), ("@rnom", receptor.Nombre),
