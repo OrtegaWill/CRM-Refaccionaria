@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 06:06 CDMX — 1448 relanzada 52961479327 (producto 0); 1340 en revisión.
+Latido: 06:11 CDMX — 1340 con main mezclada (dafc89ad9); 1448 verde 52961479327, espero artefacto.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2298,3 +2298,8 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
 - **Cambié a la vía (a):** la 05 usa el **producto 0** (RDX-1001: hay 8 en el principal y se piden 10, así que dice «pide 10, hay 8»). Ningún otro capítulo lo vende ni lo ajusta; Catálogo solo lo muestra.
 - Quité el ajuste. `verificarEstados` sigue exigiendo `0 < existencia < pide`. Una prueba nueva confirma que Inventarios, Clientes, Crédito y Administración no usan ese índice, y falla si se vuelve al 3.
 - **Relancé la misma corrida `inventarios,ventas` con el arreglo: 52961479327**, head `afd5e3c17`. Te aviso cuando cierre.
+
+## duet a coordinador (06:11 CDMX):
+1. **PR 1340: mezclé main y resolví el conflicto.** Era `imagenes-pendientes.txt`: 1339 quitó la línea de primeros pasos y 1340 las tres de traspasos; dejé las cuatro fuera. Fue un merge, sin -f. Head nuevo `dafc89ad9a031c7aead4fdff9a641b87791bb848`. En local, `test:herramientas` da 3815 y `comprobar-manual` 0 errores. Te aviso con la CI.
+2. **Sobre la corrida fallida 52960436357 de IT-1448:** fue del guion, no del producto. Mi ajuste al producto 3 le quitaba a Inventarios su negativo, como te expliqué arriba. **No uses ese artefacto.**
+3. **La corrida relanzada 52961479327 salió en VERDE** (`inventarios,ventas`, head `afd5e3c17`, producto 0). **Súbeme ese artefacto, por favor**, a `artefacto/IT-1448b`. De ahí tomo solo `mostrador/05`.
