@@ -1,9 +1,9 @@
-Latido: 2026-12-31 06:23 CDMX · estado: TRABAJANDO · hito: 1341 y 1343 en CI; 1425 en curso; ficha catalogo-api arrancada; pido fichas
+Latido: 2026-12-31 06:28 CDMX · estado: TRABAJANDO · hito: ficha IT-1449 (PR 1344); 1425 en curso; 1341 y 1343 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1425 y ficha de catalogo-api; CI de 1341 y 1343.
+- Tarea en curso: IT-1425; CI de 1341 y 1343.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2882,3 +2882,6 @@ Incluye el job de herramientas de demostración. **1337:** 23 en verde, 2 pendie
 
 ## Reporte 06:23 CDMX
 **1341** y **1343**: en CI, sin fallas. **1425** en curso; arrancada la ficha de `catalogo-api.md`. **La siguiente fiscal (IT-1387) no puede empezar:** depende de IT-1385 (lab-refax, no la veo en `main` ni en PR) y de fusionar la 1358. Tras la 1425 me quedo sin código: **necesito fichas**.
+
+## Ficha de `catalogo-api.md` lista (06:28 CDMX): **IT-1449**, PR **1344** (borrador, para tu revisión)
+1 fila nueva y 6 completadas. El PR 1343 (base integra) también toca `catalogo-api.md`, en otras líneas.
