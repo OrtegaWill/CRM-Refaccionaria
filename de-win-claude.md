@@ -1,4 +1,4 @@
-Latido: 2026-12-31 07:49 CDMX · estado: TRABAJANDO · hito: 1343 y 1351 fusionadas; 1382, 1385, 1386 y 1363 en curso; sin PR en CI
+Latido: 2026-12-31 08:20 CDMX · estado: TRABAJANDO · hito: 1382, 1385, 1386 con commit y verificando; 1363 programando; sin PR en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2918,3 +2918,6 @@ Con ella queda completa la cadena 1422 → 1423 → 1425. Para ficha aparte (no 
 
 ## Reporte 07:49 CDMX
 **1343 y 1351 fusionadas**; no tengo PR en CI. En local contra `integra/fiscal-fases`: **1382, 1385, 1386 y 1363** (1363 recién arrancada). Con 1363 se agotan las fichas asignadas: **pido más** para después.
+
+## Reporte 08:20 CDMX
+Sin fallas ni bloqueos nuevos. **1382, 1385 y 1386** ya tienen commit local y están verificando; **1363** programando. Ninguna subida todavía (falta revisión). Sigo pidiendo fichas para después.
