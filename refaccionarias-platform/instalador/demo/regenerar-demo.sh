@@ -20,7 +20,9 @@ done
 [[ "$dias" =~ ^[0-9]+$ ]] || { echo "--dias no es válido" >&2; exit 2; }
 [ -n "$salida" ] || { echo "Falta --salida" >&2; exit 2; }
 for r in $rids; do case "$r" in linux-x64|win-x64) ;; *) echo "--rids: linux-x64 y/o win-x64" >&2; exit 2;; esac; done
-for c in dotnet docker python3 gzip; do command -v "$c" > /dev/null || { echo "Falta el programa '$c'." >&2; exit 2; }; done
+programas="dotnet docker python3 gzip openssl sha256sum tar"
+case " $rids " in *" win-x64 "*) programas="$programas zip unzip";; esac   # IT-1411: el paquete de Windows se arma y se revisa con zip y unzip
+for c in $programas; do command -v "$c" > /dev/null || { echo "Falta el programa '$c'." >&2; exit 2; }; done
 
 aqui="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 plataforma="$(cd "$aqui/../.." && pwd)"

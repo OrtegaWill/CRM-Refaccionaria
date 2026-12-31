@@ -54,3 +54,18 @@ echo 'PASA   (g) --estricto'
 [ "$(codigo --fuentes "$T/src" "$T/docs/no-existe.md")" = 2 ] || falla "ruta inexistente debe salir 2"
 [ "$(codigo --fuentes "$T/src")" = 2 ] || falla "sin ruta debe salir 2"
 echo 'PASA   (h) ruta inexistente'
+
+mkdir -p "$T/ex/docs/manual-usuario" "$T/ex/docs/otro"
+for f in manual-usuario/GUIA-DE-ESTILO.md manual-usuario/PLANTILLA-CAPITULO.md manual-usuario/README.md manual-usuario/otro.md otro/README.md; do
+  printf 'Falta: «Frase que no existe en pantallas»\n' > "$T/ex/docs/$f"
+done
+correr "$T/ex/docs"
+tiene 'manual-usuario/otro.md:1:' 'otro.md del manual sí se revisa'
+tiene 'otro/README.md:1:' 'README.md fuera del manual sí se revisa'
+no_tiene 'GUIA-DE-ESTILO.md' 'la guía de estilo se excluye al recorrer'
+no_tiene 'PLANTILLA-CAPITULO.md' 'la plantilla se excluye al recorrer'
+no_tiene 'manual-usuario/README.md' 'el índice del manual se excluye al recorrer'
+tiene 'Citas: 2 revisadas, 2 sin coincidencia.' 'el resumen cuenta solo las 2 no excluidas'
+correr "$T/ex/docs/manual-usuario/GUIA-DE-ESTILO.md"
+tiene 'GUIA-DE-ESTILO.md:1:' 'una RUTA explícita sí se revisa'
+echo 'PASA   (j) exclusión de convenciones del manual'
