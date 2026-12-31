@@ -45,7 +45,7 @@ Para pocos productos, en **Capturar a mano** seleccione **Agregar línea** y esc
 | «Una existencia inicial solo entra a un producto sin movimientos en ese almacén.» <!-- error: inv.apertura.concepto_con_movimientos --> | El producto ya tiene movimientos. | Corrija su existencia con un ajuste o un conteo. |
 | «Falta la simulación previa. Simule de nuevo antes de aplicar.» <!-- error: inv.apertura.simulacion_requerida --> | No se ha simulado. | Simule. |
 | «El archivo o los datos cambiaron desde la simulación. Simule de nuevo antes de aplicar.» <!-- error: inv.apertura.simulacion_obsoleta --> | Algo cambió. | Simule de nuevo. |
-| «No sabemos si se aplicó. Reintenta: se vuelve a enviar exactamente lo mismo.» | No llegó la respuesta. | Seleccione **Reintentar**. |
+| «No sabemos si se aplicó. Reintente: se vuelve a enviar exactamente lo mismo.» | No llegó la respuesta. | Seleccione **Reintentar**. |
 
 ## Relacionado
 
