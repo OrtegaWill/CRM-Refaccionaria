@@ -1,0 +1,60 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+almacenista1
+Inicio
+Existen­cias
+Compras
+Catálogo
+Taller
+Reportes
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Solicitudes a sucursales
+Más opciones
+Solicitudes a otras sucursales
+Nueva solicitud
+Tipo
+Enviadas (las que pedimos)
+Estado
+Todos
+Ver 50 filas
+FOLIO
+SE PIDE A LA SUCURSAL
+ESTADO
+PRODUCTOS
+SOLICITADA EL
+
+No hay solicitudes con ese filtro
+
+Una solicitud pide mercancía a otra sucursal de la empresa; no mueve existencias hasta que el traspaso se envía.
+
+Actualizar
+Página 1 de 1 · 0 solicitudes
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Nueva solicitud a otra sucursal
+Pedir a la sucursal
+Refaccionaria Sucursal Norte
+Almacén que recibirá
+PRINCIPAL · Almacén principal
+Motivo (opcional)
+Productos
+Buscar producto
+Producto
+Elija un concepto
+Cantidad
+Agregar producto
+Producto	Cantidad	Acciones
+TVN-1008 · Tambor de freno 16.5 x 8 5/8 in 10 birlos Torvanta	4	Quitar
+KLM-1015 · Amortiguador de cabina ojo-perno 310 mm Kalmeda	2	Quitar
+Cancelar
+Enviar solicitud

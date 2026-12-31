@@ -1,0 +1,67 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+almacenista1
+Inicio
+Existen­cias
+Compras
+Catálogo
+Taller
+Reportes
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Traspasos a sucursal
+Más opciones
+Traspasos a sucursal
+Nuevo traspaso a sucursal
+Estado
+Todos
+Ver 50 filas
+FOLIO
+ORIGEN → DESTINO
+ESTADO
+PRODUCTOS
+SOLICITÓ
+ENVIADO EL
+S1T-000002
+PRINCIPAL · Almacén principal → Sucursal Refaccionaria Sucursal Norte
+Enviado
+2
+Benito Ramírez Olguín
+2026-12-31 05:45
+S1T-000001
+PRINCIPAL · Almacén principal → Sucursal Refaccionaria Sucursal Norte
+Autorizado
+2
+Benito Ramírez Olguín
+Página 1 de 1 · 2 traspasos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Traspaso S1T-000001
+
+Autorizado
+
+Folio
+S1T-000001
+Almacén de origen
+PRINCIPAL · Almacén principal
+Sucursal de destino
+Refaccionaria Sucursal Norte
+Motivo
+Surtido de la semana
+Solicitó
+Benito Ramírez Olguín
+Producto	Solicitado	Enviado
+TVN-1008 · Tambor de freno 16.5 x 8 5/8 in 10 birlos Torvanta	3	0
+KLM-1015 · Amortiguador de cabina ojo-perno 310 mm Kalmeda	2	0
+Cerrar
+Vista de impresión
+Enviar
