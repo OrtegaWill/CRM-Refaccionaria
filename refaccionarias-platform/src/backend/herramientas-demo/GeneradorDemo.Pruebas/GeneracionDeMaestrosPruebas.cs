@@ -224,6 +224,94 @@ public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClass
         Assert.Equal(4, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM tal_tecnico"));
         Assert.Equal(0, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM ter_contacto c JOIN ter_tercero t ON t.id = c.tercero_id WHERE t.tipo_persona = 'moral' AND c.nombre = t.nombre"));
     }
+
+    /// <summary>
+    /// IT-1424 (SPEC-DEMO-001 §4 «roles semilla copiados», AC-DEMO-09): (a) cada rol propio asignado concede exactamente los permisos y límites de la semilla de su
+    /// nombre; (b) los roles del guion conceden sus permisos clave, con códigos de permisos.md; (c) ningún usuario activo queda sin asignación vigente.
+    /// «Responsable de cartera» (IT-719, complementos.json) es el único rol propio que no copia una semilla: (a) lo fija en sus dos permisos de FIN, sin límite.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public async Task IT1424_AC_DEMO_09_Los_roles_de_la_demo_copian_su_semilla_y_conceden_lo_del_guion()
+    {
+        // Guardas: sin ellas, una base sin roles o sin usuarios pasaría en vacío. 10 copias más «Responsable de cartera», y 14 usuarios activos (textos.json).
+        Assert.Equal(11, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(DISTINCT r.id) FROM core_rol r JOIN core_asignacion_rol a ON a.rol_id = r.id WHERE r.es_semilla = 0"));
+        Assert.Equal(14, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM core_usuario WHERE estado = 'activo'"));
+
+        var fallas = new List<string>();
+        await using var conexion = new MySqlConnector.MySqlConnection(g.MySql.CadenaDe(g.Base));
+        await conexion.OpenAsync();
+
+        async Task AnotarAsync(string sql)
+        {
+            await using var comando = new MySqlConnector.MySqlCommand(sql, conexion);
+            await using var lector = await comando.ExecuteReaderAsync();
+            while (await lector.ReadAsync())
+            {
+                fallas.Add(lector.GetString(0));
+            }
+        }
+
+        // (a) En los dos sentidos: lo que falta en la copia y lo que le sobra. «<=>» compara también los límites nulos.
+        await AnotarAsync("""
+            WITH copia AS (SELECT DISTINCT r.id, r.nombre FROM core_rol r JOIN core_asignacion_rol a ON a.rol_id = r.id WHERE r.es_semilla = 0 AND r.nombre <> 'Responsable de cartera'),
+            par AS (SELECT c.id AS copia_id, c.nombre, s.id AS semilla_id FROM copia c LEFT JOIN core_rol s ON s.es_semilla = 1 AND s.nombre = c.nombre)
+            SELECT CONCAT('(a) ', nombre, ': no hay semilla con su nombre') FROM par WHERE semilla_id IS NULL
+            UNION ALL
+            SELECT CONCAT('(a) ', par.nombre, ': falta o cambia de límite ', p.codigo) FROM par
+              JOIN core_rol_permiso rp ON rp.rol_id = par.semilla_id JOIN core_permiso p ON p.id = rp.permiso_id
+              WHERE NOT EXISTS (SELECT 1 FROM core_rol_permiso x WHERE x.rol_id = par.copia_id AND x.permiso_id = rp.permiso_id AND x.limite <=> rp.limite)
+            UNION ALL
+            SELECT CONCAT('(a) ', par.nombre, ': sobra o cambia de límite ', p.codigo) FROM par
+              JOIN core_rol_permiso rp ON rp.rol_id = par.copia_id JOIN core_permiso p ON p.id = rp.permiso_id
+              WHERE par.semilla_id IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM core_rol_permiso x WHERE x.rol_id = par.semilla_id AND x.permiso_id = rp.permiso_id AND x.limite <=> rp.limite)
+            """);
+
+        const string Cartera = "SELECT COUNT(*) FROM core_rol r JOIN core_rol_permiso rp ON rp.rol_id = r.id JOIN core_permiso p ON p.id = rp.permiso_id "
+            + "WHERE r.es_semilla = 0 AND r.nombre = 'Responsable de cartera'";
+        var deCartera = await g.MySql.EscalarAsync(g.Base, Cartera);
+        var esperadosDeCartera = await g.MySql.EscalarAsync(g.Base, Cartera + " AND rp.limite IS NULL AND p.codigo IN ('fin.saldo_inicial.cargar', 'fin.saldo_inicial.autorizar_reversa')");
+        if (deCartera != 2 || esperadosDeCartera != 2)
+        {
+            fallas.Add($"(a) Responsable de cartera: concede {deCartera} permisos y {esperadosDeCartera} de los esperados; deben ser 2 y 2");
+        }
+
+        // (b) Literales propios (L4), de la matriz de permisos.md (la línea va al final de cada fila). «Usuarios»: los activos que tienen ese rol en la demo.
+        foreach (var (rol, permiso, usuarios) in new[]
+        {
+            ("Cajero", "pos.turno.abrir", 2), // permisos.md:142
+            ("Cajero", "pos.cobro.registrar", 2), // permisos.md:143
+            ("Cajero", "pos.corte.realizar", 2), // permisos.md:146
+            ("Gerente de sucursal", "pos.corte.autorizar_diferencia", 1), // permisos.md:147
+            ("Vendedor", "ven.venta.crear", 1), // permisos.md:129
+            ("Almacenista", "inv.ajuste.solicitar", 1), // permisos.md:103
+            ("Comprador", "com.compra.registrar", 1), // permisos.md:123
+        })
+        {
+            var conPermiso = await g.MySql.EscalarAsync(
+                g.Base,
+                "SELECT COUNT(DISTINCT u.id) FROM core_usuario u JOIN core_asignacion_rol a ON a.usuario_id = u.id JOIN core_rol r ON r.id = a.rol_id "
+                + "JOIN core_rol_permiso rp ON rp.rol_id = r.id JOIN core_permiso p ON p.id = rp.permiso_id "
+                + $"WHERE u.estado = 'activo' AND r.es_semilla = 0 AND r.nombre = '{rol}' AND p.codigo = '{permiso}'");
+            if (conPermiso != usuarios)
+            {
+                fallas.Add($"(b) {rol}: {permiso} lo tienen {conPermiso} usuarios activos y deben ser {usuarios}");
+            }
+        }
+
+        // (c) Vigente: de un rol propio y sobre una organización, empresa o sucursal que existe.
+        await AnotarAsync("""
+            SELECT CONCAT('(c) ', u.nombre_acceso, ': usuario activo sin asignación de rol vigente') FROM core_usuario u
+            WHERE u.estado = 'activo' AND NOT EXISTS (
+              SELECT 1 FROM core_asignacion_rol a JOIN core_rol r ON r.id = a.rol_id AND r.es_semilla = 0
+              WHERE a.usuario_id = u.id AND (
+                (a.tipo_alcance = 'sucursal' AND a.alcance_id IN (SELECT id FROM core_sucursal))
+                OR (a.tipo_alcance = 'empresa' AND a.alcance_id IN (SELECT id FROM core_empresa))
+                OR (a.tipo_alcance = 'organizacion' AND a.alcance_id IN (SELECT id FROM core_organizacion))))
+            """);
+
+        Assert.True(fallas.Count == 0, "AC-DEMO-09 (SPEC-DEMO-001 §4):\n" + string.Join('\n', fallas));
+    }
 }
 
 [Collection("GeneradorDemo")]
