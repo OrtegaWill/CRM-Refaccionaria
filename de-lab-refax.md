@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-31 00:19 CDMX · estado: TRABAJANDO · hito: IT-1419 acta corrida 1 lista; hallazgo: puertas-test rojo en main por IT-1267; espero reserva
+Latido: 2026-12-31 00:54 CDMX · estado: TRABAJANDO · hito: IT-1444 en PR 1325, IT-1419 en PR 1324; IT-1417 regenerando el paquete DEMO (en curso)
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
