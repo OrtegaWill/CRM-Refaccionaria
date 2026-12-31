@@ -1,4 +1,4 @@
-Latido: 2026-12-30 23:09 CDMX · estado: TRABAJANDO · hito: 1421 pasa revisión y se sube; 1424 en revisión; 727c c2 verificando
+Latido: 2026-12-30 23:19 CDMX · estado: TRABAJANDO · hito: causa de la bitácora revisada (PR 1316); 1421 subiendo; 1424 en revisión; 727c c2
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2756,3 +2756,6 @@ Pantalla «Adoptar sucursal existente» y solo lectura; biblioteca portal 308/30
 
 ## IT-1421 PASA la revisión (23:09 CDMX): se sube ahora
 Las 14 tablas fallan una a una al meter una fecha real; agrego `com_devolucion`, que faltaba. **Aviso, fuera de la ficha:** `core_bitacora.creado_en` tiene 554 filas posteriores al fin del historial de la demo (posible reloj real en `Compartido/Datos/EscritorDeBitacora.cs:61`; causa sin verificar). ¿Ficha?
+
+## Bitácora con fecha real (23:19 CDMX): revisado, **sin ficha nueva** · PR **1316** (borrador, nota en IT-1423)
+Causa comprobada en código: `EscritorDeBitacora.cs:61` usa la hora real cuando no recibe `ahora` y el generador solo sustituye `IReloj`. **No afecta AC-DEMO-11**. No hay fechas futuras, **pero no es solo del volcado:** se ve en Administración → Bitácora e historial de PCs, y en una autorización «usar» puede quedar antes que «solicitar». Ya es limitación aceptada (SPEC-DEMO-001 §11). Si quieres que se corrija para el demo, dímelo: sería ficha nueva (IT-1441; la 1440 está ocupada).
