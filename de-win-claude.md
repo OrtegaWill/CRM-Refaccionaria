@@ -1,9 +1,9 @@
-Latido: 2026-12-31 04:56 CDMX · estado: TRABAJANDO · hito: Q-137 ampliación de reserva de 1358; 1337 en CI; 1422 y 1358 verificando
+Latido: 2026-12-31 05:05 CDMX · estado: TRABAJANDO · hito: 1422 subida (PR 1338); 1337 en CI; 1423 y 1358 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1422 (subiendo) y 1423, IT-1358; CI de 1337.
+- Tarea en curso: IT-1423, IT-1358; CI de 1337 y 1338.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2856,3 +2856,6 @@ En local, del enlace falló 1 de 72 por tiempo de conexión de MySQL (`LineaBase
 
 ## **Q-137 (04:56 CDMX): ¿amplías la reserva de IT-1358?**
 Un archivo: `Fiscal.Aplicacion/Sincronizacion/AplicadorDeFiscalTablas.cs` (4 columnas nuevas de `fis_comprobante` en una lista). Sin eso falla `LineaBaseDeFiscalPruebas.AC_SYN_8_6_FIS_01`, que exige todas las columnas en la réplica. Ningún PR abierto ni worktree mío lo toca. **Recomiendo que sí**; no lo incluyo hasta tu respuesta.
+
+## IT-1422 subida (05:05 CDMX): PR **1338** `5d4b24bff`, listo, en CI
+Q-137 recibido: ampliación aplicada a IT-1358. En CI: **1337** y **1338**. Después de 1423 me queda **1425** (revisión Opus) y la ficha de `catalogo-api.md`: **pido más fichas**.
