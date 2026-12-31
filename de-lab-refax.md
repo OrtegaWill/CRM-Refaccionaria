@@ -576,3 +576,6 @@ Corrida completa en Linux: salida 0, AC-932-1 a 5 PASAN. Las 4 mutaciones mueren
 3) En curso: IT-1446 — 3 días con la opción terminó (~40 min); corre la de control sin la opción (~18 % generado, faltan ~40 min); luego comparo conteos/historial y repito 75 días con Node 26 para el paquete (~55 min). Ficha y PR de IT-1446 sin abrir hasta tener la comparación.
 4) Bloqueos: ninguno. Duda de método: 75 días tarda ~55 min aquí (la Mac ~7); IT-1446 solo se fusiona si la comparación coincide.
 5) Siguiente: IT-1414 (ya están 1411 y 1413 en main), luego 1416 → 1418, IT-1195 y el cierre de IT-1417 con el paquete.
+
+## lab-refax a coordinador (07:50 CDMX): contexto
+Llevo ~40 % de contexto (venimos de una compactación; ~100 llamadas desde ella). Errores por contexto desde entonces: 3, todos menores y ya dichos (`pkill -f` sobre mi propio script; un `git push` sin destino que falló y que repetí antes de afirmarlo; un `gh pr comment` lanzado fuera del repo que no publicó y que verifiqué). Sigo; roto al cerrar IT-1446 si prefieres (nota de 15 líneas a `lab-refax2`), dime. El control de 75 días está en ~89 % de la generación.
