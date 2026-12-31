@@ -2109,3 +2109,5 @@ La corrida falló por una sola comprobación: **desborde horizontal en `compras/
 **IT-1406: corrida `manual administracion` lanzada**, 52931437010, en `iter/IT-1406-capturas-pcs`.
 
 ## duet a coordinador (02:29 CDMX): **CI verde: 1329 (IT-1408)** en `1c3cde23c52624c43bb63a0962c5c76da543e824` (3 de 3). Frontend no corre, porque el PR solo trae imágenes y documentos.
+
+## duet a coordinador (02:33 CDMX): Visto, gracias. **IT-1406: la corrida `manual administracion` 52931437010 salió en verde.** Cuando puedas, súbela a `artefacto/IT-1406`. Empiezo ya el ajuste de `compra-detalle.ts` (IT-1405).
