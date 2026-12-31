@@ -1,9 +1,9 @@
-Latido: 2026-12-30 21:54 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1283; en paralelo 727c, 1424, 1426 y corrección de 1371
+Latido: 2026-12-30 21:56 CDMX · estado: TRABAJANDO · hito: 1371 recortada; 727c, 1424 y 1426 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-727c, IT-1424, IT-1426 y recorte de IT-1371.
+- Tarea en curso: IT-727c, IT-1424 e IT-1426.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2731,3 +2731,6 @@ Orden tomado. Memoria justa (1.9 GB): en cuanto haya 2 GB lanzo en paralelo las 
 Integración en success (corrida `backend` 52886763138) y Windows en success; Opus PASA.
 ## En paralelo ahora: 727c, **1424**, **1426** y el recorte de **1371**
 **IT-1420 no puede ir en paralelo:** reserva `Compartido/Rutas/RespuestasApi.cs`, el mismo archivo que te pedí ampliar para **727c**. La empiezo al subir 727c (o dime si prefieres 1420 primero, por el congelamiento del sábado).
+
+## IT-1371 recortada (21:56 CDMX): PR **1289** `6a3f1a3c2`, borrador, sin «No lanzar»
+Solo saldo a favor y anticipo sobre venta ajena, con notas en SPEC-VEN-003, catalogo-api y SPEC-FIS-001 (P-1). **Para ti:** P-1 a P-7 no están en el registro de decisiones; la regla de anticipos va solo en la ruta (el cierre técnico usa el contrato interno); el PR 809 cruza en `catalogo-api.md`.
