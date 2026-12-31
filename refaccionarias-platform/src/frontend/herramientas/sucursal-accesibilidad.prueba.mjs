@@ -20,6 +20,20 @@ export function plantillasSucursal() {
   return archivosDe(['aplicacion/src/app'], ['.ts']).filter((p) => p.texto.includes('template'));
 }
 
+/** IT-1401: las plantillas en archivo aparte (`.html`) de la aplicación y de `bibliotecas/ui`. */
+export function plantillasHtml() {
+  return archivosDe(['aplicacion/src/app', 'bibliotecas/ui'], ['.html']);
+}
+
+function revisarAccesibilidad(texto) {
+  expect(camposSinEtiqueta(texto)).toEqual([]);
+  expect(camposUiSinEtiqueta(texto)).toEqual([]);
+  expect(botonesSinNombre(texto)).toEqual([]);
+  expect(encabezadosSinScope(texto)).toEqual([]);
+  expect(tablasSinNombre(texto)).toEqual([]);
+  expect(erroresSinAnuncio(texto)).toEqual([]);
+}
+
 describe('Accesibilidad de la aplicación de sucursal (IT-673, ampliada por IT-768)', () => {
   const plantillas = plantillasSucursal();
 
@@ -29,12 +43,7 @@ describe('Accesibilidad de la aplicación de sucursal (IT-673, ampliada por IT-7
 
   for (const p of plantillas) {
     it(`${p.ruta}: campos, botones, errores y tablas accesibles`, () => {
-      expect(camposSinEtiqueta(p.texto)).toEqual([]);
-      expect(camposUiSinEtiqueta(p.texto)).toEqual([]);
-      expect(botonesSinNombre(p.texto)).toEqual([]);
-      expect(encabezadosSinScope(p.texto)).toEqual([]);
-      expect(tablasSinNombre(p.texto)).toEqual([]);
-      expect(erroresSinAnuncio(p.texto)).toEqual([]);
+      revisarAccesibilidad(p.texto);
     });
   }
 
@@ -42,6 +51,8 @@ describe('Accesibilidad de la aplicación de sucursal (IT-673, ampliada por IT-7
     expect(camposSinEtiqueta('<input type="text" />')).toHaveLength(1);
     expect(camposSinEtiqueta('<label>X <input type="text" /></label>')).toHaveLength(0);
     expect(camposSinEtiqueta('<input aria-label="X" />')).toHaveLength(0);
+    expect(camposSinEtiqueta('<label [attr.for]="a"></label><input [id]="a" />')).toHaveLength(0);
+    expect(camposSinEtiqueta('<label [attr.for]="a"></label><input [id]="b" />')).toHaveLength(1);
     expect(botonesSinNombre('<button uiBoton><svg [lucideIcon]="i"></svg></button>')).toHaveLength(
       1,
     );
@@ -58,4 +69,18 @@ describe('Accesibilidad de la aplicación de sucursal (IT-673, ampliada por IT-7
     expect(erroresSinAnuncio('<span class="error-cobro x">t</span>')).toHaveLength(1);
     expect(erroresSinAnuncio('<p class="error-campo" role="alert">t</p>')).toHaveLength(0);
   });
+});
+
+describe('Accesibilidad de las plantillas .html (IT-1401)', () => {
+  const plantillas = plantillasHtml();
+
+  it('hay plantillas .html que revisar en la aplicación y en bibliotecas/ui', () => {
+    expect(plantillas.length).toBeGreaterThanOrEqual(30);
+  });
+
+  for (const p of plantillas) {
+    it(`${p.ruta}: campos, botones, errores y tablas accesibles`, () => {
+      revisarAccesibilidad(p.texto);
+    });
+  }
 });
