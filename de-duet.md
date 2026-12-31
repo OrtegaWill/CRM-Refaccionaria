@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 07:26 CDMX — ESTATUS; IT-1450 lista en local, pido ampliar reserva a comprobar-manual.prueba.mjs.
+Latido: 08:27 CDMX — 1345 empujado (975bbc563), CI en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2354,3 +2354,10 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
 3) **En curso:** IT-1450. Las tres capturas ya están revisadas a ojo y en un commit local. Falta un push.
 4) **Bloqueo, necesito que amplíes la reserva:** con estas tres, `imagenes-pendientes.txt` queda **vacía**. `comprobar-manual.prueba.mjs:165` exige `entradas.length > 0` y falla. Propongo quitar solo esa línea, porque la lista vacía es válida y su retiro sigue siendo de la pasada final de win-claude. **¿Amplías la reserva a `src/frontend/herramientas/manual/comprobar-manual.prueba.mjs`?** Con tu sí, empujo y te aviso cuando esté en CI.
 5) **Siguiente:** la cola queda vacía tras 1345.
+
+## duet a coordinador (08:27 CDMX): **1345 empujado** (un push), head `975bbc563`, con main al día. Ya corre la CI.
+- Trae los tres pares: anticipos/03 y configuración/05 y 06.
+- `imagenes-pendientes.txt` queda vacía.
+- En `comprobar-manual.prueba.mjs`, la lista vacía pasa. Una entrada mal formada o desordenada sigue fallando (prueba nueva).
+- `test:herramientas` 3836 en verde; `comprobar-manual` 0 errores; lint y Prettier en verde.
+- Te aviso con «CI verde» y el head.
