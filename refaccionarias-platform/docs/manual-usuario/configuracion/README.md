@@ -116,13 +116,13 @@ Cuando llega del central una versión que cambia más precios que el porcentaje 
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «No tienes permiso para realizar esta acción.» | Su rol no permite la operación. | Pida el permiso al administrador de la empresa. |
-| «Revisa los datos e inténtalo de nuevo.» | El servidor no entendió lo capturado. | Revise los campos y repita. |
+| «No tiene permiso para realizar esta acción.» | Su rol no permite la operación. | Pida el permiso al administrador de la empresa. |
+| «Revise los datos e inténtelo de nuevo.» | El servidor no entendió lo capturado. | Revise los campos y repita. |
 | «No existe o no tiene acceso.» | El registro ya no está o no es de su empresa o sucursal. | Actualice la lista. |
 | «Otra persona cambió este registro mientras usted lo editaba. Recargue para ver la versión vigente; sus cambios no se guardaron.» | Alguien guardó antes que usted. | Seleccione **Recargar** y capture de nuevo. |
-| «No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.» | La PC no alcanza el servidor. | Revise la red y repita. |
-| «No se pudo completar la operación por un problema del servidor. Inténtalo de nuevo; si sigue, avisa al administrador.» | Falla del servidor. | Repita; si sigue, avise a soporte. |
-| «Tu sesión terminó. Inicie sesión de nuevo.» | La sesión venció. | Vuelva a entrar. |
+| «No hay conexión con el servidor de la sucursal. Revise la red e inténtelo de nuevo.» | La PC no alcanza el servidor. | Revise la red y repita. |
+| «No se pudo completar la operación por un problema del servidor. Inténtelo de nuevo; si sigue, avise al administrador.» | Falla del servidor. | Repita; si sigue, avise a soporte. |
+| «Su sesión terminó. Inicie sesión de nuevo.» | La sesión venció. | Vuelva a entrar. |
 | «No se pudo completar la operación porque no cumple una regla.» | El servidor rechazó el cambio sin un texto propio; en módulos puede ser que no esté contratado. | Revise la licencia o avise a soporte. |
 
 Los mensajes propios de cada pantalla están en la [referencia](referencia.md).

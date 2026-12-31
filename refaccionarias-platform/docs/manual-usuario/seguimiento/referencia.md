@@ -12,7 +12,7 @@ Nombres de los permisos usados en las tablas:
 - **Tablas:** con la tabla enfocada, **↑** y **↓** cambian de fila, **Inicio** y **Fin** van a la primera y a la última, **Re Pág** y **Av Pág** avanzan una pantalla y **Enter** abre la fila. También se abre con doble clic.
 - **Paginación:** **Primero**, **Anterior**, **Siguiente** y **Último**, bajo la tabla. **Ver 50 filas** muestra cincuenta por página.
 - **Reintentar** vuelve a pedir la lista cuando hubo un error; **Volver al inicio** aparece si no tiene permiso.
-- **Ventanas laterales:** **Esc** o el botón **Cerrar** (la X) las cierran. Si hay algo escrito sin guardar, pregunta «Hay una captura sin guardar. Si sales ahora se pierde. ¿Salir y descartarla?».
+- **Ventanas laterales:** **Esc** o el botón **Cerrar** (la X) las cierran. Si hay algo escrito sin guardar, pregunta «Hay una captura sin guardar. Si sale ahora se pierde. ¿Salir y descartarla?».
 - **Comandos:** **Ctrl K** abre la lista; en **Ir a** elija **Seguimiento**.
 - En los cuadros de varias líneas, **Enter** agrega un renglón; se guarda con el botón.
 
@@ -22,7 +22,7 @@ Nombres de los permisos usados en las tablas:
 | **Primero**, **Anterior**, **Siguiente**, **Último** | Cambian de página | Tablas de más de una página | El de la pantalla | — |
 | **Reintentar** | Vuelve a pedir la lista | Hubo un error al leerla | El de la pantalla | — |
 | **Volver al inicio** | Sale de la pantalla | No tiene permiso | — | — |
-| **Cerrar** (la X) o **Esc** | Cierra la ventana lateral | Al terminar | El de la pantalla | «Hay una captura sin guardar. Si sales ahora se pierde. ¿Salir y descartarla?» |
+| **Cerrar** (la X) o **Esc** | Cierra la ventana lateral | Al terminar | El de la pantalla | «Hay una captura sin guardar. Si sale ahora se pierde. ¿Salir y descartarla?» |
 
 ## Mis tareas
 
