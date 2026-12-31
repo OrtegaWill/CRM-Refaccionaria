@@ -104,7 +104,7 @@ export class AvisoOperacion {
   readonly puedeRepetir = input(true);
   /** Lo que se explica cuando otra pestaña tiene algo en curso: cada módulo dice qué se duplicaría. */
   readonly textoOtraPestana = input(
-    'Termina o resuelve eso allá antes de capturar algo nuevo de esta compra: si no, la mercancía podría recibirse dos veces.',
+    'Termine o resuelva eso allá antes de capturar algo nuevo de esta compra: si no, la mercancía podría recibirse dos veces.',
   );
   readonly reintentar = output<void>();
   readonly consultar = output<void>();
