@@ -1183,7 +1183,7 @@ Faltan en `catalogo-api.md`, `catalogo-tablas.md` y `permisos.md` hasta aprobars
 
 **Permisos y estado (DEC-356 punto 3).**
 - `fis.regularizacion.preparar` y `fis.regularizacion.autorizar` quedan **aprobados** y separados, con bitácora de FIS y de CORE.
-- **Quien preparó una regularización no la autoriza** (BR-CORE-004). *Propuesta del coordinador:* 422 `fis.regularizacion.autoriza_quien_prepara`, sin escribir nada.
+- **Quien preparó una regularización no la autoriza** (BR-CORE-004). 422 `fis.regularizacion.autoriza_quien_prepara`, sin escribir nada (**aprobada por Ortega el 2026-12-30**; salvo que el dueño lo permita expresamente).
 - El estado «en regularización» por importe queda **aprobado**. Las ventas «retenidas» de la global afectada ya están en la pregunta 39, aprobada por Ortega tal como está; lo pendiente del contador es el **orden de los pasos**.
 - Las dos filas de `permisos.md` §3.3 se agregan con la ficha IT-1359, como ya decía su alcance.
 
@@ -1227,7 +1227,7 @@ Rutas relativas a `refaccionarias-platform/src/backend/Modulos/`.
 | Cancelar la venta para simular | `Comprobantes/RestriccionesFiscales.cs:14-24` lo impide con un documento fiscal activo | Sin cambio |
 
 ### 3. Cambios propuestos (propuesta del coordinador; solo FIS)
-1. **Global neta (A).** `SeleccionDeGlobal` y `FacturaGlobal` arman cada venta con cantidades y totales netos de las devoluciones registradas **antes** de la emisión. En la misma transacción de la emisión se registra cada devolución restada en `fis_devolucion_absorbida` (devolución, global, importe; llave única activa por devolución). `fis_comprobante_documento.total` guarda el neto.
+1. **Global neta (A).** `SeleccionDeGlobal` y `FacturaGlobal` arman cada venta con cantidades y totales netos de las devoluciones registradas **antes** de la emisión. En la misma transacción de la emisión se registra cada devolución restada en `fis_devolucion_absorbida` (devolución, global, importe; llave única activa por devolución; tabla **aprobada por Ortega el 2026-12-30**). `fis_comprobante_documento.total` guarda el neto.
 2. **Egreso sin duplicar.** `EmisionDeNotasDeCredito` excluye las devoluciones con fila activa en `fis_devolucion_absorbida`. Si esa global se cancela (por regularización), las filas pasan a `activo = 0` en la misma transacción y la reexpedida vuelve a absorberlas.
 3. **Venta por cobros (5, c y d).** Por devolución: importe devuelto con impuesto `R`; lo pendiente de incorporar `P` absorbe primero (sin egreso: la reducción viaja por C1 al calcular lo pendiente); el excedente `E = R − P`, tope Σ incorporado, se reparte entre las globales con aplicaciones `incorporado` de esa venta en proporción a lo incorporado a cada una (truncado a centavos y mayor residuo; desempate por identificador de global ascendente). Un egreso por global, cada uno relacionado con la suya. Lo que exceda lo incorporado se queda en FIN (cuentas por cobrar o saldo a favor, ya hecho por VEN).
 4. **Regularización abierta (e).** Si la global de origen tiene una regularización abierta, el egreso espera (CP-FIS-475; DEC-358 define a qué comprobante va después).

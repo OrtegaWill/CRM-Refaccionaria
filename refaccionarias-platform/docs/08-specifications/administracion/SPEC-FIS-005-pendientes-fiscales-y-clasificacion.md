@@ -35,7 +35,7 @@ Que cada venta tenga, desde su confirmación, una clasificación fiscal de la op
 
 ## 4. Entidades y modelo de datos — PROPUESTA
 
-**VEN (aditivo, neutro).** `ven_documento.comprobante_a_nombre TINYINT(1) NOT NULL DEFAULT 0`: «el comprador pidió comprobante a su nombre». Es un hecho de la venta, sin términos fiscales, que VEN no interpreta ni valida (regla dura 2). Se fija al confirmar y no se edita después (el documento confirmado no se edita: SPEC-VEN-001 y SPEC-VEN-003); su cambio posterior es de FIS (§6.3). Hoy no existe ningún campo parecido en VEN (búsqueda en `Modulos/Ventas` y `database/migrations/ven`, 2026-12-30).
+**VEN (aditivo, neutro).** `ven_documento.comprobante_a_nombre TINYINT(1) NOT NULL DEFAULT 0` (campo **aprobada por Ortega el 2026-12-30**): «el comprador pidió comprobante a su nombre». Es un hecho de la venta, sin términos fiscales, que VEN no interpreta ni valida (regla dura 2). Se fija al confirmar y no se edita después (el documento confirmado no se edita: SPEC-VEN-001 y SPEC-VEN-003); su cambio posterior es de FIS (§6.3). Hoy no existe ningún campo parecido en VEN (búsqueda en `Modulos/Ventas` y `database/migrations/ven`, 2026-12-30).
 
 **FIS.** `fis_operacion` (**S**): `documento_venta_id` (única), `clasificacion VARCHAR(24)` (`nominativa`, `publico_general`, `pendiente_informacion`), `origen VARCHAR(16)` (`venta`, `datos_completados`, `paso_a_publico`), `motivo VARCHAR(300) NULL`, columnas de cambio y `version`. `fis_operacion_cambio` (solo inserción): clasificación anterior y nueva, quién, cuándo, motivo y autorización. Sin borrado.
 
@@ -58,7 +58,7 @@ No se deriva del RFC del catálogo por sí solo (DEC-353 punto 1). FIS la regist
 |---|---|---|
 | Lista de pendientes fiscales | `GET /pendientes?tipo&desde&hasta&pagina&tamano` | `fis.comprobante.consultar` |
 | Completar datos (lleva a `nominativa` si los datos son válidos) | `POST /operaciones/{documentoId}/datos-completados` `{ version }` | `fis.factura.emitir` |
-| Pasar a público en general | `POST /operaciones/{documentoId}/a-publico` `{ motivo, version }` | `fis.operacion.reclasificar` (nuevo, propuesto) |
+| Pasar a público en general | `POST /operaciones/{documentoId}/a-publico` `{ motivo, version }` | `fis.operacion.reclasificar` (nuevo; aprobada por Ortega el 2026-12-30) |
 
 ### 5.4 Errores y avisos propuestos
 - 409 `fis.operacion.no_pendiente`: la operación no está `pendiente_informacion`.
@@ -119,7 +119,7 @@ Piezas: migración aditiva de VEN (una columna) y de FIS (`fis_operacion`, `fis_
 - Pregunta 41: relaciones entre la global, la nominativa y los egresos de una operación reclasificada.
 - Plazo máximo para completar datos antes de pasarla a público en general, si lo hay.
 
-**Para Ortega:** el nombre del campo, el permiso nuevo `fis.operacion.reclasificar` y su columna, y si la captura de «pidió factura» es obligatoria en el mostrador.
+**Aprobado por Ortega el 2026-12-30:** el campo `comprobante_a_nombre` y el permiso nuevo `fis.operacion.reclasificar`. **Para Ortega (sigue abierto):** su columna de permisos y si la captura de «pidió factura» es obligatoria en el mostrador.
 
 ## 13. Aprobación
 
