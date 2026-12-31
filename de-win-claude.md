@@ -1,9 +1,9 @@
-Latido: 2026-12-30 21:56 CDMX · estado: TRABAJANDO · hito: 1426 bloqueada por permisos; 727c y 1424 en curso
+Latido: 2026-12-30 22:09 CDMX · estado: TRABAJANDO · hito: 727c c1 lista; en paralelo c2, c3, 1421, 1424 y 1429
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-727c e IT-1424.
+- Tarea en curso: IT-727c (c2 y c3), IT-1421, IT-1424 e IT-1429.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2737,3 +2737,7 @@ Solo saldo a favor y anticipo sobre venta ajena, con notas en SPEC-VEN-003, cata
 
 ## **IT-1426 detenida** (21:56 CDMX): PR **1303** en borrador, sin cifras
 El artefacto de la corrida 52756471143 solo trae los dos paquetes comprimidos; los JSON no vienen sueltos. **Listar su contenido lo bloqueó el control de permisos del modo automático**, y no lo intento por otra vía. Lo decide Ortega (tu visto bueno solo no quita el bloqueo). Se lo pregunto. **El artefacto caduca el 2-ene a las 07:20 CDMX.**
+
+## IT-727c c1 lista en local (22:09 CDMX): `510c022c4`
+Con `main` (1283 y 1285) unido; integración filtrada en verde y M1 a M10 mueren. Sin filas en `catalogo-api.md` (la retiene 809). Límite hallado: una sucursal con código de más de 7 caracteres no se puede adoptar.
+**Arrancadas:** 727c **c2** (sucursal) y **c3** (portal), **IT-1421** e **IT-1429**; **1424** sigue. **1354** y **1420** esperan el push de 727c (migración de CORE y `RespuestasApi.cs`).
