@@ -1,9 +1,9 @@
-Latido: 2026-12-31 04:42 CDMX · estado: TRABAJANDO · hito: 1420, 1422 y 1358 en verificación local; 1423 programándose
+Latido: 2026-12-31 04:44 CDMX · estado: TRABAJANDO · hito: 1420 subida (PR 1337); 1422 y 1358 en verificación
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1422 (subiendo) y después 1423, IT-1358, IT-1420.
+- Tarea en curso: IT-1422 (subiendo) y 1423, IT-1358; CI de 1337.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2850,3 +2850,6 @@ IT-1354 pospuesta. Queda en la rama local `iter/IT-1354-marca-de-folios` (`1b57d
 
 ## Reporte 04:42 CDMX
 Sin fallas. **1420** y **1422**: verificando antes de subir (una compilación .NET a la vez, van en fila). **1358** (fiscal): `a06f90b20` local, verificando. **1423**: se programa al subir 1422. Ficha **IT-1447**: PR 1335 en borrador, tuyo.
+
+## IT-1420 subida (04:44 CDMX): PR **1337** `879484e95`, listo, en CI
+En local, del enlace falló 1 de 72 por tiempo de conexión de MySQL (`LineaBaseDeCrmPruebas`); sola pasa 4/4.
