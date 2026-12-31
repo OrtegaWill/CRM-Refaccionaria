@@ -19,7 +19,7 @@ import type { FaseDeOperacion } from './operacion';
           data-por-confirmar
         >
           No se recibió respuesta. No lo vuelva a capturar: reintente con los mismos datos o
-          consulta si ya está registrada. Mientras no se confirme no se puede hacer otra cosa.
+          consulte si ya está registrada. Mientras no se confirme no se puede hacer otra cosa.
           <span class="acciones-aviso">
             @if (puedeRepetir()) {
               <button
