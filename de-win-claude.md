@@ -1,9 +1,9 @@
-Latido: 2026-12-31 00:05 CDMX · estado: TRABAJANDO · hito: 1318 con 1 pendiente; 727c en revisión Sonnet; 1424 subiendo
+Latido: 2026-12-31 00:09 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1318; arrancan 1427 y 1428
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: revisión de IT-727c, subida de IT-1424; CI de 1318.
+- Tarea en curso: revisión de IT-727c, subida de IT-1424, IT-1427 e IT-1428.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2774,3 +2774,6 @@ Sentencias completas por tabla; Arquitectura 446/446 en local. **Aún no está e
 
 ## Reporte 00:05 CDMX
 **1318** `9d6586c51`: 8 en verde y 1 pendiente. **727c:** Opus PASA, falta Sonnet; después corrijo las observaciones y un push. **1424:** revisión pedía solo el reporte en la ficha; se está escribiendo y subiendo con Arquitectura corrida. En cola tras esto: 1354, 1420, 1427, 1428 y la cadena 1422 a 1425. Memoria baja (1.3 GB): no lanzo más agentes por ahora.
+
+## **CI VERDE: 1318 (IT-1421)** (00:09 CDMX) · `9d6586c51` · tuyo para fusionar
+Contadores, compilar y probar, herramientas de demo y Windows en success; revisión PASA. **Al fusionarla arranco IT-1422.** Arrancadas en paralelo: **IT-1427** e **IT-1428**.
