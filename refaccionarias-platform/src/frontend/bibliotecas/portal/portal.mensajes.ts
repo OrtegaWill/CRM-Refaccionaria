@@ -51,7 +51,34 @@ export const MENSAJES_ORGANIZACION: Readonly<Record<string, string>> = {
   'core.sucursal.codigo_repetido': 'Ya hay una sucursal con ese código en la empresa.',
   'syn.enlace.modo_no_valido': 'El modo del código de enlace no es válido.',
   'syn.enlace.transicion_invalida': 'El enlace no está en un estado que permita esa acción.',
+  'core.adopcion.identificador_en_uso':
+    'Un identificador de la ficha ya está en uso en el central con otros datos. No se cambió nada: avise a quien instala el sistema.',
+  'core.adopcion.organizacion_con_datos':
+    'Su organización ya tiene una empresa o una sucursal en el central y solo se puede adoptar la primera. No se cambió nada: avise a quien instala el sistema.',
+  'core.adopcion.linea_base_pendiente':
+    'La sucursal adoptada aún no tiene su línea base aceptada: sus datos son de solo lectura. Envíe la línea base desde la sucursal y actualice la lista.',
 };
+
+/** Adoptar sucursal existente (IT-727c): lo que dicen la pantalla y sus listas. */
+export const MENSAJE_SOLO_LECTURA_EMPRESAS =
+  'Hay una empresa adoptada cuya línea base no se ha aceptado: es de solo lectura. No capture nada de ella hasta que la sucursal envíe la línea base y se acepte.';
+export const MENSAJE_SOLO_LECTURA_SUCURSALES =
+  'Hay una sucursal adoptada cuya línea base no se ha aceptado: es de solo lectura, no admite código de sucursal nueva ni otra sucursal en su empresa. Envíe la línea base desde la sucursal.';
+export const MENSAJE_FICHA_VACIA = 'Pegue el contenido de la ficha de adopción.';
+export const MENSAJE_FICHA_NO_LEGIBLE =
+  'El texto no es una ficha de adopción completa. Copie todo el contenido del archivo, desde la primera llave hasta la última.';
+export const MENSAJE_FICHA_OTRO_FORMATO =
+  'La ficha es de un formato que este portal no admite. Compruebe que la sucursal y el central tengan la misma versión.';
+export const MENSAJE_FICHA_DEMASIADO_LARGA =
+  'El texto es demasiado largo para ser una ficha de adopción. Pegue solo el contenido del archivo de la ficha.';
+export const MENSAJE_FICHA_ALTERADA =
+  'La ficha está incompleta, es de otro formato o se alteró al copiarla. Genérela otra vez en la sucursal y péguela completa.';
+export const MENSAJE_FICHA_DE_OTRA_ORGANIZACION =
+  'Esa ficha no es de su organización. Compruebe que la haya emitido su sucursal. No se cambió nada.';
+export const MENSAJE_ADOPCION_SIN_CONFIRMAR =
+  'No se confirmó si la sucursal se adoptó. Confirme otra vez con la misma ficha: no se duplica.';
+export const mensajeDeFichaConDatosNoValidos = (detalle: string) =>
+  `El central no admite datos de la ficha: ${detalle} Corríjalos en la sucursal y genere la ficha otra vez.`;
 
 export const MENSAJE_SIN_PERMISO_LISTA =
   'No tiene permiso para ver esta lista. Pídalo al administrador.';

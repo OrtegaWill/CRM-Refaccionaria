@@ -676,6 +676,20 @@ La combinación de usuario, rol y alcance es única. Según DEC-080, el alcance 
 
 Una restricción `CHECK` exige que una sesión activa tenga tokens, usuario y sucursal, y que una cerrada o rechazada no conserve ningún resumen y tenga motivo.
 
+## 17d. `core_adopcion` (IT-727c, migración `core/0031`; solo central, solo inserción)
+
+| Columna | Tipo | Nulo | Qué es |
+|---|---|---|---|
+| `id` | BINARY(16) | no | Identificador |
+| `organizacion_id` | BINARY(16) | no | Organización que adoptó; única; llave a `core_organizacion` |
+| `empresa_id` | BINARY(16) | no | Empresa adoptada, con el identificador de la sucursal; llave a `core_empresa` |
+| `sucursal_id` | BINARY(16) | no | Sucursal adoptada; única; llave a `core_sucursal` |
+| `resumen` | CHAR(64) | no | SHA-256 de la ficha (detecta copias dañadas, no prueba quién la emitió) |
+| `creado_en` | DATETIME(3) | no | Fecha de la adopción |
+| `creado_por` | BINARY(16) | no | Usuario del portal; llave a `core_usuario` |
+
+Que la línea base siga pendiente no se guarda: se deriva de la línea base aceptada de SYN.
+
 ## 18. Inventario de datos personales
 
 | Módulo | Datos personales | Finalidad |

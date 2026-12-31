@@ -49,5 +49,6 @@ public static class TablasDeCore
         new("core_credencial_central", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("core_sesion_emergencia", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("core_acceso_de_sucursal", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("core_adopcion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
     ]);
 }

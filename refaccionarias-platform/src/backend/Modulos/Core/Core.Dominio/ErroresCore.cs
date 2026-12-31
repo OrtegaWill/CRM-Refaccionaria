@@ -15,6 +15,8 @@ public static class ErroresCore
     public const string CodigoNombreOrganizacionRepetido = "core.organizacion.nombre_repetido";
     public const string CodigoIdentificadorFiscalRepetido = "core.empresa.identificador_fiscal_repetido";
     public const string CodigoCodigoSucursalRepetido = "core.sucursal.codigo_repetido";
+    public const string CodigoAdopcionIdentificadorEnUso = "core.adopcion.identificador_en_uso";
+    public const string CodigoAdopcionOrganizacionConDatos = "core.adopcion.organizacion_con_datos";
     public const string CodigoTransicionInvalida = "core.sucursal.transicion_invalida";
     public const string CodigoSuspensionImpedida = "core.sucursal.suspension_impedida";
     public const string CodigoNombreAccesoRepetido = "core.usuario.nombre_acceso_repetido";
@@ -62,6 +64,14 @@ public static class ErroresCore
 
     public static ErrorRegla IdentificadorFiscalRepetido() =>
         new(CodigoIdentificadorFiscalRepetido, "Ya existe una empresa con ese identificador fiscal en la organización (modelo-logico §2).");
+
+    /// <summary>409: un identificador de la ficha ya existe con otros datos o en otra organización; no dice de quién es (IT-727c).</summary>
+    public static ErrorRegla AdopcionIdentificadorEnUso() =>
+        new(CodigoAdopcionIdentificadorEnUso, "Un identificador de la ficha ya está en uso; no se cambia ni se toma (SPEC-SYN-002 §8.6).");
+
+    /// <summary>409: la organización ya tiene empresa, sucursal o adopción; se adopta una sola sucursal (IT-727c, D-2 y D-4).</summary>
+    public static ErrorRegla AdopcionOrganizacionConDatos() =>
+        new(CodigoAdopcionOrganizacionConDatos, "La organización ya tiene empresas o una sucursal adoptada; solo se adopta la primera (SPEC-SYN-002 §8.6).");
 
     public static ErrorRegla CodigoSucursalRepetido() =>
         new(CodigoCodigoSucursalRepetido, "Ya existe una sucursal con ese código en la empresa (modelo-logico §2).");

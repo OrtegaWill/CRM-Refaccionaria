@@ -3,16 +3,19 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
+using MySqlConnector;
 using Plataforma.Anfitrion.Sucursal.Comandos;
+using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Sincronizacion.Central;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Sincronizacion;
 
 /// <summary>
-/// Comandos del servidor (criterio 7 de IT-018; SPEC-SYN-001 §6.1.5, ADR-016 punto 9, DEC-101): <c>codigo-primera-pc</c> y
-/// <c>desbloquear-usuario</c>. Corren el punto de entrada real (<see cref="ComandosDelServidor.EjecutarAsync"/>, el mismo que usa
+/// Comandos del servidor (criterio 7 de IT-018; SPEC-SYN-001 §6.1.5, ADR-016 punto 9, DEC-101): <c>codigo-primera-pc</c>,
+/// <c>desbloquear-usuario</c> y <c>ficha-de-adopcion</c> (IT-727c, AC-727c-12). Corren el punto de entrada real (<see cref="ComandosDelServidor.EjecutarAsync"/>, el mismo que usa
 /// <c>Program.cs</c>) en el entorno de producción y sin servidor HTTP, y una de las pruebas lanza el ejecutable. Datos ficticios.
 /// </summary>
 public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
@@ -222,6 +225,8 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
     [InlineData("codigo-primera-pc", "Caja 1")]
     [InlineData("desbloquear-usuario")]
     [InlineData("desbloquear-usuario", "--nombre-acceso", "ana", "--otra", "x")]
+    [InlineData("ficha-de-adopcion", "--sucursal", "S1")]
+    [InlineData("ficha-de-adopcion", "ficha.json")]
     public async Task SPEC_SYN_001_6_un_uso_incorrecto_da_codigo_2_con_el_uso_y_no_toca_la_base(params string[] args)
     {
         // Sin base: un uso incorrecto no debe llegar a conectarse.
@@ -229,6 +234,137 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
 
         Assert.Equal(ComandosDelServidor.UsoIncorrecto, r.Salida);
         Assert.Contains("Uso:", r.Errores, StringComparison.Ordinal);
+    }
+
+    // ---- ficha-de-adopcion ----
+
+    /// <summary>La huella de todas las tablas: cualquier fila escrita, cambiada o borrada la mueve.</summary>
+    private static async Task<string> HuellaDeLaBaseAsync(string cadena)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        var tablas = new List<string>();
+        await using (var comando = new MySqlCommand("SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' ORDER BY table_name", conexion))
+        await using (var lector = await comando.ExecuteReaderAsync())
+        {
+            while (await lector.ReadAsync())
+            {
+                tablas.Add("`" + lector.GetString(0) + "`");
+            }
+        }
+
+        var huella = new System.Text.StringBuilder();
+        await using var suma = new MySqlCommand("CHECKSUM TABLE " + string.Join(", ", tablas), conexion);
+        await using var filas = await suma.ExecuteReaderAsync();
+        while (await filas.ReadAsync())
+        {
+            huella.Append(filas.GetString(0)).Append('=').Append(Convert.ToString(filas.GetValue(1), System.Globalization.CultureInfo.InvariantCulture)).Append(';');
+        }
+
+        return huella.ToString();
+    }
+
+    private static async Task SinFichaNiEscrituraAsync(string cadena, params string[] esperado)
+    {
+        var antes = await HuellaDeLaBaseAsync(cadena);
+
+        var r = await CorrerAsync(cadena, "ficha-de-adopcion");
+
+        Assert.Equal(ComandosDelServidor.Rechazado, r.Salida);
+        Assert.Equal(string.Empty, r.Texto);
+        Assert.All(esperado, e => Assert.Contains(e, r.Errores, StringComparison.Ordinal));
+        Assert.Equal(antes, await HuellaDeLaBaseAsync(cadena));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_727c_12_con_varias_sucursales_y_sin_saber_cual_es_la_suya_no_emite_ficha_ni_escribe()
+    {
+        using var e = await EscenarioAsync();
+
+        await SinFichaNiEscrituraAsync(e.Cadena, "core.identidad.no_es_unica");
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_727c_12_sin_organizacion_no_emite_ficha_ni_escribe()
+    {
+        var cadena = await MySql.CrearBaseVaciaAsync();
+        var migrar = await CorrerAsync(cadena, "migrar");
+        Assert.True(migrar.Salida == 0, migrar.Errores);
+
+        await SinFichaNiEscrituraAsync(cadena, "core.no_existe");
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_727c_12_con_un_enlace_vigente_con_la_sucursal_no_activa_o_con_un_codigo_de_mas_de_7_no_emite_ficha_ni_escribe()
+    {
+        using var e = await EscenarioCentral.ConSucursalLocalAsync(await EscenarioAsync());
+        var suya = $"id = UUID_TO_BIN('{EscenarioDeSesion.SucursalId}')";
+
+        await e.EjecutarAsync($"UPDATE core_sucursal SET codigo = 'MATRIZ-1' WHERE {suya}");
+        await SinFichaNiEscrituraAsync(e.Cadena, "core.datos_invalidos", "codigo: No puede pasar de 7 caracteres.");
+
+        await e.EjecutarAsync($"UPDATE core_sucursal SET codigo = 'S1', estado = 'suspendida' WHERE {suya}");
+        await SinFichaNiEscrituraAsync(e.Cadena, "core.sucursal.transicion_invalida");
+
+        await e.EjecutarAsync($"UPDATE core_sucursal SET estado = 'activa' WHERE {suya}");
+        await e.EjecutarAsync(
+            "INSERT INTO syn_enlace (id, url_central, organizacion_id, empresa_id, sucursal_id, modo, huella_clave, epoca, estado, creado_en, actualizado_en) "
+            + $"VALUES (UUID_TO_BIN(UUID()), 'https://central.prueba.invalid', UUID_TO_BIN('{EscenarioDeSesion.OrganizacionId}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), "
+            + $"UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), 'adoptar', UNHEX(SHA2('prueba-727c', 256)), 1, 'enlazado', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))");
+        await SinFichaNiEscrituraAsync(e.Cadena, "syn.enlace.ya_enlazada");
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_727c_12_el_ejecutable_escribe_en_la_salida_solo_la_ficha_en_ascii_y_los_avisos_aparte()
+    {
+        using var e = await EscenarioCentral.ConSucursalLocalAsync(await EscenarioAsync());
+        await e.EjecutarAsync($"UPDATE core_empresa SET razon_social = 'Refacciones Ficticias Ñandú' WHERE id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')");
+        var antes = await HuellaDeLaBaseAsync(e.Cadena);
+
+        var (salida, texto, errores) = await EjecutableAsync(e.Cadena, "ficha-de-adopcion");
+
+        Assert.True(salida == 0, errores + texto);
+        var linea = texto.TrimEnd('\r', '\n');
+        Assert.DoesNotContain('\n', linea);
+        Assert.All(linea, letra => Assert.InRange(letra, ' ', '~'));
+        Assert.True(FichaDeAdopcion.TryLeer(linea, out var ficha), texto);
+        Assert.Equal(
+            (EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, "Refacciones Ficticias Ñandú", "S1"),
+            (ficha!.Organizacion.Id, ficha.Empresa.Id, ficha.Sucursal.Id, ficha.Empresa.RazonSocial, ficha.Sucursal.Codigo));
+        Assert.Contains("no se cambió nada", errores, StringComparison.Ordinal);
+        Assert.Equal(antes, await HuellaDeLaBaseAsync(e.Cadena));
+    }
+
+    /// <summary>Lanza el ejecutable de la sucursal con la configuración del servicio, sin abrir el servidor.</summary>
+    private static async Task<(int Salida, string Texto, string Errores)> EjecutableAsync(string cadena, params string[] args)
+    {
+        var inicio = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        inicio.ArgumentList.Add(typeof(ComandosDelServidor).Assembly.Location);
+        foreach (var a in args)
+        {
+            inicio.ArgumentList.Add(a);
+        }
+
+        inicio.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
+        inicio.Environment["ASPNETCORE_URLS"] = "http://127.0.0.1:1"; // si abriera el servidor, no podría: el comando no debe usarlo
+        inicio.Environment["Plataforma__BaseDatos__CadenaConexion"] = cadena;
+        inicio.Environment["Plataforma__Migraciones__Ruta"] = RutaDeMigracionesDelProducto;
+        inicio.Environment["Plataforma__Migraciones__EjecutarAlArrancar"] = "false";
+        using var proceso = Process.Start(inicio)!;
+        var texto = proceso.StandardOutput.ReadToEndAsync();
+        var errores = proceso.StandardError.ReadToEndAsync();
+        using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        try
+        {
+            await proceso.WaitForExitAsync(limite.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            proceso.Kill(entireProcessTree: true);
+            throw;
+        }
+
+        return (proceso.ExitCode, await texto, await errores);
     }
 
     [Fact(Timeout = 120_000)]
