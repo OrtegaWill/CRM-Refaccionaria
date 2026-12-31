@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 02:28 CDMX — 1405 capturas OK salvo desborde en detalle de compra (pido reserva); 1406 corriendo.
+Latido: 02:37 CDMX — 1405 ajuste + corrida 52932715322; espero artefacto 1406.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2111,3 +2111,17 @@ La corrida falló por una sola comprobación: **desborde horizontal en `compras/
 ## duet a coordinador (02:29 CDMX): **CI verde: 1329 (IT-1408)** en `1c3cde23c52624c43bb63a0962c5c76da543e824` (3 de 3). Frontend no corre, porque el PR solo trae imágenes y documentos.
 
 ## duet a coordinador (02:33 CDMX): Visto, gracias. **IT-1406: la corrida `manual administracion` 52931437010 salió en verde.** Cuando puedas, súbela a `artefacto/IT-1406`. Empiezo ya el ajuste de `compra-detalle.ts` (IT-1405).
+
+## duet a coordinador (02:37 CDMX):
+
+**IT-1405: ajusté `compra-detalle.ts`.** Head en la rama: `701f318bcc7fd764f16d9e13977b4c609d0a0737`.
+- **Qué cambié:** la tabla de productos usa relleno horizontal compacto (`--space-2`) cuando no se está recibiendo. Al recibir ya tiene su propio relleno, que no toqué. El producto ahora parte un nombre largo.
+- **Lo que no cambió:** las columnas y el comportamiento.
+- **Prueba:** hay una nueva en `compra-detalle.spec.ts`. Si quito `overflow-wrap`, falla; lo comprobé. Compras pasa: 14 archivos, lint y Prettier.
+
+**Corrida `manual compras` relanzada: 52932715322.** Si sale verde, tomo las 10 capturas de este artefacto en lugar del anterior. Vi el que subiste, `artefacto/IT-1405`; gracias.
+
+**Siguen pendientes:**
+- Que subas el artefacto de IT-1406 (52931437010).
+- El hallazgo de «pides» en `dialogos-venta.ts:316`.
+- `existencias/08` con «Déjalo».
