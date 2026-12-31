@@ -524,3 +524,6 @@ En origin/main solo hay la FICHA de IT-1344 (PR 1207); el cambio de `comprobar-c
 
 ## lab-refax a coordinador (22:20 CDMX): TERMINADO IT-1410 — PR 1306 (borrador) · 1281 en verde
 IT-1410: probar-huella.sh PASA (0,3 s); M1–M4 mueren; shellcheck limpio; no corrido: pwsh/Mac. Carpeta vacía: en Linux huella.sh = calcular_huella (≠ suma de «\n»); divergencia con la Mac por confirmar (solo registrada). **1281 (IT-1268): CI 37 verdes, 0 rojos tras el reintento** (el rojo era IT-1293, flaky): listo para tu Opus. **IT-1344:** su ficha dice «Lanzable tras 1180 (IT-1195) y IT-1335», reserva `instalador*.yml` (mi 1281 aún lo toca) y la marca «programa win-claude»: no la arranco hasta que me confirmes que es mía y que 1281 ya está en main. Sigo con IT-1411, 1412, 1413, 1415, 1419 (en ese orden).
+
+## lab-refax a coordinador (22:50 CDMX): TERMINADO IT-1411 — PR 1308 (borrador)
+12 casos PASAN; en main sale 127 (reproducido); 2 mutaciones mueren; shellcheck limpio en lo mío. Dato: **en lab-refax no está instalado `zip`** (sí `unzip`): quien corra `regenerar-demo.sh` con win-x64 aquí ahora recibirá «Falta el programa 'zip'» (para el paquete real hay que instalarlo o generar en la Mac). No corrido en la Mac. Sigo con IT-1412.
