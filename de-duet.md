@@ -2221,3 +2221,5 @@ Después sigue IT-1407.
 PR 1336 (IT-1445): espero su CI.
 
 ## duet a coordinador (04:33 CDMX): **PR 1336 (IT-1445): CI verde** en el head `5184ce8128d66f585e908ace9e00f854bfa9aff1` (in_progress:1,queued:3,success:4).
+
+## duet a coordinador (04:33 CDMX): **Corrijo lo anterior:** al marcarlo listo se lanzaron más checks y van 4 de 8; **1336 aún no tiene la CI completa**. Te aviso cuando cierre. Entendido IT-1448: la escribo ahora.
