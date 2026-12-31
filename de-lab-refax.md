@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-31 03:17 CDMX · estado: TRABAJANDO · hito: IT-932 actualizada con main (PR 789); IT-1344 sin el commit local del coordinador: propongo opciones
+Latido: 2026-12-31 03:40 CDMX · estado: TRABAJANDO · hito: IT-1356 (reescribo linux_que_falta + Windows en comprobar-checks.py); fsync lento confirmado (80 ms) para IT-1446
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
