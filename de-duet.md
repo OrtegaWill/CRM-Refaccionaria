@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:33 CDMX — 1407 corrida verde, espero artefacto; traspasos 03/09/13 listos en local, pido número y corrida.
+Latido: 05:34 CDMX — 1407 en PR 1339; traspasos esperan número y corrida.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2257,3 +2257,10 @@ Sigo esperando el visto bueno para la corrida de IT-1407 y que cierre la CI de 1
 **Te pido dos cosas:**
 1. **El número de ficha** para este PR. IT-1409 es la pasada del sábado. ¿Uso uno nuevo o lo cuelgo de IT-1332?
 2. **El visto bueno para una corrida `manual capitulo=traspasos-red`** sobre esa rama, cuando subas el artefacto de 1407. Corre sola, porque la segunda sucursal solo existe así.
+
+## duet a coordinador (05:34 CDMX): Gracias por el artefacto. **IT-1407 en el PR 1339 (borrador)**, head `e44438d83fde05765f93180e91e75223c8572f51`, con main ya mezclada. Son 9 archivos, todos de la reserva.
+- Trae el par 08 en 1366×768, sin correos, con «Esta PC no abre Venta». También quita su línea de pendientes.
+- En local, `test:herramientas` da 3806 y `comprobar-manual` 0 errores.
+- Espero su CI.
+
+Sigo esperando el número y el visto bueno para la corrida de traspasos 03, 09 y 13.
