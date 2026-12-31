@@ -1,3 +1,4 @@
+using System.Net.Security;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Plataforma.Compartido;
@@ -26,6 +27,7 @@ public sealed class CertificadoDelServidor : BackgroundService, IVigenciaDelCert
     private readonly Lock _candado = new();
     private readonly SemaphoreSlim _aviso = new(0);
     private X509Certificate2 _actual;
+    private SslStreamCertificateContext? _contexto;
     private (DateTime Modificado, long Tamano)? _visto;
     private bool _ultimoIntentoFallo;
 
@@ -39,6 +41,7 @@ public sealed class CertificadoDelServidor : BackgroundService, IVigenciaDelCert
         ArgumentNullException.ThrowIfNull(inicial);
         ArgumentNullException.ThrowIfNull(registro);
         _actual = inicial;
+        _contexto = ruta is null ? null : ContextoDelArchivo(Path.GetFullPath(ruta), contrasena, inicial);
         _ruta = string.IsNullOrWhiteSpace(ruta) ? null : Path.GetFullPath(ruta);
         _contrasena = string.IsNullOrEmpty(contrasena) ? null : contrasena;
         _registro = registro;
@@ -48,6 +51,13 @@ public sealed class CertificadoDelServidor : BackgroundService, IVigenciaDelCert
 
     /// <summary>El certificado en uso. Kestrel lo lee en cada conexión nueva.</summary>
     public X509Certificate2 Actual => Volatile.Read(ref _actual);
+
+    /// <summary>
+    /// El certificado en uso con los intermedios que trae el PFX, listo para entregarlo completo en el saludo TLS (IT-1268, CA-34): una PC que solo
+    /// tiene la raíz arma la cadena con lo que el servidor le manda. Se crea sin descargas (<c>offline</c>: nunca sale a buscar el intermedio) y se
+    /// cambia junto con <see cref="Actual"/>. Nulo si el certificado viene del almacén o el PFX no trae más certificados que la hoja.
+    /// </summary>
+    public SslStreamCertificateContext? Contexto => Volatile.Read(ref _contexto);
 
     /// <summary>La fecha de vencimiento del certificado en uso (no la del arranque), en hora universal.</summary>
     public DateTimeOffset? VenceEn => new DateTimeOffset(Actual.NotAfter).ToUniversalTime();
@@ -66,11 +76,13 @@ public sealed class CertificadoDelServidor : BackgroundService, IVigenciaDelCert
             {
                 var firma = Firma(_ruta);
                 X509Certificate2 nuevo;
+                byte[] contenido;
                 using (var lectura = new FileStream(_ruta, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                 {
                     using var memoria = new MemoryStream();
                     lectura.CopyTo(memoria);
-                    nuevo = X509CertificateLoader.LoadPkcs12(memoria.ToArray(), _contrasena);
+                    contenido = memoria.ToArray();
+                    nuevo = X509CertificateLoader.LoadPkcs12(contenido, _contrasena);
                 }
 
                 _visto = firma;
@@ -87,7 +99,9 @@ public sealed class CertificadoDelServidor : BackgroundService, IVigenciaDelCert
                     return Rechazar("el certificado nuevo no vence después del vigente");
                 }
 
+                var contexto = ContextoDe(nuevo, contenido, _contrasena);
                 Interlocked.Exchange(ref _actual, nuevo);
+                Volatile.Write(ref _contexto, contexto);
                 _ultimoIntentoFallo = false;
                 _registro.LogInformation("Certificado del servidor renovado; vence el {Vence:O}.", new DateTimeOffset(nuevo.NotAfter).ToUniversalTime());
                 return true;
@@ -143,6 +157,35 @@ public sealed class CertificadoDelServidor : BackgroundService, IVigenciaDelCert
                 return;
             }
         }
+    }
+
+    private static SslStreamCertificateContext? ContextoDelArchivo(string ruta, string? contrasena, X509Certificate2 hoja)
+    {
+        try
+        {
+            return ContextoDe(hoja, File.ReadAllBytes(ruta), contrasena);
+        }
+        catch (Exception ex) when (ex is CryptographicException or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>La hoja con los demás certificados del PFX como intermedios; sin ninguno más, nulo (no hay cadena que entregar).</summary>
+    private static SslStreamCertificateContext? ContextoDe(X509Certificate2 hoja, byte[] pfx, string? contrasena)
+    {
+        var todos = X509CertificateLoader.LoadPkcs12Collection(pfx, contrasena);
+        var intermedios = new X509Certificate2Collection();
+        foreach (var certificado in todos)
+        {
+            // La raíz no se manda: la PC ya la tiene. El resto (los intermedios) sí.
+            if (certificado.Thumbprint != hoja.Thumbprint && !certificado.HasPrivateKey && certificado.Subject != certificado.Issuer)
+            {
+                intermedios.Add(certificado);
+            }
+        }
+
+        return intermedios.Count == 0 ? null : SslStreamCertificateContext.Create(hoja, intermedios, offline: true);
     }
 
     private bool Rechazar(string causa)
