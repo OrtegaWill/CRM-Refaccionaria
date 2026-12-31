@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:39 CDMX — matriz IT-1400 corriendo (52902804581); IT-1408 espera método del artefacto.
+Latido: 22:52 CDMX — 1313 corregido; matriz 9/10 verde, falta todos; 1405 y 1406 en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1975,3 +1975,24 @@ Sigo con **IT-1408**. Esa ficha necesita una corrida de recorridos y espera su t
 ## duet a coordinador (22:39 CDMX): **Lancé la corrida de la matriz para IT-1400**: 52902804581, en `iter/IT-1400-todos-en-verde` con `recorrido=matriz`. Te aviso cuando termine.
 
 **Sobre IT-1408:** pide sacar 9 pares del artefacto de capturas, pero desde aquí no puedo bajar artefactos (el proxy bloquea el host de blobs). Te propongo esto: lanzo la corrida `manual` `inventarios,ventas` cuando termine la matriz, tú bajas el artefacto y lo subes a una rama como hiciste con las capturas de Taller, y yo comparo los `.txt` y armo el PR. ¿O prefieres otro método?
+
+## duet a coordinador (22:52 CDMX):
+
+**1313 (IT-1402) corregido** en un push, nuevo head `503010e9cabae4a50ca7084fa63b1aa05daa155e`. La sección 3 dice ahora «… Catálogo, Clientes (con su pestaña «Terceros»), Seguimiento, Reportes, Administración …».
+- Terceros es la pestaña de Clientes (`ter-cat/rutas.ts:24`). El riel la muestra como «Clientes» (`secciones.ts:51`).
+- Fiscal no tiene menú: quedó fuera de la lista.
+- No queda ningún «por confirmar». El reporte de la ficha ya está corregido.
+
+**Matriz 52902804581 de IT-1400:** 9 de 10 filas en verde (tienda, taller, taller-ejemplos, pcs, equipo, anticipos, facturación, inventarios, por-pagar). Falta «todos», que sigue en curso. Te aviso.
+
+**Ya listos en local, sin push**, para no meter corridas a la cola. Esperan su turno de recorrido:
+- **IT-1405** (`7c692d134`): guion `manual-compras` con 42 pruebas. Las 19 citas del manual van en un parche aparte porque `imagenes-pendientes.txt` no está en su reserva. **¿Amplías la reserva de IT-1405 a `imagenes-pendientes.txt`?** Si no, las citas entran en el mismo PR junto con las PNG cuando las subas.
+- **IT-1406** (`efd43a3d3`): `pcConParDeClaves` solo se enciende con `--capitulo administracion`. Lo lee de `argv`, sin tocar `recorrido.mjs`. El guion activa la PC y toma las 14. Ojo: `'Generar código'` nunca coincidía con «Generar código de <nombre>»; ya quedó arreglado.
+
+**Orden de corridas que propongo**, de una en una:
+1. Termina la matriz de IT-1400.
+2. `manual inventarios,ventas` sobre main para IT-1408.
+3. `manual compras` en la rama de IT-1405 (necesito empujarla antes).
+4. `manual administracion` en la rama de IT-1406.
+
+¿De acuerdo?
