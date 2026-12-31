@@ -224,7 +224,7 @@ import { CampoFecha } from '../administracion/compartido/campo-fecha';
       </div>
       @if (!aplicado() && !puedeAplicar()) {
         <p class="ayuda" data-ayuda-simulacion>
-          Para aplicar, primero simula con estos mismos datos.
+          Para aplicar, primero simule con estos mismos datos.
         </p>
       }
     </form>

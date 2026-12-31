@@ -35,9 +35,9 @@ Arriba, indicadores de **Productos** y **Servicios** (sin contar los inactivos),
 | **Quitar filtros** | Borra la búsqueda y los filtros | Cuando aparece «Ningún concepto coincide» | Consultar el catálogo de conceptos y sus clasificaciones <!-- permiso: cat.producto.consultar --> | — |
 | **Historial** | Muestra los últimos 50 cambios del concepto, del costo y de los precios, con fecha, persona, valor anterior y nuevo, lista y motivo. Si no hay, dice «Todavía no hay cambios registrados.» Los cambios de costo solo se ven con permiso de costo | Para saber quién cambió algo | Consultar el catálogo de conceptos y sus clasificaciones <!-- permiso: cat.producto.consultar --> | **Reintentar** |
 | **Imágenes** | Muestra las fotos, con **Descargar** | Para ver o agregar fotos | Consultar el catálogo de conceptos y sus clasificaciones <!-- permiso: cat.producto.consultar --> | **Reintentar** |
-| **Subir archivo** (dentro de Imágenes) | Carga la imagen elegida en **Imagen del producto**: JPG o PNG de hasta 10 MB | Para agregar una foto | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> | «Solo se permiten imágenes JPG o PNG.», «El archivo está vacío.» o «El archivo pesa más de 10 MB. Elige uno más pequeño.» |
+| **Subir archivo** (dentro de Imágenes) | Carga la imagen elegida en **Imagen del producto**: JPG o PNG de hasta 10 MB | Para agregar una foto | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> | «Solo se permiten imágenes JPG o PNG.», «El archivo está vacío.» o «El archivo pesa más de 10 MB. Elija uno más pequeño.» |
 | **Equivalencias** | Muestra los productos equivalentes | Para ver o definir sustitutos | Consultar el catálogo de conceptos y sus clasificaciones <!-- permiso: cat.producto.consultar --> | **Reintentar** |
-| **Agregar equivalencia** | Busca el **Producto equivalente**, elige el **Sentido** (**En los dos sentidos** o **Solo este por aquel**) y una **Nota** | Para registrar que un producto puede usarse por otro | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> | «Elige el producto equivalente.» o «Esa equivalencia ya existe.» <!-- error: cat.equivalencia.repetida --> |
+| **Agregar equivalencia** | Busca el **Producto equivalente**, elige el **Sentido** (**En los dos sentidos** o **Solo este por aquel**) y una **Nota** | Para registrar que un producto puede usarse por otro | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> | «Elija el producto equivalente.» o «Esa equivalencia ya existe.» <!-- error: cat.equivalencia.repetida --> |
 | **Editar** (equivalencia) | Cambia el sentido y la nota; termina con **Guardar cambios** o **Cancelar** | Para corregir | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> | El aviso dentro del panel |
 | **Desactivar** / **Activar** (equivalencia) | Deja de usar o vuelve a usar la equivalencia; no se borra | Cuando ya no aplica | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> | El aviso dentro del panel |
 | **Editar** | Abre el concepto | Para cambiar sus datos | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> | Ver los mensajes del formulario |
@@ -76,8 +76,8 @@ Los botones son **Crear concepto** (o **Guardar cambios**) y **Cancelar**.
 
 | Mensaje | Qué hacer |
 |---|---|
-| «Escribe el código interno.», «Escribe el nombre.», «Elige la unidad de medida.», «Elige el sustituto.» | Complete el campo |
-| «Escribe un importe con hasta dos decimales.», «Escribe los minutos como un número entero.» | Corrija el número |
+| «Escriba el código interno.», «Escriba el nombre.», «Elija la unidad de medida.», «Elija el sustituto.» | Complete el campo |
+| «Escriba un importe con hasta dos decimales.», «Escriba los minutos como un número entero.» | Corrija el número |
 | «Ya existe un concepto con ese código.» <!-- error: cat.concepto.codigo_repetido --> | Use otro código |
 | «Ese código de barras o secundario ya lo usa otro concepto.» <!-- error: cat.codigo.repetido --> | Revise el código |
 | «La categoría, la marca, la unidad o el impuesto elegido no existe o está inactivo.» <!-- error: cat.concepto.referencia_no_valida --> | Elija otro |
@@ -87,7 +87,7 @@ Los botones son **Crear concepto** (o **Guardar cambios**) y **Cancelar**.
 | «La unidad de medida no cambia si el producto ya tiene movimientos. Cree un producto nuevo o una equivalencia.» <!-- error: cat.concepto.cambio_unidad_con_operaciones --> | Cree otro producto |
 | «Escriba el motivo.» <!-- error: cat.concepto.motivo_requerido --> | Escriba el motivo |
 
-Al editar, si otra persona guardó antes, aparece también «Cierra y vuelve a abrir el concepto.»
+Al editar, si otra persona guardó antes, aparece también «Cierre y vuelva a abrir el concepto.»
 
 ### Atajos de teclado
 
@@ -124,7 +124,7 @@ Según la opción elegida: **Clave**, **Nombre**, **Padre** (categorías) o **Co
 
 | Mensaje | Qué hacer |
 |---|---|
-| «Escribe la clave.», «Escribe el nombre.» | Complete el campo |
+| «Escriba la clave.», «Escriba el nombre.» | Complete el campo |
 | «Cada conversión necesita otra unidad distinta y un factor positivo, sin repetir.» | Revise las conversiones |
 | «Ya existe una categoría con esa clave.» <!-- error: cat.categoria.clave_repetida --> | Use otra clave |
 | «Ya existe una marca con esa clave.» <!-- error: cat.marca.clave_repetida --> | Use otra clave |
@@ -157,7 +157,7 @@ No tiene atajos propios.
 
 ### Campos y filtros
 
-**Clave** (obligatoria, no se cambia), **Nombre** (obligatorio), **Tasa (%)** de 0 a 100 y **Activo** (al editar). Botones **Crear impuesto** o **Guardar cambios**, y **Cancelar**. Mensajes: «Escribe la clave.», «Escribe el nombre.», «La tasa es un porcentaje de 0 a 100.»
+**Clave** (obligatoria, no se cambia), **Nombre** (obligatorio), **Tasa (%)** de 0 a 100 y **Activo** (al editar). Botones **Crear impuesto** o **Guardar cambios**, y **Cancelar**. Mensajes: «Escriba la clave.», «Escriba el nombre.», «La tasa es un porcentaje de 0 a 100.»
 
 ### Atajos de teclado
 
@@ -187,7 +187,7 @@ Un margen no se borra: se cambia.
 
 ### Campos y filtros
 
-**Alcance del margen** (**De una categoría** o **De un producto**), **Categoría** o **Producto** (obligatorio) y **Margen mínimo (%)**, de 0 a menos de 100 con hasta cuatro decimales. Botones **Fijar margen** o **Guardar cambios**, y **Cancelar**. Mensajes: «Elige la categoría.», «Elige el producto.», «Escribe un porcentaje de 0 a menos de 100, con hasta cuatro decimales.»
+**Alcance del margen** (**De una categoría** o **De un producto**), **Categoría** o **Producto** (obligatorio) y **Margen mínimo (%)**, de 0 a menos de 100 con hasta cuatro decimales. Botones **Fijar margen** o **Guardar cambios**, y **Cancelar**. Mensajes: «Elija la categoría.», «Elija el producto.», «Escriba un porcentaje de 0 a menos de 100, con hasta cuatro decimales.»
 
 ### Atajos de teclado
 
@@ -210,7 +210,7 @@ No tiene atajos propios.
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
 | **Nueva lista** | Abre el formulario | Para crear una lista | Administrar listas de precios y precios <!-- permiso: cat.precio.administrar --> | «Ya existe una lista de precios con esa clave.» <!-- error: cat.lista.clave_repetida --> |
-| **Editar** | Cambia nombre, descripción, moneda, impuesto o si está activa | Para corregir o desactivar | Administrar listas de precios y precios <!-- permiso: cat.precio.administrar --> | «La lista ya tiene precios: no se puede cambiar si incluyen impuesto. Crea otra lista.» <!-- error: cat.lista.impuesto_no_modificable --> |
+| **Editar** | Cambia nombre, descripción, moneda, impuesto o si está activa | Para corregir o desactivar | Administrar listas de precios y precios <!-- permiso: cat.precio.administrar --> | «La lista ya tiene precios: no se puede cambiar si incluyen impuesto. Cree otra lista.» <!-- error: cat.lista.impuesto_no_modificable --> |
 
 ### Campos y filtros
 
@@ -219,7 +219,7 @@ No tiene atajos propios.
 - **Lista activa** (al editar).
 - Botones **Crear lista** o **Guardar cambios**, y **Cancelar**.
 
-Mensajes: «Escribe la clave.», «Escribe el nombre.», «Elige la moneda.» y «La moneda de la lista no es válida.» <!-- error: cat.lista.moneda_no_valida -->
+Mensajes: «Escriba la clave.», «Escriba el nombre.», «Elija la moneda.» y «La moneda de la lista no es válida.» <!-- error: cat.lista.moneda_no_valida -->
 
 ### Atajos de teclado
 
@@ -235,7 +235,7 @@ No tiene atajos propios.
 
 ![Precios](imagenes/07-precios.png)
 
-Primero pide «Elige una lista o un concepto». Después muestra **Código**, **Producto**, **Importe**, **Impuesto**, **Desde**, **Hasta**, **Estado** (**Vigente**, **Programado**, **Cerrado**, **Cancelado**), **Motivo**, **Capturó** y **Acciones**.
+Primero pide «Elija una lista o un concepto». Después muestra **Código**, **Producto**, **Importe**, **Impuesto**, **Desde**, **Hasta**, **Estado** (**Vigente**, **Programado**, **Cerrado**, **Cancelado**), **Motivo**, **Capturó** y **Acciones**.
 
 ### Botones y opciones
 
@@ -245,7 +245,7 @@ Primero pide «Elige una lista o un concepto». Después muestra **Código**, **
 | **Cambio masivo** | Ajusta muchos precios de una lista | Para subir o bajar varios | Administrar listas de precios y precios <!-- permiso: cat.precio.administrar --> | Ver los mensajes de abajo |
 | **Cancelar** (en un precio programado) | Pide un motivo opcional y con **Cancelar precio** lo anula | Precio programado mal capturado | Administrar listas de precios y precios <!-- permiso: cat.precio.administrar --> | «Solo se puede cancelar un precio programado que aún no entra en vigor.» <!-- error: cat.precio.no_cancelable --> |
 | **Simular** (cambio masivo) | Muestra cuántos precios cambiarían y cuáles se omiten, sin cambiar nada | Siempre antes de aplicar | Administrar listas de precios y precios <!-- permiso: cat.precio.administrar --> | «El alcance elegido no alcanza ningún concepto.» <!-- error: cat.precio.cambio_masivo_vacio --> |
-| **Aplicar** (cambio masivo) | Cambia todos los precios simulados, o ninguno | Después de revisar la simulación | Administrar listas de precios y precios <!-- permiso: cat.precio.administrar --> | «Los datos cambiaron desde la simulación. Simula de nuevo antes de aplicar.» <!-- error: cat.precio.simulacion_obsoleta --> |
+| **Aplicar** (cambio masivo) | Cambia todos los precios simulados, o ninguno | Después de revisar la simulación | Administrar listas de precios y precios <!-- permiso: cat.precio.administrar --> | «Los datos cambiaron desde la simulación. Simule de nuevo antes de aplicar.» <!-- error: cat.precio.simulacion_obsoleta --> |
 | **Autorizar**, **Esperar a otra persona**, **Cancelar** (autorización) | Aprueba aquí, deja la solicitud pendiente o desiste | Precio bajo el costo | Autorizar un precio por debajo del costo <!-- permiso: cat.precio.autorizar --> | «La solicitud quedó pendiente. Cuando otra persona la autorice, vuelve a guardar con los mismos datos y la operación termina.» |
 
 ### Campos y filtros
@@ -269,7 +269,7 @@ Un concepto puede aparecer como omitido porque «no tiene precio abierto en esa 
 | «La vigencia no puede ser anterior a este momento.» <!-- error: cat.precio.vigencia_en_el_pasado --> | Deje vacío o ponga fecha futura |
 | «Ya hay un precio programado que se traslapa con esa fecha. Cancélelo antes o elija otra fecha.» <!-- error: cat.precio.vigencia_traslape --> | Cancele el programado |
 | «El importe es igual al precio vigente: no hay nada que cambiar.» <!-- error: cat.precio.sin_cambio --> | No es necesario guardar |
-| «Falta la simulación previa. Simula de nuevo antes de aplicar.» <!-- error: cat.precio.simulacion_requerida --> | Seleccione **Simular** |
+| «Falta la simulación previa. Simule de nuevo antes de aplicar.» <!-- error: cat.precio.simulacion_requerida --> | Seleccione **Simular** |
 | «Esta acción necesita la autorización de otra persona. La solicitud queda pendiente: cuando la autorice, vuelve a guardar con los mismos datos y la operación termina.» | Espere la autorización y guarde de nuevo |
 
 En el cambio masivo, **Reintentar** envía exactamente lo mismo cuando no hubo respuesta. Si intenta cerrar, aparece «Cambio sin respuesta»; **Cerrar sin confirmar** sale sin saber si se aplicó: revise los precios antes de repetirlo.
@@ -379,7 +379,7 @@ La plantilla y sus columnas, el selector del archivo, el resultado y las **Impor
 |---|---|---|---|---|
 | **Descargar plantilla** | Guarda `plantilla-catalogo.csv` con los encabezados | Antes de llenar los datos | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> | El aviso de la pantalla |
 | **Simular** | Revisa todo el archivo sin cambiar nada | Siempre antes de aplicar | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> | «El archivo no es válido. Use la plantilla.» <!-- error: cat.importacion.archivo_no_valido --> |
-| **Aplicar** | Carga las filas; se enciende solo si ese mismo archivo se simuló sin errores | Después de simular | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> | «El archivo o los datos cambiaron desde la simulación, o cambió el impuesto por omisión. Simula de nuevo antes de aplicar.» <!-- error: cat.importacion.simulacion_obsoleta --> |
+| **Aplicar** | Carga las filas; se enciende solo si ese mismo archivo se simuló sin errores | Después de simular | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> | «El archivo o los datos cambiaron desde la simulación, o cambió el impuesto por omisión. Simule de nuevo antes de aplicar.» <!-- error: cat.importacion.simulacion_obsoleta --> |
 | **Consultar avance** | Pregunta cómo va una importación grande | En segundo plano | Administrar conceptos, clasificaciones e importaciones del catálogo <!-- permiso: cat.producto.administrar --> | «No se pudo consultar el avance:» y el motivo |
 
 Si el archivo trae precios se necesita además Administrar listas de precios y precios <!-- permiso: cat.precio.administrar -->; si trae costos, Consultar y escribir el costo de referencia y consultar el margen mínimo <!-- permiso: cat.costo.consultar -->.
@@ -407,11 +407,11 @@ El resultado dice cuántas filas hay, cuántas son correctas y con error, y cuá
 | Mensaje | Qué hacer |
 |---|---|
 | «Solo se acepta un archivo .csv. En Excel: Archivo, Guardar como, «CSV UTF-8 (delimitado por comas)».» | Guarde como CSV |
-| «Para aplicar, primero simula este archivo sin errores.» | Seleccione **Simular** |
+| «Para aplicar, primero simule este archivo sin errores.» | Seleccione **Simular** |
 | «El archivo tiene errores: no se aplicó nada.» <!-- error: cat.importacion.con_errores --> | Corrija las filas |
 | «El archivo es demasiado grande.» <!-- error: cat.importacion.archivo_demasiado_grande --> | Divida el archivo |
 | «La misma clave aparece dos veces en el archivo.» <!-- error: cat.importacion.fila_repetida --> | Deje una sola fila por código |
-| «Falta la simulación previa. Simula de nuevo antes de aplicar.» <!-- error: cat.importacion.simulacion_requerida --> | Simule otra vez |
+| «Falta la simulación previa. Simule de nuevo antes de aplicar.» <!-- error: cat.importacion.simulacion_requerida --> | Simule otra vez |
 | «Falta la columna «codigo».» o «Columna desconocida» | Use la plantilla sin cambiar los encabezados |
 | «El nombre es obligatorio en un concepto nuevo.», «La unidad es obligatoria en un concepto nuevo.», «El tipo debe ser «producto» o «servicio».», «El tipo de un concepto no cambia.» | Corrija la fila |
 | «La unidad», «La categoría», «La marca» o «La lista», con su clave, «no existe o está inactiva.» | Créela o corrija la clave |

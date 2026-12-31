@@ -152,7 +152,7 @@ const TITULO_RESULTADO: Readonly<Record<EstadoDeImportacion, string>> = {
         </div>
         @if (archivo() && !puedeAplicar()) {
           <p class="ayuda" data-ayuda-simulacion>
-            Para aplicar, primero simula este archivo sin errores.
+            Para aplicar, primero simule este archivo sin errores.
           </p>
         }
       </div>
