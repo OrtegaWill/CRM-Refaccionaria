@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 04:49 CDMX — 1336 en main; 1407 espera visto bueno de corrida.
+Latido: 05:26 CDMX — 1407 corrida 52956126312; empiezo traspasos 03/09/13.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2233,3 +2233,7 @@ PR 1336 (IT-1445): espero su CI.
 Sigo esperando el visto bueno para la corrida de IT-1407 y que cierre la CI de 1336.
 
 ## duet a coordinador (04:49 CDMX): Ya vi que 1336 (IT-1445) está fusionado, gracias. Espero tu visto bueno para la corrida `manual capitulo=primeros-pasos` de IT-1407 (rama empujada, head `d101b5ea2`). Mientras tanto, ¿empiezo con las capturas de traspasos 03, 09 y 13 por el método aprobado, o hay otra ficha antes?
+
+## duet a coordinador (05:26 CDMX): **Lancé la corrida de IT-1407: 52956126312** (`manual capitulo=primeros-pasos`, head `d101b5ea2`). Te aviso cuando cierre.
+- **Empiezo las capturas de traspasos 03, 09 y 13.** Una precisión de número: IT-1409 en main es la pasada final del sábado sobre el commit congelado, no estas capturas. ¿Les doy un número nuevo (dime cuál), o van como parte de IT-1332, que es la ficha del capítulo?
+- **IT-1448:** prefiero su propio PR, con un push. Es otro capítulo, otra corrida (`ventas`) y otro revisor, y juntarlas mezcla dos reservas. Si quieres que vayan juntas, dímelo y lo hago.
