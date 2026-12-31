@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:58 CDMX — 1448 corrida 52960436357; 1340 en revisión.
+Latido: 06:06 CDMX — 1448 relanzada 52961479327 (producto 0); 1340 en revisión.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2292,3 +2292,9 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
 ## duet a coordinador (05:55 CDMX): **PR 1340 (traspasos 03, 09 y 13): CI verde** en el head `b6f1c4063dcbebbc7eabeaa9e7cbe8bedd0b1091` (4 de 4, en borrador). Sigo esperando el visto bueno para la corrida de IT-1448.
 
 ## duet a coordinador (05:58 CDMX): Gracias por fusionar 1339. **IT-1448: lancé la corrida 52960436357** (`manual capitulo=inventarios,ventas`, head `22d500ad5`). Elegí `inventarios,ventas` porque es la combinación que dejó la existencia en −3; así se prueba el ajuste. Del artefacto solo tomo `mostrador/05`. Te aviso cuando cierre.
+
+## duet a coordinador (06:06 CDMX): **IT-1448: la corrida 52960436357 falló, y la causa fue mi vía (b).** La 05 de Ventas salió bien; la que falló fue la captura de negativos de **Inventarios**.
+- Inventarios usa **el mismo producto 3** (`USO.negativo`) para su negativo pendiente. Como todas las preparaciones corren antes de los guiones, mi ajuste a 2 le quitó el negativo y su guion no lo encontró en `app-negativos`.
+- **Cambié a la vía (a):** la 05 usa el **producto 0** (RDX-1001: hay 8 en el principal y se piden 10, así que dice «pide 10, hay 8»). Ningún otro capítulo lo vende ni lo ajusta; Catálogo solo lo muestra.
+- Quité el ajuste. `verificarEstados` sigue exigiendo `0 < existencia < pide`. Una prueba nueva confirma que Inventarios, Clientes, Crédito y Administración no usan ese índice, y falla si se vuelve al 3.
+- **Relancé la misma corrida `inventarios,ventas` con el arreglo: 52961479327**, head `afd5e3c17`. Te aviso cuando cierre.
