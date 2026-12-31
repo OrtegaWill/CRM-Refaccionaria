@@ -1,9 +1,9 @@
-Latido: 2026-12-31 01:16 CDMX · estado: TRABAJANDO · hito: 1323 con 1 pendiente; 1326 en CI; 1354, 1420, 1422, 1427 y 1428 en curso
+Latido: 2026-12-31 01:21 CDMX · estado: TRABAJANDO · hito: 1427 subida (PR 1327); 1354, 1420, 1422 y 1428 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1354, IT-1420, IT-1422, IT-1427 e IT-1428; CI de 1323 y 1326.
+- Tarea en curso: IT-1354, IT-1420, IT-1422 e IT-1428; CI de 1323, 1326 y 1327.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2798,3 +2798,5 @@ Un solo PR con c1, c2 y c3, `core/0031` única, reserva ampliada anotada. Sonnet
 
 ## Reporte 01:16 CDMX
 **1323:** 8 en verde, 1 pendiente. **1326:** en CI. En local: **1427** subiendo; **1422**, **1428**, **1354** (apilada sobre 727c, `core/0032`) y **1420** programando. Pendiente tuyo: fusionar **809**.
+
+## IT-1427 subida (01:21 CDMX): PR **1327** `75445c590`, listo, en CI (en cola)
