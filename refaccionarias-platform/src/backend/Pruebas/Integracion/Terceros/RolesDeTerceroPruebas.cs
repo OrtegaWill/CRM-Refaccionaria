@@ -1,3 +1,4 @@
+using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
@@ -252,6 +253,30 @@ public sealed class RolesDeTerceroPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.True(retenedor.EsCorrecto);
         Assert.False(r.Valor!.EsDuplicado);
         Assert.Equal(1, await e.ContarAsync("ter_tercero", "nombre = 'Prospecto Uno'"));
+    }
+
+    /// <summary>
+    /// IT-986: qué permiso exige cada rol ya lo prueba <c>RolClienteDeTerceroPruebas</c>; aquí, que sin él la respuesta no dice si el tercero existe (SPEC-TER-001, DEC-219 H-28).
+    /// </summary>
+    [Fact(Timeout = 120_000)]
+    public async Task BR_CORE_003_sin_el_permiso_un_tercero_inexistente_responde_el_mismo_403_que_uno_existente_en_alta_y_baja_de_rol()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        var id = (await RegistrarAsync(e, admin, "Prospecto Uno", "5550001111")).Valor!.TerceroId;
+        var consulta = await e.UsuarioAsync("consulta", PermisosDeTerceros.TerceroConsultar);
+
+        foreach (var tercero in new[] { id, Guid.NewGuid() })
+        {
+            var proveedor = await e.PublicarAsync($"/api/v1/ter/terceros/{tercero}/roles", consulta, new { rol = "proveedor", version = 1 });
+            var cliente = await e.PublicarAsync($"/api/v1/ter/terceros/{tercero}/roles", consulta, new { rol = "cliente", version = 1 });
+            var baja = await e.EliminarAsync($"/api/v1/ter/terceros/{tercero}/roles/prospecto?version=1", consulta);
+
+            Assert.All([proveedor, cliente, baja], r => Assert.Equal((HttpStatusCode.Forbidden, "core.permiso.denegado"), (r.Estado, r.Codigo)));
+        }
+
+        Assert.Equal(["prospecto"], await RolesAsync(e, admin, E1, id));
+        Assert.Equal(0, await e.ContarAsync("core_bitacora", "entidad = 'ter_tercero' AND accion IN ('rol_alta', 'rol_baja')"));
     }
 
     private static async Task<IReadOnlyList<string>?> RolesAsync(EscenarioDeSesion e, string token, Guid empresa, Guid tercero) =>

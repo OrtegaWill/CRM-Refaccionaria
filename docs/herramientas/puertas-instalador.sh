@@ -188,6 +188,10 @@ p4() {
   if [ "$n" != 1 ]; then res 4 FALLA "PR de integra/autorizacion-fase1 a main: $n (debe haber uno)"; return; fi
   read -r pr est <<<"$(printf '%s\n' "$prs" | grep '[0-9]')"
   lin=$(gh pr checks "$pr" --repo "$R" --json bucket,name --jq '.[] | .bucket + "\t" + .name' 2>/dev/null)
+  if [ -z "$lin" ]; then
+    # IT-1444: un gh anterior a 2.50 no tiene `pr checks --json`; se arma lo mismo (bucket y nombre) desde statusCheckRollup.
+    lin=$(gh pr view "$pr" --repo "$R" --json statusCheckRollup --jq '.statusCheckRollup[] | (if .__typename == "StatusContext" then (if .state == "SUCCESS" then "pass" elif .state == "PENDING" or .state == "EXPECTED" then "pending" else "fail" end) elif .status != "COMPLETED" then "pending" elif .conclusion == "SUCCESS" then "pass" elif .conclusion == "SKIPPED" or .conclusion == "NEUTRAL" then "skipping" else "fail" end) + "\t" + (.name // .context)' 2>/dev/null)
+  fi
   [ -n "$lin" ] || { res 4 "$NV" "no se pudieron leer los checks del PR $pr"; return; }
   malos=$(printf '%s\n' "$lin" | awk -F'\t' '$1!="pass" && $1!="skipping" {print $2}' | head -3 | tr '\n' ';')
   if [ -n "$malos" ]; then res 4 FALLA "PR $pr ($est) con checks sin pasar: $malos"; return; fi

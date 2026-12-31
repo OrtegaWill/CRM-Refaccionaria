@@ -14,6 +14,7 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `core_organizacion` | Quien licencia la plataforma | O | E1 | construida (`core/0001`; `core/0020`, `core/0022`) |
 | `core_empresa` | Razón social que opera y factura | O | E1 | construida (`core/0001`) |
 | `core_sucursal` | Punto de operación con ciclo de vida | E | E1 | construida (`core/0001`; `core/0021`) |
+| `core_adopcion` | Marca de la sucursal adoptada en el central: organización, empresa, sucursal, resumen de la ficha, fecha y usuario; una por organización y por sucursal; solo inserción (SPEC-SYN-002 §8.6; IT-727c, SC-041) | E | V1 | construida (`core/0031`) |
 | `core_instalacion_marca` | Marca de la instalación: tipo y catálogos (global, sin empresa; DEC-258) | P | E1 | construida (`core/0023`) |
 | `core_usuario` | Persona que inicia sesión | O | E1 | construida (`core/0002`) |
 | `core_invitacion` | Invitación de un solo uso al portal: correo, organización, tipo (`operador`), resumen del código, vencimiento (central; IT-586) | O | V1 | construida (`core/0024`) |

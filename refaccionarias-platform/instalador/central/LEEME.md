@@ -141,6 +141,19 @@ Las tres unidades de larga vida corren con refuerzos de systemd. Se comprueba co
 - **R-6, sin rotación en caliente:** las llaves del portal no se pueden rotar con el servicio en marcha; perder la adicional invalida las contraseñas del portal.
 - **Sin clave de firma el central no publica versiones.** Perderla obliga a reconfigurar todas las sucursales: por eso la custodia de las dos copias cifradas.
 
+## Adoptar una sucursal que ya opera (IT-727c)
+
+Una sucursal instalada por su cuenta tiene sus propios identificadores de organización, empresa y sucursal. El central los toma de su **ficha de adopción**; no cree a mano la empresa ni la sucursal en el portal.
+
+1. En la sucursal: `comando.sh ficha-de-adopcion > ficha.json` (ver `instalador/LEEME.md`). Lleve el archivo al central.
+2. **Solo si en este central ya existe la organización de ese cliente con otro identificador:** hay que reinstalar el central borrando todo (`sudo <carpeta>/desinstalar.sh --borrar-todo --confirmo-borrar-todo`; con `--mysql existente`, borre además la base en ese MySQL) e instalar **sin** `--admin-correo` ni `--organizacion`. Repetir la instalación sin borrar conserva la base y no sirve. **Borra todo sin vuelta atrás: se confirma por escrito ese día.** Si la organización del cliente aún no existe, no hace falta.
+3. `sudo <carpeta>/comando.sh invitar-administrador --correo <correo> --ficha - < ficha.json`. Crea la organización con el identificador de la ficha y muestra la invitación una sola vez. Si la organización ya existía, el comando lo avisa y la invitación da acceso de administrador a ella: la ficha no prueba su origen, así que confirme que es la del cliente antes de entregarla.
+4. El administrador acepta la invitación en el portal y usa «Adoptar sucursal existente»: pega la ficha, revisa y confirma.
+5. En el portal, código de enlace en modo `adoptar`; en la sucursal, `enlazar-central` y `subir-linea-base`.
+6. Aceptada la línea base se abre la edición en el portal; al publicar la primera versión, la propiedad de los datos pasa al central.
+
+**Desde que se adopta hasta que se acepta la línea base no se captura nada en el portal para esa empresa, tampoco catálogo ni precios:** si choca, la línea base no se acepta y se repite.
+
 ## Prueba de punta a punta (IT-1267)
 `pruebas/probar-red-local-extremo.sh --combinacion A|B1|B2|C1 [--por-ip] --paquete-central P --paquete-sucursal P` monta un central y una sucursal reales en contenedores con systemd (Docker; una combinación de red por corrida: A una red, B1 dos redes y un router, B2 con reenvío de puerto y filtro por origen, C1 central público con raíz de prueba). Comprueba, con «falla antes» incluido: instalar los dos, la huella, `confiar-central`, `--probar`, el enlace, dos latidos, un evento, la renovación del certificado y `humo-central.sh`. Los identificadores del central se siembran por SQL (D-1: el portal aún no los crea). La corre la CI (`instalador-central.yml`, trabajo `extremo`, solo con el PR listo). Matriz y guía: `docs/guias/instalacion-central-linux.md`.
 
