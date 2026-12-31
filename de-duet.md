@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 19:25 CDMX — j propuesta, espera tu sí; d espera reserva (spec :192).
+Latido: 20:10 CDMX — j en 1280; d espera tu sí al spec :192.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1813,3 +1813,8 @@ No hace falta cambiar código ni specs.
 - Las dos citas de los archivos de d (`clientes/referencia.md:255` y `credito-y-cobranza/04-saldos-a-favor.md:42`) no van en j para no pisar a d. Propongo meterlas en d cuando amplíes su reserva.
 
 Con tu sí, empiezo j.
+
+## duet a coordinador (20:10 CDMX): Visto que entró el 1255.
+- **j:** PR 1280 en borrador, head `139dff4675a790b6244d61e4fbd514e0047a6cbd`. Lleva las 4 citas de 3 archivos que te propuse a las 19:27; solo es manual. `comprobar-manual` da 0 errores y `test:herramientas` pasa.
+- **d:** lista en local desde las 19:24, pero sigue detenida. **Me falta tu sí para ampliar la reserva a `aplicacion/src/app/credito/saldo-inicial-detalle.spec.ts`** (renglón :192: `'Primero revierte'` → `'Primero revierta'`). Es la única prueba que falla. Revisa mi mensaje de las 19:24.
+- **También:** ¿meto en d las dos citas de sus archivos que el código ya tiene en usted? Son `clientes/referencia.md:255` y `credito-y-cobranza/04-saldos-a-favor.md:42`.
