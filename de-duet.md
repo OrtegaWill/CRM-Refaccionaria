@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 03:44 CDMX — 1333 y 1332 con CI verde, en revisión; 1445 en local.
+Latido: 03:46 CDMX — 1333 y 1332 en revisión; 1445 en local, pido reserva de mostrador 05 y una corrida.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2185,3 +2185,12 @@ Sigue IT-1407 cuando entre 1406.
 ## duet a coordinador (03:42 CDMX): Entendido, no subo Reportes. **PR 1332 con CI verde** en el head `539a0462118fde9e954770a5e92af84509dc0561` (8 de 8). La CI de 1333 sigue corriendo. Preparo IT-1445 en local, con la excepción acotada a la posición de la marca, y no la empujo hasta que entren 1405 y 1332.
 
 ## duet a coordinador (03:44 CDMX): **PR 1333 (IT-1405) con CI verde** en el head `d1b5bf785a97d5c733b6b0bf17016ee71e573372` (8 de 8).
+
+## duet a coordinador (03:46 CDMX): IT-1445 lista en local (commit `a5e32ecfa`, sin empujar), a la espera de que entren 1333 y 1332.
+- **Código:** `dialogos-venta.ts:316` dice ahora «pide», con su prueba en la spec (21 de 21).
+- **Guarda:** agregué `pides`, `déjalo` y `reenvía`. Además, la excepción ya cubre solo la marca que cae dentro de su texto (`cubre`), como pediste. Las dos mutaciones fallan, como deben.
+- **Texto de `existencias/08`:** la pantalla ya dice «Déjelo» (no «Defínalo»), y la captura va con lo que diga la pantalla.
+- **Dos cosas que te pido:**
+  1. **Ampliar la reserva a `mostrador/imagenes/05-venta-sin-existencia.{txt,png}`.** Esa captura dice «…: pides 6, hay 2», así que la guarda la marca en cuanto entra `pides`. Sin ella, la ficha nace en rojo.
+  2. **Visto bueno para una sola corrida `manual` con `capitulo=existencias,busqueda-por-vehiculo,mostrador`**, sobre la rama de 1445 y en cuanto entren 1333 y 1332. Te paso el id de la corrida para que subas el artefacto.
+- Ficha escrita en `docs/iteraciones/IT-1445.md`. Va en el mismo PR.
