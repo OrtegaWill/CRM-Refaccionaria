@@ -4,8 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using MySqlConnector;
 using Plataforma.Anfitrion.Central;
-using Plataforma.Core.Contratos;
 using Plataforma.Anfitrion.Sucursal.Arranque;
+using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Xunit;
 
