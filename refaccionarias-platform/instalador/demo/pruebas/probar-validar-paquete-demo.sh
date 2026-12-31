@@ -51,8 +51,8 @@ alterado() {  # descripcion "snippet sobre \$P" recalcular(0|1) patron-esperado 
   ( cd "$d" && sha256sum "$NOMBRE.tar.gz" > "$NOMBRE.tar.gz.sha256" )   # la suma correcta del archivo alterado: aísla la causa de cada caso
   [ -z "${SUMA_MAL:-}" ] || { echo "$SUMA_MAL  $NOMBRE.tar.gz" > "$d/$NOMBRE.tar.gz.sha256"; }
   valida "$d/$NOMBRE.tar.gz"
-  if [ "$RC" = 1 ] && grep -q "$patron" <<< "$OUT" && { [ -z "$no" ] || ! grep -q "$no" <<< "$OUT"; }; then pasa "$desc: sale 1 con «$patron»"
-  else falla "$desc: debía salir 1 con «$patron»${no:+ y sin «$no»} (salió $RC): $(grep -E '^FALLA|Resultado' <<< "$OUT" | head -4 | tr '\n' ' ')"; fi
+  if [ "$RC" = 1 ] && grep -q "$patron" <<< "$OUT" && { [ -z "$no" ] || ! grep -q "$no" <<< "$OUT"; }; then pasa "$desc: sale 1 con «${patron}»"
+  else falla "${desc}: debía salir 1 con «${patron}»${no:+ y sin «${no}»} (salió $RC): $(grep -E '^FALLA|Resultado' <<< "$OUT" | head -4 | tr '\n' ' ')"; fi
 }
 alterado "un byte cambiado en demo.sql.gz" 'printf "\001" | dd of="$P/demo/demo.sql.gz" bs=1 seek=12 conv=notrunc 2> /dev/null' 0 "^FALLA 3 HUELLA"
 alterado "HUELLA cambiada" 'printf "%064d\n" 7 > "$P/HUELLA"' 0 "^FALLA 3 HUELLA"
