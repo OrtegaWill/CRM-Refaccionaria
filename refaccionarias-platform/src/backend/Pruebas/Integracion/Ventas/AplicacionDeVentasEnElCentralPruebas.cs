@@ -140,6 +140,9 @@ public sealed class AplicacionDeVentasEnElCentralPruebas(MySqlDesechable mysql) 
     {
         var cuerpo = JsonNode.Parse(sobre.Datos)!;
         cambio(cuerpo);
+
+        // IT-835 (DEC-265): un cuerpo cambiado ya no coincide con las filas del evento (se rechazarían a revisión): un evento viejo o inválido no las trae.
+        _ = cuerpo.AsObject().Remove("filas");
         return sobre with { Datos = cuerpo.ToJsonString() };
     }
 
