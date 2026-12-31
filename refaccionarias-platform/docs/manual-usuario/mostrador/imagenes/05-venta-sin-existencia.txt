@@ -23,7 +23,7 @@ ACCIÓN
 
 SLK-1043	
 Foco halógeno 1157 24 V doble polo Solkara
-	39	Agregar
+	37	Agregar
 VCP-1036	
 Anillos de pistón estándar 125 mm Vectrapes
 	23	Agregar
@@ -58,7 +58,7 @@ $9,300.00
 −
 Cantidad de BRN-1022
 +
-Faltan 4
+Faltan 6
 Descuento
 o precio
 Quitar
@@ -107,7 +107,7 @@ Productos sin existencia suficiente
 
 No hay existencia suficiente. Decida qué hacer con cada producto.
 
-Amortiguador de eje delantero ojo-perno 500 mm Brintor: pides 6, hay 2
+Amortiguador de eje delantero ojo-perno 500 mm Brintor: pide 6, hay -3
  Vender solo lo disponible
  Quitar de la venta
 Cancelar
