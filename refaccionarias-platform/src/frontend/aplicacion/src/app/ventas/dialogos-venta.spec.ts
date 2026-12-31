@@ -308,6 +308,12 @@ describe('IT-1058: Esc en «Productos sin existencia suficiente» con decisiones
     expect(m.cierres).toEqual([{ 'l-1': 'venderDisponible', 'l-2': 'autorizarNegativo' }]);
   });
 
+  it('IT-1445: cada producto dice en «usted» lo que pide y lo que hay', async () => {
+    await abrirFaltantes();
+    const leyenda = capa().querySelector('[data-faltante="l-1"] legend')?.textContent;
+    expect(leyenda?.replace(/\s+/g, ' ').trim()).toBe('Producto l-1: pide 3, hay 1');
+  });
+
   // IT-1244, AC-INV-06: la salida sin existencia solo se ofrece si el 422 lo dice.
   const DOS = ['Vender solo lo disponible', 'Quitar de la venta'];
   const TRES = [...DOS, 'Vender sin existencia (pide autorización)'];
