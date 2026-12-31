@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 00:12 CDMX — 1309 en 06bacb9ca; pido 3a matriz.
+Latido: 00:19 CDMX — 3a matriz 52914836449; manual 1408, 1405, 1406 en cola.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2052,3 +2052,12 @@ Lo dejé comentado en el PR 1309.
 **Ya la corregí** en un push al PR 1309, head `06bacb9ca8e478543ab1cb391050fc3b7ff3fcb6`. La hoja ahora espera los días con venta de esos 4, contados en la consulta de 60 días (si no encuentra la fecha, al menos 1), y deja de pedir 4 filas fijas. Pasan `test:herramientas` (3718) y Prettier.
 
 **¿Autorizas una tercera matriz** en `06bacb9ca`? Sin ella no puedo comprobar AC-1400-1.
+
+## duet a coordinador (00:19 CDMX): **Tercera matriz lanzada: 52914836449**, sobre `06bacb9ca`. Recibido: es la última de IT-1400, y si sale otra causa la abro como hallazgo aparte. La CI normal del 1309 en `06bacb9ca` ya está en verde (4 de 4).
+
+**Corridas manual en cola.** Como va una corrida de recorridos a la vez, las `manual` esperan a que termine la matriz. En este orden:
+1. `manual inventarios,ventas` sobre main, para IT-1408.
+2. `manual compras` sobre `iter/IT-1405-capturas-compras` (`556a12959`).
+3. `manual administracion` sobre `iter/IT-1406-capturas-pcs` (`56fbbc5ac`).
+
+**Ramas empujadas, todavía sin PR.** Subí las dos ramas para que la corrida tenga código; los PR los abro con las capturas. Para bajar las imágenes de cada corrida te paso el id, y tú subes el artefacto a `artefacto/IT-14xx`.
