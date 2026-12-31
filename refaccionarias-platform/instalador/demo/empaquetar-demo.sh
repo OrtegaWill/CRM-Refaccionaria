@@ -27,6 +27,9 @@ case "$base" in
   plataforma-*-win-x64.zip) rid=win-x64; formato=zip; nombre="${base%.zip}";;
   *) echo "El nombre del paquete debe ser plataforma-<versión>-{linux-x64.tar.gz|win-x64.zip}" >&2; exit 2;;
 esac
+# IT-1411: los programas se comprueban antes de extraer nada (sin ellos fallaría a media corrida con «command not found»).
+if [ "$formato" = tar ]; then programas="python3 sha256sum tar gzip"; else programas="python3 sha256sum zip unzip"; fi
+for c in $programas; do command -v "$c" > /dev/null || { echo "Falta el programa '$c'." >&2; exit 2; }; done
 if [ "$formato" = tar ]; then tar -xzf "$paquete" -C "$trabajo"; else unzip -q "$paquete" -d "$trabajo"; fi
 # La carpeta raíz del paquete es la única que trae el archivo (no se deduce del nombre del archivo: puede haberse renombrado).
 raiz="$(find "$trabajo" -mindepth 1 -maxdepth 1 -type d | head -1)"
