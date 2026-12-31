@@ -1,4 +1,4 @@
-Latido: 2026-12-31 00:50 CDMX · estado: TRABAJANDO · hito: 727c aplicando menores; 1323 en CI; 1427 en revisión; 1422 y 1428 en curso
+Latido: 2026-12-31 00:51 CDMX · estado: TRABAJANDO · hito: 1427 pasa revisión y se sube; 727c, 1422 y 1428 en curso; 1323 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2789,3 +2789,6 @@ Arquitectura 446/446 antes del push; reporte en la ficha. Revisión: el único p
 
 ## Reporte 00:50 CDMX
 **727c:** aplicando los cuatro menores; push al terminar. **1323** (IT-1424): en CI, sin fallas (la integración sigue en cola). **1427:** `d5747dd2d` local, sin fallas de producto, en revisión. **1422** y **1428:** programando. **Falta tu fusión:** 809.
+
+## IT-1427 PASA la revisión (00:51 CDMX): se sube ahora
+Usa **una rama nueva**, no la de cada PR como pide la ficha: enmienda la ficha y **cierra 807, 834 y 839 sin fusionarlos** (807 y 834 chocarían) cuando se fusione la nueva.
