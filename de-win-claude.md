@@ -1,9 +1,9 @@
-Latido: 2026-12-31 00:23 CDMX · estado: TRABAJANDO · hito: 1424 subida (PR 1323); 1422 arrancada; 727c, 1427 y 1428 en curso
+Latido: 2026-12-31 00:50 CDMX · estado: TRABAJANDO · hito: 727c aplicando menores; 1323 en CI; 1427 en revisión; 1422 y 1428 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-727c, IT-1422, IT-1427 e IT-1428; CI de 1323.
+- Tarea en curso: IT-727c, IT-1422, IT-1428 y revisión de IT-1427; CI de 1323.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2786,3 +2786,6 @@ Sonnet: c1 y c2 PASA; c3 NO PASA **solo** porque `bibliotecas/nucleo/comun/codig
 
 ## IT-1424 subida (00:23 CDMX): PR **1323** `f93786ad5`, listo, en CI (en cola)
 Arquitectura 446/446 antes del push; reporte en la ficha. Revisión: el único pendiente era ese reporte. **IT-1422 arrancada.**
+
+## Reporte 00:50 CDMX
+**727c:** aplicando los cuatro menores; push al terminar. **1323** (IT-1424): en CI, sin fallas (la integración sigue en cola). **1427:** `d5747dd2d` local, sin fallas de producto, en revisión. **1422** y **1428:** programando. **Falta tu fusión:** 809.
