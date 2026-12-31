@@ -9,9 +9,11 @@ import type {
   Empresa,
   EstadoDeEnlace,
   EstadoInformado,
+  FichaDeAdopcion,
   InvitacionEmitida,
   ModoDeEnlace,
   Sucursal,
+  SucursalAdoptada,
 } from './organizacion.tipos';
 import { codigoDelError } from './portal.interceptor';
 import {
@@ -89,6 +91,21 @@ export class OrganizacionServicio {
         version,
       }),
     );
+  }
+
+  /**
+   * Adopta la sucursal que ya opera (IT-727c): el cuerpo lleva la ficha como objeto, no como texto. Repetir la misma
+   * ficha no duplica nada (200 en lugar de 201).
+   */
+  async adoptarSucursal(ficha: FichaDeAdopcion): Promise<ResultadoDelPortal<SucursalAdoptada>> {
+    const r = await this.llamar(
+      this.http.post<Omit<SucursalAdoptada, 'creada'>>(
+        `${this.base}/sucursales/adoptar`,
+        { ficha },
+        { observe: 'response' },
+      ),
+    );
+    return r.ok ? { ok: true, valor: { ...r.valor.body!, creada: r.valor.status === 201 } } : r;
   }
 
   codigoDeEnlace(

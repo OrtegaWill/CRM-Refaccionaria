@@ -23,7 +23,7 @@ ACCIÓN
 
 SLK-1043	
 Foco halógeno 1157 24 V doble polo Solkara
-	39	Agregar
+	37	Agregar
 VCP-1036	
 Anillos de pistón estándar 125 mm Vectrapes
 	23	Agregar
@@ -54,7 +54,7 @@ F3
 
 Escanee o escriba un código y pulse Enter para agregar el primer resultado.
 
-Para vender a crédito elige un cliente (F3). Al público en general no se le da crédito.
+Para vender a crédito elija un cliente (F3). Al público en general no se le da crédito.
 
 Vender
 A crédito

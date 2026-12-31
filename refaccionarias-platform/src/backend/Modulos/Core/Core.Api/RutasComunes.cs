@@ -114,7 +114,10 @@ internal static class RutasComunes
             or ErroresTransversales.CodigoTransicionDeAutorizacionInvalida
             or ErroresCore.CodigoTransicionInvalida
             or ErroresCore.CodigoTransicionDeUsuarioInvalida
-            or ErroresCore.CodigoRolSemillaNoEditable => Error(http, StatusCodes.Status409Conflict, TipoConflicto, error),
+            or ErroresCore.CodigoRolSemillaNoEditable
+            or ErroresCore.CodigoAdopcionIdentificadorEnUso
+            or ErroresCore.CodigoAdopcionOrganizacionConDatos
+            or ErroresDeAdopcion.CodigoLineaBasePendiente => Error(http, StatusCodes.Status409Conflict, TipoConflicto, error),
         _ => Error(http, StatusCodes.Status422UnprocessableEntity, TipoRegla, error),
     };
 

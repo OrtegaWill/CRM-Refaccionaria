@@ -26,6 +26,8 @@ Lo hace quien tenga estos permisos (se ven en **Administración > Roles**):
 2. Si quiere, filtre por **Almacén**.
 3. Lea la columna **A comprar**: es lo sugerido menos lo pendiente de recibir y nunca es menor que cero.
 
+   ![Sugerencia de compra con productos por resurtir](imagenes/02-sugerencia.png)
+
 La pantalla solo muestra la lista: no crea la orden. Lo pendiente de compras sin almacén, cuando no hay un solo almacén vendible, se muestra aparte y no se descuenta.
 
 ### Registrar una requisición
@@ -34,6 +36,8 @@ La pantalla solo muestra la lista: no crea la orden. Lo pendiente de compras sin
 2. Si quiere, escriba **Área (opcional)** y **Observaciones (opcional)**.
 3. Por cada producto, elija el **Producto**, escriba la **Cantidad** y, si quiere, la **Fecha requerida (AAAA-MM-DD, opcional)** y la **Nota de la línea (opcional)**; pulse **Agregar producto**.
 4. Pulse **Registrar requisición**. La pantalla avisa con el folio.
+
+   ![Lista de requisiciones](imagenes/03-requisiciones.png)
 
 Mientras la requisición esté **Registrada**, quien tiene permiso de requisiciones puede usar **Cancelar requisición** y quien tiene permiso de compras puede usar **Rechazar requisición**. Las dos piden un **Motivo** de la lista.
 
@@ -46,6 +50,8 @@ Mientras la requisición esté **Registrada**, quien tiene permiso de requisicio
 5. Pulse **Crear orden**. La orden queda en **Borrador**.
 6. Abra la orden y pulse **Confirmar la orden**; confirme en el panel. Si el importe pasa de su límite de autorización, la pantalla pide la autorización de otra persona y la orden sigue en borrador hasta tenerla. <!-- permiso: com.compra.autorizar -->
 7. Con la orden **Autorizada**, pulse **Enviar la orden**. Nace su compra registrada, contra la que el almacén recibe. No se mueve inventario.
+
+   ![Lista de órdenes de compra con una orden enviada](imagenes/04-ordenes.png)
 
 Para imprimirla, pulse **Imprimir**. El formato impreso es provisional.
 

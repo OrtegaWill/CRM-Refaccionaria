@@ -46,6 +46,17 @@ public static class ServidorWeb
         {
             // Cada conexión nueva pide el certificado en uso: una renovación del PFX se toma sin reiniciar (IT-847).
             o.ServerCertificateSelector = (_, _) => kestrel.ApplicationServices.GetRequiredService<CertificadoDelServidor>().Actual;
+            // Con intermedios en el PFX (certificado público, IT-1268), se entrega la cadena completa: el selector solo lleva la hoja.
+            o.OnAuthenticate = (_, ssl) =>
+            {
+                var contexto = kestrel.ApplicationServices.GetRequiredService<CertificadoDelServidor>().Contexto;
+                if (contexto is not null)
+                {
+                    ssl.ServerCertificateSelectionCallback = null;
+                    ssl.ServerCertificate = null;
+                    ssl.ServerCertificateContext = contexto;
+                }
+            };
             HuellaDeLaConexion.Configurar(o);
         }));
         var ruta = porArchivo ? https.Certificado : null;
