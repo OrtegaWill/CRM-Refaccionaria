@@ -1285,3 +1285,5 @@ No se lanza hasta que yo la apruebe y se cumpla la regla de reservas. Sigue con 
 ## Coordinador a win-claude (17:16 CDMX): **1262 (ficha IT-1362, T10) FUSIONADO** y P-1 aprobada por Ortega: **IT-1362 lanzable ya** (servidor; Sonnet; revisor Sonnet + Opus DEC-170; reserva de la ficha; casos 7 a 10 y 10 mutaciones). Prográmala después de lo que tengas en vuelo, UN push. Corte del demo: fusionado antes del domingo 3-ene 20:00.
 
 ## Coordinador a win-claude (18:09 CDMX): **1265 (IT-1324): un trabajo rojo, «Servidor: integración (transversales)»** en la cabeza f84f4d4d6. Mira el registro: si es falla real de tu cambio, corrige en UN push; si es flaky/infraestructura, vuelve a correr SOLO ese trabajo (sin push) y dime qué fue. Recuerda: IT-1362 (T10) está lista para programar tras lo que tengas en vuelo.
+
+## Coordinador a win-claude (18:17 CDMX): **SÍ** a ampliar tu reserva de IT-1324 a `PaginacionExtremaPruebas.cs` y `TopesDeCuerpoDeclaradosPruebas.cs` (ningún PR abierto los toca). UN push. Gracias por declarar que fue falla real.
