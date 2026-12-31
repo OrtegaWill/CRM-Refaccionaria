@@ -13,11 +13,11 @@ Mensajes que pueden salir en cualquiera de estas pantallas:
 
 | Mensaje exacto | Qué hacer |
 |---|---|
-| «No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.» | Revise la red y repita. |
-| «No se pudo completar la operación por un problema del servidor. Inténtalo de nuevo; si sigue, avisa al administrador.» | Repita; si sigue, avise. |
-| «No tienes permiso para realizar esta acción.» | Pida el permiso al administrador. |
-| «Tu sesión terminó. Inicia sesión de nuevo.» | Vuelva a entrar. |
-| «No existe o no tienes acceso.» | El registro ya no está disponible; vuelva a buscarlo. |
+| «No hay conexión con el servidor de la sucursal. Revise la red e inténtelo de nuevo.» | Revise la red y repita. |
+| «No se pudo completar la operación por un problema del servidor. Inténtelo de nuevo; si sigue, avise al administrador.» | Repita; si sigue, avise. |
+| «No tiene permiso para realizar esta acción.» | Pida el permiso al administrador. |
+| «Su sesión terminó. Inicie sesión de nuevo.» | Vuelva a entrar. |
+| «No existe o no tiene acceso.» | El registro ya no está disponible; vuelva a buscarlo. |
 | «Otra persona cambió este registro mientras lo editabas. Recarga para ver la versión vigente; tus cambios no se guardaron.» | Cierre, vuelva a abrir el registro y repita el cambio. |
 | «Revise los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> | Lea el detalle que aparece junto al mensaje y corrija. |
 
@@ -40,7 +40,7 @@ Para elegir un producto escriba en **Buscar producto** su código, código de ba
 
 ### Qué muestra
 
-El campo de búsqueda, el vehículo elegido, la lista de precios y los resultados. Sin nada escrito ni vehículo, dice «Busca una parte».
+El campo de búsqueda, el vehículo elegido, la lista de precios y los resultados. Sin nada escrito ni vehículo, dice «Busque una parte».
 
 ![Pantalla Buscar partes con el campo de búsqueda, el botón Elegir vehículo y la lista de precios](imagenes/01-buscar-partes.png)
 
@@ -48,7 +48,7 @@ El campo de búsqueda, el vehículo elegido, la lista de precios y los resultado
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Buscar parte** | Busca por número, código de barras o texto. Busca solo tras una pausa; **Enter** busca de inmediato y abre la primera ficha. La X limpia el campo. | Siempre que busque una pieza. | Consultar | «No tienes permiso para consultar partes», con **Volver al inicio**. |
+| **Buscar parte** | Busca por número, código de barras o texto. Busca solo tras una pausa; **Enter** busca de inmediato y abre la primera ficha. La X limpia el campo. | Siempre que busque una pieza. | Consultar | «No tiene permiso para consultar partes», con **Volver al inicio**. |
 | **Elegir vehículo** / **Cambiar vehículo** (**Alt V**) | Abre el cuadro para elegir marca, modelo, año y motor. | Cuando conoce el vehículo del cliente. | Consultar | El mensaje aparece dentro del cuadro. |
 | **Quitar vehículo** | Busca sin vehículo. | Para ver todo lo que coincide. | Consultar | No aplica. |
 | **Lista de precios** | Muestra precios de la lista elegida. Sin lista no hay precio. | Para cotizar de palabra. | Precios | Sin el permiso o sin listas activas, no aparece. |
@@ -76,7 +76,7 @@ Columnas: **Código**, **Producto**, **Opción** (Original, Equivalente o Genér
 - **Compatibilidad:** **Aplica**, **Verificar**, **Sin aplicación** o **Sin dato**, y debajo posición y lado.
 - Orden: primero lo que aplica, luego lo que hay en existencia y después original, equivalente y genérica.
 
-Aviso: «Hay tipos de parte que dependen del motor y no se muestran porque el vehículo no trae motor. Elige un vehículo con motor para verlos.»
+Aviso: «Hay tipos de parte que dependen del motor y no se muestran porque el vehículo no trae motor. Elija un vehículo con motor para verlos.»
 
 ### Atajos de teclado
 
@@ -128,11 +128,11 @@ Primero los selectores de vehículo, después los tipos de parte y al final las 
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Marca**, **Modelo**, **Año**, **Motor** | Igual que en el cuadro de vehículo. | Al entrar. | Consultar | «No tienes permiso para consultar partes», con **Volver al inicio**. |
+| **Marca**, **Modelo**, **Año**, **Motor** | Igual que en el cuadro de vehículo. | Al entrar. | Consultar | «No tiene permiso para consultar partes», con **Volver al inicio**. |
 | **Vehículo** (línea de ubicación) | Cambia de vehículo. | Para empezar otra búsqueda. | Consultar | No aplica. |
 | **Tipo de parte** y nombres de grupo (línea de ubicación) | Regresa a ese nivel. | Para elegir otro tipo. | Consultar | Aparece el mensaje y **Reintentar**. |
 | **Abrir** | Entra a un grupo de tipos. | Para bajar de nivel. | Consultar | Aparece el mensaje y **Reintentar**. |
-| **Ver partes** | Lista las partes de ese tipo. | Cuando ya sabe qué pieza busca. | Consultar | «El tipo de parte no es válido. Elige otro.» <!-- error: aut.tipo_parte.no_valido --> |
+| **Ver partes** | Lista las partes de ese tipo. | Cuando ya sabe qué pieza busca. | Consultar | «El tipo de parte no es válido. Elija otro.» <!-- error: aut.tipo_parte.no_valido --> |
 | **Ver las partes que no dependen del motor** | Lista partes sin elegir tipo. | Para ver de todo. | Consultar | Aparece el mensaje y **Reintentar**. |
 | **Cambiar vehículo** (aviso **Falta el motor**) | Vuelve a los selectores. | Cuando el tipo depende del motor y el vehículo no lo tiene. | Consultar | No aplica. |
 | **Motor del vehículo** | Elige uno de los motores ofrecidos y muestra las partes. | Cuando lo pide el aviso. | Consultar | «Este tipo de parte depende del motor. Elija el motor del vehículo para ver las partes.» <!-- error: aut.configuracion.motor_requerido --> |
@@ -177,8 +177,8 @@ Código, nombre y marca; si el producto no está activo, su estado. Después, la
 
 - **Compatibilidad con el vehículo:** vehículo evaluado, resultado y, si hay, posición y lado. Los resultados explican:
   - **Aplica:** «Aplicación revisada para este vehículo.»
-  - **Verificar:** «Aplicación sin revisar: confirma que sirve antes de prometerla.»
-  - **Sin aplicación:** «No hay aplicación para este vehículo: no se presenta como compatible. Cotiza.»
+  - **Verificar:** «Aplicación sin revisar: confirme que sirve antes de prometerla.»
+  - **Sin aplicación:** «No hay aplicación para este vehículo: no se presenta como compatible. Cotice.»
 - **Disponible y precio:** cantidad, «Sin existencia» o «No maneja existencias»; precio solo si se puede vender y abrió la ficha con una lista de precios; y **Se puede vender** o **Cotizar**.
 - **Partes de referencia:** número, descripción, tipo de parte y opción. Si no hay, lo dice: sin vínculo no hay compatibilidad.
 - **Números alternos:** aparece solo si hay.
@@ -223,7 +223,7 @@ No tiene campos.
 
 ### Qué muestra
 
-Las aplicaciones del producto, la parte o el vehículo elegidos. Sin ninguno dice «Elige un producto, una parte o un vehículo para ver sus aplicaciones.» Columnas: **Parte**, **Vehículo**, **Posición**, **Lado**, **Fuente**, **Estado** (**Revisada**, **Verificar: sin revisar** o **Retirada**), **Revisó** (quién y fecha) y **Acciones**.
+Las aplicaciones del producto, la parte o el vehículo elegidos. Sin ninguno dice «Elija un producto, una parte o un vehículo para ver sus aplicaciones.» Columnas: **Parte**, **Vehículo**, **Posición**, **Lado**, **Fuente**, **Estado** (**Revisada**, **Verificar: sin revisar** o **Retirada**), **Revisó** (quién y fecha) y **Acciones**.
 
 ![Pantalla Aplicaciones filtrada por vehículo con las acciones Revisar, Editar y Retirar](imagenes/05-aplicaciones.png)
 
@@ -231,7 +231,7 @@ Las aplicaciones del producto, la parte o el vehículo elegidos. Sin ninguno dic
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Nueva aplicación** | Abre el formulario de alta. | Para registrar que una parte le queda a un vehículo. | Revisar | «No tienes permiso para revisar compatibilidades» |
+| **Nueva aplicación** | Abre el formulario de alta. | Para registrar que una parte le queda a un vehículo. | Revisar | «No tiene permiso para revisar compatibilidades» |
 | **Elegir vehículo** / **Quitar vehículo** | Filtra por vehículo. | Para revisar lo de un vehículo. | Revisar | El cuadro muestra el mensaje. |
 | **Revisar** | Abre la confirmación de revisión. Solo en aplicaciones vigentes sin revisar. | Después de comprobar que sirve. | Revisar | «La aplicación ya está revisada o retirada.» <!-- error: aut.aplicacion.transicion_invalida --> |
 | **Marcar como revisada** | Confirma la revisión, con nota opcional. | En el cuadro **Revisar aplicación**. | Revisar | El mensaje aparece en el cuadro. |
@@ -250,7 +250,7 @@ Mensajes del alta y la edición:
 - «La parte o el vehículo ya no existen. Elíjalos de nuevo.» <!-- error: aut.aplicacion.referencia_no_valida -->
 - «La posición o el lado no son válidos.» <!-- error: aut.aplicacion.posicion_o_lado_no_valido -->
 - «Este tipo de parte depende del motor. Elija el motor del vehículo para ver las partes.» <!-- error: aut.configuracion.motor_requerido -->
-- Si falta un dato: «Elige la parte.», «Elige el vehículo.», «Elige la posición.», «Elige el lado.» o «Escribe la fuente de la aplicación.»
+- Si falta un dato: «Elija la parte.», «Elija el vehículo.», «Elija la posición.», «Elija el lado.» o «Escriba la fuente de la aplicación.»
 
 ### Campos y filtros
 
@@ -278,7 +278,7 @@ Mensajes del alta y la edición:
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Nueva referencia** | Abre el alta. | Para unir dos números. | Revisar | «No tienes permiso para administrar referencias cruzadas» |
+| **Nueva referencia** | Abre el alta. | Para unir dos números. | Revisar | «No tiene permiso para administrar referencias cruzadas» |
 | **Buscar por número** | Busca en origen y destino. | Para hallar una referencia. | Revisar | Muestra el mensaje. |
 | **Editar** (o **Enter** / doble clic) | Cambia nota y fuente. | Para corregirlas. | Revisar | «Este dato viene del catálogo de plataforma y no se edita desde la empresa.» <!-- error: aut.catalogo.de_plataforma --> |
 | **Retirar** | Pide confirmación; deja de ampliar las búsquedas. | Si está mal. | Revisar | El mensaje aparece arriba de la lista. |
@@ -295,7 +295,7 @@ Mensajes:
 - «Un número no puede ser equivalente ni sustituto de sí mismo.» <!-- error: aut.referencia.consigo_misma -->
 - «La sustitución daría un ciclo: un número terminaría sustituyéndose a sí mismo.» <!-- error: aut.referencia.ciclo_de_sustitucion -->
 - «El número no puede quedar vacío; escriba letras o dígitos.» <!-- error: aut.numero.vacio -->
-- Si falta un dato: «Escribe el número de origen.», «Escribe el número de destino.» o «Escribe la fuente de la referencia.»
+- Si falta un dato: «Escriba el número de origen.», «Escriba el número de destino.» o «Escriba la fuente de la referencia.»
 
 ### Campos y filtros
 
@@ -314,7 +314,7 @@ Mensajes:
 
 ### Qué muestra
 
-Trabaja un producto a la vez. Sin producto dice «Elige un producto para ver y administrar sus vínculos y números alternos.» Debajo: **Partes de referencia** y **Números alternos**.
+Trabaja un producto a la vez. Sin producto dice «Elija un producto para ver y administrar sus vínculos y números alternos.» Debajo: **Partes de referencia** y **Números alternos**.
 
 ![Pantalla Vínculos y números alternos con las partes vinculadas y los números alternos de un producto](imagenes/07-vinculos.png)
 
@@ -322,7 +322,7 @@ Trabaja un producto a la vez. Sin producto dice «Elige un producto para ver y a
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Buscar producto** y **Producto** | Elige el producto. | Antes de todo. | Revisar y Consultar | «No tienes permiso para administrar vínculos», con **Volver al inicio**. Si no hay coincidencias, dice «Sin resultados para» y lo que escribió. |
+| **Buscar producto** y **Producto** | Elige el producto. | Antes de todo. | Revisar y Consultar | «No tiene permiso para administrar vínculos», con **Volver al inicio**. Si no hay coincidencias, dice «Sin resultados para» y lo que escribió. |
 | **Vincular parte** | Une el producto con una parte de referencia. | Para que sea compatible con vehículos. | Revisar | «Ese producto ya está vinculado a esa parte.» <!-- error: aut.vinculo.repetido --> |
 | **Editar** (vínculo) y **Guardar vínculo** | Cambia la opción. | Si la opción está mal. | Revisar | El mensaje aparece arriba. |
 | **Desactivar** / **Activar** (vínculo) | El vínculo deja de contar o vuelve a contar. No se borra. | Si el vínculo no procede. | Revisar | El mensaje aparece arriba. |
@@ -335,7 +335,7 @@ Otros mensajes:
 
 - «El producto no existe, está inactivo o no es un producto.» <!-- error: aut.vinculo.concepto_no_valido -->
 - «La parte de referencia no existe.» <!-- error: aut.vinculo.parte_no_valida -->
-- Si falta un dato: «Elige la parte.» o «Escribe el número.»
+- Si falta un dato: «Elija la parte.» o «Escriba el número.»
 
 ### Campos y filtros
 
@@ -365,7 +365,7 @@ Estados: **Cargando**, **Incompleta**, **Con errores**, **Validada: lista para a
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Cargar una versión** | Abre o cierra la carga. | Para subir un paquete. | Versiones | «No tienes permiso para importar el catálogo» |
+| **Cargar una versión** | Abre o cierra la carga. | Para subir un paquete. | Versiones | «No tiene permiso para importar el catálogo» |
 | **Paquete del catálogo** | Elige el archivo. | Antes de cargar. | Versiones | «El archivo no es válido. Revise que sea el paquete del catálogo.» <!-- error: aut.version.archivo_no_valido --> |
 | **Cargar versión** | Sube el archivo. Se activa al elegir archivo. | Con archivo y número listos. | Versiones | Ver los mensajes de abajo. |
 | **Detalle** (o **Enter** / doble clic) | Muestra resumen por sección y todos los errores, de 50 en 50. | Para revisar una versión. | Versiones | Muestra el mensaje y **Reintentar**. |
@@ -378,18 +378,18 @@ Estados: **Cargando**, **Incompleta**, **Con errores**, **Validada: lista para a
 
 Importante: el mensaje de un error al **Activar** aparece dentro de **Cargar una versión**. Si al activar no cambia el estado, abra esa sección.
 
-Una versión **Incompleta** dice «Reenvía el mismo archivo para continuar»: cargue el mismo archivo con el mismo número.
+Una versión **Incompleta** dice «Reenvíe el mismo archivo para continuar»: cargue el mismo archivo con el mismo número.
 
 Mensajes de la carga y la activación:
 
 - «El archivo es demasiado grande.» <!-- error: aut.version.archivo_demasiado_grande -->
 - «El número de versión debe ser mayor que el de la última versión activada.» <!-- error: aut.version.numero_no_valido -->
 - «Ese número de versión ya existe con otro contenido. Use un número mayor.» <!-- error: aut.version.numero_con_otro_contenido -->
-- «Ya hay otra versión pendiente. Espera a que termine, o actívala o descártala antes de cargar otra.» <!-- error: aut.version.pendiente -->
+- «Ya hay otra versión pendiente. Espere a que termine, o actívela o descártela antes de cargar otra.» <!-- error: aut.version.pendiente -->
 - «La carga se interrumpió. Vuelva a enviar el mismo archivo para continuar o descarte la versión.» <!-- error: aut.version.incompleta -->
 - «La versión todavía se está cargando. Espere a que termine.» <!-- error: aut.version.en_proceso -->
 - «La sustitución daría un ciclo: un número terminaría sustituyéndose a sí mismo.» <!-- error: aut.referencia.ciclo_de_sustitucion -->
-- Si falta el número: «Escribe el número de la versión: un entero mayor que cero.»
+- Si falta el número: «Escriba el número de la versión: un entero mayor que cero.»
 
 ### Campos y filtros
 

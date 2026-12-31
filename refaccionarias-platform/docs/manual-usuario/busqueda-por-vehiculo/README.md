@@ -144,11 +144,11 @@ Las aplicaciones que llegan en un paquete entran sin revisar. Al cargar un catá
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «No tienes permiso para consultar partes» | Su usuario no puede consultar el catálogo. | Pida el permiso al administrador. |
+| «No tiene permiso para consultar partes» | Su usuario no puede consultar el catálogo. | Pida el permiso al administrador. |
 | «Este tipo de parte depende del motor. Elija el motor del vehículo para ver las partes.» <!-- error: aut.configuracion.motor_requerido --> | Falta el motor del vehículo. | Elija un vehículo con motor. |
 | «Esa aplicación ya existe: misma parte, vehículo, posición y lado.» <!-- error: aut.aplicacion.repetida --> | Ya está registrada. | Busque la que existe; si está retirada, reactívela. |
-| «Ya hay otra versión pendiente. Espera a que termine, o actívala o descártala antes de cargar otra.» <!-- error: aut.version.pendiente --> | Solo puede haber una versión pendiente. | Active o descarte la anterior. |
-| «No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.» | La computadora no alcanza el servidor. | Revise la red y seleccione **Reintentar**. |
+| «Ya hay otra versión pendiente. Espere a que termine, o actívela o descártela antes de cargar otra.» <!-- error: aut.version.pendiente --> | Solo puede haber una versión pendiente. | Active o descarte la anterior. |
+| «No hay conexión con el servidor de la sucursal. Revise la red e inténtelo de nuevo.» | La computadora no alcanza el servidor. | Revise la red y seleccione **Reintentar**. |
 
 Los demás mensajes están en la [referencia por pantalla](referencia.md).
 
