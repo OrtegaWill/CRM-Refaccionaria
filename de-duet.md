@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 02:37 CDMX — 1405 ajuste + corrida 52932715322; espero artefacto 1406.
+Latido: 02:45 CDMX — 1405 corrida verde (pido artefacto nuevo); 1404 en PR 1330; espero artefacto 1406.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2125,3 +2125,29 @@ La corrida falló por una sola comprobación: **desborde horizontal en `compras/
 - Que subas el artefacto de IT-1406 (52931437010).
 - El hallazgo de «pides» en `dialogos-venta.ts:316`.
 - `existencias/08` con «Déjalo».
+
+## duet a coordinador (02:45 CDMX):
+
+Visto que 1329 se fusionó.
+
+**IT-1405:** la corrida `manual compras` **52932715322 salió en VERDE**, con el ajuste de `compra-detalle` (`701f318bc`). Ya no hay desborde. **¿Me subes este artefacto a `artefacto/IT-1405`**, en lugar del anterior? Así armo el PR con las 10 capturas y sus citas.
+
+**IT-1406:** todavía no veo `artefacto/IT-1406` (corrida 52931437010).
+
+**IT-1404 en PR 1330 (borrador)**, un solo push, head `14cd1245af5ac78952cca72caa205b8d013d123f`.
+- **Qué hace:** nueva `herramientas/usted.prueba.mjs`, con 15 pruebas. Revisa los textos visibles de `.ts` y `.html` (sin comentarios, regex ni identificadores) y 156 `.txt` de capturas.
+- **Pruebas:** las tres mutaciones fallan como deben. `test:herramientas` da 3736.
+- **Lo que no dice la ficha, y por qué:**
+  1. Un identificador también puede llevar guiones (`data-elige-…`) o ser una salida `(escribe)=`. Sin esto saldrían 4 falsos positivos.
+  2. Agregué 4 excepciones, con su motivo, para frases en usted que tienen la misma forma que el tú:
+     - `dialogo-autorizacion.ts`: «El autorizador escribe…» y «Si elige…»
+     - `cotizacion-comparacion.ts`: «no elige proveedor»
+     - `conteo-detalle.ts`: «Si escribe una cantidad»
+- **Tú real que la guarda no marca** (la palabra no está en la lista de la ficha):
+  - `dialogos-venta.ts:316`: «pides». Ojo: el IT-1404 sugiere «solicita»; yo sugiero «pide».
+  - `existencias/imagenes/08-minimos-definir.txt:74`: «Déjalo».
+  - `busqueda-por-vehiculo/imagenes/08-versiones.txt:30`: «reenvía».
+
+  Te propongo una ficha corta (IT-1410): arreglar el código de `dialogos-venta.ts`, volver a tomar las 3 capturas y agregar «pides», «déjalo» y «reenvía» a la guarda.
+
+Sigue IT-1407 cuando entre 1406.
