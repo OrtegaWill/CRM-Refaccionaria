@@ -16,7 +16,8 @@ public sealed class CrearSucursal(
     IReloj reloj,
     IGeneradorIdentificador identificadores,
     SeriesDeSucursal series,
-    ILicencias licencias)
+    ILicencias licencias,
+    Adopciones adopciones)
 {
     public Task<Resultado<SucursalDto>> EjecutarAsync(
         Guid organizacionId, Guid empresaId, string? codigo, string? nombre, OrigenDelCambio origen, CancellationToken cancelacion, string? zonaHoraria = null) =>
@@ -26,6 +27,12 @@ public sealed class CrearSucursal(
                 if (!await sucursales.ExisteEmpresaAsync(organizacionId, empresaId, ct))
                 {
                     return Resultado.Fallo<SucursalDto>(ErroresCore.NoExiste("Empresa"));
+                }
+
+                // IT-727c: sin las series de la adoptada (llegan con la línea base), otra sucursal tomaría prefijos repetidos.
+                if (await adopciones.EmpresaPendienteAsync(empresaId, ct))
+                {
+                    return Resultado.Fallo<SucursalDto>(ErroresDeAdopcion.LineaBasePendiente());
                 }
 
                 var creada = Sucursal.Crear(identificadores.Nuevo(), empresaId, codigo, nombre, reloj.Ahora, origen, zonaHoraria);
@@ -69,7 +76,8 @@ public sealed class EditarSucursal(
     IRepositorioSucursales sucursales,
     IRepositorioEmpresas empresas,
     IReloj reloj,
-    IEnumerable<IOperacionFechadaDeLaEmpresa> operaciones)
+    IEnumerable<IOperacionFechadaDeLaEmpresa> operaciones,
+    Adopciones adopciones)
 {
     // zonaHoraria: zona IANA propia; nula o vacía la quita y la sucursal hereda la de su empresa (IT-476, D2).
     public Task<Resultado<SucursalDto>> EjecutarAsync(
@@ -84,6 +92,12 @@ public sealed class EditarSucursal(
                 if (sucursal is null)
                 {
                     return Resultado.Fallo<SucursalDto>(ErroresCore.NoExiste("Sucursal"));
+                }
+
+                // IT-727c (D-3): los datos de la adoptada son los de la sucursal hasta que se acepte su línea base.
+                if (await adopciones.LineaBasePendienteAsync(empresaId, sucursalId, ct))
+                {
+                    return Resultado.Fallo<SucursalDto>(ErroresDeAdopcion.LineaBasePendiente());
                 }
 
                 var zonaEmpresa = await sucursales.ZonaDeLaEmpresaAsync(empresaId, ct) ?? string.Empty;

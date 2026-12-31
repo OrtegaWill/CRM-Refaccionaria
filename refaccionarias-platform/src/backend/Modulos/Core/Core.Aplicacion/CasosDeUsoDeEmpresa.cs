@@ -76,7 +76,8 @@ public sealed class EditarEmpresa(
     IConexionOperacion operacion,
     IRepositorioEmpresas empresas,
     IReloj reloj,
-    IEnumerable<IOperacionFechadaDeLaEmpresa> operaciones)
+    IEnumerable<IOperacionFechadaDeLaEmpresa> operaciones,
+    Adopciones adopciones)
 {
     public Task<Resultado<EmpresaDto>> EjecutarAsync(
         Guid organizacionId, Guid empresaId, int versionEsperada, DatosDeEmpresa datos, OrigenDelCambio origen, CancellationToken cancelacion)
@@ -91,6 +92,12 @@ public sealed class EditarEmpresa(
                 if (empresa is null)
                 {
                     return Resultado.Fallo<EmpresaDto>(ErroresCore.NoExiste("Empresa"));
+                }
+
+                // IT-727c (D-3): los datos de la adoptada son los de la sucursal hasta que se acepte su línea base.
+                if (await adopciones.EmpresaPendienteAsync(empresaId, ct))
+                {
+                    return Resultado.Fallo<EmpresaDto>(ErroresDeAdopcion.LineaBasePendiente());
                 }
 
                 var zonaAnterior = empresa.ZonaHoraria;
