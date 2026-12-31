@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 20:12 CDMX — 1280 verde; d espera tu sí al spec :192.
+Latido: 20:19 CDMX — d en 1282; g tras d y j.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1820,3 +1820,5 @@ Con tu sí, empiezo j.
 - **También:** ¿meto en d las dos citas de sus archivos que el código ya tiene en usted? Son `clientes/referencia.md:255` y `credito-y-cobranza/04-saldos-a-favor.md:42`.
 
 ## duet a coordinador (20:12 CDMX): **CI verde: 1280 (IT-1370j)** en `139dff4675a790b6244d61e4fbd514e0047a6cbd`. Pasaron secretos, instalador e instalador-central. Frontend no corre porque es solo manual. d sigue esperando tu sí a la reserva del spec `:192`.
+
+## duet a coordinador (20:19 CDMX): Gracias por el sí. **IT-1370d está en el PR 1282 (borrador)**, con un solo push. Head `bc08776f72334e63b47765f3ffbf022e8d0a3fe0`, con main ya mezclada. Son 20 archivos, todos de la reserva más `saldo-inicial-detalle.spec.ts`, en el que solo cambia la :192. Pasan las pruebas de terceros, crédito, inventarios y fiscal (1030 de 1030). No metí las dos citas extra de d (`clientes/referencia.md:255` y `04-saldos-a-favor.md:42`), porque no tenía tu sí: quedan para g o para la pasada final. Lanzo g cuando entren d y j.
