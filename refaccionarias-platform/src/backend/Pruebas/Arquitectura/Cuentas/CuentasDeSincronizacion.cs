@@ -5,8 +5,8 @@ namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 /// <summary>Cuentas de Sincronizacion (syn): lo que declara el módulo para las pruebas que cuentan (IT-037). Rutas de dispositivos y activación de SYN: ninguna crea un documento de negocio. Las del enlace (IT-406), también las de versiones (IT-503), solo las mapea el central y no cuentan aquí.</summary>
 public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
     "syn",
-    Rutas: 13,
-    Permisos: 8,
+    Rutas: 21,
+    Permisos: 10,
     Migraciones: [
         "0001_dispositivos_activacion_y_desafios:d0b1a5ce9e60",
         "0002_bandeja_de_salida:0798ee4651a5",
@@ -35,14 +35,22 @@ public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
         "0025_orden_emitida_en:b751406966b9",
         "0026_alta_de_pc_clave:26fb99a36578",
         "0027_rechazos_de_pc:c47091e5a57f",
+        "0028_huella_del_equipo:a24d22b9a972",
+        "0029_tipos_movil_y_tableta:458658462067",
+        "0030_proteccion_enclave:6ee231e0711b",
+        "0031_salto_de_folios:9976f09fa0db",
     ],
     EscriturasSinIdempotencia:
     [
         "POST /api/v1/syn/dispositivos",
+        "PATCH /api/v1/syn/dispositivos/{id:guid}",
         "POST /api/v1/syn/dispositivos/{id:guid}/codigo",
+        "DELETE /api/v1/syn/dispositivos/{id:guid}/codigo",
         "POST /api/v1/syn/dispositivos/{id:guid}/suspender",
         "POST /api/v1/syn/dispositivos/{id:guid}/reactivar",
         "POST /api/v1/syn/dispositivos/{id:guid}/revocar",
         "POST /api/v1/syn/activacion",
+        "POST /api/v1/syn/activacion/equipo",
+        "POST /api/v1/syn/activacion/movil",
         "POST /api/v1/syn/desafios",
     ]);

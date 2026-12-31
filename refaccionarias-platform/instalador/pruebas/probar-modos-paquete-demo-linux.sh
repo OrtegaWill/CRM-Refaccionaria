@@ -39,6 +39,28 @@ inst 3 > /dev/null 2>&1 || true
 [ "$(sql 'SELECT COUNT(*) FROM fis_catalogo_version')" -ge 1 ] || falla "AC-DEMO-488-02: la demo debía traer los catálogos del SAT"
 pasa "modo 3: demo instalada, tipo=demo, catalogos=cargados y catálogos SAT presentes (AC-DEMO-488-02)"
 
+echo "== Humo sobre la demo real (IT-1247, AC-1247-4)"
+# La huella es la que imprimió el instalador. Secretos de la demo que la salida del humo no puede llevar (DEC-276): una contraseña temporal por usuario
+# («usuario · rol · contraseña · vence»), el código de la primera PC y las contraseñas de MySQL.
+HUELLA_DEMO="$(grep -a 'Huella SHA-256 de la autoridad' "$T/inst.txt" | grep -aEo '([0-9A-F]{2}:){31}[0-9A-F]{2}' | tail -1 || true)"
+[ -n "$HUELLA_DEMO" ] || falla "AC-1247-3: el instalador no imprimió la línea «Huella SHA-256 de la autoridad …»; el humo no se corre con una huella calculada del archivo"
+mapfile -t SECRETOS_DEMO < <(grep -aoE '[^ ]+ · [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z' "$T/inst.txt" | awk '{print $1}')
+CODIGO_PC="$(grep -aEo 'activación: [0-9]{8}' "$T/inst.txt" | head -1 | grep -Eo '[0-9]{8}' || true)"
+[ "${#SECRETOS_DEMO[@]}" -gt 0 ] && [ -n "$CODIGO_PC" ] || falla "AC-1247-5: la instalación de la demo no mostró sus contraseñas temporales y el código de activación; no se puede comprobar la salida del humo"
+humo_real() {  # momento [opciones del humo]
+  local momento="$1" salida rc=0 s f secretos=("${SECRETOS_DEMO[@]}" "$CODIGO_PC"); shift
+  salida="$(bash "$AQUI/humo-posinstalacion.sh" --carpeta "$CAR" --servicio "$SERV" --url "https://127.0.0.1:$PUERTO" --huella "$HUELLA_DEMO" --version-esperada "$(tr -d '[:space:]' < "$R/VERSION")" "$@" 2>&1)" || rc=$?
+  for f in "$CAR"/secretos/mysql-*.clave; do secretos+=("$(cat "$f")"); done
+  for s in "${secretos[@]}"; do
+    [ -n "$s" ] || falla "AC-1247-5: no se pudo leer un secreto de la instalación, así que la salida del humo no se puede comprobar"
+    ! grep -qF -- "$s" <<< "$salida" || falla "AC-1247-5: la salida del humo contiene un secreto de la instalación (DEC-276); no se muestra"
+  done
+  printf '%s\n' "$salida"
+  [ "$rc" -eq 0 ] && grep -qx 'RESULTADO: PASA' <<< "$salida" || falla "AC-1247-4: el humo de $momento salió con código $rc"
+  pasa "AC-1247-4: humo en verde en $momento, sin secretos en su salida"
+}
+humo_real "la demostración" --tipo demo
+
 echo "== Restablecer a limpia sobre la demo real"
 RC=0; "$R/restablecer-limpia.sh" --carpeta "$CAR" --palabra RESTABLECER > "$T/res.txt" 2>&1 < /dev/null || RC=$?
 [ "$RC" -eq 0 ] || { tail -25 "$T/res.txt"; falla "restablecer: debía salir con 0 y salió con $RC"; }
@@ -46,6 +68,7 @@ RC=0; "$R/restablecer-limpia.sh" --carpeta "$CAR" --palabra RESTABLECER > "$T/re
 RC=0; "$R/restablecer-limpia.sh" --carpeta "$CAR" --palabra RESTABLECER > /dev/null 2>&1 < /dev/null || RC=$?
 [ "$RC" -eq 3 ] || falla "restablecer: la segunda corrida debía negarse (3) y salió con $RC"
 pasa "restablecer a limpia sobre la demo del paquete: productiva, sin organización, con respaldo previo; la segunda corrida se niega"
+humo_real "la demostración restablecida a limpia (instalación normal)"
 des
 
 echo "== Modo 1 (sin catálogos del SAT)"

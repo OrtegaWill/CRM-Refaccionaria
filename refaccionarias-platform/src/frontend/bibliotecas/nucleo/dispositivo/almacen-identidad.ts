@@ -1,7 +1,8 @@
 import { InjectionToken } from '@angular/core';
 
 /** Tipos de terminal (SPEC-SYN-001 §7, DEC-095). */
-export type TipoDispositivo = 'caja' | 'mostrador' | 'almacen' | 'administracion' | 'taller';
+export type TipoDispositivo =
+  'caja' | 'mostrador' | 'almacen' | 'administracion' | 'taller' | 'movil' | 'tableta';
 
 export interface SucursalDeLaPc {
   readonly id: string;

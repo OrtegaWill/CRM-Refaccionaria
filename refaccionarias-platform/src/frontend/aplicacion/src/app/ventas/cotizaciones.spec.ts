@@ -452,7 +452,7 @@ describe('Lista y detalle de cotizaciones (IT-042; SPEC-VEN-002 §5.1)', () => {
 
   it('sin permiso lo dice y no pide nada', async () => {
     const m = await montar([]);
-    expect(m.el.textContent).toContain('No tienes permiso para consultar cotizaciones');
+    expect(m.el.textContent).toContain('No tiene permiso para consultar cotizaciones');
     m.ctl.expectNone((r) => r.url.startsWith(COT_URL));
   });
 

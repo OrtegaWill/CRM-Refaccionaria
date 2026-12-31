@@ -147,7 +147,7 @@ type Respuesta = ResultadoApi<DocumentoProveedor>;
           </p>
           @if (envio.porConfirmar()) {
             <ui-aviso tono="advertencia" titulo="No sabemos si se aplicó" data-por-confirmar>
-              No se recibió respuesta. Reintenta: se repite el mismo envío y no se duplica.
+              No se recibió respuesta. Reintente: se repite el mismo envío y no se duplica.
             </ui-aviso>
           }
           @if (motivos(); as m) {
@@ -158,7 +158,7 @@ type Respuesta = ResultadoApi<DocumentoProveedor>;
             }
             <ui-selector
               etiqueta="Motivo"
-              marcador="Elige el motivo"
+              marcador="Elija el motivo"
               [opciones]="m.opciones()"
               [error]="errorMotivo()"
               [deshabilitado]="envio.porConfirmar() || operacion.enVuelo()"
@@ -223,7 +223,7 @@ export class DocumentoProveedorDetalle {
       confirmar(this.superposicion, {
         titulo: 'Operación sin confirmar',
         mensaje:
-          'El documento pudo quedar cancelado. Si cierras, revisa la lista antes de repetirlo.',
+          'El documento pudo quedar cancelado. Si cierra, revise la lista antes de repetirlo.',
         textoConfirmar: 'Cerrar sin confirmar',
       }),
     sinRespuesta: () => this.envio.porConfirmar(),
@@ -270,7 +270,7 @@ export class DocumentoProveedorDetalle {
     const reintento = this.envio.porConfirmar();
     const motivoId = this.motivoId();
     if (!reintento) {
-      this.errorMotivo.set(motivoId ? null : 'Elige el motivo.');
+      this.errorMotivo.set(motivoId ? null : 'Elija el motivo.');
       if (!motivoId) return;
     }
     this.error.set(null);
@@ -285,8 +285,8 @@ export class DocumentoProveedorDetalle {
     if (this.operacion.soltada()) {
       this.notificaciones.mostrar(
         e.destino === 'aplicado'
-          ? 'La cancelación que cerraste sí quedó aplicada.'
-          : 'Revisa la lista: no sabemos si la cancelación que cerraste quedó aplicada.',
+          ? 'La cancelación que usted cerró sí quedó aplicada.'
+          : 'Revise la lista: no sabemos si la cancelación que usted cerró quedó aplicada.',
       );
       return;
     }
@@ -305,7 +305,7 @@ export class DocumentoProveedorDetalle {
       this.cancelando.set(false);
       await this.leer();
       this.error.set(err);
-      this.aviso.set('Se volvió a leer el documento: revisa su estado antes de continuar.');
+      this.aviso.set('Se volvió a leer el documento: revise su estado antes de continuar.');
     }
   }
 }

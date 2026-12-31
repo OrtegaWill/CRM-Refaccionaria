@@ -71,7 +71,7 @@ describe('Conteos (IT-030; SPEC-INV-002 §5.1, FR-INV-008)', () => {
     await asentar(m.f);
     boton(panel(), 'Abrir conteo')?.click();
     await asentar(m.f);
-    expect(panel().textContent).toContain('Elige el almacén');
+    expect(panel().textContent).toContain('Elija el almacén');
     m.ctl.expectNone(`${INV}/conteos`);
     (panel().querySelector('app-selector-almacen [role="combobox"]') as HTMLElement).click();
     await asentar(m.f);
@@ -160,7 +160,7 @@ describe('Conteos (IT-030; SPEC-INV-002 §5.1, FR-INV-008)', () => {
     limpiar();
     TestBed.resetTestingModule();
     const s = await montar(['inv.existencia.consultar']);
-    expect(s.el.textContent).toContain('No tienes permiso');
+    expect(s.el.textContent).toContain('No tiene permiso');
     s.ctl.expectNone((r) => r.url.startsWith(`${INV}/conteos`));
   });
 

@@ -1,0 +1,74 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Catálogo
+Conceptos
+Partes por vehículo
+Listas de precios
+Importación
+Versiones del catálogo
+Más opciones
+Versiones del catálogo
+Cargar una versión
+
+Cargar un paquete no cambia nada a la vista: la versión queda lista y se activa después, en un solo paso. Si la carga se interrumpe, reenvía el mismo archivo para continuar.
+
+Paquete del catálogo
+Número de versión
+Cargar versión
+Versión 2: Validada: lista para activar
+catalogo-camiones-version-2.zip: 45 filas, 45 procesadas, 0 con error. Ya puede activarla desde la lista.
+Sección	Creados	Actualizados	Sin cambio	Retirados
+marcas	0	0	2	0
+modelos	0	0	3	0
+configuraciones	0	0	5	0
+tiposParte	0	0	8	0
+partes	0	0	7	0
+aplicaciones	1	1	7	0
+referenciasCruzadas	0	0	2	0
+vinculos	0	0	7	0
+numerosAlternos	0	0	2	0
+Versiones
+Ver 50 filas
+VERSIÓN
+ESTADO
+ARCHIVO
+FILAS
+CARGADA
+ACTIVADA
+ACCIONES
+2
+Validada: lista para activar
+catalogo-camiones-version-2.zip
+45 de 45
+2026-12-30 03:04
+DetalleActivarDescartar
+1
+Activa
+catalogo-camiones-version-1.zip
+44 de 44
+2026-12-30 03:04
+2026-12-30 03:04
+Detalle
+Página 1 de 1 · 2 versiones
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos

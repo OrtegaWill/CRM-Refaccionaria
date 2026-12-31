@@ -27,12 +27,14 @@ env:
   PLATAFORMA_VOLUMEN_AUT: "1"
   PLATAFORMA_VOLUMEN_CIERRES: "1"
   PLATAFORMA_VOLUMEN_COM: "1"
+  PLATAFORMA_VOLUMEN_CORE: "1"
   PLATAFORMA_VOLUMEN_CRM: "1"
   PLATAFORMA_VOLUMEN_HISTORIAL: "1"
   PLATAFORMA_VOLUMEN_IMPORTACION: "1"
   PLATAFORMA_VOLUMEN_INV: "1"
   PLATAFORMA_VOLUMEN_REN: "1"
   PLATAFORMA_VOLUMEN_REP: "1"
+  PLATAFORMA_VOLUMEN_TER: "1"
   PLATAFORMA_VOLUMEN_VEN: "1"
   PLATAFORMA_VOLUMEN_VERIFICAR: "1"
 
@@ -65,6 +67,8 @@ jobs:
             filtro: "FullyQualifiedName~Integracion.Compras.ComprasVolumenPruebas"
           - nombre: terceros, importación
             filtro: "FullyQualifiedName~Integracion.Terceros.VolumenDeImportacionDeTercerosPruebas"
+          - nombre: terceros, búsqueda
+            filtro: "FullyQualifiedName~Integracion.Terceros.VolumenDeBusquedaDeTercerosPruebas"
           - nombre: crm
             filtro: "FullyQualifiedName~Integracion.Crm.VolumenDeCrmPruebas"
           - nombre: automotriz, búsqueda
@@ -80,6 +84,8 @@ jobs:
             filtro: "FullyQualifiedName~Integracion.Reportes.VolumenDeExportacionPruebas"
           - nombre: verificación de datos
             filtro: "FullyQualifiedName~Integracion.Verificacion.VolumenDeVerificacionPruebas"
+          - nombre: core, bitácora
+            filtro: "FullyQualifiedName~Integracion.Core.VolumenDeBitacoraYAutorizacionesPruebas"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -87,6 +93,8 @@ jobs:
           global-json-file: ${{ env.RAIZ }}/global.json
       - name: Compilar sin advertencias
         run: dotnet build ${{ env.RAIZ }}/Pruebas/Integracion --configuration Release -warnaserror
+      - name: Descargar la imagen de MySQL (IT-1082)
+        run: bash docs/herramientas/descargar-imagen.sh mysql:8.4
       # TreatNoTestsAsError: un filtro que ya no encuentra su prueba debe fallar, no pasar en verde.
       - name: Medir
         env:

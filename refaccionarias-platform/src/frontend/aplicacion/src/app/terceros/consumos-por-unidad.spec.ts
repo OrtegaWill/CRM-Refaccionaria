@@ -110,7 +110,7 @@ describe('Consumos por unidad (IT-620; SPEC-VEN-004 §5, FR-VEN-017)', () => {
     const m = await montar();
     await fechas(m, '2026-11-01', '2026-11-30');
     m.ctl.expectNone((r) => r.url === CONSUMOS);
-    expect(m.el.querySelector('[data-falta-filtro]')?.textContent).toContain('Elige un cliente');
+    expect(m.el.querySelector('[data-falta-filtro]')?.textContent).toContain('Elija un cliente');
     await elegirCliente(m);
     consulta(m.ctl).flush(respuesta([], { documentos: 0, importe: 0 }));
     await fechas(m, '', '2026-11-30');
@@ -126,7 +126,7 @@ describe('Consumos por unidad (IT-620; SPEC-VEN-004 §5, FR-VEN-017)', () => {
     expect(m.el.textContent).toContain('No puede ser anterior a «Desde».');
     await fechas(m, '2026-11-30', '30/11/2026');
     m.ctl.expectNone((r) => r.url === CONSUMOS);
-    expect(m.el.textContent).toContain('Escribe la fecha como AAAA-MM-DD.');
+    expect(m.el.textContent).toContain('Escriba la fecha como AAAA-MM-DD.');
     await fechas(m, '2026-11-30', '2026-11-30');
     expect(consulta(m.ctl).request.params.get('hasta')).toBe('2026-11-30');
   });
@@ -252,13 +252,13 @@ describe('Consumos por unidad (IT-620; SPEC-VEN-004 §5, FR-VEN-017)', () => {
       { status: 422, statusText: 'x' },
     );
     await m.esperar();
-    expect(m.el.querySelector('[data-error]')?.textContent).toContain('Revisa los datos');
+    expect(m.el.querySelector('[data-error]')?.textContent).toContain('Revise los datos');
     expect(m.el.querySelector('[data-totales]')).toBeNull();
   });
 
   it('sin rep.ventas.consultar no consulta y lo dice', async () => {
     const m = await montar(['ter.tercero.consultar']);
-    expect(m.el.textContent).toContain('No tienes permiso para consultar las ventas');
+    expect(m.el.textContent).toContain('No tiene permiso para consultar las ventas');
     m.ctl.expectNone((r) => r.url === CONSUMOS);
   });
 

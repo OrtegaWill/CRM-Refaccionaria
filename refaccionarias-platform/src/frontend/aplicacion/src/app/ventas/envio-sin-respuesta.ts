@@ -27,13 +27,13 @@ function textosDe(cosa: 'cobro' | 'anticipo'): TextosDelEnvio {
   return {
     sinSaber: `No sabemos si el ${cosa} quedó registrado`,
     sinRespuesta:
-      'No se recibió respuesta. No vuelvas a cobrar: reintenta con los mismos datos o consulta si ya está registrado.',
+      'No se recibió respuesta. No vuelva a cobrar: reintente con los mismos datos o consulte si ya está registrado.',
     alRecargar:
-      'Al recargar no se pudo confirmar. No vuelvas a cobrar lo mismo: solo se puede consultar si ya está registrado, porque esta pantalla ya no tiene esos datos para repetirlo.',
+      'Al recargar no se pudo confirmar. No vuelva a cobrar lo mismo: solo se puede consultar si ya está registrado, porque esta pantalla ya no tiene esos datos para repetirlo.',
     noQuedo: `El ${cosa} no quedó registrado`,
     confirmado: `El servidor confirmó que no recibió ese ${cosa}.`,
-    puedes: 'Puedes repetirlo con los mismos datos o cancelarlo para volver a capturar.',
-    cerrarlo: 'Ciérralo para volver a capturar.',
+    puedes: 'Puede repetirlo con los mismos datos o cancelarlo para volver a capturar.',
+    cerrarlo: 'Ciérrelo para volver a capturar.',
     repetir: `Repetir el ${cosa}`,
     cancelar: `Cancelar el ${cosa}`,
   };
@@ -42,13 +42,13 @@ function textosDe(cosa: 'cobro' | 'anticipo'): TextosDelEnvio {
 const TEXTOS_DE_REVERSA: TextosDelEnvio = {
   sinSaber: 'No sabemos si la reversa quedó registrada',
   sinRespuesta:
-    'No se recibió respuesta. No vuelvas a revertir ni a entregar el dinero: reintenta con los mismos datos o consulta si ya está registrada.',
+    'No se recibió respuesta. No vuelva a revertir ni a entregar el dinero: reintente con los mismos datos o consulte si ya está registrada.',
   alRecargar:
-    'Al recargar no se pudo confirmar. No vuelvas a revertir ese abono: solo se puede consultar si la reversa ya está registrada, porque esta pantalla ya no tiene esos datos para repetirla.',
+    'Al recargar no se pudo confirmar. No vuelva a revertir ese abono: solo se puede consultar si la reversa ya está registrada, porque esta pantalla ya no tiene esos datos para repetirla.',
   noQuedo: 'La reversa no quedó registrada',
   confirmado: 'El servidor confirmó que no recibió esa reversa.',
-  puedes: 'Puedes repetirla con los mismos datos o cancelarla para volver a capturar.',
-  cerrarlo: 'Cierra el aviso para volver a capturar.',
+  puedes: 'Puede repetirla con los mismos datos o cancelarla para volver a capturar.',
+  cerrarlo: 'Cierre el aviso para volver a capturar.',
   repetir: 'Repetir la reversa',
   cancelar: 'Cancelar la reversa',
 };
@@ -143,12 +143,11 @@ const DE_ANTERIOR: Readonly<Record<ClaseDeEntrada, TextosDeAnterior>> = {
     @for (x of controlador().sinConfirmar(); track x.documentoId) {
       <ui-aviso tono="advertencia" [titulo]="textos(x).titulo" data-sin-confirmar>
         No se pudo saber si quedó {{ textos(x).registrado ?? 'registrado' }} y esta pantalla ya no
-        tiene sus datos: solo se puede consultar. No vuelvas a {{ textos(x).repetir }} hasta
-        saberlo.
+        tiene sus datos: solo se puede consultar. No vuelva a {{ textos(x).repetir }} hasta saberlo.
         @if (sigueSinSaber()) {
           <span data-sigue-sin-saber>
-            Sigue sin respuesta del servidor (¿sin red?). Puedes seguir con otra operación distinta
-            y consultar más tarde.
+            Sigue sin respuesta del servidor (¿sin red?). Puede seguir con otra operación distinta y
+            consultar más tarde.
           </span>
         }
         <span class="acciones">

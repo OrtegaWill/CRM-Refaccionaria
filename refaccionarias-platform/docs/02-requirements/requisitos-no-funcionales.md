@@ -37,7 +37,7 @@ Fuente común: D-01 §11.1 ("respuesta rápida en mostrador"), sin cifras.
 
 | ID | Requisito | Indicador | Entrega | Fuente | Estado |
 |---|---|---|---|---|---|
-| NFR-DIS-01 | La sucursal opera sin internet | 100 % de las funciones de mostrador, caja, inventario y taller disponibles sin internet; solo se difiere lo que exige un tercero (timbrado, pagos en línea) | E1 | DEC-001, DEC-038 | CONFIRMADO |
+| NFR-DIS-01 | La sucursal opera sin internet | 100 % de las funciones de mostrador, caja, inventario y taller disponibles sin internet; solo se difiere lo que exige un tercero (timbrado, pagos en línea). **Salvo la sucursal en modo `publico`:** excepción aprobada por Ortega el 2026-12-29 (DEC-342); sin internet, esa sucursal no vende | E1 | DEC-001, DEC-038, DEC-342 | CONFIRMADO |
 | NFR-DIS-02 | Disponibilidad del servidor de sucursal en horario de operación | 99,5 % mensual, sin contar cortes de energía sin respaldo | E1 | D-01 §11.2 | PROPUESTO (cifra) |
 | NFR-RES-01 | Respaldo automático | Respaldo completo **diario**, fuera del horario de operación (SC-012) | E1 | CAP-147 | CONFIRMADO (DEC-121) |
 | NFR-RES-02 | Copia fuera del servidor | Copia cifrada en otro equipo o en la nube al menos una vez al día | E1 | CAP-147 | CONFIRMADO |
@@ -63,7 +63,7 @@ Fuente común: D-01 §11.1 ("respuesta rápida en mostrador"), sin cifras.
 
 | ID | Requisito | Indicador | Entrega | Fuente | Estado |
 |---|---|---|---|---|---|
-| NFR-OFF-01 | Nivel 1: sin internet, con red local y servidor de sucursal | Operación completa por tiempo indefinido | E1 | DEC-038 | CONFIRMADO |
+| NFR-OFF-01 | Nivel 1: sin internet, con red local y servidor de sucursal | Operación completa por tiempo indefinido. **Salvo la sucursal en modo `publico`:** excepción aprobada por Ortega el 2026-12-29 (DEC-342); sin internet, esa sucursal no vende | E1 | DEC-038, DEC-342 | CONFIRMADO |
 | NFR-OFF-02 | Aviso de estado | La terminal muestra el cambio de estado de conexión en 10 segundos o menos | E1 | CAP-140 | PROPUESTO (cifra) |
 | NFR-OFF-03 | Tolerancia de la terminal a microcortes de red local | Una petición en curso se reintenta con la misma clave sin duplicar | E1 | NFR-INT-02 | PROPUESTO |
 | NFR-OFF-04 | Nivel 2: terminal sin servidor de sucursal | Venta de contado con folio provisional | V2 | DEC-038, RN-23 | CONFIRMADO |

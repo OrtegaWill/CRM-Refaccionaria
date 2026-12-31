@@ -37,7 +37,7 @@ Recorre Inicio, Venta, Ventas, Caja, Existencias, Compras, Crédito, Catálogo, 
 1. En «Documento», la opción «Todos» junta cotizaciones y presupuestos, con la columna «Documento». IT-888 a.
 2. Las acciones de cada fila corresponden al tipo de esa fila.
 
-## 6. Caja > Turno actual (pendiente de fusión: PR 727, IT-881)
+## 6. Caja > Mi turno (IT-881)
 1. Cuatro indicadores: cobros, pendientes, entradas y salidas, con sus notas.
 2. Se ven con el mismo aspecto que las demás pantallas con indicadores; en celular, dos por renglón.
 

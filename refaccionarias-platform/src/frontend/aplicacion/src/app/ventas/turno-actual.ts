@@ -63,13 +63,13 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
       @if (sinPermiso()) {
         <ui-estado-vacio
           variante="error"
-          titulo="No tienes permiso para abrir ni cerrar un turno"
-          descripcion="Pídelo al administrador."
+          titulo="No tiene permiso para abrir ni cerrar un turno"
+          descripcion="Pídalo al administrador."
         >
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else if (cargando()) {
-        <ui-esqueleto tipo="lineas" [cantidad]="4" texto="Cargando tu turno" />
+        <ui-esqueleto tipo="lineas" [cantidad]="4" texto="Cargando su turno" />
       } @else if (errorDeLectura(); as e) {
         <ui-aviso tono="peligro" data-error-turno>
           {{ e.mensaje }} <button uiBoton type="button" (click)="cargar()">Reintentar</button>
@@ -89,10 +89,10 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
               @if (t.deDiaAnterior) {
                 <ui-aviso
                   tono="advertencia"
-                  titulo="Tu turno es de un día anterior"
+                  titulo="Su turno es de un día anterior"
                   data-dia-anterior
                 >
-                  No puedes cobrar con él. Haz el corte y abre uno nuevo.
+                  No puede cobrar con él. Haga el corte y abra uno nuevo.
                 </ui-aviso>
               }
               <dl class="resumen">
@@ -128,7 +128,7 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
               </ui-indicador>
               <ui-indicador
                 data-indicador="pendientes"
-                titulo="Pendientes de cobro que dejaste"
+                titulo="Pendientes de cobro que usted dejó"
                 [cifra]="'' + t.resumen.pendientesCapturados"
               />
               <ui-indicador
@@ -163,25 +163,25 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
               podría registrarse después del corte.
               @if (b.cobro) {
                 <span data-ir-venta>
-                  Ve a «Venta», consulta si quedó registrado o repítelo, y vuelve aquí.
+                  Vaya a «Venta», consulte si quedó registrado o repítalo, y vuelva aquí.
                 </span>
               }
               @if (b.anticipo) {
                 <span data-ir-anticipos>
-                  Hay un anticipo sin confirmar: resuélvelo en
-                  <a routerLink="../anticipos">Anticipos</a> y vuelve aquí.
+                  Hay un anticipo sin confirmar: resuélvalo en
+                  <a routerLink="../anticipos">Anticipos</a> y vuelva aquí.
                 </span>
               }
               @if (b.devolucion) {
                 <span data-ir-devolucion-anticipo>
-                  Hay una devolución de anticipo sin confirmar: ábrela en
-                  <a routerLink="../anticipos">Anticipos</a> para consultarla y vuelve aquí.
+                  Hay una devolución de anticipo sin confirmar: ábrala en
+                  <a routerLink="../anticipos">Anticipos</a> para consultarla y vuelva aquí.
                 </span>
               }
               @if (b.movimiento) {
                 <span data-ir-movimiento>
-                  Hay un movimiento de caja sin confirmar: abre «Registrar movimiento» para
-                  consultarlo y vuelve aquí.
+                  Hay un movimiento de caja sin confirmar: abra «Registrar movimiento» para
+                  consultarlo y vuelva aquí.
                 </span>
               }
             </ui-aviso>
@@ -238,11 +238,11 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
       } @else {
         <form class="formulario" novalidate (submit)="abrir($event)" data-abrir-turno>
           <p class="texto">
-            No tienes un turno abierto. Elige tu caja y declara el fondo con el que empiezas.
+            No tiene un turno abierto. Elija su caja y declare el fondo con el que empieza.
           </p>
           @if (!puedeAbrir()) {
             <ui-aviso tono="advertencia" data-sin-permiso-de-abrir>
-              No tienes permiso para abrir un turno. Pídelo al administrador.
+              No tiene permiso para abrir un turno. Pídalo al administrador.
             </ui-aviso>
           }
           @if (errorDeAccion(); as e) {
@@ -257,13 +257,13 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
             </ui-aviso>
           } @else if (cajas().length === 0) {
             <ui-aviso tono="advertencia" data-sin-cajas>
-              Todavía no hay cajas configuradas. Pide al administrador que las dé de alta en Caja,
+              Todavía no hay cajas configuradas. Pida al administrador que las dé de alta en Caja,
               Cajas. Sin una caja no se puede abrir un turno.
             </ui-aviso>
           } @else {
             <ui-selector
               etiqueta="Caja"
-              marcador="Elige tu caja"
+              marcador="Elija su caja"
               [opciones]="cajas()"
               [error]="errores()['caja'] ?? null"
               [(valor)]="cajaId"
@@ -414,12 +414,12 @@ export class TurnoActual {
     evento.preventDefault();
     if (this.abriendo() || !this.puedeAbrir()) return;
     const e: Record<string, string> = {};
-    if (!this.cajaId()) e['caja'] = 'Elige la caja.';
+    if (!this.cajaId()) e['caja'] = 'Elija la caja.';
     const fondo = leerImporte(this.fondo());
     if (fondo === null)
       e['fondo'] = this.fondo().includes(',')
         ? MENSAJE_COMA
-        : 'Escribe el fondo con punto decimal y dos decimales como máximo (puede ser 0).';
+        : 'Escriba el fondo con punto decimal y dos decimales como máximo (puede ser 0).';
     this.errores.set(e);
     if (Object.keys(e).length) return;
     this.abriendo.set(true);

@@ -127,7 +127,7 @@ REM="/srv/prueba-remoto"; LLENO="/srv/prueba-lleno"; RAIZ="/srv/prueba-raiz"; EN
 for d in "$REM" "$LLENO" "$RAIZ" "$ENL" "$ESP"; do [ ! -e "$d" ] || { echo "Ya existe $d: no se pisa." >&2; exit 2; }; done
 for p in 80 443 3306 5080; do puerto_ocupado "$p" && { echo "El puerto $p está ocupado: esta prueba necesita la máquina libre." >&2; exit 2; }; done
 # Dependencias del sistema de MySQL: solo aquí, en la VM desechable (el instalador no instala paquetes).
-# El MySQL genérico enlaza libaio.so.1 y libnuma.so.1; en Ubuntu 24.04 o más nuevo libaio1t64 entrega libaio.so.1t64 y hace falta el enlace.
+# El MySQL genérico enlaza libaio.so.1 y libnuma.so.1; en Ubuntu 24.04 o más nuevo libaio1t64 entrega libaio.so.1t64 y el enlace lo crea el instalador (IT-1269).
 # ldconfig indexa por el SONAME del archivo real, no por el nombre de un enlace: se mira también el directorio (el cargador sí lo encuentra por nombre).
 BIBDIRS="/usr/lib/x86_64-linux-gnu /lib/x86_64-linux-gnu /usr/lib64 /usr/lib"
 hay_biblioteca() {  # NOMBRE (libaio.so.1)
@@ -146,18 +146,22 @@ if command -v apt-get > /dev/null; then
     DEBIAN_FRONTEND=noninteractive apt-get install -y "${paquetes[@]}" >> "$T/apt.txt" 2>&1 || { tail -5 "$T/apt.txt" >&2; falla "apt-get install falló"; }
     ldconfig
   fi
-  if ! hay_biblioteca libaio.so.1; then
-    real="$(ldconfig -p | awk '/libaio\.so\.1t64/{print $NF; exit}')"
-    [ -n "$real" ] || falla "no hay libaio.so.1 ni libaio.so.1t64 después de instalar los paquetes"
-    ln -sf "$real" /usr/lib/x86_64-linux-gnu/libaio.so.1; ldconfig; echo "enlace libaio.so.1 -> $real"
-  fi
-  for lib in libaio.so.1 libnuma.so.1; do hay_biblioteca "$lib" || falla "falta la biblioteca $lib después de preparar la VM"; done
+  hay_biblioteca libnuma.so.1 || falla "falta la biblioteca libnuma.so.1 después de preparar la VM"
+  hay_biblioteca libaio.so.1 || hay_biblioteca libaio.so.1t64 || falla "no hay libaio.so.1 ni libaio.so.1t64 después de preparar la VM"
 fi
+# IT-1269: donde el paquete trae libaio.so.1t64 (Ubuntu 24.04 o más nuevo), el enlace libaio.so.1 lo crea el instalador, no esta preparación.
+LIBAIO=/usr/lib/x86_64-linux-gnu/libaio.so.1
+if [ -e "${LIBAIO}t64" ]; then { [ ! -e "$LIBAIO" ] && [ ! -L "$LIBAIO" ]; } || falla "AC-1269: $LIBAIO ya existe antes de instalar"; fi
+enlace_libaio() {  # después de instalar
+  [ -e "${LIBAIO}t64" ] || return 0
+  [ "$(readlink "$LIBAIO")" = libaio.so.1t64 ] || falla "AC-1269: el instalador debía crear $LIBAIO -> libaio.so.1t64"
+  pasa "AC-1269 el instalador creó el enlace libaio.so.1 -> libaio.so.1t64"
+}
 mkdir "$T/pq"; tar -xzf "$PAQUETE_TAR" -C "$T/pq"; PKG="$(find "$T/pq" -mindepth 1 -maxdepth 1 -type d | head -1)"
 for f in instalar.sh respaldo.sh restaurar.sh desinstalar.sh; do [ -x "$PKG/$f" ] || falla "el paquete no trae $f"; done
 for f in lib/respaldo-remoto.sh plantillas/respaldo.service plantillas/respaldo.timer; do [ -f "$PKG/$f" ] || falla "el paquete no trae $f"; done
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$T/c.llave" -out "$T/c.crt" -days 30 -subj "/CN=$DOM" -addext "subjectAltName=DNS:$DOM" 2> /dev/null
-COMUN=(--carpeta "$C" --nombre-servicio "$SV" --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave")
+COMUN=(--red publico --carpeta "$C" --nombre-servicio "$SV" --dominio "$DOM" --certificado-archivo "$T/c.crt" --llave-certificado-archivo "$T/c.llave")
 MYSQL_PKG="${PLATAFORMA_PAQUETE_MYSQL:-}"; [ -z "$MYSQL_PKG" ] || COMUN+=(--paquete-mysql "$MYSQL_PKG")
 NUEVA=(--operador-correo operador@prueba.test --operador-organizacion-nombre "Proveedor de prueba" --admin-correo admin@cliente.test --organizacion "Cliente de prueba")
 RC=0
@@ -180,6 +184,7 @@ mount -t tmpfs -o size=64m tmpfs "$REM"; mount -t tmpfs -o size=96k tmpfs "$LLEN
 inst "COPIAS HECHAS
 " "${NUEVA[@]}" --clave-firma generar --respaldo-destino "$REM" --respaldo-hora 03:15 --respaldo-dias 14
 [ "$RC" -eq 4 ] || { cat "$T/terminal.txt" >&2; falla "R-1: la instalación con respaldo debía salir con 4 (certificado de prueba) y salió $RC"; }
+enlace_libaio
 cp "$T/terminal.txt" "$T/terminal-nueva.txt"
 SEC="$C/secretos"; ENT="$C/configuracion/servidor.env"; TIMER="/etc/systemd/system/$SV-respaldo.timer"
 systemctl is-enabled --quiet "$SV-respaldo.timer" && systemctl is-active --quiet "$SV-respaldo.timer" || falla "R-1: el temporizador debe estar habilitado y activo"
@@ -490,4 +495,17 @@ for s in "${secretos[@]}"; do
 done
 ! grep -qF -- "$CONTRASENA" "$T/ps.txt" || falla "R-9: la contraseña del portal apareció en la lista de procesos"
 pasa "R-9 ps -eo args cada 0.2 s durante R-3 a R-10 sin la clave de recuperación, contraseñas ni llaves del portal ($(wc -l < "$T/ps.txt") líneas)"
+# ---------------------------------------------------------------- R-12 (IT-1266, CA-23): la llave de la autoridad del central en red local
+# Este central es publico: se le pone RED=local en una copia de sus parámetros SIN autoridad. Un respaldo de un central local sin la llave de su autoridad debe FALLAR con un
+# mensaje claro y no dejar nada (restaurarlo crearía otra autoridad y habría que repetir confiar-central en todas las sucursales). La prueba completa del respaldo con
+# la llave y la restauración con la misma huella está en probar-central-autoridad.sh.
+PARAM="$C/configuracion/parametros-instalacion.env"; cp "$PARAM" "$T/param.copia"; N12="$(cuenta "$REM")"
+sed -i 's/^RED=.*/RED=local/' "$PARAM"; grep -qx 'RED=local' "$PARAM" || { cat "$T/param.copia" > "$PARAM"; falla "R-12 (preparación): no se pudo poner RED=local en la copia"; }
+RC=0; "$C/respaldo.sh" > "$T/r12.txt" 2>&1 || RC=$?
+cat "$T/param.copia" > "$PARAM"
+[ "$RC" -eq 1 ] && grep -q 'falta la autoridad o su llave' "$T/r12.txt" || { cat "$T/r12.txt" >&2; falla "R-12: un central local sin la llave de su autoridad debía fallar el respaldo con 1 y decir por qué (salió $RC)"; }
+[ "$(cuenta "$REM")" = "$N12" ] || falla "R-12: el respaldo fallido no debía dejar un archivo nuevo"
+grep -q 'secretos/autoridad' "$INST/central/respaldo.sh" && grep -q 'no trae la llave de su autoridad' "$INST/central/restaurar.sh" || falla "R-12 (estático): respaldo.sh debe incluir secretos/autoridad y restaurar.sh negarse sin ella"
+pasa "R-12 un central en red local sin la llave de su autoridad: el respaldo falla (1) con mensaje claro y sin dejar archivo; restaurar.sh se niega sin ella"
+
 echo "Todas las pruebas de IT-717 (respaldo) pasaron."

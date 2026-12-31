@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
@@ -20,10 +21,11 @@ internal static class RutasDeAnticipos
 {
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
+        var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
         grupo.MapGet("/anticipos", ListarAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir).LecturaHistorica();
         grupo.MapGet("/anticipos/{id:guid}", ObtenerAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir).LecturaHistorica();
-        grupo.MapPost("/anticipos/{id:guid}/aplicar", AplicarAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir).SuspendibleEnEmergencia().Idempotente();
-        grupo.MapPost("/anticipos/{id:guid}/devolver", DevolverAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir).SuspendibleEnEmergencia().Idempotente();
+        grupo.MapPost("/anticipos/{id:guid}/aplicar", AplicarAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir).SuspendibleEnEmergencia().Idempotente().WithMetadata(limite);
+        grupo.MapPost("/anticipos/{id:guid}/devolver", DevolverAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir).SuspendibleEnEmergencia().Idempotente().WithMetadata(limite);
     }
 
     private static IResult Falla(HttpContext http, ErrorRegla error) =>

@@ -68,6 +68,10 @@ SPEC-CORE-001, SPEC-CORE-002 y SPEC-SYN-001 ya están aprobadas. Sus preguntas a
 
 **SPEC-FIS-002** ([adaptador del proveedor de timbrado](administracion/SPEC-FIS-002-adaptador-de-timbrado.md)): **borrador** del 2026-12-04 (DEC-189, D-15 en DEC-204), pendiente de aprobación y de las respuestas del proveedor y del contador. No se programa.
 
+**SPEC-FIS-003** ([complemento de pago, CFDI tipo `P`, de ventas nominativas a crédito](administracion/SPEC-FIS-003-complemento-de-pago.md)) y **SPEC-FIS-004** ([factura global por cobros de público en general a crédito y distribución de abonos](administracion/SPEC-FIS-004-global-por-cobros.md)): **borradores** del 2026-12-30 (DEC-353 punto 13 a, b y c). Requieren aprobación de Ortega y validación del contador antes del timbrado productivo. No se programan; sus fichas propuestas están marcadas «no lanzar».
+
+**SPEC-FIS-005** ([pendientes fiscales y clasificación de la operación](administracion/SPEC-FIS-005-pendientes-fiscales-y-clasificacion.md)): **borrador** del 2026-12-30 (DEC-353 punto 13 d, DEC-356 punto 5). Requiere aprobación de Ortega y validación del contador antes del timbrado productivo. No se programa.
+
 **SPEC-COM-002 y SPEC-FIN-002** (ola V1-b): aprobadas el 2026-12-06 con las recomendaciones DN-01 a DN-25 (DEC-238, SC-030). Los montos, límites, tolerancias, motivos y formas de pago siguen pendientes como datos del negocio; el plan técnico de cada iteración lo aprueba el coordinador.
 
 **SPEC-INS-001** ([instalador del servidor de sucursal](administracion/SPEC-INS-001-instalador-sucursal.md)): aprobada el 2026-12-01 (DEC-111).

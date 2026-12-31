@@ -1,0 +1,20 @@
+# Imágenes pendientes del manual de usuario (IT-1303).
+#
+# Regla 2 de comprobar-manual.mjs: cada imagen citada en docs/manual-usuario debe existir en su carpeta imagenes/.
+# Mientras dura la fase de capturas, las imágenes de esta lista pueden faltar: salen como aviso y no fallan.
+# Una imagen que falta y no está aquí sigue siendo error, y una de esta lista que ya existe también lo es.
+#
+# Condición de retiro: se quita al cerrar la pasada final de capturas de win-claude.
+#
+# Cada PR de capturas borra de aquí las líneas de las imágenes que trae.
+# Formato: una ruta por línea, relativa a docs/manual-usuario, con «/»; las líneas que empiezan con # son comentarios.
+
+administracion/imagenes/06-pcs.png
+administracion/imagenes/07-pc-codigo-de-alta.png
+anticipos/imagenes/03-anticipo-aplicar.png
+configuracion/imagenes/05-licencia.png
+configuracion/imagenes/06-versiones-en-espera.png
+primeros-pasos/imagenes/08-modulo-no-disponible.png
+traspasos-entre-sucursales/imagenes/03-solicitud-recibida.png
+traspasos-entre-sucursales/imagenes/09-recibir-traspaso.png
+traspasos-entre-sucursales/imagenes/13-existencia-otras-sucursales.png

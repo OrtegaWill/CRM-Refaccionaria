@@ -113,7 +113,7 @@ describe('ReportesServicio: rutas y parámetros de SPEC-REP-001 §6.1 (IT-057)',
     if (!r.ok) {
       expect(r.error.codigo).toBe('rep.exportacion.demasiadas_filas');
       expect(r.error.mensaje).toBe(
-        'El reporte tiene demasiadas filas para un archivo. Acota el periodo o los filtros.',
+        'El reporte tiene demasiadas filas para un archivo. Acote el periodo o los filtros.',
       );
       expect(r.error.cuerpo?.['maximo']).toBe(200000);
     }
@@ -133,7 +133,7 @@ describe('ReportesServicio: rutas y parámetros de SPEC-REP-001 §6.1 (IT-057)',
       statusText: 'Gone',
     });
     const r = await d;
-    expect(!r.ok && r.error.mensaje).toBe('El archivo caducó. Vuelve a pedirlo.');
+    expect(!r.ok && r.error.mensaje).toBe('El archivo caducó. Vuelva a pedirlo.');
   });
 });
 

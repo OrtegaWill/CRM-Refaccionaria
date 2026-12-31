@@ -111,7 +111,7 @@ describe('Configuración fiscal (IT-068; SPEC-FIS-001 §6.1 puntos 6, 14 y 17; U
 
   it('sin permiso lo dice y no pide nada a FIS', async () => {
     const m = await montar(['fis.factura.emitir']);
-    expect(m.el.textContent).toContain('No tienes permiso para configurar la facturación');
+    expect(m.el.textContent).toContain('No tiene permiso para configurar la facturación');
     m.ctl.expectNone(`${F}/preparacion`);
   });
 
@@ -159,7 +159,7 @@ describe('Configuración fiscal (IT-068; SPEC-FIS-001 §6.1 puntos 6, 14 y 17; U
     const m = await conEmisor();
     expect(campoPorEtiqueta(m.el, 'RFC')!.value).toBe('');
     await enviar(m.f, m.el, 'form[data-emisor]');
-    expect(m.el.textContent).toContain('Elige el ambiente.');
+    expect(m.el.textContent).toContain('Elija el ambiente.');
     m.ctl.expectNone(`${F}/emisor`);
     escribir(campoPorEtiqueta(m.el, 'RFC'), ' aaa010101aaa ');
     escribir(campoPorEtiqueta(m.el, 'Nombre o razón social'), 'EMPRESA FICTICIA');
@@ -237,7 +237,7 @@ describe('Configuración fiscal (IT-068; SPEC-FIS-001 §6.1 puntos 6, 14 y 17; U
     boton(m.el, 'Cargar certificado')!.click();
     await asentar(m.f);
     await enviar(m.f, capa());
-    expect(capa().textContent).toContain('Elige el archivo .cer.');
+    expect(capa().textContent).toContain('Elija el archivo .cer.');
     m.ctl.expectNone(`${F}/emisor/certificados`);
 
     expect(campoPorEtiqueta(capa(), 'Contraseña de la llave')!.getAttribute('autocomplete')).toBe(

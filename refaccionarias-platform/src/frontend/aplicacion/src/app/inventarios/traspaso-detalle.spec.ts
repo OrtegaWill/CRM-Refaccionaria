@@ -168,4 +168,32 @@ describe('IT-330: recepción y envío de un traspaso con lector (SPEC-INV-002 §
     expect(entrar(entrada).defaultPrevented).toBe(true);
     expect([entrada.selectionStart, entrada.selectionEnd]).toEqual([0, entrada.value.length]);
   });
+
+  async function capturaEnRenglonPropio(t: object, accion: string, campos: readonly string[]) {
+    await abrir(t, accion);
+    const tabla = panel().querySelector('[data-lineas]') as HTMLTableElement;
+    expect(tabla.querySelectorAll('thead th').length).toBe(6);
+    const capturas = tabla.querySelectorAll('tr[data-captura-linea]');
+    expect(capturas.length).toBe(2);
+    for (const [i, l] of [L1, L2].entries()) {
+      const celda = capturas[i].querySelector('td') as HTMLTableCellElement;
+      expect(celda.colSpan).toBe(6);
+      expect([...celda.querySelectorAll('input')].map((x) => x.getAttribute('aria-label'))).toEqual(
+        campos.map((c) => c + l.nombre),
+      );
+    }
+  }
+
+  it('IT-1229: al recibir, la tabla conserva sus seis columnas y la captura va en un renglón por producto', async () => {
+    await capturaEnRenglonPropio(ENVIADO, '[data-recibir]', [
+      'Cantidad recibida ahora de ',
+      'Cantidad dañada ahora de ',
+    ]);
+  });
+
+  it('IT-1229: al enviar, la tabla conserva sus seis columnas y la cantidad va en un renglón por producto', async () => {
+    await capturaEnRenglonPropio({ ...ENVIADO, estado: 'autorizado' }, '[data-enviar]', [
+      'Cantidad a enviar de ',
+    ]);
+  });
 });

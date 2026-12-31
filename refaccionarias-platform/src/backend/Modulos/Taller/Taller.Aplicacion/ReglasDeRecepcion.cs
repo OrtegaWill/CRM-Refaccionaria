@@ -51,11 +51,18 @@ public sealed class ReglasDeRecepcion(ComandosSql sql)
         }
 
         var vistos = new HashSet<Guid>();
+        const string sinPuntoId = "Cada respuesta lleva su puntoId.";
         foreach (var x in r.Respuestas ?? [])
         {
+            if (x is null)
+            {
+                e.Add(new DetalleError($"{prefijo}.respuestas", sinPuntoId));
+                continue;
+            }
+
             if (x.PuntoId is not { } id || id == Guid.Empty)
             {
-                e.Add(new DetalleError($"{prefijo}.respuestas", "Cada respuesta lleva su puntoId."));
+                e.Add(new DetalleError($"{prefijo}.respuestas", sinPuntoId));
             }
             else if (!vistos.Add(id))
             {
@@ -76,6 +83,12 @@ public sealed class ReglasDeRecepcion(ComandosSql sql)
 
         for (var i = 0; i < lista.Count; i++)
         {
+            if (lista[i] is null)
+            {
+                e.Add(new DetalleError($"{prefijo}.pertenencias[{i}]", "Cada elemento lleva su clase y su descripcion."));
+                continue;
+            }
+
             if (lista[i].Clase is not ("pertenencia" or "dano"))
             {
                 e.Add(new DetalleError($"{prefijo}.pertenencias[{i}].clase", "Debe ser pertenencia o dano."));
@@ -114,7 +127,8 @@ public sealed class ReglasDeRecepcion(ComandosSql sql)
     }
 
     /// <summary>
-    /// Valida la lista pedida y los campos obligatorios. <paramref name="listaYaGuardada"/> es la lista de la recepción existente (al editar): seguir en ella no exige que siga vigente.
+    /// Valida la lista pedida y los campos obligatorios. <paramref name="listaYaGuardada"/> es la lista de la recepción existente (al editar): seguir en ella no exige que siga vigente
+    /// y, si no se pide lista, las respuestas se validan contra ella.
     /// Devuelve la lista resuelta (nula si no hay) o el error: <c>tal.lista.no_vigente</c> o <c>BR-TAL-020</c> con un renglón por faltante.
     /// </summary>
     public async Task<Resultado<ListaResuelta?>> ValidarAsync(
@@ -162,12 +176,14 @@ public sealed class ReglasDeRecepcion(ComandosSql sql)
             faltan.Add(new DetalleError("recepcion.listaId", "Es obligatoria: la lista vigente tiene puntos obligatorios."));
         }
 
-        if (lista is not null)
+        // Sin listaId, al editar, los valores se revisan contra la lista guardada, que es donde se escriben (IT-1242). Los puntos obligatorios siguen saliendo solo de la pedida.
+        var deLosValores = lista ?? (r.Respuestas is { Count: > 0 } && listaYaGuardada is { } guardada ? await CargarListaAsync(empresaId, guardada, cancelacion) : null);
+        var respuestas = (r.Respuestas ?? []).Where(x => x.PuntoId is not null).ToDictionary(x => x.PuntoId!.Value);
+        if (deLosValores is not null)
         {
-            var respuestas = (r.Respuestas ?? []).Where(x => x.PuntoId is not null).ToDictionary(x => x.PuntoId!.Value);
             foreach (var x in respuestas.Values)
             {
-                var punto = lista.Puntos.FirstOrDefault(p => p.Id == x.PuntoId);
+                var punto = deLosValores.Puntos.FirstOrDefault(p => p.Id == x.PuntoId);
                 if (punto is null)
                 {
                     return Resultado.Fallo<ListaResuelta?>(ErroresTaller.DatoInvalido($"recepcion.respuestas[{x.PuntoId}]", "El punto no es de la lista."));
@@ -178,7 +194,10 @@ public sealed class ReglasDeRecepcion(ComandosSql sql)
                     return Resultado.Fallo<ListaResuelta?>(ErroresTaller.DatoInvalido($"recepcion.respuestas[{x.PuntoId}]", "La respuesta no es de las que admite el punto."));
                 }
             }
+        }
 
+        if (lista is not null)
+        {
             foreach (var p in lista.Puntos.Where(p => p.Activo && p.Obligatorio))
             {
                 if (!respuestas.TryGetValue(p.Id, out var x) || string.IsNullOrWhiteSpace(x.Respuesta))

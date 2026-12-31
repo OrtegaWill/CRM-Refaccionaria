@@ -89,7 +89,7 @@ export const MENSAJES_DOCUMENTO: Readonly<Record<string, string>> = {
   'com.documento_proveedor.origen_no_valido':
     'Una recepción o devolución no corresponde: debe ser del mismo proveedor, de esta sucursal y del tipo que pide el documento.',
   'com.documento_proveedor.origen_ya_documentado':
-    'Una recepción o devolución ya tiene un documento vigente. Ábrelo o cancélalo antes de capturar otro.',
+    'Una recepción o devolución ya tiene un documento vigente. Ábralo o cancélelo antes de capturar otro.',
   'com.documento_proveedor.con_pagos':
     'El documento ya tiene pagos o aplicaciones en cuentas por pagar: no se puede cancelar.',
   'com.documento_proveedor.fin_no_disponible':
@@ -99,9 +99,9 @@ export const MENSAJES_DOCUMENTO: Readonly<Record<string, string>> = {
   'com.documento_proveedor.ya_registrada':
     'Ya existe un documento con ese identificador y otro contenido.',
   'core.autorizacion.no_valida':
-    'La autorización ya no vale (venció, se usó o el documento cambió). Vuelve a registrar para pedir otra.',
+    'La autorización ya no vale (venció, se usó o el documento cambió). Vuelva a registrar para pedir otra.',
   'core.version_obsoleta':
-    'Otra persona cambió este documento mientras trabajabas. Se volvió a leer; revisa y confirma de nuevo.',
+    'Otra persona cambió este documento mientras usted trabajaba. Se volvió a leer; revise y confirme de nuevo.',
 };
 
 const seg = encodeURIComponent;

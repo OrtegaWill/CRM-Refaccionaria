@@ -180,7 +180,7 @@ describe('Portal: empresas (IT-644; SPEC-SYN-003 §6 y §7.1)', () => {
         { status: 403, statusText: 'Forbidden' },
       );
     await m.listo();
-    expect(m.raiz().textContent).toContain('No tienes permiso para ver esta lista.');
+    expect(m.raiz().textContent).toContain('No tiene permiso para ver esta lista.');
     expect(m.raiz().textContent).not.toContain('No hay empresas');
     expect(await violacionesAxe(m.raiz())).toEqual([]);
   });

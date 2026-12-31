@@ -26,10 +26,10 @@ import type { ColaDeLectura } from '../ventas/cola-de-lectura';
                     Ese código no está en esta compra. No se sumó nada.
                   }
                   @case ('error') {
-                    {{ l.error?.mensaje }} No se sumó; reintenta.
+                    {{ l.error?.mensaje }} No se sumó; reintente.
                   }
                   @case ('varios') {
-                    Hay varios productos: elige cuál sumar.
+                    Hay varios productos: elija cuál sumar.
                   }
                 }
               </span>

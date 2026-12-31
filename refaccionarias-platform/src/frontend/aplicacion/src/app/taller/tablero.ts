@@ -15,6 +15,7 @@ import type { ErrorDeApi } from '@nucleo/taller';
 import { Aviso, Boton, FranjaIndicadores, TarjetaIndicador, Insignia } from '@ui';
 import { OpcionSelector, Selector } from '@ui/pesados';
 import { alertaLegible, estadoLegible, fechaHora } from './etiquetas';
+import { FaltaConfigurarTaller } from './falta-configurar-taller';
 import { PERMISOS_TAL } from './permisos';
 import { TableroServicio } from './tablero.servicio';
 import type { BahiaDeTarjeta, Referencia, Tablero as DatosDeTablero } from './tablero.tipos';
@@ -27,15 +28,26 @@ export const MILISEGUNDOS_DE_REFRESCO = 30_000;
  */
 @Component({
   selector: 'app-taller-tablero',
-  imports: [Aviso, Boton, FranjaIndicadores, TarjetaIndicador, Insignia, RouterLink, Selector],
+  imports: [
+    Aviso,
+    Boton,
+    FaltaConfigurarTaller,
+    FranjaIndicadores,
+    TarjetaIndicador,
+    Insignia,
+    RouterLink,
+    Selector,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-tablero">
       <header class="encabezado">
         <h2 id="titulo-tablero">Tablero</h2>
       </header>
       @if (!puede()) {
-        <ui-aviso tono="peligro" data-sin-permiso>No tienes permiso para ver el tablero.</ui-aviso>
+        <ui-aviso tono="peligro" data-sin-permiso>No tiene permiso para ver el tablero.</ui-aviso>
       } @else {
+        <!-- IT-1361: qué falta configurar (vigencia del presupuesto y mano de obra libre); se revisa con cada relectura. -->
+        <app-taller-falta-configurar [relectura]="lecturas()" />
         <p class="solo-lector" role="status" data-anuncio>{{ anuncio() }}</p>
         @if (indicadores().length > 0) {
           <!-- Diseño 2026-12 (prototipo): cifras del tablero, contadas de lo que ya trajo el servidor. -->
@@ -272,6 +284,8 @@ export class Tablero {
   protected readonly alerta = alertaLegible;
   protected readonly fecha = fechaHora;
 
+  /** Cuenta las lecturas del tablero: el aviso de configuración vuelve a revisar con cada una (IT-1361). */
+  protected readonly lecturas = signal(0);
   private consulta = 0;
   private enVuelo = false;
 
@@ -294,6 +308,7 @@ export class Tablero {
   protected async cargar(): Promise<void> {
     const mia = ++this.consulta;
     this.enVuelo = true;
+    this.lecturas.update((n) => n + 1);
     const r = await this.api.tablero({
       tecnicoId: this.tecnicoId(),
       bahiaId: this.bahiaId(),

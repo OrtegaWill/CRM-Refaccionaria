@@ -97,9 +97,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
       </header>
       <app-taller-sin-conexion />
       @if (sinPermiso()) {
-        <ui-aviso tono="peligro" data-sin-permiso
-          >No tienes permiso para recibir unidades.</ui-aviso
-        >
+        <ui-aviso tono="peligro" data-sin-permiso>No tiene permiso para recibir unidades.</ui-aviso>
       } @else {
         @if (!orden() && borradorOfrecido(); as b) {
           <ui-aviso tono="informacion" data-borrador>
@@ -159,7 +157,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                 }
                 <ui-selector
                   etiqueta="Unidad"
-                  marcador="Elige la unidad"
+                  marcador="Elija la unidad"
                   [opciones]="opcionesUnidad()"
                   [valor]="captura().unidadId"
                   [error]="errorDe('unidadId')"
@@ -270,7 +268,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                 [error]="
                   errorDe('motivoIngreso') ??
                   (intentado() && captura().motivo.trim() === ''
-                    ? 'Escribe el motivo del ingreso.'
+                    ? 'Escriba el motivo del ingreso.'
                     : null)
                 "
               />
@@ -654,7 +652,7 @@ export class Recepcion {
     () =>
       this.erroresCampo()['recepcion.lecturaUso'] ??
       (this.captura().lectura.trim() !== '' && aDecimal(this.captura().lectura) === null
-        ? 'Escribe la lectura con punto decimal, sin comas.'
+        ? 'Escriba la lectura con punto decimal, sin comas.'
         : null),
   );
 
@@ -952,7 +950,7 @@ export class Recepcion {
     if (fecha !== '' && fechaPrometidaAIso(fecha) === null) {
       this.erroresCampo.update((e) => ({
         ...e,
-        fechaPrometida: 'Escribe la fecha como AAAA-MM-DD.',
+        fechaPrometida: 'Escriba la fecha como AAAA-MM-DD.',
       }));
       this.poner('paso', 'ficha');
       return;

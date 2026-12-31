@@ -43,7 +43,7 @@ type Escritura = ResultadoApi<AplicacionDeSaldoFavorProveedor>;
       }
       @if (porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
-          No sabemos si la reversa quedó registrada. Reintenta: se vuelve a enviar exactamente lo
+          No sabemos si la reversa quedó registrada. Reintente: se vuelve a enviar exactamente lo
           mismo.
           <button
             uiBoton
@@ -68,7 +68,7 @@ type Escritura = ResultadoApi<AplicacionDeSaldoFavorProveedor>;
       </p>
       <ui-selector
         etiqueta="Motivo de la reversa"
-        marcador="Elige un motivo"
+        marcador="Elija un motivo"
         [opciones]="opciones()"
         [error]="errorMotivo()"
         [deshabilitado]="bloqueado()"
@@ -133,7 +133,7 @@ export class SaldoFavorProveedorReversa {
       confirmar(this.superposicion, {
         titulo: 'Reversa sin confirmar',
         mensaje:
-          'La reversa pudo quedar registrada. Si cierras, revisa las aplicaciones del saldo a favor antes de repetirla. ¿Cerrar de todos modos?',
+          'La reversa pudo quedar registrada. Si cierra, revise las aplicaciones del saldo a favor antes de repetirla. ¿Cerrar de todos modos?',
         textoConfirmar: 'Cerrar sin confirmar',
         destructiva: true,
       }),
@@ -159,7 +159,7 @@ export class SaldoFavorProveedorReversa {
     if (!tienePermiso(this.sesion.permisos(), PERMISOS_FIN.cxpAdministrar)) return;
     this.error.set(null);
     const motivo = this.motivoId();
-    this.errorMotivo.set(motivo ? null : 'Elige el motivo de la reversa.');
+    this.errorMotivo.set(motivo ? null : 'Elija el motivo de la reversa.');
     if (!motivo) return;
     const cuerpo: PeticionDeReversaDeSaldoFavorProveedor = {
       operacionId: this.operacionId,
@@ -210,10 +210,10 @@ export class SaldoFavorProveedorReversa {
     if (this.sesion.usuario() !== this.usuario) return;
     this.notificaciones.mostrar(
       destino === 'aplicado'
-        ? 'La reversa que cerraste sí quedó registrada.'
+        ? 'La reversa que usted cerró sí quedó registrada.'
         : destino === 'no-aplicado'
-          ? 'La reversa que cerraste no se registró.'
-          : 'No sabemos si la reversa que cerraste quedó registrada: revisa el saldo a favor.',
+          ? 'La reversa que usted cerró no se registró.'
+          : 'No sabemos si la reversa que usted cerró quedó registrada: revise el saldo a favor.',
     );
   }
 }

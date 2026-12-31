@@ -86,14 +86,14 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
         var cadena = await BaseMigradaAsync();
 
         Assert.Equal(
-            ["syn_alta_de_pc_clave", "syn_bandeja_contador", "syn_bandeja_entrada", "syn_bandeja_salida", "syn_cambio", "syn_cambio_contador", "syn_codigo_activacion", "syn_codigo_enlace", "syn_conciliacion", "syn_desafio", "syn_desafio_enlace", "syn_dispositivo", "syn_emergencia", "syn_emergencia_local", "syn_emergencia_paso", "syn_enlace", "syn_estado_sucursal", "syn_intento_activacion", "syn_intento_enlace", "syn_linea_base", "syn_linea_base_parte", "syn_migracion", "syn_orden", "syn_orden_recibida", "syn_pc_rechazo", "syn_pc_rechazo_recibido", "syn_revision", "syn_revision_clave", "syn_sucursal_enlace", "syn_tipo_dispositivo", "syn_tipo_dispositivo_modulo", "syn_token_enlace", "syn_version_contador", "syn_version_publicada", "syn_version_publicada_parte", "syn_version_recibida", "syn_version_recibida_parte", "syn_version_sucursal"],
+            ["syn_alta_de_pc_clave", "syn_bandeja_contador", "syn_bandeja_entrada", "syn_bandeja_salida", "syn_cambio", "syn_cambio_contador", "syn_codigo_activacion", "syn_codigo_enlace", "syn_conciliacion", "syn_desafio", "syn_desafio_enlace", "syn_dispositivo", "syn_emergencia", "syn_emergencia_local", "syn_emergencia_paso", "syn_enlace", "syn_estado_sucursal", "syn_intento_activacion", "syn_intento_enlace", "syn_linea_base", "syn_linea_base_parte", "syn_migracion", "syn_orden", "syn_orden_recibida", "syn_pc_rechazo", "syn_pc_rechazo_recibido", "syn_revision", "syn_revision_clave", "syn_salto_folios", "syn_sucursal_enlace", "syn_tipo_dispositivo", "syn_tipo_dispositivo_modulo", "syn_token_enlace", "syn_version_contador", "syn_version_publicada", "syn_version_publicada_parte", "syn_version_recibida", "syn_version_recibida_parte", "syn_version_sucursal"],
             await Leer(cadena, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'syn\\_%' ORDER BY table_name"));
         Assert.Equal(
-            // DEC-095, DEC-124 y DEC-144 (syn/0005): aut en mostrador, caja y almacén; fin en caja; rep (IT-056, syn/0006), crm (IT-060, syn/0007) y fis (IT-073, syn/0008) en caja y mostrador; tal en almacén y caja, y aut, cat y ter en taller (IT-388, syn/0010); rep en taller (IT-581, syn/0016).
+            // DEC-095, DEC-124 y DEC-144 (syn/0005): aut en mostrador, caja y almacén; fin en caja; rep (IT-056, syn/0006), crm (IT-060, syn/0007) y fis (IT-073, syn/0008) en caja y mostrador; tal en almacén y caja, y aut, cat y ter en taller (IT-388, syn/0010); rep en taller (IT-581, syn/0016); movil y tableta admiten todo (IT-854, syn/0029).
             ["administracion|*", "almacen|aut", "almacen|cat", "almacen|com", "almacen|inv", "almacen|tal", "almacen|ter", "caja|aut", "caja|cat", "caja|crm", "caja|fin", "caja|fis", "caja|pos", "caja|rep", "caja|tal", "caja|ter", "caja|ven", "mostrador|aut", "mostrador|cat", "mostrador|crm", "mostrador|fis",
-                "mostrador|inv", "mostrador|rep", "mostrador|ter", "mostrador|ven", "taller|aut", "taller|cat", "taller|rep", "taller|tal", "taller|ter"],
+                "mostrador|inv", "mostrador|rep", "mostrador|ter", "mostrador|ven", "movil|*", "tableta|*", "taller|aut", "taller|cat", "taller|rep", "taller|tal", "taller|ter"],
             await Leer(cadena, "SELECT t.codigo, m.modulo FROM syn_tipo_dispositivo_modulo m JOIN syn_tipo_dispositivo t ON t.id = m.tipo_id ORDER BY t.codigo, m.modulo"));
-        Assert.Equal(["administracion", "almacen", "caja", "mostrador", "taller"], await Leer(cadena, "SELECT codigo FROM syn_tipo_dispositivo ORDER BY codigo"));
+        Assert.Equal(["administracion", "almacen", "caja", "mostrador", "movil", "tableta", "taller"], await Leer(cadena, "SELECT codigo FROM syn_tipo_dispositivo ORDER BY codigo"));
         Assert.Equal([MigracionesDeSyn().Count.ToString(System.Globalization.CultureInfo.InvariantCulture)], await Leer(cadena, "SELECT COUNT(*) FROM syn_migracion")); // las que hay en database/migrations/syn
     }
 
@@ -146,7 +146,7 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
             "syn_bandeja_entrada", "syn_estado_sucursal", "syn_revision", "syn_revision_clave", "syn_linea_base", "syn_linea_base_parte", "syn_conciliacion",
             "syn_version_contador", "syn_version_publicada", "syn_version_publicada_parte", "syn_version_recibida", "syn_version_recibida_parte", "syn_version_sucursal",
             "syn_cambio_contador", "syn_cambio", "syn_orden", "syn_orden_recibida", "syn_emergencia", "syn_emergencia_local", "syn_emergencia_paso",
-            "syn_pc_rechazo", "syn_pc_rechazo_recibido", "syn_alta_de_pc_clave"); // la clave del alta de PC (0026), las del enlace (IT-406, IT-411, IT-419), la línea base y la conciliación (IT-430), los cambios y órdenes (IT-584), la emergencia (IT-597, IT-683) y los rechazos de PC (IT-695) van con SQL directo, sin modelo
+            "syn_pc_rechazo", "syn_pc_rechazo_recibido", "syn_alta_de_pc_clave", "syn_salto_folios"); // la clave del alta de PC (0026), las del enlace (IT-406, IT-411, IT-419), la línea base y la conciliación (IT-430), los cambios y órdenes (IT-584), la emergencia (IT-597, IT-683) y los rechazos de PC (IT-695) y los saltos de folios (IT-1324) van con SQL directo, sin modelo
     }
 
     [Fact(Timeout = 120_000)]

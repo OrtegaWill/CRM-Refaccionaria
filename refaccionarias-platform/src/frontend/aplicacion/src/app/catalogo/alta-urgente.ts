@@ -99,7 +99,7 @@ const CAMPO_DEL_SERVIDOR: Readonly<Record<string, CampoConError>> = {
     <form class="formulario" novalidate (submit)="guardar($event)">
       @if (sinConfirmar()) {
         <ui-aviso tono="advertencia" data-sin-confirmar>
-          No sabemos si la pieza quedó dada de alta. Reintenta: se manda lo mismo y no se duplica.
+          No sabemos si la pieza quedó dada de alta. Reintente: se manda lo mismo y no se duplica.
         </ui-aviso>
       } @else if (error(); as e) {
         <ui-aviso [tono]="e.clase === 'autorizacion' ? 'advertencia' : 'peligro'" data-error>
@@ -142,7 +142,7 @@ const CAMPO_DEL_SERVIDOR: Readonly<Record<string, CampoConError>> = {
       />
       <ui-selector
         etiqueta="Unidad de medida"
-        marcador="Elige la unidad"
+        marcador="Elija la unidad"
         [opciones]="unidades()"
         [error]="errores().unidad ?? null"
         [deshabilitado]="congelado()"
@@ -150,7 +150,7 @@ const CAMPO_DEL_SERVIDOR: Readonly<Record<string, CampoConError>> = {
       />
       <ui-selector
         etiqueta="Categoría"
-        marcador="Elige la categoría"
+        marcador="Elija la categoría"
         [opciones]="categorias()"
         [buscable]="true"
         [error]="errores().categoria ?? null"
@@ -238,7 +238,7 @@ export class AltaUrgente {
       confirmar(this.superposicion, {
         titulo: 'Cerrar sin confirmar',
         mensaje:
-          'La pieza pudo quedar dada de alta. Antes de repetirla, búscala en la venta o en el catálogo.',
+          'La pieza pudo quedar dada de alta. Antes de repetirla, búsquela en la venta o en el catálogo.',
         textoConfirmar: 'Cerrar',
         destructiva: true,
       }),
@@ -247,7 +247,7 @@ export class AltaUrgente {
       !this.hayCaptura() ||
       confirmar(this.superposicion, {
         titulo: 'Descartar el alta',
-        mensaje: 'Se pierde lo que escribiste.',
+        mensaje: 'Se pierde lo que usted escribió.',
         textoConfirmar: 'Descartar',
         destructiva: true,
       }),
@@ -347,16 +347,16 @@ export class AltaUrgente {
     const importe = aImporte(this.precio());
     const conCosto = this.puedeVerCosto() && this.costo().trim() !== '';
     const costo = conCosto ? aImporte(this.costo()) : null;
-    const mal = 'Escribe un importe con punto decimal y hasta dos decimales.';
+    const mal = 'Escriba un importe con punto decimal y hasta dos decimales.';
     const errores = {
-      ...(codigo ? {} : { codigo: 'Escribe el código.' }),
-      ...(nombre ? {} : { nombre: 'Escribe el nombre.' }),
-      ...(unidadMedidaId ? {} : { unidad: 'Elige la unidad de medida.' }),
-      ...(categoriaId ? {} : { categoria: 'Elige la categoría.' }),
-      ...(this.impuestoIds().length ? {} : { impuestos: 'Marca al menos un impuesto.' }),
+      ...(codigo ? {} : { codigo: 'Escriba el código.' }),
+      ...(nombre ? {} : { nombre: 'Escriba el nombre.' }),
+      ...(unidadMedidaId ? {} : { unidad: 'Elija la unidad de medida.' }),
+      ...(categoriaId ? {} : { categoria: 'Elija la categoría.' }),
+      ...(this.impuestoIds().length ? {} : { impuestos: 'Marque al menos un impuesto.' }),
       ...(importe === null ? { precio: mal } : {}),
       ...(conCosto && costo === null ? { costo: mal } : {}),
-      ...(nota ? {} : { nota: 'Escribe qué llegó y de quién.' }),
+      ...(nota ? {} : { nota: 'Escriba qué llegó y de quién.' }),
     };
     this.errores.set(errores);
     if (Object.keys(errores).length || !unidadMedidaId || !categoriaId) return null;
@@ -398,7 +398,7 @@ export class AltaUrgente {
         r.ok
           ? `La pieza ${r.valor.codigo} quedó dada de alta; no se agregó al ticket.`
           : envio.destino === 'por-confirmar'
-            ? 'No sabemos si la pieza quedó dada de alta: búscala antes de repetirla.'
+            ? 'No sabemos si la pieza quedó dada de alta: búsquela antes de repetirla.'
             : `La pieza no se dio de alta. ${r.error.mensaje}`,
       );
       return;

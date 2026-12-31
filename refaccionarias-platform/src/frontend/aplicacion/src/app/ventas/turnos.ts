@@ -46,10 +46,10 @@ const ESTADOS: readonly { valor: Filtro; etiqueta: string }[] = [
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para consultar turnos"
+      tituloSinPermiso="No tiene permiso para consultar turnos"
       [revision]="estado()"
       tituloVacio="No hay turnos"
-      descripcionVacio="Abre un turno en «Mi turno» para empezar a cobrar."
+      descripcionVacio="Abra un turno en «Mi turno» para empezar a cobrar."
       elementos="turnos"
     >
       <div filtros class="herramientas">
@@ -62,7 +62,7 @@ const ESTADOS: readonly { valor: Filtro; etiqueta: string }[] = [
       </div>
       @if (errorDeMiTurno(); as e) {
         <ui-aviso tono="advertencia" data-error-mi-turno>
-          No se pudo saber cuál es tu turno, así que no se ofrece cerrar turnos de otros.
+          No se pudo saber cuál es su turno, así que no se ofrece cerrar turnos de otros.
           {{ e.mensaje }}
           <button uiBoton type="button" data-reintentar-mi-turno (click)="cargarMiTurno()">
             Reintentar

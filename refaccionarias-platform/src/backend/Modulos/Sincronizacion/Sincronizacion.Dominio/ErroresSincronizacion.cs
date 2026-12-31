@@ -12,6 +12,7 @@ public static class ErroresSincronizacion
     public const string CodigoNombreRepetido = "syn.dispositivo.nombre_repetido";
     public const string CodigoPcYaActivada = "syn.dispositivo.ya_activada";
     public const string CodigoTipoNoValido = "syn.dispositivo.tipo_no_valido";
+    public const string CodigoTipoFijo = "syn.dispositivo.tipo_fijo";
     public const string CodigoTransicionInvalida = "syn.dispositivo.transicion_invalida";
     public const string CodigoAltaRepetida = "syn.pc.alta_repetida";
     public const string CodigoCodigoRepetido = "syn.dispositivo.codigo_repetido";
@@ -73,6 +74,8 @@ public static class ErroresSincronizacion
     public const string CodigoEmergenciaActiva = "syn.emergencia.activa";
     public const string CodigoEmergenciaSucursalEnLinea = "syn.emergencia.sucursal_en_linea";
     public const string CodigoEmergenciaNoConfigurada = "syn.emergencia.no_configurada";
+    public const string CodigoReasignacionNoAlCorriente = "syn.pc.reasignacion.sucursal_no_al_corriente";
+    public const string CodigoReasignacionTurnoAbierto = "syn.pc.reasignacion.turno_abierto";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-SYN-001 §7).", detalle);
@@ -98,6 +101,9 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla TipoNoValido() =>
         new(CodigoTipoNoValido, "El tipo de PC no existe (DEC-095).");
+
+    public static ErrorRegla TipoFijo() =>
+        new(CodigoTipoFijo, "El tipo de una PC ya autorizada no se puede cambiar.");
 
     /// <summary>
     /// IT-693: la misma clave de idempotencia ya dio de alta una PC. La respuesta no se guarda (llevaba el código), así que solo se devuelve el
@@ -201,6 +207,16 @@ public static class ErroresSincronizacion
     public static ErrorRegla RevisionYaResuelta() =>
         new(CodigoRevisionYaResuelta, "La revisión ya está cerrada (SPEC-SYN-002 §8.4).");
 
+    public const string CodigoTransicionDeSaltoDeFolios = "syn.salto_folios.transicion_invalida";
+    public const string CodigoDatosInvalidosDeCore = "core.datos_invalidos";
+
+    public static ErrorRegla TransicionDeSaltoDeFolios(string estadoActual) =>
+        new(CodigoTransicionDeSaltoDeFolios, $"Solo se firma un salto de folios que falta firmar; este está '{estadoActual}' (SPEC-SYN-002 §8.9, DEC-346).");
+
+    public static ErrorRegla MotivoDeSaltoDeFolios() =>
+        new(CodigoDatosInvalidosDeCore, "Para pedir la firma del salto de folios hace falta el motivo (BR-CORE-004).",
+            [new DetalleError("motivo", "Obligatorio, de 1 a 300 caracteres.")]);
+
     public static ErrorRegla OperacionDetenida() =>
         new(CodigoOperacionDetenida, "La operación no se pudo aplicar completa y se revirtió (SPEC-SYN-002 §8.3).");
 
@@ -281,4 +297,12 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla EmergenciaNoConfigurada() =>
         new(CodigoEmergenciaNoConfigurada, "Falta capturar syn.emergencia.minutos_sin_latido; sin ese valor la emergencia no se puede abrir (ADR-015 punto 2, DV2-04).");
+
+    /// <summary>IT-858 (SPEC-SYN-001 §6.6, DEC-338): la sucursal de origen tiene envíos pendientes o cambios del central sin confirmar.</summary>
+    public static ErrorRegla ReasignacionNoAlCorriente() =>
+        new(CodigoReasignacionNoAlCorriente, "La sucursal de origen no está al corriente con el central; espere a que envíe y reciba todo (SPEC-SYN-001 §6.6).");
+
+    /// <summary>IT-858 (SPEC-SYN-001 §6.6, DEC-338): el equipo tiene un turno de caja abierto en la sucursal de origen.</summary>
+    public static ErrorRegla ReasignacionTurnoAbierto() =>
+        new(CodigoReasignacionTurnoAbierto, "El equipo tiene un turno de caja abierto; ciérrelo antes de reasignarlo de sucursal (SPEC-SYN-001 §6.6).");
 }

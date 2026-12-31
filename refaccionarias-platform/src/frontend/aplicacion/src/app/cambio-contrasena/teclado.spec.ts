@@ -20,7 +20,7 @@ import { CambioContrasena } from './cambio-contrasena';
 const FOCALIZABLES =
   'button:not([disabled]), input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const CAMBIO = `${API}/core/sesiones/contrasena`;
-const ETIQUETAS = ['Contraseña actual', 'Contraseña nueva', 'Repite la contraseña nueva'];
+const ETIQUETAS = ['Contraseña actual', 'Contraseña nueva', 'Repita la contraseña nueva'];
 const ACTUAL = 'prov7Q';
 const NUEVA = 'nu3va9';
 

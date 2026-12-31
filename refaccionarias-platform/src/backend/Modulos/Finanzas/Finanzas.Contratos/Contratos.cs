@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Plataforma.Compartido;
 
 namespace Plataforma.Finanzas.Contratos;
@@ -70,11 +71,12 @@ public interface ICredito
     /// <summary>
     /// VEN la llama en la transacción de una devolución cuando parte de lo abonado a ese documento pasa a saldo a favor (después de reducir el adeudo). Bajo el candado del cliente
     /// comprueba que el adeudo está en cero y que los abonos vigentes alcanzan; si otro movimiento (la reversa de un abono) cambió eso, lanza
-    /// <c>OperacionGanadaPorOtraException</c> y la devolución se repite completa. Desde entonces los abonos de ese documento no se revierten. Idempotente por <paramref name="origen"/>.
+    /// <c>OperacionGanadaPorOtraException</c> y la devolución se repite completa. Si lo que falta es un descuento por liquidación vigente, responde <c>fin.abono.descuento_no_convertible</c> (con
+    /// <c>importe</c>, lo convertible): solo lo abonado en dinero pasa a saldo a favor (SPEC-FIN-001 §15.7). Desde entonces los abonos de ese documento no se revierten. Idempotente por <paramref name="origen"/>.
     /// </summary>
     Task<Resultado<AbonosDeclarados>> DeclararAbonosASaldoFavorAsync(Guid documentoVentaId, decimal importe, OrigenDeOperacion origen, CancellationToken cancelacion);
 
-    /// <summary>Cancela el documento por cobrar y pasa a saldo a favor lo ya abonado (origen del saldo <c>fin.documento_cobrar</c>). Idempotente por <paramref name="origen"/>.</summary>
+    /// <summary>Cancela el documento por cobrar y pasa a saldo a favor lo ya abonado en dinero (origen del saldo <c>fin.documento_cobrar</c>); un descuento por liquidación se revierte sin pasar a saldo a favor. Idempotente por <paramref name="origen"/>.</summary>
     Task<Resultado<DocumentoPorCobrarCancelado>> CancelarDocumentoPorCobrarAsync(Guid documentoVentaId, OrigenDeOperacion origen, CancellationToken cancelacion);
 }
 
@@ -122,6 +124,8 @@ public sealed record AplicacionDeAbonoSolicitada(Guid DocumentoPorCobrarId, deci
 /// El cuerpo del abono (<c>POST /pos/cobros</c> con <c>fin.abono</c>) más lo que POS ya validó forma por forma: <see cref="ImporteAbonado"/> y
 /// <see cref="ImporteEnEfectivo"/> son sumas (FIN no conoce las formas de pago), <see cref="PagoIds"/> son los de los pagos, <see cref="TurnoId"/> es opaco.
 /// Sin <see cref="Aplicaciones"/> se aplica por antigüedad; con ellas, exactamente lo indicado.
+/// Con <see cref="Descuento"/> (SPEC-FIN-001 §15) el abono liquida por completo los documentos incluidos y <see cref="ImporteAbonado"/> menos el cambio es el saldo total menos el descuento;
+/// <see cref="AutorizacionId"/> es la de ese descuento y sin él se ignora.
 /// </summary>
 public sealed record RegistrarAbonoComando(
     Guid AbonoId,
@@ -133,18 +137,33 @@ public sealed record RegistrarAbonoComando(
     decimal ImporteEnEfectivo,
     IReadOnlyList<Guid> PagoIds,
     Guid? TurnoId,
-    DateTimeOffset FechaOperacion);
+    DateTimeOffset FechaOperacion,
+    DescuentoSolicitado? Descuento = null,
+    Guid? AutorizacionId = null);
 
-/// <summary>Lo que un abono dejó en un documento por cobrar.</summary>
-public sealed record AplicacionDeAbono(Guid DocumentoPorCobrarId, string Folio, decimal Importe, decimal SaldoDespues);
+/// <summary>Los tipos del descuento por liquidación (SPEC-FIN-001 §15.2, R-DL-2), tal como viajan y se guardan.</summary>
+public static class TiposDeDescuento
+{
+    public const string Porcentaje = "porcentaje";
+    public const string Monto = "monto";
+}
+
+/// <summary>El descuento por liquidación que se pide: <see cref="Tipo"/> es uno de <see cref="TiposDeDescuento"/>; <see cref="Valor"/>, el porcentaje o el importe, de dos decimales como máximo.</summary>
+public sealed record DescuentoSolicitado(string Tipo, decimal Valor);
+
+/// <summary>El descuento por liquidación que se otorgó: lo pedido, su <see cref="Importe"/>, el <see cref="SaldoTotal"/> que se liquidó y la autorización que lo respalda. No es dinero cobrado.</summary>
+public sealed record DescuentoAplicado(string Tipo, decimal Valor, decimal Importe, decimal SaldoTotal, Guid AutorizacionId);
+
+/// <summary>Lo que un abono dejó en un documento por cobrar: <see cref="Importe"/> es el dinero y <see cref="Descuento"/>, la parte del descuento por liquidación (cero si no hubo).</summary>
+public sealed record AplicacionDeAbono(Guid DocumentoPorCobrarId, string Folio, decimal Importe, decimal SaldoDespues, decimal Descuento = 0m);
 
 /// <summary>Saldo a favor que generó el excedente de un abono.</summary>
 public sealed record SaldoFavorGenerado(Guid Id, decimal Importe);
 
-/// <summary>Resultado de un abono. <see cref="TerceroNombre"/> es el nombre del cliente al abonar, para el comprobante (POS no depende de TER). <see cref="Cambio"/> es lo devuelto en efectivo cuando el excedente se pidió como cambio.</summary>
+/// <summary>Resultado de un abono. <see cref="TerceroNombre"/> es el nombre del cliente al abonar, para el comprobante (POS no depende de TER). <see cref="Cambio"/> es lo devuelto en efectivo cuando el excedente se pidió como cambio. <see cref="Importe"/> es solo el dinero: el descuento por liquidación va aparte, en <see cref="Descuento"/>.</summary>
 public sealed record AbonoRegistrado(
     Guid Id, string Folio, Guid TerceroId, decimal Importe, IReadOnlyList<AplicacionDeAbono> Aplicaciones, SaldoFavorGenerado? SaldoFavor, decimal Cambio, decimal SaldoRestanteDelCliente,
-    string TerceroNombre);
+    string TerceroNombre, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DescuentoAplicado? Descuento = null);
 
 /// <summary>Un documento por cobrar que volvió a tener saldo al revertir un abono.</summary>
 public sealed record DocumentoReabierto(Guid DocumentoPorCobrarId, decimal Saldo);
@@ -158,7 +177,9 @@ public sealed record AbonoRevertido(Guid AbonoId, string Estado, decimal Importe
 /// </summary>
 public interface IAbonos
 {
-    /// <summary>Errores: <c>fin.abono.ya_registrado</c> (409 con el registro), <c>fin.abono.cliente_no_valido</c>, <c>fin.abono.sin_adeudo</c>, <c>fin.abono.excede_adeudo</c>, <c>fin.abono.excede_saldo</c>, <c>fin.abono.documento_no_es_del_cliente</c>. Un cliente con crédito cancelado sí puede abonar.</summary>
+    /// <summary>Errores: <c>fin.abono.ya_registrado</c> (409 con el registro), <c>fin.abono.cliente_no_valido</c>, <c>fin.abono.sin_adeudo</c>, <c>fin.abono.excede_adeudo</c>, <c>fin.abono.excede_saldo</c>, <c>fin.abono.documento_no_es_del_cliente</c>. Un cliente con crédito cancelado sí puede abonar.
+    /// Con <see cref="RegistrarAbonoComando.Descuento"/>, además: <c>fin.abono.descuento_no_liquida</c> (con <c>saldoTotal</c>, <c>descuento</c> y <c>aCobrar</c>), <c>core.datos_invalidos</c> en
+    /// <c>abono.descuento.tipo</c>, <c>abono.descuento.valor</c> o <c>abono.excedente</c>, y siempre la autorización <c>fin.abono.autorizar_descuento</c> (428 sin ella; <c>core.autorizacion.no_valida</c> si no corresponde).</summary>
     Task<Resultado<AbonoRegistrado>> RegistrarAsync(RegistrarAbonoComando comando, CancellationToken cancelacion);
 
     /// <summary>Reversa total. Errores: <c>fin.abono.ya_revertido</c>, <c>fin.abono.saldo_favor_usado</c>, <c>fin.abono.devuelto_a_saldo_favor</c>. Exige <c>fin.abono.autorizar_reversa</c> (la autorización la consume POS en la misma transacción). Idempotente por <paramref name="origen"/>, cuyo <c>Id</c> es el identificador de la reversa (DEC-143). <paramref name="version"/> es la del abono que la pantalla leyó (DEC-145 punto 5): si no coincide, <c>core.version_obsoleta</c>; nula, no se compara, y aun así la reversa no se ejecuta dos veces (el abono ya revertido es <c>fin.abono.ya_revertido</c>, bajo bloqueo). Sin <paramref name="autorizacionId"/>, FIN pide la autorización (428) con la acción <c>fin.abono.autorizar_reversa</c>; con ella, FIN confía en que POS ya la consumió.</summary>

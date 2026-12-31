@@ -31,7 +31,7 @@ import { PREGUNTA_DE_DESCARTE } from './captura-sesion';
 const PREGUNTA_SIN_RESPUESTA = {
   titulo: 'Solicitud sin respuesta',
   mensaje:
-    'La solicitud puede haber quedado registrada. Si cierras, al abrir otra solicitud se comprueba si quedó; antes de capturarla otra vez, revisa la lista. ¿Cerrar de todos modos?',
+    'La solicitud puede haber quedado registrada. Si cierra, al abrir otra solicitud se comprueba si quedó; antes de capturarla otra vez, revise la lista. ¿Cerrar de todos modos?',
   textoConfirmar: 'Cerrar sin confirmar',
   destructiva: true,
 } as const;
@@ -218,7 +218,7 @@ export class SolicitudSinRespuesta<T extends { readonly folio: string }> {
       this.identificador = this.siguienteIdentificador();
     if (recuperadas.some((r) => r.existe === 'si'))
       this.aviso.set(
-        'Una solicitud anterior sin respuesta sí quedó registrada: revisa la lista antes de capturar otra.',
+        'Una solicitud anterior sin respuesta sí quedó registrada: revise la lista antes de capturar otra.',
       );
   }
 
@@ -301,7 +301,7 @@ function rechazaElCampo(e: ErrorDeApi, campo: string): boolean {
     @switch (s.op.fase()) {
       @case ('por-confirmar') {
         <ui-aviso tono="advertencia" titulo="No sabemos si quedó registrada" data-por-confirmar>
-          No se recibió respuesta. No la captures otra vez.
+          No se recibió respuesta. No la capture otra vez.
           <button
             uiBoton
             type="button"
@@ -338,7 +338,7 @@ function rechazaElCampo(e: ErrorDeApi, campo: string): boolean {
     }
     @if (s.anteriorNoRegistrado()) {
       <ui-aviso tono="advertencia" data-anterior-no-registrado>
-        Una solicitud anterior sin respuesta no quedó registrada. Si todavía hace falta, captúrala
+        Una solicitud anterior sin respuesta no quedó registrada. Si todavía hace falta, captúrela
         de nuevo.
         <button
           uiBoton

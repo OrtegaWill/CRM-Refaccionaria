@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
@@ -19,17 +20,19 @@ internal static class RutasDePresupuesto
 {
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
+        var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
+        var limiteListas = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
         grupo.MapGet("/ordenes/{id:guid}/hallazgos", ListarHallazgosAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
-        grupo.MapPost("/ordenes/{id:guid}/hallazgos", CrearHallazgoAsync).ConPermiso(PermisosDeTaller.DiagnosticoRegistrar).Idempotente();
-        grupo.MapPut("/ordenes/{id:guid}/hallazgos/{hallazgoId:guid}", EditarHallazgoAsync).ConPermiso(PermisosDeTaller.DiagnosticoRegistrar).Idempotente();
-        grupo.MapPost("/ordenes/{id:guid}/hallazgos/{hallazgoId:guid}/descartar", DescartarHallazgoAsync).ConPermiso(PermisosDeTaller.DiagnosticoRegistrar).Idempotente();
-        grupo.MapPost("/hallazgos/{hallazgoId:guid}/atender", AtenderHallazgoAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
-        grupo.MapPost("/ordenes/{id:guid}/presupuestos", CrearPresupuestoAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
-        grupo.MapPost("/ordenes/{id:guid}/lineas", AgregarLineaAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
-        grupo.MapPut("/ordenes/{id:guid}/lineas/{lineaId:guid}", EditarLineaAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
-        grupo.MapDelete("/ordenes/{id:guid}/lineas/{lineaId:guid}", RetirarLineaAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
-        grupo.MapPost("/ordenes/{id:guid}/presupuestos/{version}/enviar", EnviarAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
-        grupo.MapPost("/ordenes/{id:guid}/presupuestos/{version}/descartar", DescartarAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
+        grupo.MapPost("/ordenes/{id:guid}/hallazgos", CrearHallazgoAsync).ConPermiso(PermisosDeTaller.DiagnosticoRegistrar).Idempotente().WithMetadata(limiteListas);
+        grupo.MapPut("/ordenes/{id:guid}/hallazgos/{hallazgoId:guid}", EditarHallazgoAsync).ConPermiso(PermisosDeTaller.DiagnosticoRegistrar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/ordenes/{id:guid}/hallazgos/{hallazgoId:guid}/descartar", DescartarHallazgoAsync).ConPermiso(PermisosDeTaller.DiagnosticoRegistrar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/hallazgos/{hallazgoId:guid}/atender", AtenderHallazgoAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/ordenes/{id:guid}/presupuestos", CrearPresupuestoAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente().WithMetadata(limiteListas);
+        grupo.MapPost("/ordenes/{id:guid}/lineas", AgregarLineaAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente().WithMetadata(limiteListas);
+        grupo.MapPut("/ordenes/{id:guid}/lineas/{lineaId:guid}", EditarLineaAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente().WithMetadata(limiteListas);
+        grupo.MapDelete("/ordenes/{id:guid}/lineas/{lineaId:guid}", RetirarLineaAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/ordenes/{id:guid}/presupuestos/{version}/enviar", EnviarAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/ordenes/{id:guid}/presupuestos/{version}/descartar", DescartarAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente().WithMetadata(limite);
         grupo.MapGet("/ordenes/{id:guid}/presupuestos", ListarPresupuestosAsync).ConPermiso(PermisosDeTaller.ImporteConsultar).LecturaHistorica();
         grupo.MapGet("/ordenes/{id:guid}/presupuestos/{version}", ObtenerPresupuestoAsync).ConPermiso(PermisosDeTaller.ImporteConsultar).LecturaHistorica();
         grupo.MapGet("/ordenes/{id:guid}/presupuestos/{version}/pdf", ImprimirAsync).ConPermiso(PermisosDeTaller.ImporteConsultar).LecturaHistorica();

@@ -93,8 +93,8 @@ describe('Portal: pantallas de acceso (IT-616; SPEC-SYN-003 §8.2, §8.3 y §11)
     await m.enviar();
     m.ctl.expectNone(`${P}/sesiones`);
     expect(Array.from(m.raiz().querySelectorAll('.error')).map((e) => e.textContent)).toEqual([
-      'Escribe tu correo.',
-      'Escribe tu contraseña.',
+      'Escriba su correo.',
+      'Escriba su contraseña.',
     ]);
 
     m.escribir('Correo', 'ana@ejemplo.test');
@@ -265,7 +265,7 @@ describe('Portal: pantallas de acceso (IT-616; SPEC-SYN-003 §8.2, §8.3 y §11)
     expect(m.raiz().querySelector('[data-confirmacion]')).toBeNull();
     expect(m.sesion.nivel()).toBe('completa');
     expect(m.router.url).toBe('/portal/sesiones');
-    expect(m.raiz().textContent).toContain('Esta acción pide repetir tu segundo factor.');
+    expect(m.raiz().textContent).toContain('Esta acción pide repetir su segundo factor.');
     m.ctl.expectNone(`${P}/yo/sesiones`);
 
     // Reintentar: ahora sí confirma y la lectura se repite con la marca nueva.
@@ -293,7 +293,7 @@ describe('Portal: pantallas de acceso (IT-616; SPEC-SYN-003 §8.2, §8.3 y §11)
       .flush({ codigo: 'portal.sesion.requerida' }, { status: 401, statusText: 'x' });
     await m.listo();
     expect(m.router.url).toBe('/portal/entrar');
-    expect(m.raiz().textContent).toContain('Tu sesión del portal terminó. Vuelve a entrar.');
+    expect(m.raiz().textContent).toContain('Su sesión del portal terminó. Vuelva a entrar.');
 
     await entrarCompleto(m);
     m.ctl.expectOne(`${P}/yo/sesiones`).flush({ elementos: [] });
@@ -318,7 +318,7 @@ describe('Portal: pantallas de acceso (IT-616; SPEC-SYN-003 §8.2, §8.3 y §11)
         { status: 429, statusText: 'x', headers: { 'Retry-After': '60' } },
       );
     await m.listo();
-    expect(m.raiz().textContent).toContain('Podrás intentar de nuevo en 60 s.');
+    expect(m.raiz().textContent).toContain('Podrá intentar de nuevo en 60 s.');
     expect(m.boton('Entrar').disabled).toBe(true);
   });
 });

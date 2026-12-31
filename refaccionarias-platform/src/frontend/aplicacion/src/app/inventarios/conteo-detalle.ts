@@ -101,7 +101,7 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
   template: `
     <section class="pagina" aria-labelledby="titulo-conteo">
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para ver conteos">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para ver conteos">
           <button uiBoton accion type="button" routerLink="/existencias/conteos">
             Volver a conteos
           </button>
@@ -150,9 +150,9 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
                 }
               </ul>
               <span
-                >Vuelve a contar esos productos: de cada uno escribe la cantidad total contada (no
-                sumes lecturas a lo anterior), guarda la captura y cierra otra vez. Si no se pueden
-                volver a contar, cancela el conteo.</span
+                >Vuelva a contar esos productos: de cada uno escriba la cantidad total contada (no
+                sume lecturas a lo anterior), guarde la captura y cierre otra vez. Si no se pueden
+                volver a contar, cancele el conteo.</span
               >
             }
             @if (ajustadasDespues().length) {
@@ -167,7 +167,7 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
         }
         @if (porConfirmar()) {
           <ui-aviso tono="advertencia" data-por-confirmar>
-            No sabemos si se guardó la última captura. Reintenta: se vuelve a enviar exactamente lo
+            No sabemos si se guardó la última captura. Reintente: se vuelve a enviar exactamente lo
             mismo. Mientras no se confirme no se puede guardar otra captura, cerrar, autorizar ni
             cancelar el conteo.
             <button
@@ -188,7 +188,7 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
         }
         @if (ciego()) {
           <ui-aviso tono="informacion" data-ciego>
-            Conteo a ciegas: no se muestra la existencia esperada. Lo que no captures queda «Sin
+            Conteo a ciegas: no se muestra la existencia esperada. Lo que no capture queda «Sin
             contar»; no se toma como cero.
           </ui-aviso>
         }
@@ -204,7 +204,7 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
             <ui-campo
               #campoCodigo
               etiqueta="Código de barras o código del producto"
-              marcador="Escanea o escribe y pulsa Enter"
+              marcador="Escanee o escriba y pulse Enter"
               [(valor)]="codigo"
               [error]="errorCodigo()"
             />
@@ -216,10 +216,10 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
               [error]="errorCantidad()"
             />
             <p class="ayuda" data-ayuda-captura>
-              Cada lectura del lector suma una pieza al total del producto. Si escribes una
-              cantidad, reemplaza ese total. Lo que se guarda reemplaza lo contado antes. Cuenta
-              cada producto completo y guárdalo de una vez: sus movimientos se descuentan solo hasta
-              el momento en que guardas.
+              Cada lectura del lector suma una pieza al total del producto. Si escribe una cantidad,
+              reemplaza ese total. Lo que se guarda reemplaza lo contado antes. Cuente cada producto
+              completo y guárdelo de una vez: sus movimientos se descuentan solo hasta el momento en
+              que usted guarda.
             </p>
             <div class="acciones">
               <button uiBoton type="submit" variante="primario" data-agregar-captura>
@@ -266,14 +266,14 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
               <h3 id="titulo-pendientes">Por guardar</h3>
               <p class="ayuda" data-total-aviso>
                 Estos totales son los que se enviarán y reemplazan lo contado antes de cada
-                producto. Lo que sumas se recalcula con lo último que guardó la otra persona.
+                producto. Lo que usted suma se recalcula con lo último que guardó la otra persona.
               </p>
               <table class="tabla-simple" aria-label="Capturas por guardar" data-pendientes>
                 <thead>
                   <tr>
                     <th scope="col">Código</th>
                     <th scope="col">Producto</th>
-                    <th scope="col">Qué vas a hacer</th>
+                    <th scope="col">Qué va a hacer</th>
                     <th scope="col" class="cifra">Total a guardar</th>
                     <th scope="col">Acciones</th>
                   </tr>
@@ -289,8 +289,8 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
                         {{ p.modo === 'sumar' ? 'Sumar ' : 'Reemplazar por ' }}{{ cant(p.n) }}
                         @if (p.conflicto !== null) {
                           <span class="ayuda" role="alert" data-conflicto>
-                            La otra persona dejó {{ cant(p.conflicto) }} en este producto y tú vas a
-                            reemplazarlo por {{ cant(p.n) }}.
+                            La otra persona dejó {{ cant(p.conflicto) }} en este producto y usted va
+                            a reemplazarlo por {{ cant(p.n) }}.
                           </span>
                         }
                       </td>
@@ -480,7 +480,7 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
           </p>
         }
         @if (pendientes().length > 0 && c.estado === 'abierto') {
-          <p class="ayuda" data-ayuda-cerrar>Guarda la captura antes de cerrar el conteo.</p>
+          <p class="ayuda" data-ayuda-cerrar>Guarde la captura antes de cerrar el conteo.</p>
         }
       } @else if (error(); as e) {
         <ui-aviso tono="peligro" data-error>
@@ -767,7 +767,7 @@ export class ConteoDetalle {
       // Un producto que no estaba en el conteo no tiene captura previa; su existencia al abrir la calcula el servidor.
       if (x) return { conceptoId: x.id, codigo: x.codigo, nombre: x.nombre, base: 0 };
     }
-    return { motivo: 'No se encontró ese código. Revisa el código o escanéalo de nuevo.' };
+    return { motivo: 'No se encontró ese código. Revise el código o escanéelo de nuevo.' };
   }
 
   /**
@@ -780,13 +780,13 @@ export class ConteoDetalle {
     this.aviso.set(null);
     this.errorCantidad.set(null);
     if (!t) {
-      this.errorCodigo.set('Escanea o escribe un código.');
+      this.errorCodigo.set('Escanee o escriba un código.');
       return;
     }
     const reemplazo = escrita ? aCantidad(escrita) : undefined;
     if (reemplazo === null) {
       this.errorCantidad.set(
-        errorDeCantidad(escrita, 'Escribe una cantidad válida; el cero también se escribe.'),
+        errorDeCantidad(escrita, 'Escriba una cantidad válida; el cero también se escribe.'),
       );
       return;
     }
@@ -894,7 +894,7 @@ export class ConteoDetalle {
     const n = aCantidad(texto);
     if (n === null) {
       this.aviso.set(
-        errorDeCantidad(texto, 'Escribe una cantidad válida; el cero también se escribe.'),
+        errorDeCantidad(texto, 'Escriba una cantidad válida; el cero también se escribe.'),
       );
       this.pendientes.update((l) => [...l]);
       return;
@@ -971,7 +971,7 @@ export class ConteoDetalle {
     this.errorAccion.set(
       conMensajeDeConflicto(
         error,
-        'Otra persona guardó cambios en este conteo mientras capturabas. Ya se volvió a leer: revisa los totales (lo que sumaste se recalculó) y guarda de nuevo.',
+        'Otra persona guardó cambios en este conteo mientras usted capturaba. Ya se volvió a leer: revise los totales (lo que usted sumó se recalculó) y guarde de nuevo.',
       ),
     );
   }
@@ -1067,8 +1067,8 @@ export class ConteoDetalle {
       titulo: 'Autorizar diferencias',
       mensaje:
         `Contando todas las páginas del conteo, se autorizan ${elegidas.length} de ${diferencias.length} diferencias` +
-        (todas ? '. ' : ` y ${descartadas} que desmarcaste se descartan sin ajuste. `) +
-        'Se genera un ajuste con un movimiento por cada diferencia autorizada. Las diferencias que no marcaste se descartan sin ajuste. Quien contó no puede autorizar.',
+        (todas ? '. ' : ` y ${descartadas} que usted desmarcó se descartan sin ajuste. `) +
+        'Se genera un ajuste con un movimiento por cada diferencia autorizada. Las diferencias que usted no marcó se descartan sin ajuste. Quien contó no puede autorizar.',
       textoConfirmar: 'Autorizar diferencias',
       obligatorio: false,
     });
@@ -1103,7 +1103,7 @@ export class ConteoDetalle {
             clase: 'conflicto',
             codigo: 'core.version_obsoleta',
             mensaje:
-              'El conteo cambió mientras lo revisabas. Ya se volvió a leer: revisa las diferencias y autoriza de nuevo.',
+              'El conteo cambió mientras usted lo revisaba. Ya se volvió a leer: revise las diferencias y autorice de nuevo.',
             recargar: false,
           },
         };

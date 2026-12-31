@@ -167,7 +167,7 @@ describe('Devoluciones de venta: lista (IT-477; SPEC-VEN-003 §5.1; AC-VEN-08, C
   it('sin ven.devolucion.registrar ni rep.ventas.consultar no consulta y avisa', async () => {
     const { ctl, el } = await abrir(['ven.venta.crear']);
     ctl.expectNone((r) => r.url === URL);
-    expect(el.textContent).toContain('No tienes permiso para consultar las devoluciones');
+    expect(el.textContent).toContain('No tiene permiso para consultar las devoluciones');
   });
 
   it('con el teclado, Ver abre el detalle de esa devolución', async () => {

@@ -46,7 +46,7 @@ type Escritura = ResultadoApi<PagoProveedor>;
       }
       @if (porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
-          No sabemos si la reversa quedó registrada. Reintenta: se vuelve a enviar exactamente lo
+          No sabemos si la reversa quedó registrada. Reintente: se vuelve a enviar exactamente lo
           mismo.
           <button
             uiBoton
@@ -71,7 +71,7 @@ type Escritura = ResultadoApi<PagoProveedor>;
       </p>
       <ui-selector
         etiqueta="Motivo de la reversa"
-        marcador="Elige un motivo"
+        marcador="Elija un motivo"
         [opciones]="opciones()"
         [error]="errorMotivo()"
         [deshabilitado]="bloqueado()"
@@ -137,7 +137,7 @@ export class PagoProveedorReversa {
       confirmar(this.superposicion, {
         titulo: 'Reversa sin confirmar',
         mensaje:
-          'La reversa pudo quedar registrada. Si cierras, revisa la lista de pagos antes de repetirla. ¿Cerrar de todos modos?',
+          'La reversa pudo quedar registrada. Si cierra, revise la lista de pagos antes de repetirla. ¿Cerrar de todos modos?',
         textoConfirmar: 'Cerrar sin confirmar',
         destructiva: true,
       }),
@@ -162,7 +162,7 @@ export class PagoProveedorReversa {
     if (this.bloqueado() || this.sinMotivos()) return;
     this.error.set(null);
     const motivo = this.motivoId();
-    this.errorMotivo.set(motivo ? null : 'Elige el motivo de la reversa.');
+    this.errorMotivo.set(motivo ? null : 'Elija el motivo de la reversa.');
     if (!motivo) return;
     const cuerpo: PeticionDeReversaDePago = {
       operacionId: this.operacionId,
@@ -206,7 +206,7 @@ export class PagoProveedorReversa {
     this.error.set(
       conMensajeDeConflicto(
         r.error,
-        'Otra persona cambió este pago mientras trabajabas. Cierra este panel y ábrelo de nuevo para ver lo vigente.',
+        'Otra persona cambió este pago mientras usted trabajaba. Cierre este panel y ábralo de nuevo para ver lo vigente.',
       ),
     );
   }
@@ -217,10 +217,10 @@ export class PagoProveedorReversa {
     if (this.sesion.usuario() !== this.usuario) return;
     this.notificaciones.mostrar(
       destino === 'aplicado'
-        ? 'La reversa que cerraste sí quedó registrada.'
+        ? 'La reversa que usted cerró sí quedó registrada.'
         : destino === 'no-aplicado'
-          ? 'La reversa que cerraste no se registró.'
-          : 'No sabemos si la reversa que cerraste quedó registrada: revisa la lista.',
+          ? 'La reversa que usted cerró no se registró.'
+          : 'No sabemos si la reversa que usted cerró quedó registrada: revise la lista.',
     );
   }
 }

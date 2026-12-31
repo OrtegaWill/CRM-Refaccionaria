@@ -64,6 +64,15 @@ public sealed class LineaBaseDeVentasPruebas(MySqlDesechable mysql) : PruebaDeIn
         $"INSERT INTO core_usuario (id, organizacion_id, nombre_acceso, nombre, resumen_contrasena, creado_en) VALUES ({Id(U1)}, {Id(O1)}, 'ficticio.ven', 'Persona Ficticia', 'x', {C})",
     ];
 
+    /// <summary>Lo que las filas de VEN referencian con llave (cliente, motivo, concepto) y que en el central ya llegó antes con la línea base de TER, CORE y CAT.</summary>
+    private static List<string> Padres() =>
+    [
+        $"INSERT INTO ter_tercero (id, empresa_id, tipo_persona, nombre, nombre_busqueda, creado_en) VALUES ({Id(X)}, {Id(E1)}, 'fisica', 'Cliente ficticio', 'cliente ficticio', {C})",
+        $"INSERT INTO core_motivo (id, empresa_id, clave, descripcion, tipo, activo, creado_en) VALUES ({Id(X)}, {Id(E1)}, 'LV', 'Motivo ficticio', 'cancelacion', 1, {C})",
+        // Solo este insert evita las llaves propias de cat_concepto (unidad de medida), como otras pruebas de main (TipoConceptoPruebas); las de VEN sí se comprueban.
+        $"SET FOREIGN_KEY_CHECKS = 0; INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, unidad_medida_id, maneja_existencias, creado_en, alta_sucursal_id) VALUES ({Id(X)}, {Id(E1)}, 'producto', 'LV-ART', 'Artículo ficticio', {Id(X)}, 1, {C}, {Id(S1)}); SET FOREIGN_KEY_CHECKS = 1",
+    ];
+
     private static string Documento(string id, string sucursal, int folio, string estado, decimal subtotal, decimal impuestos, decimal saldo, decimal pagado, decimal devuelto, string fecha) =>
         "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, vendedor_id, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, "
         + "importe_pagado, importe_devuelto, saldo_por_pagar, fecha_local, observaciones, huella, creado_en, creado_por) VALUES "
@@ -143,7 +152,7 @@ public sealed class LineaBaseDeVentasPruebas(MySqlDesechable mysql) : PruebaDeIn
     private async Task<EscenarioCore> BaseAsync(params IEnumerable<string>[] datos)
     {
         var e = await EscenarioCore.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        await SqlAsync(e, [.. Nucleo(), .. datos.SelectMany(d => d)]);
+        await SqlAsync(e, [.. Nucleo(), .. Padres(), .. datos.SelectMany(d => d)]);
         return e;
     }
 

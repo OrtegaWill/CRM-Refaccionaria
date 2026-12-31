@@ -211,7 +211,7 @@ describe('Cierre técnico (IT-568 B; SPEC-TAL-004 §6.1 puntos 5 y 6; BR-TAL-011
     await leer(m, CONDICIONES);
     m.ctl.expectNone(`${URL}/cerrar`);
     expect(m.el.querySelector('[data-nuevo-total]')!.textContent).toContain(
-      'Revisa el nuevo total',
+      'Revise el nuevo total',
     );
     expect(m.el.querySelector('[data-total]')!.textContent).toContain('$580.00');
     expect(botonCerrar(m)!.textContent!.trim()).toBe('Cerrar y generar documento por $580.00');

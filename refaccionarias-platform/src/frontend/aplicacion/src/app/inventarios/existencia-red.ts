@@ -32,13 +32,13 @@ const PERMISO_CANTIDAD = PERMISOS_INV.consultarRedCantidad;
         <h2 id="titulo-existencia-red">Existencia en otras sucursales</h2>
       </header>
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para consultar las existencias">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para consultar las existencias">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
         @if (!puedeBuscar()) {
           <ui-aviso tono="advertencia" data-sin-catalogo>
-            Para elegir un producto necesitas el permiso de consultar el catálogo.
+            Para elegir un producto necesita el permiso de consultar el catálogo.
           </ui-aviso>
         } @else {
           <form class="formulario" novalidate (submit)="consultar($event)">
@@ -76,7 +76,7 @@ const PERMISO_CANTIDAD = PERMISOS_INV.consultarRedCantidad;
               Hay existencia reportada en otra sucursal. Es informativa: no se aparta ni se promete.
             } @else {
               Ninguna sucursal reporta existencia con los últimos datos recibidos. Esto no es
-              definitivo: el dato puede estar atrasado. Confirma con la sucursal o cotiza.
+              definitivo: el dato puede estar atrasado. Confirme con la sucursal o cotice.
             }
           </ui-aviso>
           @if (r.sucursales.length === 0) {
@@ -170,7 +170,7 @@ export class ExistenciaRed {
   protected async consultar(evento?: Event): Promise<void> {
     evento?.preventDefault();
     const id = this.concepto();
-    this.errorConcepto.set(id ? null : 'Elige el producto.');
+    this.errorConcepto.set(id ? null : 'Elija el producto.');
     if (!id) return;
     const mia = ++this.vuelta;
     this.error.set(null);

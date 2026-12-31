@@ -59,7 +59,7 @@ describe('Portal: servicio del historial de PC (IT-698; SPEC-SYN-003 §6)', () =
   it('mutación 5: 403, 404, 422 y 5xx llegan como error, no como página vacía', async () => {
     const { s, ctl } = montar();
     for (const [estado, texto] of [
-      [403, 'No tienes permiso para ver el historial'],
+      [403, 'No tiene permiso para ver el historial'],
       [404, 'Ya no existe o no está a su alcance'],
       [422, 'datos mal'],
       [500, 'El portal no pudo responder'],

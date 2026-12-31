@@ -68,10 +68,11 @@ describe('Sección de Administración con `fis` (IT-073)', () => {
     const seccion = DATOS_SECCIONES.find((s) => s.id === 'administracion')!;
     const apagada = prefijosDe(seccion, { banderas: { fis: false } as never });
     const encendida = prefijosDe(seccion, { banderas: { fis: true } as never });
-    // IT-711: `syn.version.confirmar` vale sin bandera; el resto de prefijos sigue siendo solo `core.`.
-    expect(apagada.filter((p) => p !== 'syn.version.confirmar')).toEqual(['core.']);
+    // IT-711 e IT-1324: los dos permisos exactos de SYN valen sin bandera; el resto sigue siendo solo `core.`.
+    const sinBandera = ['syn.version.confirmar', 'syn.salto_folios.solicitar'];
+    expect(apagada.filter((p) => !sinBandera.includes(p))).toEqual(['core.']);
     expect(apagada.some((p) => p.startsWith('fis.'))).toBe(false);
-    expect(encendida.filter((p) => p !== 'syn.version.confirmar')).toEqual([
+    expect(encendida.filter((p) => !sinBandera.includes(p))).toEqual([
       'core.',
       'fis.emisor.',
       'fis.clave.',

@@ -98,10 +98,10 @@ export interface CobroSinConfirmar {
 
 /** Lo que se dice cuando un cobro anterior del mismo documento sigue sin saberse (H8, Pendientes). */
 export const MENSAJE_COBRO_ANTERIOR_SIN_RESOLVER =
-  'Hay un cobro anterior de este documento del que todavía no se sabe si quedó registrado. No se cobró nada: vuelve a intentarlo en un momento para consultarlo de nuevo.';
+  'Hay un cobro anterior de este documento del que todavía no se sabe si quedó registrado. No se cobró nada: vuelva a intentarlo en un momento para consultarlo de nuevo.';
 /** Lo que se dice cuando otra pestaña viva está cobrando el mismo documento. */
 export const MENSAJE_COBRO_EN_OTRA_PESTANA =
-  'Otra pestaña está cobrando este documento. No se cobró nada: espera a que termine.';
+  'Otra pestaña está cobrando este documento. No se cobró nada: espere a que termine.';
 
 /**
  * La ruta a la que salió el cobro (R5 de la sonda, DEC-214): la venta con pagos a `/pos/ventas`; la que se deja pendiente o a
@@ -140,40 +140,40 @@ export const TEXTOS_DE_RECUPERACION: Readonly<Record<ClaseDeEntrada, TextosDeRec
   venta: {
     consultando: 'Había un cobro sin confirmar. Consultando si quedó registrado…',
     si: (f) => `El cobro anterior sí quedó registrado${conFolio(f)}. No se cobró de nuevo.`,
-    no: 'El cobro anterior no quedó registrado. Captura la venta de nuevo.',
+    no: 'El cobro anterior no quedó registrado. Capture la venta de nuevo.',
   },
   pendiente: {
     consultando:
       'Había una venta pendiente de cobro sin confirmar. Consultando si quedó registrada…',
     si: (f) => `La venta que quedó pendiente de cobro sí se registró${conFolio(f)}. No se repitió.`,
-    no: 'La venta que se iba a dejar pendiente de cobro no quedó registrada. Captura la venta de nuevo.',
+    no: 'La venta que se iba a dejar pendiente de cobro no quedó registrada. Capture la venta de nuevo.',
   },
   credito: {
     consultando: 'Había una venta a crédito sin confirmar. Consultando si quedó registrada…',
     si: (f) => `La venta a crédito anterior sí quedó registrada${conFolio(f)}. No se repitió.`,
-    no: 'La venta a crédito anterior no quedó registrada. Captura la venta de nuevo.',
+    no: 'La venta a crédito anterior no quedó registrada. Capture la venta de nuevo.',
   },
   cobro: {
     consultando: 'Había el cobro de un documento sin confirmar. Consultando si quedó registrado…',
     si: (f) =>
       `El cobro anterior de un documento sí quedó registrado${conFolio(f)}. No se cobró de nuevo.`,
-    no: 'El cobro anterior de un documento no quedó registrado. Cóbralo de nuevo desde Pendientes.',
+    no: 'El cobro anterior de un documento no quedó registrado. Cóbrelo de nuevo desde Pendientes.',
   },
   abono: {
     consultando: 'Había un abono sin confirmar. Consultando si quedó registrado…',
     si: () => 'El abono anterior sí quedó registrado. No se cobró de nuevo.',
-    no: 'El abono anterior no quedó registrado. Regístralo de nuevo en Crédito, Abonos.',
+    no: 'El abono anterior no quedó registrado. Regístrelo de nuevo en Crédito, Abonos.',
   },
   reversa: {
     consultando: 'Había una reversa de abono sin confirmar. Consultando si quedó registrada…',
     si: () =>
       'La reversa de abono anterior sí quedó registrada. No se devolvió el dinero otra vez.',
-    no: 'La reversa de abono anterior no quedó registrada. Repítela en Crédito, Abonos.',
+    no: 'La reversa de abono anterior no quedó registrada. Repítala en Crédito, Abonos.',
   },
   incierta: {
     consultando: 'Había una operación de caja sin confirmar. Consultando si quedó registrada…',
     si: () => 'La operación de caja anterior sí quedó registrada. No se repitió.',
-    no: 'La operación de caja anterior no quedó registrada. Revísala donde la capturaste antes de repetirla.',
+    no: 'La operación de caja anterior no quedó registrada. Revísela donde usted la capturó antes de repetirla.',
   },
 };
 

@@ -56,10 +56,10 @@ const ESTADOS: Readonly<Record<EstadoDeVersion, { texto: string; tono: TonoInsig
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para importar el catálogo"
+      tituloSinPermiso="No tiene permiso para importar el catálogo"
       [revision]="revision()"
       tituloVacio="Todavía no hay versiones"
-      descripcionVacio="Carga el primer paquete del catálogo."
+      descripcionVacio="Cargue el primer paquete del catálogo."
       varianteVacio="sin-datos"
       elementos="versiones"
       (activar)="detalle($event)"
@@ -74,7 +74,7 @@ const ESTADOS: Readonly<Record<EstadoDeVersion, { texto: string; tono: TonoInsig
           <summary class="texto" data-abrir-carga><strong>Cargar una versión</strong></summary>
           <p class="texto" data-ayuda>
             Cargar un paquete no cambia nada a la vista: la versión queda lista y se activa después,
-            en un solo paso. Si la carga se interrumpe, reenvía el mismo archivo para continuar.
+            en un solo paso. Si la carga se interrumpe, reenvíe el mismo archivo para continuar.
           </p>
           @if (error(); as e) {
             <ui-aviso tono="peligro" data-error>
@@ -111,7 +111,7 @@ const ESTADOS: Readonly<Record<EstadoDeVersion, { texto: string; tono: TonoInsig
           @if (r.estado === 'cargando') {
             <ui-aviso tono="informacion" titulo="Cargando en segundo plano" data-procesando>
               Avance: {{ r.avance ?? 0 }} % ({{ r.filasProcesadas }} de {{ r.totalFilas }} filas).
-              Puedes quedarte en esta pantalla; se actualiza sola.
+              Puede quedarse en esta pantalla; se actualiza sola.
             </ui-aviso>
           } @else {
             <ui-aviso
@@ -122,7 +122,7 @@ const ESTADOS: Readonly<Record<EstadoDeVersion, { texto: string; tono: TonoInsig
               {{ r.nombreArchivo }}: {{ r.totalFilas }} filas, {{ r.filasProcesadas }} procesadas,
               {{ r.filasConError }} con error.
               @if (r.estado === 'validada') {
-                Ya puedes activarla desde la lista.
+                Ya puede activarla desde la lista.
               }
             </ui-aviso>
             <app-tabla-de-resumen [resumen]="r.resumen" />
@@ -149,7 +149,7 @@ const ESTADOS: Readonly<Record<EstadoDeVersion, { texto: string; tono: TonoInsig
               </table>
               @if (r.filasConError > r.errores.length) {
                 <p class="ayuda" data-hay-mas>
-                  Se muestran los primeros {{ r.errores.length }} errores. Abre la versión desde la
+                  Se muestran los primeros {{ r.errores.length }} errores. Abra la versión desde la
                   lista para verlos todos.
                 </p>
               }
@@ -186,7 +186,7 @@ const ESTADOS: Readonly<Record<EstadoDeVersion, { texto: string; tono: TonoInsig
         </button>
       }
       @if (v.estado === 'incompleta') {
-        <span class="ayuda" data-reanudar>Reenvía el mismo archivo para continuar</span>
+        <span class="ayuda" data-reanudar>Reenvíe el mismo archivo para continuar</span>
       }
       @if (puedeDescartar(v)) {
         <button
@@ -319,7 +319,7 @@ export class Versiones {
     this.detalle2.set([]);
     const n = aEntero(this.numero());
     if (n === null || n < 1) {
-      this.errorNumero.set('Escribe el número de la versión: un entero mayor que cero.');
+      this.errorNumero.set('Escriba el número de la versión: un entero mayor que cero.');
       return;
     }
     this.errorNumero.set(null);

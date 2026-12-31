@@ -39,7 +39,7 @@ export const MENSAJE_SIN_CREDITO =
 
 export const TIPO_DE_MOTIVO_REVERSA = 'reversaAbono';
 export const MENSAJE_SIN_MOTIVOS =
-  'Todavía no hay motivos de reversa configurados. Pide al administrador que los dé de alta en Administración, Catálogos, Motivos.';
+  'Todavía no hay motivos de reversa configurados. Pida al administrador que los dé de alta en Administración, Catálogos, Motivos.';
 
 // ---- saldos iniciales de cartera (IT-225; SPEC-FIN-001 §14) ----
 // Las cargas y su servicio viven aquí (IT-225); la marca de origen de la cartera es de `@nucleo/finanzas` (IT-263).
@@ -178,19 +178,19 @@ export const MENSAJES_SALDO_INICIAL: Readonly<Record<string, string>> = {
     'Eso ya no se puede revertir: la carga no está aplicada o la partida ya estaba revertida.',
   'fin.saldo_inicial.operacion_repetida': 'Esa reversa ya estaba registrada.',
   'fin.saldo_inicial.archivo_no_valido':
-    'El archivo no es válido: revisa el formato, los encabezados y las columnas.',
+    'El archivo no es válido: revise el formato, los encabezados y las columnas.',
   'fin.saldo_inicial.archivo_demasiado_grande':
-    'El archivo es demasiado grande: hasta 5,000 filas y 5 MB. Divídelo en varios.',
+    'El archivo es demasiado grande: hasta 5,000 filas y 5 MB. Divídalo en varios.',
   'fin.saldo_inicial.simulacion_requerida': 'Antes de aplicar hay que simular este archivo.',
   'fin.saldo_inicial.simulacion_obsoleta':
-    'La simulación ya no sirve para este archivo y esta fecha de corte. Simula otra vez.',
-  'fin.saldo_inicial.totales_requeridos': 'Escribe los totales de control del sistema anterior.',
+    'La simulación ya no sirve para este archivo y esta fecha de corte. Simule otra vez.',
+  'fin.saldo_inicial.totales_requeridos': 'Escriba los totales de control del sistema anterior.',
   'fin.saldo_inicial.totales_no_cuadran':
     'Los totales de control no coinciden con la suma del archivo. No se escribió nada.',
   'fin.saldo_inicial.con_errores':
     'El archivo tiene filas con error. No se escribió ninguna partida.',
   'fin.saldo_inicial.con_aplicaciones':
-    'Ya se aplicó algo sobre estos saldos. Primero revierte esos abonos o aplicaciones.',
+    'Ya se aplicó algo sobre estos saldos. Primero revierta esos abonos o aplicaciones.',
   'fin.saldo_inicial.fecha_corte_no_valida': 'La fecha de corte no puede ser posterior a hoy.',
 };
 
@@ -329,9 +329,9 @@ export const MENSAJES_POR_PAGAR: Readonly<Record<string, string>> = {
   'fin.por_pagar.con_aplicaciones': 'Tiene aplicaciones vigentes: primero hay que revertirlas.',
   'fin.por_pagar.proveedor_no_valido': 'El proveedor no existe o no está activo en esta empresa.',
   'core.no_existe': 'El documento ya no existe en esta empresa.',
-  'core.permiso.denegado': 'No tienes permiso para esta acción.',
+  'core.permiso.denegado': 'No tiene permiso para esta acción.',
   'core.version_obsoleta':
-    'Otra persona cambió este documento mientras trabajabas. Se debe volver a leer; revisa y confirma de nuevo.',
+    'Otra persona cambió este documento mientras usted trabajaba. Se debe volver a leer; revise y confirme de nuevo.',
 };
 
 /** Cliente de las rutas de por pagar de F1. No existe ruta que cree el documento ni escriba saldo (BR-FIN-004). */
@@ -385,9 +385,9 @@ export class PorPagarServicio {
 export const TIPO_DE_FORMA_DE_PAGO_PROVEEDOR = 'formaPagoProveedor';
 export const TIPO_DE_MOTIVO_REVERSA_PAGO = 'reversaPagoProveedor';
 export const MENSAJE_SIN_FORMAS_DE_PAGO =
-  'Todavía no hay formas de pago a proveedor configuradas. Pide al administrador que las dé de alta en Administración, Catálogos, Motivos (tipo «Forma de pago a proveedor»).';
+  'Todavía no hay formas de pago a proveedor configuradas. Pida al administrador que las dé de alta en Administración, Catálogos, Motivos (tipo «Forma de pago a proveedor»).';
 export const MENSAJE_SIN_MOTIVOS_DE_PAGO =
-  'Todavía no hay motivos de reversa de pago a proveedor configurados. Pide al administrador que los dé de alta en Administración, Catálogos, Motivos (tipo «Reversa de pago a proveedor»).';
+  'Todavía no hay motivos de reversa de pago a proveedor configurados. Pida al administrador que los dé de alta en Administración, Catálogos, Motivos (tipo «Reversa de pago a proveedor»).';
 
 export type EstadoDePago = 'vigente' | 'revertido';
 export const ETIQUETA_DE_PAGO: Readonly<Record<EstadoDePago, string>> = {
@@ -457,9 +457,9 @@ export const MENSAJES_PAGO_PROVEEDOR: Readonly<Record<string, string>> = {
     'El proveedor no existe o no está activo en esta empresa.',
   'fin.pago_proveedor.sin_adeudo': 'El proveedor no tiene documentos abiertos en esta sucursal.',
   'fin.pago_proveedor.excede_adeudo':
-    'El pago es mayor que lo que se debe al proveedor. No hay excedente ni anticipo: baja el importe.',
+    'El pago es mayor que lo que se debe al proveedor. No hay excedente ni anticipo: baje el importe.',
   'fin.pago_proveedor.excede_saldo':
-    'Un documento ya no debe tanto como se quiere aplicar. Vuelve a leer los saldos y captura de nuevo.',
+    'Un documento ya no debe tanto como se quiere aplicar. Vuelva a leer los saldos y capture de nuevo.',
   'fin.pago_proveedor.documento_no_es_del_proveedor':
     'Uno de los documentos no es de este proveedor o no es de esta sucursal.',
   'fin.pago_proveedor.forma_no_valida': 'La forma de pago no existe o no está activa.',

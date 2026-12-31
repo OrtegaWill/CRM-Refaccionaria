@@ -1,8 +1,8 @@
 <div class="bloqueo" role="dialog" aria-modal="true" aria-labelledby="titulo-cambio">
   <form class="tarjeta" novalidate (submit)="cambiar($event)">
-    <h2 id="titulo-cambio" class="titulo">Cambia tu contraseña</h2>
+    <h2 id="titulo-cambio" class="titulo">Cambie su contraseña</h2>
     <p class="texto">
-      Es tu primer acceso o un administrador pidió el cambio. Antes de trabajar, elige una
+      Es su primer acceso o un administrador pidió el cambio. Antes de trabajar, elija una
       contraseña nueva.
     </p>
 
@@ -24,7 +24,7 @@
     />
     <p class="texto">{{ ayuda }}</p>
     <ui-campo
-      etiqueta="Repite la contraseña nueva"
+      etiqueta="Repita la contraseña nueva"
       tipo="password"
       [(valor)]="repetida"
       [error]="errorRepetida()"

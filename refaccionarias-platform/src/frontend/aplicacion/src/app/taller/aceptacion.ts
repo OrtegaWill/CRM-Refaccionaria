@@ -61,7 +61,7 @@ export const LARGO_MAXIMO_DE_MOTIVO = 300;
         <ui-campo
           etiqueta="Nombre de quien firma"
           [(valor)]="nombre"
-          [error]="faltaNombre() ? 'Escribe el nombre de quien firma.' : null"
+          [error]="faltaNombre() ? 'Escriba el nombre de quien firma.' : null"
         />
       }
       @switch (modo()) {
@@ -96,7 +96,7 @@ export const LARGO_MAXIMO_DE_MOTIVO = 300;
               (input)="motivo.set($any($event.target).value)"
             ></textarea>
             @if (faltaMotivo()) {
-              <p class="error-campo" role="alert">Escribe el motivo para continuar sin firma.</p>
+              <p class="error-campo" role="alert">Escriba el motivo para continuar sin firma.</p>
             }
           </div>
         }

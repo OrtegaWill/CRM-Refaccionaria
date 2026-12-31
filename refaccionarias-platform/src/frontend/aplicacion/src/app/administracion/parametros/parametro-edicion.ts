@@ -84,7 +84,7 @@ import { CambiosDeConfiguracion } from '../falta-para-vender';
                     [attr.aria-invalid]="errores()[n] ? 'true' : null"
                     (change)="escribir(n, $event)"
                   >
-                    <option value="" [selected]="texto(n) === ''">Elige…</option>
+                    <option value="" [selected]="texto(n) === ''">Elija…</option>
                     @for (o of opcionesDe(n); track o.id) {
                       <option [value]="o.id" [selected]="texto(n) === o.id">{{ o.nombre }}</option>
                     }
@@ -106,7 +106,7 @@ import { CambiosDeConfiguracion } from '../falta-para-vender';
                       [attr.aria-invalid]="errores()[n] ? 'true' : null"
                       (change)="escribir(n, $event)"
                     >
-                      <option value="" [selected]="texto(n) === ''">Elige…</option>
+                      <option value="" [selected]="texto(n) === ''">Elija…</option>
                       <option value="true" [selected]="texto(n) === 'true'">Sí</option>
                       <option value="false" [selected]="texto(n) === 'false'">No</option>
                     </select>
@@ -117,7 +117,7 @@ import { CambiosDeConfiguracion } from '../falta-para-vender';
                       [attr.aria-invalid]="errores()[n] ? 'true' : null"
                       (change)="escribir(n, $event)"
                     >
-                      <option value="" [selected]="texto(n) === ''">Elige…</option>
+                      <option value="" [selected]="texto(n) === ''">Elija…</option>
                       @for (o of p().opciones ?? []; track o) {
                         <option [value]="o" [selected]="texto(n) === o">{{ o }}</option>
                       }
@@ -170,7 +170,7 @@ import { CambiosDeConfiguracion } from '../falta-para-vender';
           } @else {
             <p class="ayuda" data-nivel-cerrado>
               Este valor rige para toda la organización: cambiarlo o quitarlo exige permiso con
-              alcance de organización y no se hace desde la aplicación. Configura el valor de tu
+              alcance de organización y no se hace desde la aplicación. Configure el valor de su
               empresa o sucursal.
             </p>
           }
@@ -269,7 +269,7 @@ export class ParametroEdicion {
   protected sinOpciones(): string {
     const conocida = REFERENCIAS_CONOCIDAS[this.p().referencia ?? ''];
     return conocida
-      ? `Todavía no hay ${conocida.objeto} que elegir. Créalo primero en ${conocida.donde}.`
+      ? `Todavía no hay ${conocida.objeto} que elegir. Créelo primero en ${conocida.donde}.`
       : 'Todavía no hay nada que elegir para este parámetro.';
   }
 
@@ -374,7 +374,7 @@ export class ParametroEdicion {
     else
       this.error.set({
         clase: 'no-existe',
-        mensaje: 'No existe o no tienes acceso.',
+        mensaje: 'No existe o no tiene acceso.',
         recargar: false,
       });
   }

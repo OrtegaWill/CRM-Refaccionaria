@@ -34,6 +34,7 @@ public static class MotivosDeSesion
     public const string UsuarioNoActivo = "usuario_no_activo";
     public const string ContrasenaCambiada = "contrasena_cambiada";
     public const string ContrasenaRestablecida = "contrasena_restablecida";
+    public const string PcRevocada = "pc_revocada";
 
     // Historial de accesos (IT-015): cada bloqueo de cuenta deja su propia fila, con usuario, hora y terminal.
     public const string ContrasenaTemporalVencida = "contrasena_temporal_vencida";

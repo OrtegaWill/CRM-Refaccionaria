@@ -145,7 +145,7 @@ Rutas: `GET /verificaciones/ultima` (`inv.existencia.consultar`, sin lectura his
 - **Trampa:** el aplicador de eventos del central ahora depende de `IRegistroDeCambios` (SYN); un anfitrión que cargue INV sin SYN no puede resolverlo.
 - **Pendiente de conectar (fuera de INV):** `Anfitrion.Central` solo carga CORE y SYN. El exportador está registrado como clase, **no** como `IExportadorDeLineaBase`: hacerlo antes de que el central cargue CAT e INV (y exista la línea base de CAT, que debe cargarse antes que la de INV; hoy SYN ordena los módulos por nombre) rechazaría toda adopción.
 - **Línea base:** bloques de 500 filas en orden de llaves foráneas; `ajuste_id` de traspaso y conteo en bloques de enlace al final. Cargar solo inserta lo que falta. No viajan `inv_verificacion`, `inv_existencia_red` ni `inv_existencia_publicada`.
-- **Conciliación:** del día, solo lo que sale del libro; de todo el historial, además filas por tabla y sumas de saldos.
+- **Conciliación:** del día, lo que sale del libro (con `movimientos.<tipo>` y `cantidad.<tipo>`) y `saldoExistencia` = `inv_saldo` menos lo que el libro registró después del periodo (IT-836); de todo el historial, además filas por tabla y sumas de saldos.
 - **Lo que los eventos de hoy no llevan:** cantidades capturadas de un conteo antes de cerrarlo. Los identificadores de las líneas de las copias de la otra sucursal los genera el central (salvo las de `inv_recepcion_red_linea`, que viajan).
 
 ## Traspasos y solicitudes por el flujo de cambios (IT-686, SPEC-SYN-002 §8.8)

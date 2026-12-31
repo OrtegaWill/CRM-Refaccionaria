@@ -58,7 +58,7 @@ describe('Existencia inicial (IT-030; SPEC-INV-001 §5.1, FR-INV-014, DEC-122 y 
 
   it('criterio 3: sin cat.costo.consultar la pantalla no se ofrece (cada entrada lleva su costo)', async () => {
     const m = await montar(['inv.movimiento.registrar']);
-    expect(m.el.textContent).toContain('No tienes permiso para cargar la existencia inicial');
+    expect(m.el.textContent).toContain('No tiene permiso para cargar la existencia inicial');
     expect(m.el.querySelector('[data-archivo]')).toBeNull();
   });
 
@@ -119,7 +119,7 @@ describe('Existencia inicial (IT-030; SPEC-INV-001 §5.1, FR-INV-014, DEC-122 y 
       .expectOne(`${INV}/aperturas`)
       .flush({ codigo: 'inv.apertura.simulacion_obsoleta' }, { status: 422, statusText: 'x' });
     await asentar(m.f);
-    expect(m.el.querySelector('[data-error]')?.textContent).toContain('Simula de nuevo');
+    expect(m.el.querySelector('[data-error]')?.textContent).toContain('Simule de nuevo');
     expect((m.el.querySelector('[data-aplicar]') as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -182,7 +182,7 @@ describe('Existencia inicial (IT-030; SPEC-INV-001 §5.1, FR-INV-014, DEC-122 y 
     await asentar(m.f);
     (m.el.querySelector('[data-simular]') as HTMLButtonElement).click();
     await asentar(m.f);
-    expect(m.el.textContent).toContain('Elige el almacén');
+    expect(m.el.textContent).toContain('Elija el almacén');
     m.ctl.expectNone(`${INV}/aperturas`);
   });
 

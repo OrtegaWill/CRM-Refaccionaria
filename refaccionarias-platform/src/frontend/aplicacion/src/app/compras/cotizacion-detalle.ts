@@ -44,7 +44,7 @@ type Respuesta = ResultadoApi<Cotizacion>;
         }
         @if (envio.porConfirmar()) {
           <ui-aviso tono="advertencia" titulo="No sabemos si se descartó" data-por-confirmar>
-            No se recibió respuesta. Reintenta: se repite el mismo envío y no se duplica.
+            No se recibió respuesta. Reintente: se repite el mismo envío y no se duplica.
           </ui-aviso>
         }
         <p data-estado>
@@ -136,7 +136,7 @@ export class CotizacionDetalle {
       confirmar(this.superposicion, {
         titulo: 'Descarte sin confirmar',
         mensaje:
-          'La cotización pudo quedar descartada. Si cierras, revisa la lista antes de repetirlo.',
+          'La cotización pudo quedar descartada. Si cierra, revise la lista antes de repetirlo.',
         textoConfirmar: 'Cerrar sin confirmar',
       }),
     sinRespuesta: () => this.envio.porConfirmar(),
@@ -180,8 +180,8 @@ export class CotizacionDetalle {
     if (this.operacion.soltada()) {
       this.notificaciones.mostrar(
         e.destino === 'aplicado'
-          ? 'La cotización que cerraste sí quedó descartada.'
-          : 'Revisa la lista: no sabemos si el descarte que cerraste quedó aplicado.',
+          ? 'La cotización que usted cerró sí quedó descartada.'
+          : 'Revise la lista: no sabemos si el descarte que usted cerró quedó aplicado.',
       );
       return;
     }
@@ -194,7 +194,7 @@ export class CotizacionDetalle {
     const err = e.resultado.error;
     if (err.clase === 'version' || err.codigo === 'com.cotizacion_proveedor.estado_no_valido') {
       await this.leer();
-      this.aviso.set('Se volvió a leer la cotización: revisa su estado antes de continuar.');
+      this.aviso.set('Se volvió a leer la cotización: revise su estado antes de continuar.');
     }
     this.error.set(err);
   }

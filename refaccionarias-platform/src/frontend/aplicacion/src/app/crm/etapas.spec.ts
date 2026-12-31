@@ -99,7 +99,7 @@ describe('Etapas (IT-439; SPEC-CRM-002 §4 y §9; US-CRM-013)', () => {
     const m = await montar(permisosCrm(REGISTRAR));
     m.ctl.expectNone(LISTA);
     expect(m.el.querySelector('[data-nueva]')).toBeNull();
-    expect(m.el.textContent).toContain('No tienes permiso para administrar las etapas');
+    expect(m.el.textContent).toContain('No tiene permiso para administrar las etapas');
   });
 
   it('CP-PC2-02: alta con el cuerpo exacto y su Idempotency-Key; relee la lista', async () => {

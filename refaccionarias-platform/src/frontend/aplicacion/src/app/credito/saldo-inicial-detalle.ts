@@ -369,7 +369,7 @@ const OBLIGA_A_RELEER = new Set([
     <div class="formulario">
       @if (porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
-          No sabemos si se revirtió. Reintenta: se vuelve a enviar exactamente lo mismo.
+          No sabemos si se revirtió. Reintente: se vuelve a enviar exactamente lo mismo.
           <button
             uiBoton
             type="button"
@@ -385,7 +385,7 @@ const OBLIGA_A_RELEER = new Set([
         <ui-aviso tono="peligro" data-error>
           {{ e.mensaje }}
           @if (pendientes().length) {
-            <p>Revierte antes:</p>
+            <p>Revierta antes:</p>
             <ul data-pendientes>
               @for (p of pendientes(); track $index) {
                 <li data-pendiente>{{ describir(p) }}</li>
@@ -408,7 +408,7 @@ const OBLIGA_A_RELEER = new Set([
           }
           <ui-selector
             etiqueta="Motivo de la reversa"
-            marcador="Elige un motivo"
+            marcador="Elija un motivo"
             [opciones]="opciones()"
             [error]="errorMotivo()"
             [deshabilitado]="bloqueado()"
@@ -563,7 +563,7 @@ export class SaldoInicialDetalle {
     const r = this.reversa();
     if (!r || this.bloqueado() || !this.tienePermisoPropio()) return;
     const motivoId = this.motivoId();
-    this.errorMotivo.set(motivoId ? null : 'Elige el motivo.');
+    this.errorMotivo.set(motivoId ? null : 'Elija el motivo.');
     if (!motivoId) return;
     this.error.set(null);
     this.ocupado.set(true);

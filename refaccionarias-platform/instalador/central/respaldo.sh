@@ -99,6 +99,13 @@ for f in mysql-aplicacion.clave mysql-migracion.clave mysql-administrador.clave;
   if [ -s "$SEC/$f" ]; then cp -p "$SEC/$f" "$CONT/secretos/$f"; elif [ "$f" != mysql-administrador.clave ]; then fallar "Falta secretos/$f."; fi
 done
 cp -a "$CARPETA/pki" "$CONT/pki"
+# IT-1266 (CA-23, P-4): en red local el respaldo lleva también la llave de la autoridad; sin ella una restauración crearía otra autoridad (otra huella) y todas
+# las sucursales tendrían que repetir confiar-central. Si falta en un central local, el respaldo FALLA (un respaldo que no puede restaurar la autoridad no sirve).
+if [ "$(guardado "$CONF/parametros-instalacion.env" RED)" = local ]; then
+  [ -s "$SEC/autoridad/autoridad-central.llave" ] && [ -s "$CARPETA/pki/autoridad-central.crt" ] \
+    || fallar "El central está en red local y falta la autoridad o su llave (secretos/autoridad/autoridad-central.llave): el respaldo no podría conservar la confianza de las sucursales."
+  mkdir -p "$CONT/secretos"; cp -a "$SEC/autoridad" "$CONT/secretos/autoridad"   # la actual y, si las hay, la siguiente (preparada) y la anterior (rotación, IT-1266)
+fi
 cp "$CARPETA/VERSION" "$CONT/VERSION"
 ( cd "$CONT" && find . -type f ! -name MANIFIESTO.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > MANIFIESTO.sha256 )
 tar -C "$CONT" -czf "$TMP/contenido.tgz" . || fallar "No se pudo empaquetar el respaldo."

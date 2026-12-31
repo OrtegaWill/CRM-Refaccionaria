@@ -109,7 +109,7 @@ describe('Roles (IT-016, alcance 3; SPEC-CORE-001 §11)', () => {
     const { f, ctl, el } = await montar([{ permiso: 'core.usuario.administrar', limite: null }]);
     await asentar(f);
     ctl.expectNone((r) => r.url.startsWith(LISTA));
-    expect(el.textContent).toContain('No tienes permiso para administrar roles');
+    expect(el.textContent).toContain('No tiene permiso para administrar roles');
   });
 
   it('el rol semilla es de solo lectura: campos y casillas deshabilitados, sin guardar; ofrece copiarlo', async () => {
@@ -153,7 +153,7 @@ describe('Roles (IT-016, alcance 3; SPEC-CORE-001 §11)', () => {
     boton(panel(), 'Crear copia')?.click();
     await asentar(m.f);
     m.ctl.expectNone((r) => r.method === 'POST');
-    expect(panel().textContent).toContain('Escribe el nombre de la copia.');
+    expect(panel().textContent).toContain('Escriba el nombre de la copia.');
   });
 
   it('alta: POST con nombre y permisos {permiso, limite}; el límite solo se ofrece si el permiso lo admite', async () => {
@@ -225,7 +225,7 @@ describe('Roles (IT-016, alcance 3; SPEC-CORE-001 §11)', () => {
     q.flush({ codigo: 'core.rol.escalada_de_permisos' }, { status: 422, statusText: 'x' });
     await asentar(m.f);
     expect(panel().querySelector('[data-error]')?.textContent).toContain(
-      'No puedes conceder permisos que tú no tienes',
+      'No puede conceder permisos que usted no tiene',
     );
   });
 

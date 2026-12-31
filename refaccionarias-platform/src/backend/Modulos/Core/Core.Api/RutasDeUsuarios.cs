@@ -37,17 +37,17 @@ internal static class RutasDeUsuarios
         grupo.MapGet("/usuarios/{id:guid}", ObtenerAsync).ConPermiso(Permiso);
         grupo.MapPost("/usuarios", CrearAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
         grupo.MapPut("/usuarios/{id:guid}", EditarAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
-        grupo.MapPost("/usuarios/{id:guid}/bloquear", (Guid id, HttpContext http, IContextoOperacion c, BloquearUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso).EscrituraDelCentral();
-        grupo.MapPost("/usuarios/{id:guid}/desbloquear", DesbloquearAsync).ConPermiso(Permiso);
-        grupo.MapPost("/usuarios/{id:guid}/desactivar", (Guid id, HttpContext http, IContextoOperacion c, DesactivarUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso).EscrituraDelCentral();
-        grupo.MapPost("/usuarios/{id:guid}/restablecer-contrasena", RestablecerContrasenaAsync).ConPermiso(Permiso);
-        grupo.MapPost("/usuarios/{id:guid}/reactivar", (Guid id, HttpContext http, IContextoOperacion c, ReactivarUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso).EscrituraDelCentral();
+        grupo.MapPost("/usuarios/{id:guid}/bloquear", (Guid id, HttpContext http, IContextoOperacion c, BloquearUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
+        grupo.MapPost("/usuarios/{id:guid}/desbloquear", DesbloquearAsync).ConPermiso(Permiso).WithMetadata(limite);
+        grupo.MapPost("/usuarios/{id:guid}/desactivar", (Guid id, HttpContext http, IContextoOperacion c, DesactivarUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
+        grupo.MapPost("/usuarios/{id:guid}/restablecer-contrasena", RestablecerContrasenaAsync).ConPermiso(Permiso).WithMetadata(limite);
+        grupo.MapPost("/usuarios/{id:guid}/reactivar", (Guid id, HttpContext http, IContextoOperacion c, ReactivarUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
 
         grupo.MapGet("/usuarios/{id:guid}/accesos", ListarAccesosAsync).ConPermiso(Permiso);
 
         grupo.MapGet("/usuarios/{id:guid}/asignaciones", ListarAsignacionesAsync).ConPermiso(Permiso);
         grupo.MapPost("/usuarios/{id:guid}/asignaciones", AsignarAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
-        grupo.MapDelete("/usuarios/{id:guid}/asignaciones/{asignacionId:guid}", QuitarAsync).ConPermiso(Permiso).EscrituraDelCentral();
+        grupo.MapDelete("/usuarios/{id:guid}/asignaciones/{asignacionId:guid}", QuitarAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
     }
 
     private static async Task<IResult> ListarAsync(

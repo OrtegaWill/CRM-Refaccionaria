@@ -379,7 +379,7 @@ describe('Factura consolidada (IT-621; SPEC-VEN-004 §5 a §8, US-VEN-030b)', ()
     expect(texto(m.el, '[data-resumen]')).toContain('Marcados: 1');
     (m.el.querySelector('[data-facturar]') as HTMLButtonElement).click();
     await m.ver();
-    expect(texto(m.el, '[data-error]')).toContain('Elige la forma de pago');
+    expect(texto(m.el, '[data-error]')).toContain('Elija la forma de pago');
     (m.el.querySelector('input[value="P-2"]') as HTMLInputElement).click();
     await m.ver();
     const q = await emitir(m);

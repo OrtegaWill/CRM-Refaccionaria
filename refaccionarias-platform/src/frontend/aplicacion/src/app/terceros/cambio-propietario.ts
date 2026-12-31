@@ -48,12 +48,12 @@ export interface DatosDeCambioPropietario {
       }
       @if (envio.porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
-          No sabemos si el cambio se guardó. Reintenta: se envía lo mismo y no se aplica dos veces.
+          No sabemos si el cambio se guardó. Reintente: se envía lo mismo y no se aplica dos veces.
         </ui-aviso>
       }
       @if (!puedeBuscar) {
         <ui-aviso tono="advertencia" data-sin-permiso>
-          Para buscar al cliente nuevo te falta el permiso ter.tercero.consultar.
+          Para buscar al cliente nuevo le falta el permiso ter.tercero.consultar.
         </ui-aviso>
       } @else {
         <ui-busqueda
@@ -65,7 +65,7 @@ export interface DatosDeCambioPropietario {
         />
         <ui-selector
           etiqueta="Cliente nuevo"
-          marcador="Elige un cliente"
+          marcador="Elija un cliente"
           [opciones]="clientes()"
           [deshabilitado]="congelado()"
           [(valor)]="clienteId"
@@ -126,7 +126,7 @@ export class CambioPropietario {
       confirmar(this.superposicion, {
         titulo: 'Operación sin confirmar',
         mensaje:
-          'El propietario pudo quedar cambiado. Si cierras, revisa la lista antes de repetirlo.',
+          'El propietario pudo quedar cambiado. Si cierra, revise la lista antes de repetirlo.',
         textoConfirmar: 'Cerrar sin confirmar',
       }),
     sinRespuesta: () => this.envio.porConfirmar(),
@@ -160,7 +160,7 @@ export class CambioPropietario {
     let cuerpo: DatosDeCambioDePropietario | null = null;
     if (!reintento) {
       const nuevo = this.clientes().find((c) => c.valor === this.clienteId());
-      this.errorCliente.set(nuevo ? null : 'Elige al cliente nuevo.');
+      this.errorCliente.set(nuevo ? null : 'Elija al cliente nuevo.');
       if (!nuevo) return;
       const u = this.unidad();
       this.confirmando.set(true);
@@ -191,8 +191,8 @@ export class CambioPropietario {
     if (this.operacion.soltada()) {
       this.notificaciones.mostrar(
         e.destino === 'aplicado'
-          ? 'El cambio de propietario que cerraste sí quedó guardado.'
-          : 'Revisa la lista: no sabemos si el cambio de propietario quedó guardado.',
+          ? 'El cambio de propietario que usted cerr� sí quedó guardado.'
+          : 'Revise la lista: no sabemos si el cambio de propietario quedó guardado.',
       );
       return;
     }
@@ -221,7 +221,7 @@ export class CambioPropietario {
     this.error.set(null);
     this.aviso.set(
       r.valor.estado === 'activa'
-        ? `Otra persona cambió la unidad. El propietario vigente es ${r.valor.propietarioActual.nombre}. Revisa antes de confirmar.`
+        ? `Otra persona cambió la unidad. El propietario vigente es ${r.valor.propietarioActual.nombre}. Revise antes de confirmar.`
         : `La unidad está dada de baja y su propietario es ${r.valor.propietarioActual.nombre}. No se puede cambiar.`,
     );
   }

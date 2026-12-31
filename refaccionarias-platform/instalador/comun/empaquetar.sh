@@ -7,7 +7,8 @@
 # y antes de usarlo se verifica su SHA-256 contra el de instalador/catalogos/ORIGEN.md (si no coincide, se cancela). --catalogos <zip> lo sustituye
 # (sin esa verificación: es el ZIP que produce herramientas-ci/catalogos-sat). --solo-verificar-catalogos comprueba el ZIP y termina (para las pruebas).
 # Sale: <salida>/plataforma-<versión>-<rid>.tar.gz (Linux) o .zip (Windows), con su suma SHA-256 al lado.
-# Requiere el SDK de .NET (global.json), Node (.nvmrc, solo si no se da --web), tar y zip.
+# Requiere el SDK de .NET (global.json), Node (.nvmrc, solo si no se da --web), tar y zip (solo win-x64; en Windows, Git Bash no trae
+# zip ni unzip: hay que instalarlos aparte).
 set -euo pipefail
 
 rid=""; version=""; salida=""; web=""; fuente=""; catalogos=""; solo_verificar=0
@@ -27,6 +28,11 @@ done
 [ "$solo_verificar" = 1 ] || [[ "$version" =~ ^[0-9A-Za-z][0-9A-Za-z._+-]*$ ]] || { echo "--version no es válida (letras, números, . _ + -)" >&2; exit 2; }
 [ "$solo_verificar" = 1 ] || [ -n "$salida" ] || { echo "Falta --salida" >&2; exit 2; }
 [ -z "$catalogos" ] || [ -f "$catalogos" ] || { echo "No existe el ZIP de catálogos: $catalogos" >&2; exit 2; }
+# IT-1048: se comprueba antes de publicar; sin zip el paquete de Windows fallaba al final. Git Bash no trae zip ni unzip.
+if [ "$solo_verificar" != 1 ] && [ "$rid" = win-x64 ] && ! command -v zip > /dev/null 2>&1; then
+  echo "Falta «zip», necesario para el paquete win-x64. Git Bash en Windows no trae zip ni unzip: instálelos y póngalos en el PATH." >&2
+  exit 1
+fi
 
 aqui="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 instalador="$(dirname "$aqui")"
@@ -83,13 +89,13 @@ cp "$instalador/LEEME.md" "$raiz/LEEME.md"
 cp "$aqui/descargas.txt" "$raiz/descargas.txt"
 if [ "$rid" = linux-x64 ]; then
   mkdir -p "$raiz/lib"
-  cp "$instalador/linux/instalar.sh" "$instalador/linux/desinstalar.sh" "$instalador/linux/confiar-pc.sh" "$instalador/linux/respaldo.sh" "$instalador/linux/restaurar.sh" "$instalador/linux/restablecer-limpia.sh" "$raiz/"
+  cp "$instalador/linux/instalar.sh" "$instalador/linux/desinstalar.sh" "$instalador/linux/confiar-pc.sh" "$instalador/linux/confiar-central.sh" "$instalador/linux/respaldo.sh" "$instalador/linux/restaurar.sh" "$instalador/linux/restablecer-limpia.sh" "$instalador/linux/renovar-certificado.sh" "$raiz/"
   cp "$instalador/linux/lib/comun.sh" "$instalador/linux/lib/cifrado.sh" "$raiz/lib/"
   chmod 755 "$raiz"/*.sh "$raiz/servidor/Plataforma.Anfitrion.Sucursal"
 else
   mkdir -p "$raiz/lib"
-  cp "$instalador/windows/instalar.ps1" "$instalador/windows/desinstalar.ps1" "$instalador/windows/confiar-pc.ps1" "$instalador/windows/respaldo.ps1" "$instalador/windows/restaurar.ps1" "$instalador/windows/restablecer-limpia.ps1" "$raiz/"
-  cp "$instalador/windows/lib/comun.ps1" "$instalador/windows/lib/cifrado.ps1" "$raiz/lib/"
+  cp "$instalador/windows/instalar.ps1" "$instalador/windows/desinstalar.ps1" "$instalador/windows/confiar-pc.ps1" "$instalador/windows/confiar-central.ps1" "$instalador/windows/respaldo.ps1" "$instalador/windows/restaurar.ps1" "$instalador/windows/restablecer-limpia.ps1" "$instalador/windows/renovar-certificado.ps1" "$instalador/windows/autorizar-equipo.ps1" "$raiz/"
+  cp "$instalador/windows/lib/comun.ps1" "$instalador/windows/lib/cifrado.ps1" "$instalador/windows/lib/equipo.ps1" "$raiz/lib/"
 fi
 
 # Ninguna llave, certificado, contraseña ni archivo de entorno puede viajar en el paquete.

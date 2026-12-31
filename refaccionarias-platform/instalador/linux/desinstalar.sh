@@ -21,7 +21,7 @@ if [ "$BORRAR" = 1 ] && [ -e "$CARPETA" ] && [ ! -f "$CARPETA/configuracion/para
   exit 2
 fi
 
-for u in "$SERVICIO-respaldo.timer" "$SERVICIO-respaldo.service" "$SERVICIO.service" "$SERVICIO-mysql.service"; do
+for u in "$SERVICIO-respaldo.timer" "$SERVICIO-respaldo.service" "$SERVICIO-renovar-certificado.timer" "$SERVICIO-renovar-certificado.service" "$SERVICIO.service" "$SERVICIO-mysql.service"; do
   systemctl disable --now "$u" 2> /dev/null || true
   rm -f "/etc/systemd/system/$u"
 done
@@ -74,6 +74,34 @@ cerrar_puertos() {
   fi
 }
 cerrar_puertos
+
+# IT-1296: la línea de hosts que escribió confiar-central para ESTA carpeta termina en su marca (la de …2 es de otra instalación).
+HOSTS=/etc/hosts
+quitar_linea_hosts() {
+  local carpeta="${CARPETA%/}" fin resto previo rc=0
+  [[ "$carpeta" =~ ^/[A-Za-z0-9_./-]+$ ]] || return 0   # confiar-central no acepta otra cosa: no puede haber línea propia
+  fin="$(printf '%s' "# plataforma confiar-central $carpeta" | sed 's/[.]/\\./g')\$"
+  # hosts se lee byte por byte (LC_ALL=C y -a): sin eso, grep descarta las líneas ajenas que no son UTF-8 o traen un NUL.
+  LC_ALL=C grep -aqE -- "$fin" "$HOSTS" 2> /dev/null || return 0
+  resto="$(mktemp)" || return 1
+  # Copia de antes de tocar hosts: si la escritura se corta (disco lleno), se repone desde ella.
+  previo="$(mktemp)" && cp "$HOSTS" "$previo" || { rm -f "$resto" ${previo:+"$previo"}; return 1; }
+  LC_ALL=C grep -avE -- "$fin" "$HOSTS" > "$resto" || rc=$?   # 1: no queda ninguna; 2: no se pudo leer
+  # grep le pone salto a una última línea que no lo traía: si esa línea es ajena, se le quita.
+  if [ "$rc" = 0 ] && [ -n "$(tail -c 1 "$previo")" ] && ! tail -n 1 "$previo" | LC_ALL=C grep -aqE -- "$fin"; then truncate -s -1 "$resto" || rc=2; fi
+  if [ "$rc" -gt 1 ]; then rm -f "$resto" "$previo"; return 1; fi
+  # Sin renombrar: en un contenedor /etc/hosts es un montaje.
+  if cat "$resto" > "$HOSTS"; then
+    rm -f "$resto" "$previo"
+    echo "Se quitó de $HOSTS la línea que escribió confiar-central. Si reinstala y el nombre del central no resuelve, repita confiar-central con --ip-central."
+    return 0
+  fi
+  rm -f "$resto"   # la copia de antes se conserva
+  if cmp -s "$previo" "$HOSTS" || cat "$previo" > "$HOSTS"; then echo "AVISO: $HOSTS sigue como estaba; queda una copia en $previo."
+  else echo "AVISO: $HOSTS puede haber quedado incompleto; cópiele encima la copia íntegra $previo."; fi
+  return 1
+}
+quitar_linea_hosts || echo "AVISO: no se pudo quitar de $HOSTS la línea «# plataforma confiar-central ${CARPETA%/}»; bórrela a mano."
 
 if [ "$BORRAR" = 1 ]; then
   rm -rf "$CARPETA"

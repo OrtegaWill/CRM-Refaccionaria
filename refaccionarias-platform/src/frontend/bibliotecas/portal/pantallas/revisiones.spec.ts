@@ -121,7 +121,7 @@ describe('Portal: cola de revisión (IT-665; SPEC-SYN-003 §6; SPEC-SYN-002 §8.
         boton === 'Reintentar' ? 'Confirmar reintento' : ('Confirmar descarte' as const);
       await m.escribir('   ');
       await m.pulsar(confirmar);
-      expect(m.raiz().textContent).toContain('Escribe una nota que explique la decisión.');
+      expect(m.raiz().textContent).toContain('Escriba una nota que explique la decisión.');
       await m.escribir('a'.repeat(501));
       await m.pulsar(confirmar);
       expect(m.raiz().textContent).toContain('La nota admite 500 caracteres como máximo.');
@@ -219,7 +219,7 @@ describe('Portal: cola de revisión (IT-665; SPEC-SYN-003 §6; SPEC-SYN-002 §8.
     await m.listo();
     m.lista().flush({ elementos: [revision('r-1')] });
     await m.listo();
-    expect(m.aviso()).toContain('No tienes permiso para esta acción.');
+    expect(m.aviso()).toContain('No tiene permiso para esta acción.');
 
     await m.pulsar('Confirmar reintento');
     m.ctl.expectOne(`${LISTA}/r-1/reintentar`).error(new ProgressEvent('error'));
@@ -230,7 +230,7 @@ describe('Portal: cola de revisión (IT-665; SPEC-SYN-003 §6; SPEC-SYN-002 §8.
     );
     await m.listo();
     expect(m.aviso()).toContain('No se confirmó si se hizo.');
-    expect(m.raiz().textContent).toContain('No tienes permiso para ver esta lista.');
+    expect(m.raiz().textContent).toContain('No tiene permiso para ver esta lista.');
     expect(m.raiz().textContent).not.toContain('No hay operaciones');
   });
 

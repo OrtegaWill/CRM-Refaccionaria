@@ -82,7 +82,7 @@ public sealed class AltaDePcDelPortal(
     /// <summary>
     /// <c>POST /pcs/{id}/codigo</c>: PC <c>pendiente</c> en la copia o «por crear» (su <c>altaPc</c> pendiente y vigente en <c>syn_orden</c>). Cancela
     /// las <c>altaPc</c> de esa PC aún no entregadas (bitácora <c>cancelar</c>) y emite otra con resumen nuevo. Una ya entregada la resuelve la sucursal:
-    /// al ejecutar la nueva anula los códigos vigentes. Otro estado: 409 <c>syn.dispositivo.transicion_invalida</c>.
+    /// al ejecutar la nueva anula los códigos vigentes. IT-852: también <c>activa</c> y <c>revocada</c> (esta, con su nombre libre); <c>suspendida</c>: 409 <c>syn.dispositivo.transicion_invalida</c>.
     /// </summary>
     public Task<Resultado<AltaDePcDto>> OtroCodigoAsync(SesionDelPortal sesion, Guid sucursalId, Guid pcId, CancellationToken cancelacion)
     {
@@ -108,9 +108,16 @@ public sealed class AltaDePcDelPortal(
                 if (copias.Count == 1)
                 {
                     var enCopia = copias[0];
-                    if (enCopia.Estado != "pendiente")
+                    // IT-852 (DEC-314 decisión 2): también una PC activa o revocada se autoriza de nuevo (nombre y tipo de la copia); solo la suspendida se rechaza.
+                    if (enCopia.Estado is not ("pendiente" or "activa" or "revocada"))
                     {
                         return Resultado.Fallo<AltaDePcDto>(ErroresSincronizacion.TransicionInvalida("generar otro código para", enCopia.Estado));
+                    }
+
+                    // La revocada deja libre su nombre: si otra PC lo tomó, 422 (la sucursal vuelve a comprobar y tiene la última palabra).
+                    if (enCopia.Estado == "revocada" && await nombres.EnUsoAsync(sesion.EmpresaId, sucursalId, enCopia.Nombre, pcId, ct))
+                    {
+                        return Resultado.Fallo<AltaDePcDto>(ErroresSincronizacion.NombreRepetido());
                     }
 
                     (nombre, tipo) = (enCopia.Nombre, enCopia.Tipo);

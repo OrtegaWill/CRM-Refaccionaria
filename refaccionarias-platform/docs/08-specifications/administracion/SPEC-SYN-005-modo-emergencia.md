@@ -51,7 +51,7 @@ Rutas del central (`/api/v1/syn/emergencia`), convenciones de `catalogo-api.md` 
 | Abrir | `POST /syn/emergencia` `{ sucursalId, motivo }` + segundo factor | `syn.emergencia.activar` |
 | Pedir cierre y conciliar | `POST /syn/emergencia/{id}/cerrar` `{ motivo? }` | `syn.emergencia.activar` |
 | Avance | `GET /syn/emergencia/{id}` | `syn.estado.consultar` |
-| Sesión de PC en emergencia | `POST /syn/emergencia/sesion/desafio`, `/sesion` | Sin sesión; prueba de posesión (ADR-016) y credencial central |
+| Sesión de PC en emergencia | `POST /syn/emergencia/sesion` (con huella, sin desafío) y `POST /syn/emergencia/sesion/desafio` + `/sesion` (solo método anterior) | Sin sesión; PC reconocida por huella de proxy de confianza o por prueba de posesión (ADR-016), y credencial central |
 | Venta, cobro y turno en emergencia | Las mismas rutas de VEN y POS servidas por el central en modo emergencia | Las de siempre, más `syn.emergencia.operar` |
 
 Errores: 409 `syn.emergencia.activa` (la sucursal intenta confirmar con emergencia abierta); 409 `syn.emergencia.sucursal_en_linea` (latido reciente); 422 `syn.emergencia.operacion_no_permitida` (crédito, devolución, factura…); 422 `syn.emergencia.sin_existencia` (parámetro apagado); 409 `syn.emergencia.verificacion_con_diferencias`.
@@ -61,7 +61,7 @@ Eventos (sucursal ← central): `ven.documento.confirmado`, `pos.pago.registrado
 ## 6. Flujos
 
 1. **Abrir:** gerente de la sucursal en el portal (DV2-09 = A) → central comprueba falta de latido durante `syn.emergencia.minutos_sin_latido` (**pendiente de dato**, DV2-04; sin valor capturado no se puede abrir) → crea `syn_emergencia`, época y orden `suspenderVenta` → bitácora. Misma transacción.
-2. **Operar:** la PC abre la aplicación desde caché → detecta servidor caído (NFR-OFF-02) → ofrece «entrar en emergencia» si el central dice `emergencia` → firma desafío → usuario con credencial central → abre turno de emergencia → vende de contado (DV2-03 = A: solo contado, cobro, turno y consultas).
+2. **Operar:** la PC abre la aplicación desde caché → detecta servidor caído (NFR-OFF-02) → ofrece «entrar en emergencia» si el central dice `emergencia` → se reconoce la PC (huella del proxy de confianza, o firma de desafío en el método anterior) → usuario con credencial central → abre turno de emergencia → vende de contado (DV2-03 = A: solo contado, cobro, turno y consultas).
 3. **Venta:** igual a SPEC-VEN-001 y SPEC-POS-001 en una transacción del central (BR-VEN-008), con folio de la serie de emergencia, sin reserva ni salida de inventario; cada línea guarda copia de lo vendido (BR-VEN-007) y, si aplica, la marca `sinExistenciaConocida` (solo con `inv.emergencia.vender_sin_existencia` encendido en la sucursal; apagado por omisión, DV2-07 = B). La factura se pide después en la sucursal, en el plazo que fije el negocio (DV2-08, **pendiente de dato**) o va a la global.
 4. **Volver:** la sucursal llama, recibe 409 o la orden y suspende la venta. Cierre y conciliación según ADR-015 punto 9; al cerrar, el central emite la orden `reanudarVenta`, que levanta la suspensión de esa emergencia (DEC-278).
 
@@ -70,7 +70,10 @@ Eventos (sucursal ← central): `ven.documento.confirmado`, `pos.pago.registrado
 | Validación | Regla | Respuesta |
 |---|---|---|
 | Solo una emergencia abierta por sucursal | ADR-015 punto 1 | 409 |
-| PC activa con clave pública replicada | ADR-016 | 403 `syn.pc.no_autorizada` |
+| PC activa reconocida: por huella (equipo ADR-018) o por clave pública replicada (método anterior); la huella de 32 bytes viaja en `syn.pc.actualizada` (sin certificado ni llave, DEC-276) | ADR-016, ADR-018 | 403 `syn.pc.no_autorizada` |
+| La huella solo se acepta del proxy de confianza del central (dirección exacta de Caddy); un encabezado de huella que llegue por otra vía se ignora. No se cae al método anterior; sin huella válida, la petición se rechaza | ADR-018 decisión 12 | 403 `syn.emergencia.equipo_no_autorizado` |
+| En **cada** petición de emergencia, la huella del encabezado coincide con la de la PC del token y esa PC sigue `Activa` | ADR-018 decisión 5 | 403 `syn.emergencia.equipo_no_autorizado` |
+| Huella desconocida para el central, de otra sucursal, o de PC suspendida o revocada | ADR-018 decisión 5, ADR-016 punto 3 | 403 `syn.emergencia.equipo_no_autorizado` (un solo código; la respuesta no distingue el caso, para no servir de oráculo para enumerar equipos; el motivo exacto solo en bitácora) |
 | Usuario con `syn.emergencia.operar` en esa sucursal | BR-CORE-003 | 403 |
 | Venta solo de contado | ADR-015 punto 4 | 422 |
 | Sin existencia conocida suficiente y parámetro apagado | BR-INV-006 | 422 |

@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using Plataforma.Anfitrion.Sucursal.Canal;
 using Plataforma.Anfitrion.Sucursal.Correlacion;
+using Plataforma.Anfitrion.Sucursal.Registro;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
@@ -29,6 +30,10 @@ public sealed class ManejoErroresMiddleware(RequestDelegate siguiente, ILogger<M
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
+
+    /// <summary>La ruta que va al registro: la misma que en el registro de acceso, sin la ficha del móvil (IT-1173, NFR-OBS-04).</summary>
+    private static string RutaDeRegistro(HttpContext contexto) =>
+        RegistroDeAccesoMiddleware.EnmascararFicha(contexto.Request.Path.Value ?? string.Empty);
 
     public async Task InvokeAsync(HttpContext contexto)
     {
@@ -90,14 +95,14 @@ public sealed class ManejoErroresMiddleware(RequestDelegate siguiente, ILogger<M
         catch (ReglaDeDominioException dominio) when (!contexto.Response.HasStarted)
         {
             // Una regla rota dentro de una pieza transversal (por ejemplo, un evento que no cabe en el tope): el mismo 422 de regla de negocio que ErrorDeRegla, no un 500 (IT-876).
-            registro.LogWarning(dominio, "Regla de dominio {Codigo} {Metodo} {Ruta}", dominio.Error.Codigo, contexto.Request.Method, contexto.Request.Path);
+            registro.LogWarning(dominio, "Regla de dominio {Codigo} {Metodo} {Ruta}", dominio.Error.Codigo, contexto.Request.Method, RutaDeRegistro(contexto));
             contexto.Response.Clear();
             contexto.Response.Headers[CorrelacionMiddleware.Encabezado] = contexto.Obtener();
             await RespuestaDeError.EscribirAsync(contexto, StatusCodes.Status422UnprocessableEntity, "regla-negocio", dominio.Error);
         }
         catch (Exception excepcion) when (ErroresDeBloqueo.Es(excepcion) && !contexto.Response.HasStarted)
         {
-            registro.LogWarning(excepcion, "La base revirtió por un bloqueo {Metodo} {Ruta}", contexto.Request.Method, contexto.Request.Path);
+            registro.LogWarning(excepcion, "La base revirtió por un bloqueo {Metodo} {Ruta}", contexto.Request.Method, RutaDeRegistro(contexto));
             contexto.Response.Clear();
             contexto.Response.Headers[CorrelacionMiddleware.Encabezado] = contexto.Obtener();
             await RespuestaDeError.EscribirAsync(
@@ -105,7 +110,7 @@ public sealed class ManejoErroresMiddleware(RequestDelegate siguiente, ILogger<M
         }
         catch (Exception excepcion)
         {
-            registro.LogError(excepcion, "Error no controlado en {Metodo} {Ruta}", contexto.Request.Method, contexto.Request.Path);
+            registro.LogError(excepcion, "Error no controlado en {Metodo} {Ruta}", contexto.Request.Method, RutaDeRegistro(contexto));
 
             if (contexto.Response.HasStarted)
             {

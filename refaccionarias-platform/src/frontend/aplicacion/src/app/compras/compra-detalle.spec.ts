@@ -207,7 +207,7 @@ describe('Compras: seguimiento y recepción (IT-038; SPEC-COM-001 §5.1, BR-COM-
     const f = TestBed.createComponent(Compras);
     f.detectChanges();
     await asentar(f);
-    expect(f.nativeElement.textContent).toContain('No tienes permiso para ver compras');
+    expect(f.nativeElement.textContent).toContain('No tiene permiso para ver compras');
     ctl.expectNone((r) => r.url.startsWith(`${COM}/compras`));
   });
 

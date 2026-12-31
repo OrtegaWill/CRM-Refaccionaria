@@ -129,7 +129,7 @@ public sealed class HistorialDeOrdenes(ComandosSql sql, IContextoOperacion conte
         var filas = await sql.ListarAsync(
             $"SELECT id, folio, creado_en, motivo_ingreso, estado FROM tal_orden WHERE {condicion} ORDER BY creado_en DESC, id DESC LIMIT @n OFFSET @o",
             l => (Id: l.GetGuid(0), Folio: l.GetString(1), Fecha: ComandosSql.Fecha(l, 2), Motivo: l.GetString(3), Estado: l.GetString(4)),
-            cancelacion, [.. p, ("@n", tamano), ("@o", Math.Max(0, pagina - 1) * tamano)]);
+            cancelacion, [.. p, ("@n", tamano), ("@o", new ParametrosDePagina(Math.Max(pagina, 1), tamano).Saltar)]);
         var totales = await permisos.TieneAsync(PermisosDeTaller.ImporteConsultar, cancelacion)
             ? await expediente.TotalesAutorizadosAsync(actor, [.. filas.Where(f => f.Estado != EstadosDeOrden.Cancelada).Select(f => f.Id)], cancelacion)
             : null;

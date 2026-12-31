@@ -65,7 +65,7 @@ const TODOS = '';
       </header>
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para editar parámetros">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para editar parámetros">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -109,7 +109,7 @@ const TODOS = '';
               buscando() ? 'Ningún parámetro coincide' : 'No hay parámetros en este módulo'
             "
             [descripcionVacio]="
-              buscando() ? 'Prueba con otro nombre o código.' : 'Elige otro módulo.'
+              buscando() ? 'Pruebe con otro nombre o código.' : 'Elija otro módulo.'
             "
             [varianteVacio]="buscando() ? 'sin-resultados' : 'sin-datos'"
             [accionVacio]="buscando() ? 'Borrar búsqueda' : 'Ver todos los módulos'"

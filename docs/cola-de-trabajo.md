@@ -339,7 +339,7 @@ Siguiente ficha de llaves (VEN/POS/FIN, 67 columnas) **después de fusionar IT-7
 | 1 | IT-854 tipos `movil` y `tableta`, activación por .p12 (seguridad; Opus; revisor Sonnet + Opus; base `integra/autorizacion-fase1`; migración de `syn`) | compleja | VPS Opus | puerta cumplida (iPhone pasa; Android aceptada sin ejecutar, DEC-322); publicar su contrato primero | **lanzable YA** |
 | 2 | IT-912 restauración R6: `AplicacionDeLaRecuperacion` y `aplicar-recuperacion`, salto de 100 folios (DEC-308) (Sonnet; Sonnet + Opus; M1 a M6) | compleja | VPS Sonnet | PR 679 (IT-831, R1) fusionado; el contrato `IRestauradorDeEvento` puede empezar antes | lanzable al fusionar 679 |
 | 3 | IT-805 portal: mis factores (seguridad; Sonnet; Sonnet + Opus; M1 a M7) | compleja | VPS Sonnet | PR 661 (IT-804) fusionado (puede apilarse sobre su rama) | lanzable al fusionar 661 |
-| 4 | IT-858 reasignar un equipo a otra sucursal con la misma huella (seguridad y sincronización; Opus; Sonnet + Opus) | compleja | VPS Opus | PR 716 y 669 fusionados | en cola |
+| 4 | IT-858 reasignar un equipo a otra sucursal con la misma huella (seguridad y sincronización; Opus; Sonnet + Opus) | compleja | VPS Opus | PR 716 y 669 fusionados | en cola — **FUSIONADA (PR 769)** |
 | 5 | IT-914 restauración R8: restauradores de VEN, POS, INV, CAT y TER (dinero e inventario; Sonnet; Sonnet + Opus; M1 a M7) | compleja | VPS Sonnet | IT-912, PR 685, 748 y 677 fusionados | en cola |
 
 *Carril local (agentes de la Mac; en paralelo con el VPS; tope por medición: carga ≤6 y ≥2 GB libres):*
@@ -456,4 +456,236 @@ Reservas (disjuntas): IT-980 `aplicacion/src/app/ventas/devolucion-panel-resoluc
 
 Reservas (disjuntas): IT-986 `Pruebas/Integracion/Terceros/RolesDeTerceroPruebas.cs`; IT-987 `Pruebas/Integracion/Taller/PresupuestoBorradorPruebas.cs`; IT-988 `aplicacion/src/app/taller/recepcion.spec.ts`; IT-989 `Pruebas/Integracion/Automotriz/NavegacionYUnidadPruebas.cs`; IT-990 `docs/aceptacion/COTEJO-rutas-tal-2026-12-26.md`; IT-991 `refaccionarias-platform/docs/02-requirements/permisos.md`; IT-992 `refaccionarias-platform/docs/09-testing/matriz-trazabilidad.md` y una línea de `SPEC-AUT-001`; IT-993 ninguna. Un solo programador-1 hace IT-986, IT-987 e IT-989 en serie (comparten carril de servidor, no archivos). **Pregunta de Ortega pendiente (IT-993):** ¿el Administrador de empresa opera caja, inventario, fiscal y taller o solo configura? Recomendación: decidir por grupo.
 
+**Tablero de asientos (2026-12-27, DEC-328; coordinador).** Un solo escritor por checkout, rama y archivos; nunca el mismo archivo, módulo o migración en dos asientos a la vez (reservas en `docs/estado.md`).
+
+- **Mac, coordinador y agentes locales:** integración a `main`, revisores y fusiones; servidor con `semaforo-local.sh` (DEC-327). Plan Max compartido.
+- **VPS** (`canal-vps`): servidor y pruebas; integración en GitHub (DEC-298). Su propia suscripción o llave, según su AMBIENTE.
+- **duet** (`canal-duet`): pantallas, instalador y recorridos; CI en GitHub.
+- **lab-refax** (`canal-lab-refax`, DEC-324): Linux, valida en local con Docker (DEC-325). Plan Max compartido.
+- **win-claude** (`canal-win-claude`, DEC-328, NUEVO): PC Windows, Claude Code CLI 2.1.358, modelo Sonnet 5.6 con sesión Claude Max (verificado en pantalla por Ortega), checkout `C:\Users\<usuario>\CRM-Refaccionaria` (solo coordinación en `main`; el código va en su propia rama y worktree). Plan Max compartido con Mac y lab-refax. Estado: registrado, sin latido todavía; **no recibe trabajo hasta su primer latido y la aprobación de Ortega**.
+- **OpenCode en Windows** (`canal-opencode`): **sin trabajo hasta que Ortega lo indique** (DEC-332); no se lista como pendiente en ninguna cola. Créditos API de Max (USD 100 al mes, Sonnet 5.5 y Haiku 5.5), su propio worktree y rama; push bloqueado: Ortega revisa el diff y hace el push.
+- **Claude Desktop en Windows:** no es asiento de programación; sin fichas de código.
+
+Docker en Windows: instalado, **no se asume en marcha**; la ficha que lo necesite pide verificarlo antes.
+
+**Carril de win-claude (2026-12-27, DEC-328; PROPUESTA pendiente de aprobación de Ortega, nada lanzado):**
+1. **W-0 (ficha de latido, solo lectura):** `git pull` y rama limpia sin tocar `main`; escribir en `de-win-claude.md` la sección AMBIENTE (SO, .NET 10, Node, Python, Docker: ¿corre?, `gh` autenticado, espacio) y el latido con asiento, rama y commit, estado limpio o con cambios, tarea en curso, uso de sesión y semanal de Max (`/usage`), bloqueos y siguiente paso.
+2. **W-1 APROBADA por Ortega (2026-12-27): IT-1009** (orden ajena en el surtido de refacciones de TAL; solo pruebas; compleja por seguridad; Sonnet; bolsa Max compartido). Se **reasigna desde lab-refax**, que aún no la ha tomado (conserva IT-995 e IT-1008). Rama `iter/IT-1009-orden-ajena-surtido`, worktree `C:\Users\<usuario>\wt\IT-1009`, archivo permitido `Pruebas/Integracion/Taller/OrdenAjenaEnSurtidoDeRefaccionesPruebas.cs` más el reporte en `docs/iteraciones/IT-1009.md`. Pruebas: compilar con `-warnaserror`, `dotnet format --verify-no-changes` y unitarias en local; la integración filtrada en GitHub (DEC-298; Docker de Windows solo si W-0 lo confirma y Ortega lo autoriza). Entrega: PR en borrador, diff revisado, mutaciones según la ficha.
+4. Arranque suave por el límite compartido: un solo agente en Windows y no más de dos asientos con Claude en paralelo hasta que Ortega confirme el uso con `/usage`.
+
 **Carril de lab-refax (2026-12-26, DEC-324; coordinador):** ambiente nuevo y coordinado como VPS y duet por `canal-lab-refax`. Asignado: IT-987 (CP-TAL-55) e IT-989 (CP-AUT-53), ambas lanzables y sin choque de reservas, y IT-991 por adelantado (espera el PR 803). Hasta que declare su AMBIENTE no se le da nada que exija una herramienta que no se sepa que tiene; mientras tanto, esas fichas **no** las lanza el coordinador local (una ficha, un programador). Regla de reparto: al recibir su primer latido, el coordinador completa la cola con fichas escritas por adelantado y mantiene al menos 2 por delante.
+
+**Octava tanda de fichas (planificador, 2026-12-26; IT-994 a IT-999; archivos comprobados con `gh pr list --state open --json number,files` y `docs/estado.md`; disjuntas entre sí y con los PR abiertos).** Fuentes: hallazgos H-1 a H-3 de IT-990 (acta del PR 805), hueco de la ruta `GET /ter/terceros/{id}/duplicados` (sin prueba; `git grep "/duplicados"`), aislamiento de `/pos/ventas-espera` (sin prueba de otra sucursal ni otra empresa), `ModuloNoAdmitido` sin spec propio y los 56 casos PS de `pruebas-seguridad.md`, que la matriz casi no mapea (solo PS-01, 03, 04 y 05). No entran FIS real (DEC-310), respaldo local (DEC-309), H-1/H-2 de permisos (IT-993), duet (IT-873/916/855), los PR de VPS (716, 766, 768, 793, 801, 778, 783, 777, 769, 765) ni el instalador. **Búsqueda de huecos de volumen, pantallas y aislamiento:** casi todo ya tiene prueba (volumen en todos los módulos con NFR-REN-01 a 06; pantallas cubiertas por su padre); por eso la tanda es de 6 y no de 8: no se inventaron fichas sin evidencia. Sin ficha: H-4 del cotejo (decisión de Ortega, con IT-993).
+| Ficha | Carril | Tipo | Programa / modelo | Estado |
+|---|---|---|---|---|
+| IT-994 `GET /ter/terceros/{id}/duplicados`: empresa, permiso y exclusión del propio (M1 a M3) | `lab-refax` o local servidor | compleja (seguridad, solo prueba) | programador-1, Sonnet; revisor Sonnet | **lanzable YA** |
+| IT-995 aislamiento de `/pos/ventas-espera` por sucursal y empresa (M1 a M3) | `lab-refax` o local servidor | compleja (seguridad, solo prueba) | programador-1, Sonnet; revisor Sonnet | **lanzable YA** |
+| IT-996 specs de `ModuloNoAdmitido` y axe de `PantallaPendiente` | local pantallas | simple | programador-2, Haiku; sin revisor | **lanzable YA** |
+| IT-997 `catalogo-api.md`: H-1 a H-3 de TAL | local | simple (documento) | Haiku; sin revisor | tras fusionar el PR 809 (IT-918, borrador, mismo archivo) |
+| IT-998 cobertura de PS-01 a PS-29 contra las pruebas (acta) | `lab-refax` o local | revisión sin código (seguridad) | revisor Sonnet (Opus si hueco alto) | **lanzable YA** |
+| IT-999 cobertura de PS-30 a PS-56 contra las pruebas (acta) | `lab-refax` o local | revisión sin código (seguridad) | revisor Sonnet (Opus si hueco alto) | **lanzable YA** |
+
+Reservas (disjuntas): IT-994 `Pruebas/Integracion/Terceros/DuplicadosDeUnTerceroPruebas.cs` (nuevo); IT-995 `Pruebas/Integracion/Caja/VentaEnEsperaAlcancePruebas.cs` (nuevo); IT-996 `aplicacion/src/app/modulo-no-admitido/modulo-no-admitido.spec.ts` (nuevo) y `aplicacion/src/app/pantalla-pendiente/pantalla-pendiente.spec.ts`; IT-997 `refaccionarias-platform/docs/04-architecture/catalogo-api.md` (tras PR 809); IT-998 `docs/aceptacion/COBERTURA-PS-01-29-2026-12-26.md` (nuevo); IT-999 `docs/aceptacion/COBERTURA-PS-30-56-2026-12-26.md` (nuevo). IT-994 e IT-995 comparten carril de servidor, no archivos. Sugerencia de reparto para `lab-refax` (4 núcleos, 9 GB; una compleja de servidor a la vez): IT-994 y después IT-995, más IT-998 e IT-999 (solo lectura); IT-996 a un programador local de pantallas. IT-989 e IT-987 de la tanda anterior siguen asignadas a `lab-refax` por DEC-324.
+
+**Asignación de la octava tanda (coordinador, 2026-12-27):** IT-994 e IT-995 van a lab-refax (T-4, T-5); IT-996 la corre un programador local de pantallas (Haiku); IT-998 e IT-999 las corren revisores locales; IT-997 espera a que se fusione el PR 809 (reserva de catalogo-api.md). IT-1000 (etiqueta de enclave) tras fusionar el PR 768.
+
+**Novena tanda de fichas (planificador, 2026-12-26; IT-1001 a IT-1006; de las actas de IT-998 y IT-999, PR 816 y 817; archivos comprobados con `gh pr list --state open --json number,files` y `docs/estado.md`; disjuntas entre sí y con los PR abiertos; IT-1000 ya existe).** Sin FIS (DEC-310), sin duet ni reservas del VPS. Corrección al acta de IT-999: H-1 (PS-43) ya tenía pruebas de tipo falso y tamaño (`ArchivosYRespaldoPruebas.cs:109`); la ficha cubre solo el hueco real.
+| Ficha | Carril | Tipo | Programa / modelo | Estado |
+|---|---|---|---|---|
+| IT-1001 PS-43 en cargas de CORE: nombre con ruta, nombre físico, tope de petición, cuerpos límite (M1 a M5; Fiscal fuera, DEC-310) | `lab-refax` o local servidor | compleja (seguridad, solo prueba) | programador-1, Sonnet; revisor Sonnet + Opus | **lanzable YA** |
+| IT-1002 PS-39 acceso directo al archivo de la orden en las 8 entidades de TAL (parte A; M1 a M4) | `lab-refax` o local servidor | compleja (seguridad) | programador-1, Sonnet; revisor Sonnet + Opus | **parte A lanzable; parte B bloqueada por D-1** |
+| IT-1003 PS-30 la cuenta de operar no actualiza ni borra `tal_autorizacion` y afines (M1 a M3) | `lab-refax` o local servidor (MySQL) | compleja (seguridad, solo prueba) | programador-1, Sonnet; revisor Sonnet + Opus | **lanzable YA** |
+| IT-1004 PS-12 venta y cobro de POS con cliente, concepto, almacén, cotización, unidad y documento de OTRA empresa (dinero + aislamiento; M1 a M4) | `lab-refax` o local servidor (MySQL) | compleja (dinero, solo prueba) | programador-1, Sonnet; revisor Sonnet + Opus (Fable por módulo de dinero) | **lanzable YA** (si el código no rechaza: defecto, se detiene y pide decisión) |
+| IT-1005 PS-11 `empresaId`/`sucursalId` en el cuerpo de VEN, POS, INV, COM y FIN (M1 a M3) | `lab-refax` o local servidor | compleja (seguridad, solo prueba) | programador-1, Sonnet; revisor Sonnet + Opus | **lanzable YA** |
+| IT-1006 rutas `{id}` de TAL y AUT sin prueba de ajeno: lista exacta (acta; NO programación) | `lab-refax` o local | revisión sin código (seguridad) | revisor Sonnet (Opus si hueco alto) | **lanzable YA** |
+
+Reservas (todas archivos nuevos): IT-1001 `Pruebas/Integracion/Transversales/CargasDeArchivosHostilesPruebas.cs`; IT-1002 `Pruebas/Integracion/Taller/AccesoDirectoAlArchivoDeOrdenPruebas.cs`; IT-1003 `Pruebas/Integracion/Datos/AutorizacionDelClienteSoloInsercionPruebas.cs` y `Pruebas/Arquitectura/AutorizacionDelClienteDeclaracionPruebas.cs`; IT-1004 `Pruebas/Integracion/Caja/VentaYCobroConIdentificadoresAjenosPruebas.cs` (PR 690 toca otros archivos de Caja y Ventas); IT-1005 `Pruebas/Integracion/Transversales/EmpresaYSucursalEnElCuerpoPruebas.cs`; IT-1006 `docs/aceptacion/COBERTURA-RUTAS-ID-TAL-AUT-2026-12-26.md`.
+**Decisiones y preguntas de esta tanda:** **D-1 (PS-39, contradicción, no resuelta):** `pruebas-seguridad.md:69` dice 404 «sin permiso sobre la orden»; el código y `ArchivosDeHallazgoPruebas.cs:49` dan 403 sin el código de permiso y 404 con la orden no visible (SPEC-TAL-001:438 y :472 respaldan el 404 solo para orden ajena). Opción (a) aclarar PS-39 (documento) o (b) 404 también sin permiso (cambia `Archivos.cs` de CORE y es solicitud de cambio). **PS-33 (cadena movimiento, pago, comprobante, documento, usuario, terminal): sin ficha**; el acta no nombra tablas ni columnas de la cadena y primero hay que mapearla (propuesta: una ficha de revisión sin código que la levante). **PS-30 «autorización» en CORE (`core_autorizacion`)** cambia de estado por diseño: se cubre solo la del taller; ¿qué tabla quiere Ortega como «autorización del cliente» en CORE? **PS-50 (análisis estático, CodeQL u otro en la CI): pregunta de método para Ortega, sin ficha:** ¿se agrega, con qué herramienta y a qué costo de minutos de CI?
+
+**Decisión D-1 de IT-1002 (coordinador, 2026-12-27, delegación DEC-265):** se elige (a). Sin el código de permiso, el acceso directo a un archivo de TAL da 403; con la orden ajena o no asignada da 404 (SPEC-TAL-001:438 y :472, y el código y la prueba actuales). No se cambia CORE ni se abre solicitud de cambio. Se aclara PS-39 solo en el documento (`pruebas-seguridad.md:69`) dentro de IT-1002 parte B, que pasa a lanzable tras la parte A. Reversible por Ortega si prefiere (b).
+
+**Décima tanda de fichas (planificador, 2026-12-26; IT-1007 a IT-1011; del acta de IT-1006, PR 818; archivos comprobados con `gh pr list --state open --json number,files` y `docs/estado.md`; todos nuevos y disjuntos entre sí y con los PR abiertos, incluidos el PR 798/IT-970 y la reserva de IT-987).** Solo pruebas, sin FIS (DEC-310), sin duet ni reservas del VPS. Validación local con `semaforo-local.sh` (DEC-327; en lab-refax `probar.sh`, DEC-325) antes de la CI. Si un caso da 2xx con recurso ajeno, el programador se detiene y reporta defecto con `archivo:línea`.
+| Ficha | Carril | Tipo | Programa / modelo | Estado |
+|---|---|---|---|---|
+| IT-1007 orden ajena en `cobro-complementario`, `pasar-a-credito`, `entregar`, `reingresos`, `autorizaciones` POST y `clasificar-consumo` (M1 a M7) | `lab-refax` o local servidor | compleja (seguridad y dinero, solo prueba) | programador-1, Sonnet; revisor Sonnet + Opus | **lanzable YA** |
+| IT-1008 orden ajena en presupuesto y líneas: `presupuestos`, `lineas` POST/PUT/DELETE, `enviar`, `descartar`, `atender`, `cancelar` línea (M1 a M9) | `lab-refax` o local servidor | compleja (seguridad y dinero, solo prueba) | programador-1, Sonnet; revisor Sonnet + Opus | **lanzable YA** — **FUSIONADA (PR 841)** |
+| IT-1009 orden ajena en surtido: `solicitudes-surtido`, `entregas`, `devoluciones`, `ajustar-requerido`, `sustituir`, `completar-reservas` (M1 a M7) | `lab-refax` o local servidor | compleja (seguridad e inventario, solo prueba) | programador-1, Sonnet; revisor Sonnet + Opus | **lanzable YA** — **FUSIONADA (PR 838)** |
+| IT-1010 AUT: PUT `vinculos`, `numeros-alternos` y `unidades/{id}/vehiculo` con recurso de otra empresa (M1 a M5) | local servidor | compleja (seguridad, solo prueba) | programador-1, Sonnet; revisor Sonnet | **lanzable YA** |
+| IT-1011 TAL: orden de OTRA EMPRESA en las rutas de dinero (ligada a PS-10; M1 a M8) | `lab-refax` o local servidor | compleja (seguridad y dinero, solo prueba) | programador-1, Sonnet; revisor Sonnet + Opus | tras IT-1007 (misma técnica; revisar en el mismo paquete) |
+
+Reservas (archivos nuevos): IT-1007 `Pruebas/Integracion/Taller/OrdenAjenaEnRutasDeDineroYCierrePruebas.cs`; IT-1008 `Pruebas/Integracion/Taller/OrdenAjenaEnPresupuestoYLineasPruebas.cs`; IT-1009 `Pruebas/Integracion/Taller/OrdenAjenaEnSurtidoDeRefaccionesPruebas.cs`; IT-1010 `Pruebas/Integracion/Automotriz/RecursosDeOtraEmpresaEnReferenciasYVehiculoPruebas.cs`; IT-1011 `Pruebas/Integracion/Taller/OrdenDeOtraEmpresaEnRutasDeDineroPruebas.cs`. Comparten carril de servidor, no archivos. Quedan sin ficha las prioridades 4 y 5 restantes del acta (actividades, hallazgos, listas y campos PUT, `retirar`, y las lecturas): media y baja, para una tanda posterior.
+
+| IT-1012 TAL: `UltimoNumeroDeEventoAsync` único con alcance y alcance en los `MAX(numero)` de hallazgos y líneas (O de las revisiones de IT-970; M1 a M9) | local servidor o `lab-refax` | compleja (aislamiento y concurrencia) | programador-1, Sonnet; revisor Sonnet + Opus | **tras fusionar el PR 798**; reserva futura (Taller.Aplicacion/*), no registrada aún en `estado.md` — **FUSIONADA (PR 910)** |
+
+**Fichas del acta de IT-977 (planificador, 2026-12-26; PR 819).** IT-971 A NO cubre M1 de IT-977 (su prueba es del procesador de fondo, no de `PorIdAsync` por HTTP); por eso IT-1013. Para IT-971 A, sin cambiar su reserva: incluir como aserción que debe morir la M1 de IT-977 (quitar `AND empresa_id = @e` en `Exportaciones.cs:40`) solo si IT-1013 no se fusiona antes; el coordinador la anota en `para-vps.md`.
+| Ficha | Carril | Tipo | Programa / modelo | Estado |
+|---|---|---|---|---|
+| IT-1013 REP: exportación de otra empresa da 404 al consultar, descargar y cancelar (M1 a M3) | local servidor o `lab-refax` | compleja (seguridad, solo prueba) | programador-1, Sonnet; revisor Sonnet | **lanzable YA**; reserva `Pruebas/Integracion/Reportes/ExportacionDeOtraEmpresaPruebas.cs` (nuevo) |
+| IT-1014 CI: `pruebas.yml` corre también `Pruebas/Arquitectura` (`backend.yml` ya la corre; N1) | local | simple | programador-2, Haiku; coordinador fusiona con CI verde | **lanzable YA**; reserva `.github/workflows/pruebas.yml` |
+
+
+**Tanda de fichas del servidor (planificador, 2026-12-27; IT-1040 a IT-1047; huecos de volumen, idempotencia, mutaciones de dinero, migraciones y contratos; no incluye «recurso ajeno», que es de IT-1016 a IT-1023).** Cotejo contra `main`: hay volumen de importación de TER pero no de búsqueda; de INV, kárdex pero no conteos (`ConteosCortePruebas.cs:309` usa 200 líneas); de CORE, ninguno de bitácora (`accion` sin índice); `cuerpo_distinto` sin prueba en COM, VEN, FIS ni TAL; sin barrido de mutaciones de VEN, POS ni FIN; los guiones `core/0007`, `core/0009` y `syn/0004` reescriben datos sin prueba con base poblada. Las pruebas de volumen salen omitidas sin su variable `PLATAFORMA_VOLUMEN_*`: IT-1047 las agrega a `volumen.yml`.
+| Ficha | Asiento sugerido | Clasificación | Dependencia |
+|---|---|---|---|
+| IT-1040 volumen de búsqueda y listas de TER (200,000 terceros; M1 a M5) | `lab-refax` (local con `PLATAFORMA_VOLUMEN_TER=1`) | compleja (solo prueba) | ninguna; primera en `lab-refax` |
+| IT-1041 volumen de conteos y traspasos de INV (30,000 líneas; M1 a M6) | `lab-refax` | compleja (inventario, solo prueba) | tras IT-1040 (una compleja a la vez en `lab-refax`) |
+| IT-1042 volumen de bitácora y autorizaciones de CORE (1,000,000 de filas; M1 a M5) | `lab-refax` | compleja (solo prueba) | tras IT-1041 |
+| IT-1043 misma clave con otro cuerpo en rutas de dinero de COM, VEN, FIS y TAL (M1 a M4) | VPS (GitHub) o `lab-refax` | compleja (dinero, solo prueba) | ninguna; revisor Sonnet y Opus |
+| IT-1044 barrido de 9 mutaciones de dinero de VEN, POS y FIN con la CI | VPS (revisor) | revisión sin código | tras IT-976 e IT-977 (carga de GitHub) |
+| IT-1045 migraciones que reescriben datos con base poblada y repetición (core/0007, core/0009, syn/0004; M1 a M5) | `lab-refax` o VPS | compleja (solo prueba) | ninguna; no toca `ven/0018` (PR 690) |
+| IT-1046 cotejo de permiso, idempotencia y errores de 174 rutas de COM, VEN, POS, FIN e INV (acta) | VPS (revisor) | revisión sin código | ninguna (anotar si cotejó contra PR 809 y 814 abiertos) |
+| IT-1047 agregar las tres pruebas de volumen a la matriz de `volumen.yml` | VPS o local | simple (Haiku; coordinador fusiona con CI verde) | tras fusionar IT-1040, IT-1041 e IT-1042 |
+
+Reservas (nuevas, disjuntas): ver `docs/estado.md` («Reservas de IT-1040 a IT-1047»). Necesita spec: ninguna; los tiempos de IT-1041 e IT-1042 no tienen NFR aprobado y se miden y proponen (decisión del coordinador).
+
+**Tanda de fichas del carril duet (planificador, 2026-12-27; IT-1030 a IT-1036; fichas escritas, sin lanzar; archivos comprobados con `gh pr list --state open --json number,files` y `docs/estado.md`).**
+| Ficha | Carril | Clasificación | Dependencia |
+|---|---|---|---|
+| IT-1030 pruebas de la paleta de comandos (Ctrl K): teclado, foco, aria, vacío | duet | compleja acotada (revisor Haiku) | ninguna |
+| IT-1031 rutas de Reportes: bandera `rep`, permiso y reporte inexistente | duet | compleja acotada (revisor Haiku) | ninguna |
+| IT-1032 textos en español de 4 códigos de error sin texto (P-19) | duet | simple (Haiku, sin revisor) | ninguna |
+| IT-1033 foco visible del portal con `--focus` (hoy `--focus-ring`, inexistente) | duet | simple (Haiku, sin revisor) | ninguna; avisa choque con la regla nueva de IT-916 |
+| IT-1034 accesibilidad de diálogos y paneles de Caja (axe, foco, Esc) | duet | compleja (dinero; revisor Sonnet) | ninguna |
+| IT-1035 el recorrido `rediseno` enciende `fis` y recorre Fiscal | duet | compleja acotada (revisor Haiku) | cierre de IT-905 |
+| IT-1036 el recorrido `rediseno` mira el tema oscuro (fondos claros, contraste) | duet | compleja acotada (revisor Haiku) | IT-1035 fusionada; cierre de IT-905 |
+
+**Undécima tanda de fichas (planificador, 2026-12-27; IT-1016 a IT-1023; todas solo pruebas nuevas; fuentes: acta IT-1006, actas PS-01–29 y PS-30–56; sin FIS ni PS-50; archivos nuevos y disjuntos de todo PR abierto y reserva; fichas escritas, sin lanzar).**
+| Ficha | Asiento sugerido | Clasificación | Dependencia |
+|---|---|---|---|
+| IT-1016 TAL orden ajena en escrituras de actividades (filas 21, 22, 24-27; empresa y sucursal; M1-M5) | `lab-refax` | compleja (seguridad) | tras fusionar PR 829 |
+| IT-1017 TAL orden ajena en hallazgos GET/PUT/descartar y retiro de asignación (filas 10, 44, 46, 47) | `win-claude` | compleja (seguridad) | tras fusionar PR 829 |
+| IT-1018 TAL orden ajena en lecturas con importes (filas 30, 32, 33, 36, 55-57) | `lab-refax` | compleja (seguridad e importes) | tras fusionar PR 829 |
+| IT-1019 TAL listas de verificación y campos de recepción de otra empresa (filas 38-41) | VPS (CI) | compleja (seguridad) | ninguna |
+| IT-1020 AUT lecturas de partes y ficha con recurso de otra empresa (filas 4, 5) | local (Mac) | compleja (seguridad) | ninguna |
+| IT-1021 PS-33 cadena movimiento, pago y comprobante hasta documento, usuario y terminal (sin FIS) | `win-claude` o local | compleja (dinero e inventario) | ninguna — **FUSIONADA (PR 848)** |
+| IT-1022 PS-29 refacción propuesta o rechazada por HTTP: 422 sin movimiento | local (Mac) | compleja (inventario) | ninguna (no choca con IT-1009) |
+| IT-1023 PS-26 parámetro de calidad: el ejecutor aprueba apagado, no encendido | VPS (CI) | compleja (autorización; prioridad baja) | ninguna |
+
+Reservas (archivos nuevos): ver `docs/estado.md`, línea «Reservas de IT-1016 a IT-1023».
+
+## Orden por frente (coordinador, 2026-12-28; fichas IT-1066 a IT-1149; reservas en `docs/estado.md`, línea «Reservas de las fichas IT-1066 a IT-1149»; choques en «Choques detectados»)
+
+Orden tomado de los canales `para-vps.md`, `para-duet.md`, `para-lab-refax.md` y `para-win-claude.md` y de las colas `cola-taller-encendido`, `cola-licencias-emision`, `cola-noche-infra` y `cola-noche-servidor` (2026-12-28). Donde el canal aún no asigna la ficha, va el frente sugerido por su cola (marcado «sugerido»). † = ficha todavía no en `main`. Sin ficha en ninguna rama, no listadas: IT-1080 (lab-refax) e IT-1119 (VPS); IT-1150 a IT-1169 (manual de usuario) están en el PR 894, aún no en `main`. Cada frente conserva al menos 2 fichas por delante.
+
+**VPS (integración en GitHub, DEC-298; pantallas y servidor)**
+| Orden | Ficha | Tipo | Depende de | Estado |
+|---|---|---|---|---|
+| 1 | IT-1120 presupuesto por vehículo (AUT) y compatibilidad por línea | pantallas | — | lanzable ya |
+| 2 | IT-1121 técnico y almacén por línea | pantallas | IT-1120; Q-1121-a/b | en cola |
+| 3 | IT-1123 encender Taller (bandera compilada) | pantallas | IT-1120, 1121 y 1122 fusionadas | en cola |
+| 4 | IT-1125 documentos: Taller encendido | documento | IT-1123 | en cola |
+| 5 | IT-1090 lecturas de COM ajenas | pruebas servidor | — | en cola |
+| 6 | IT-1092 lecturas de VEN ajenas (Opus) | pruebas servidor | — | en cola |
+| 7 | IT-1094 POS por identificador (Opus) | pruebas servidor | — | en cola |
+| 8 | IT-1096 opciones de filtros de REP | pruebas servidor | — | en cola |
+| 9 | IT-1098 topes de cuerpo y 413 | pruebas servidor | — | en cola |
+| 10 | IT-1081† `MAX(numero)` de TAL con alcance | pruebas servidor | tras IT-1090 a 1098 | ficha en PR 879 |
+| 11 | IT-1141 licencias: documento y firmador (dominio) | servidor | puerta DEC-336 c (fase 3) | sugerido |
+| 12 | IT-1143 tablas de emisión de licencias | servidor | IT-1141; PR 778 | sugerido |
+| 13 | IT-1145 emitir, renovar, sustituir y revocar (Opus) | servidor | IT-1141, 1143 y 1144 | sugerido |
+| 14 | IT-1146 rutas `/portal/licencias` | servidor | IT-1145; PR 778 y 809 | sugerido |
+| 15 | IT-1148 pantalla «Licencias» del portal | pantallas | IT-1146 y 1147; PR 763 | sugerido |
+| 16 | IT-1149 entrega por latido (Opus) | servidor | IT-1145; IT-858 a 860 | sugerido |
+| 17 | IT-1182 volumen de garantías, expediente de la unidad y «mis actividades» del taller (número fijo de consultas por página) | pruebas servidor | solo si cabe antes de las 11:55 CDMX | en cola (ficha en el PR 928). Nota: el umbral de 2 s de NFR-REN-05 solo se mide y se anota; la prueba va en la batería normal, no en `volumen.yml` |
+| — | IT-1181 cotejo de §2, §4.1, §5, §6 y §7 de SPEC-INS-001 contra las pruebas del instalador de sucursal (acta); IT-1185 herramienta que lista las fichas sin dueño, sin rama y sin PR | acta / herramienta | — | sin dueño: win-claude está en pausa por orden de Ortega (2026-12-28 13:16Z); no asignar hasta que él lo reanude (fichas en el PR 928) |
+
+**win-claude (PC Windows, Docker local, DEC-328/331)**
+| Orden | Ficha | Tipo | Depende de | Estado |
+|---|---|---|---|---|
+| 1 | IT-1079† terceros: volumen y duplicados | servidor | PR 866/868/869 | PR 886 en revisión |
+| 2 | IT-1118† alta de teléfonos y tabletas en PCs | pantallas y servidor | PR 766 e IT-855; IT-1072 de duet | ficha en rama |
+| 3 | IT-1133 cotejo de mensajes del instalador de Windows | acta | — | en cola — **FUSIONADA (PR 906)** |
+| 4 | IT-1132 cortafuegos de Windows | instalador (prueba) | — | en cola |
+| 5 | IT-1130 guía de instalación en Windows | documento | — | en cola — **FUSIONADA (PR 903)** |
+| 6 | IT-1131 guía de solución de problemas | documento | mejor tras IT-1133 | en cola — **FUSIONADA (PR 904)** |
+| 7 | IT-1134 CI: imagen de MySQL con reintentos | CI | IT-1082 fusionada | en cola |
+| 8 | IT-1077† guardas de dos UPDATE de TAL | pruebas servidor | PR 798 (fusionado) | ficha en rama |
+| 9 | IT-1095 FIN por pagar ajeno (Opus) | pruebas servidor | — | reasignada desde lab-refax |
+| 10 | IT-1097 CAT precios y escrituras ajenas (Opus) | pruebas servidor | — | reasignada desde lab-refax |
+| 11 | IT-1099 paginación extrema | pruebas servidor | — | reasignada desde lab-refax |
+| 12 | IT-1122 Taller en tableta | pantallas (CSS) | — | en cola |
+| 13 | IT-1124 instaladores: Taller encendido | instalador | se fusiona tras IT-1123; LEEME tras PR 777 | en cola |
+| 14 | IT-1126 humo con Taller encendido | instalador | IT-1123 y PR 786 | en cola |
+| 15 | IT-1140 licencias: ceremonia de llaves | documento | puerta DEC-336 c | sugerido |
+| 16 | IT-1142 licencias: herramienta fuera de línea | servidor | IT-1141 | sugerido |
+| — | IT-1078† puertas del instalador con grep portable; IT-1070, 1071, 1073, 1074 pruebas de aislamiento (entregadas, en revisión o aceptadas); IT-1066†, 1067†, 1069† volumen de conteos, traspasos y bandeja de autorizaciones (asiento inferido por los mensajes del canal; sin orden explícita) | varias | ver ficha | ver canal |
+
+**lab-refax (Linux, valida en local, DEC-324/325)**
+| Orden | Ficha | Tipo | Depende de | Estado |
+|---|---|---|---|---|
+| 1 | IT-1138 humo del central después de instalar | instalador (prueba) | — | en cola |
+| 2 | IT-1137 cotejo CA-1 a CA-12 de SPEC-INS-002 | acta | — | en cola — **FUSIONADA (PR 915)** |
+| 3 | IT-1136 guion para Ortega: central en modo pruebas | documento | — | en cola |
+| 4 | IT-1139 herramienta para leer fallas de la CI | herramienta | — | en cola |
+| 5 | IT-1135 borrador de enmienda de SPEC-INS-002 | documento | fase 1 generada (DEC-334) | en cola — **FUSIONADA (PR 919)** |
+| 6 | IT-1091 COM escrituras sobre documento ajeno (Opus) | pruebas servidor | — | en cola |
+| 7 | IT-1093 VEN escrituras sobre documento ajeno (Opus) | pruebas servidor | tras IT-1091 | en cola |
+| 8 | IT-1144 licencias: llave de emisión por configuración | servidor | IT-1141 | sugerido |
+| 9 | IT-1147 licencias: plantillas del central | servidor | IT-1143 y 1146 | sugerido |
+| 10 | IT-1180 los teléfonos y tabletas cuentan dentro del tope `pcs` de la licencia (prueba de DEC-336 b) | pruebas servidor | tras sus entregas actuales | en cola (fichas en el PR 928) |
+| 11 | IT-1184 cotejo de CA-314-01 a CA-314-13 y M-314-1 a M-314-4 de SPEC-SYN-001 (equipos, teléfonos y tabletas) contra las pruebas (acta) | acta | tras IT-1180 | en cola (fichas en el PR 928) |
+| 12 | IT-1183 herramienta que lista las rutas con identificador sin prueba de recurso de otra empresa u otra sucursal | herramienta | tras IT-1184 | en cola (fichas en el PR 928) |
+
+**duet (solo lo ya autorizado por Ortega)**
+| Orden | Ficha | Tipo | Depende de | Estado |
+|---|---|---|---|---|
+| 1 | IT-1072 recorrido «pcs» (con el scroll horizontal de PCs) | recorrido | — | en curso; no abrir PR con «pcs» en rojo |
+| 2 | IT-1128 capturas móviles para la guía IT-856 | recorrido | PR 887 y 766 fusionados (preparar leyendo la rama) | en cola |
+| 3 | IT-1075 recorrido «equipo» | recorrido | tras IT-1072 | en cola |
+| 4 | IT-1076 recorrido «detalles-rediseno» | recorrido | tras IT-1075 | en cola |
+
+**Aviso de choques:** las reservas compartidas entre fichas (`recorrido.mjs`, `recorridos.yml`, `volumen.yml`, `taller/LEEME.md`, los LEEME de CORE y del central, `catalogo-api.md`) están en «Choques detectados» de `docs/estado.md`; no se lanzan a la vez las fichas que las comparten.
+
+## Orden vigente por frente (coordinador, 2026-12-28 ~20:10Z; sustituye a las tablas de arriba donde difieran; tomado de los últimos mensajes de `para-<frente>.md` en `origin/canal-*`)
+
+Reservas en `docs/estado.md`, línea «Reservas de IT-1180 a IT-1207». Títulos tomados de cada ficha. † = ficha todavía no en `main`.
+
+**win-claude (reanudado a las 15:02Z; la pausa de las 13:16Z quedó resuelta)**
+| Orden | Ficha | Estado |
+|---|---|---|
+| 1 | IT-1123 Encender Taller en todos los paquetes (bandera `taller` compilada en `true`) | PR 956 en CI; `recorridos: equipo` en rojo, diagnosticar |
+| 2 | IT-1124 Instaladores: la instalación normal deja Taller encendido (sin `banderas.json`), y la guarda que lo comprueba | PR 954 pasa; se fusiona tras 956 |
+| 3 | IT-1126 Humo después de instalar: la instalación normal sirve la web con Taller encendido y sin `banderas.json` | cuando 786 y 1123 estén |
+| 4 | IT-1192 Windows: un respaldo que no pasa su verificación cuenta como fallido | rama; tras fusionar PR 948 |
+| 4 | IT-1194 Windows: la autoridad y el certificado con nombres e IP distintos de localhost y 127.0.0.1 | rama; tras PR 948 |
+| 4 | IT-1198 Windows: reinstalar con el certificado del servidor a 29 días lo renueva | sin rama; tras PR 948 |
+| 4 | IT-1199 Windows: negativas del instalador sin prueba (sin administrador, sistema no soportado, N-01) | sin rama; tras PR 948 |
+| 5 | IT-1195 Análisis de secretos sobre el paquete de sucursal desempacado | † tras IT-1134 (PR 911) |
+| — | IT-1118 Alta de teléfonos y tabletas en Administración > PCs | ciclo 2 PASA; se fusiona DESPUÉS de IT-1119 |
+| — | IT-1180 Los teléfonos y tabletas cuentan dentro del tope `pcs` de la licencia (prueba de DEC-336 b) | PASA; falta PR en borrador y CI filtrada |
+| — | IT-1206 `GET /tal/garantias` sin N+1 (lecturas de unidades en lote por contrato de TER) | † ficha en PR 964, lista con 3 ajustes; programar tras su revisión |
+| 6 | IT-1182 Volumen de garantías, expediente de la unidad y «mis actividades» del taller (pasó del VPS; tras 1206 y 1207) | rama `iter/IT-1182-volumen-garantias-expediente`; se fusiona después de IT-1206 |
+| — | IT-1207 «mis actividades» del taller (7 786 ms con 3 000 actividades) | ficha por escribir (win-claude); sin archivo aún |
+| — | IT-1188 `pagina` ≤ 0 llega a desplazamiento 0 (o a 400) en los 5 archivos de IT-1170, con prueba; IT-1191 y IT-1193 | PR 949, 948 y 951 abiertos, listos o en revisión |
+
+**duet**
+| Orden | Ficha | Estado |
+|---|---|---|
+| 1 | IT-1204 Taller en teléfono de 390 px: recepción, hallazgos, trabajos, calidad y entrega (FR-TAL-048) | rama existente; sin dependencias |
+| 2 | IT-1150 Manual de usuario: infraestructura (índice, plantillas, guía de estilo, comprobación, datos y capturas), partes A y V (la B es de win-claude) | rama `iter/IT-1150-manual-infra` |
+| 3 | IT-1035 El recorrido `rediseno` recorre de verdad las pantallas de Fiscal (enciende `fis` en su copia) | en cola |
+| 4 | IT-1203 Taller por la interfaz: recorrido de ejemplo §14.1 (surtido parcial y pieza que se repone) | tras 952, 956 y 958 (958 ya fusionado) |
+| 5 | IT-1205 Taller por la interfaz: recorrido de ejemplo §14.2 (ampliación, pieza sustituida y anticipo) | tras IT-1203 |
+| — | PR 952 (IT-1076) conflictúa con `main`: resolver y relanzar `detalles-rediseno` + `movil` | previo al orden |
+
+**lab-refax (Linux, valida en local, DEC-324/325)**
+| Orden | Ficha | Estado |
+|---|---|---|
+| 1 | IT-1018 TAL: orden ajena en lecturas con importes (autorizaciones, calcular, entrega, comprobante, presupuestos), ciclo 2 | PR 924 |
+| 2 | IT-1183 Herramienta que lista las rutas con identificador que no tienen prueba de recurso de otra empresa u otra sucursal | sin rama |
+| 3 | IT-1200 El perfil de iOS se descarga una sola vez y vence a los 5 minutos | ficha en `main` |
+| 4 | IT-1201 Revocar un teléfono por la ruta de administración | ficha en `main` |
+| 5 | IT-1202 Una sucursal activa una versión firmada con la clave que generan los instaladores | ficha en `main` |
+| 6 | IT-1097 CAT, precios de sucursal y escrituras por ruta del catálogo con recurso de OTRA EMPRESA / OTRA SUCURSAL | en cola |
+| 7 | IT-1095 Cuentas por pagar de FIN con recurso de OTRA EMPRESA / OTRA SUCURSAL | en cola |
+| 8 | IT-1099 PS-46, paginación con tamaños extremos en TODAS las listas | en cola |
+| — | IT-1171 lote C ya NO es suyo (el VPS lo terminó) | — |
+
+**VPS (cierre; sin tareas nuevas desde 11:55 CDMX)**
+| Orden | Ficha | Estado |
+|---|---|---|
+| 1 | IT-1119 La activación por navegador de un equipo PC rechaza el código emitido para un teléfono o tableta (hallazgo P5) | PRIORIDAD ALTA: PR en borrador y CI hoy; IT-1118 espera |
+| 2 | IT-1098 Inventario de topes de cuerpo de TODAS las rutas de escritura (sucursal y central) y corte en 413 por módulo | PR y CI ya; va antes de IT-1171 |
+| 3 | IT-1090 (fusionada, PR 957), IT-1092, IT-1094, IT-1096 y IT-1129 (la cola fiscal reintenta la toma ante un interbloqueo; 2.ª revisión Opus) | CI filtrada en paralelo; PR 961, 963, 960 y 962 abiertos |
+| 4 | IT-1171 A → B → C: toda ruta de escritura declara su tope de cuerpo (el lote C ya está terminado) | tras IT-1098; cada uno sobre `main` con el anterior fusionado |
+| 5 | IT-1173 El registro de acceso no debe guardar la ficha de descarga del móvil (hallazgo B1) | decidido (b); reserva ampliada a `AnfitrionSucursal.cs` |

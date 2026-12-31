@@ -129,7 +129,7 @@ public sealed class CancelarOrden(
             filas.Add(new ConsumoNoCobradoDto(id, ordenId, c.LineaId!.Value, c.Cantidad!.Value, Cancelacion.ClasificacionApi(clasificacion), motivo, autorizada.Valor, ahora));
         }
 
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar(
             "consumo_clasificado",
             new ContextoDeCambio(
@@ -256,7 +256,7 @@ public sealed class CancelarOrden(
             $"UPDATE tal_asignacion SET hasta = @ahora, motivo_cambio = @m, {Utiles.AsignacionDeCambio} WHERE orden_id = @o AND hasta IS NULL AND empresa_id = @e AND sucursal_id = @s", ct,
             Utiles.Origen(actor, ahora).Con(("@m", motivo), ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
 
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         var cambio = dominio.CambiarEstado(
             EstadosDeOrden.Cancelada, "cancelar",
             new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, motivo, JsonSerializer.Serialize(new { lineasCanceladas = canceladas }), autorizacionId));

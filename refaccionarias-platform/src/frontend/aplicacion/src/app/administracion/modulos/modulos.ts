@@ -40,7 +40,7 @@ type Accion = 'habilitar' | 'deshabilitar';
       </header>
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para habilitar módulos">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para habilitar módulos">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {

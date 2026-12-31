@@ -163,7 +163,7 @@ const TONO_DE_ESTADO = {
           }
           <ui-selector
             etiqueta="Motivo por el que se pierde"
-            marcador="Elige un motivo"
+            marcador="Elija un motivo"
             [opciones]="opcionesDeMotivo()"
             [error]="errorMotivo()"
             [(valor)]="motivoId"
@@ -336,7 +336,7 @@ export class CotizacionDetalle {
   protected async perder(c: Cotizacion): Promise<void> {
     const motivoId = this.motivoId();
     if (!motivoId) {
-      this.errorMotivo.set('Elige el motivo por el que se pierde la cotización.');
+      this.errorMotivo.set('Elija el motivo por el que se pierde la cotización.');
       return;
     }
     this.errorMotivo.set(null);
@@ -376,12 +376,12 @@ export class CotizacionDetalle {
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para consultar cotizaciones"
+      tituloSinPermiso="No tiene permiso para consultar cotizaciones"
       [revision]="revision()"
       [habilitada]="fechasValidas()"
       [mensajeSinFiltro]="periodo().aviso"
       tituloVacio="No hay cotizaciones con esos filtros"
-      descripcionVacio="Cambia los filtros o guarda una cotización desde el mostrador."
+      descripcionVacio="Cambie los filtros o guarde una cotización desde el mostrador."
       elementos="cotizaciones"
       (activar)="ver($event)"
     >
@@ -433,7 +433,7 @@ export class CotizacionDetalle {
             Solo las mías
           </label>
         } @else {
-          <p class="texto" data-solo-las-suyas>Aquí ves solo las cotizaciones que tú creaste.</p>
+          <p class="texto" data-solo-las-suyas>Aquí ve solo las cotizaciones que usted creó.</p>
         }
       </div>
     </app-lista-inv>

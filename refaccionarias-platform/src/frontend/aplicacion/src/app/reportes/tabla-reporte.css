@@ -1,8 +1,4 @@
 :host {
-  /* Capas locales de la tabla: el encabezado sobre la primera columna, y ambos sobre las celdas. */
-  --capa-1: 1;
-  --capa-2: 2;
-  --capa-3: 3;
   display: flex;
   flex-direction: column;
   flex: 0 0 auto;
@@ -44,11 +40,11 @@ td {
 thead th {
   position: sticky;
   top: 0;
-  z-index: var(--capa-2);
+  z-index: var(--z-tabla-encabezado);
   background: var(--surface-2);
   color: var(--text-3);
   font: var(--text-label);
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 
@@ -56,12 +52,12 @@ th:first-child,
 td:first-child {
   position: sticky;
   left: 0;
-  z-index: var(--capa-1);
+  z-index: var(--z-tabla-columna);
   border-right: 1px solid var(--border);
 }
 
 thead th:first-child {
-  z-index: var(--capa-3);
+  z-index: var(--z-tabla-esquina);
 }
 
 [data-tipo='importe'],
@@ -127,14 +123,14 @@ tbody tr:focus-visible {
 tfoot td {
   position: sticky;
   bottom: 0;
-  z-index: var(--capa-2);
+  z-index: var(--z-tabla-encabezado);
   background: var(--surface-2);
   border-top: 1px solid var(--border-strong);
   font-weight: 600;
 }
 
 tfoot td:first-child {
-  z-index: var(--capa-3);
+  z-index: var(--z-tabla-esquina);
 }
 
 .enlace {

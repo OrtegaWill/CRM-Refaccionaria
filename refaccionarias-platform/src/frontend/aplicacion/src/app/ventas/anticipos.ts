@@ -35,7 +35,7 @@ export const ESTADOS_DE_ANTICIPO = {
 } as const;
 
 const SIN_CONFIRMAR =
-  'Hay un anticipo sin confirmar. No recibas otro hasta saber si ese quedó registrado.';
+  'Hay un anticipo sin confirmar. No reciba otro hasta saber si ese quedó registrado.';
 
 /**
  * Anticipos (IT-101; SPEC-VEN-003 §5.1): consultar, recibir en caja y abrir uno para devolverlo. Recibir usa el mismo envío
@@ -58,7 +58,7 @@ const SIN_CONFIRMAR =
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para los anticipos"
+      tituloSinPermiso="No tiene permiso para los anticipos"
       [revision]="revision()"
       tituloVacio="No hay anticipos"
       descripcionVacio="Los anticipos que se reciban en caja aparecen aquí."

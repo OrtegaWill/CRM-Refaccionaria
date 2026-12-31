@@ -27,7 +27,6 @@ const porVer = () => TestBed.runInInjectionContext(() => new ReembolsosPorVer())
 const PAGOS = `${POS}/reembolsos/pagos-reembolsables`;
 const REEMBOLSOS = `${POS}/reembolsos`;
 const CALCULAR = `${VEN}/devoluciones/calcular`;
-const esperarMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const BANDERAS = { banderas: { venPos: true, devoluciones: true, anticipos: true } };
 const MOTIVO = {
   id: 'mo-1',
@@ -201,8 +200,7 @@ describe('IT-166 BR-VEN-009 (C7): devolver con reembolso y cerrar sin imprimir',
     c.destinos.set({ 'l-1': 'vendible' });
     escribir(el.querySelector('[data-devolver]'), '1');
     await asentar(f);
-    await esperarMs(300);
-    ctl.expectOne(CALCULAR).flush(CALCULO);
+    (await vi.waitFor(() => ctl.expectOne(CALCULAR))).flush(CALCULO);
     await asentar(f);
     if (resolucion === 'reembolso') {
       ctl
@@ -249,8 +247,10 @@ describe('IT-166 BR-VEN-009 (C7): devolver con reembolso y cerrar sin imprimir',
     expect(region.textContent?.trim()).toBe('');
     escribir(el.querySelector('[data-devolver]'), '0.5');
     await asentar(f);
-    await esperarMs(300);
-    ctl.expectOne(CALCULAR).flush({ ...CALCULO, importeDevolucion: 58.75 });
+    (await vi.waitFor(() => ctl.expectOne(CALCULAR))).flush({
+      ...CALCULO,
+      importeDevolucion: 58.75,
+    });
     await asentar(f);
     expect(el.querySelector('[data-anuncio-devolucion]')).toBe(region);
     expect(region.textContent).toMatch(/Se devuelve .*58\.75/);
@@ -406,7 +406,8 @@ describe('IT-350 SPEC-VEN-003 §5.1: almacén de regreso y destinos', () => {
     const elegir = async (etiqueta: string, v: string) => {
       selector(etiqueta)!.valor.set(v);
       await asentar(f);
-      await esperarMs(300);
+      // El cálculo sale tras el rebote: se espera la petición, no un tiempo fijo.
+      return vi.waitFor(() => ctl.expectOne(CALCULAR));
     };
     return { ctl, f, el: f.nativeElement as HTMLElement, selector, elegir };
   }
@@ -423,9 +424,9 @@ describe('IT-350 SPEC-VEN-003 §5.1: almacén de regreso y destinos', () => {
     c.resolucion.set(resolucion);
     c.motivoId.set('mo-1');
     escribir(m.el.querySelector('[data-devolver]'), '1');
-    await m.elegir(DESTINO, 'noVendible');
+    const primero = await m.elegir(DESTINO, 'noVendible');
     expect(m.selector(ALMACEN)).toBeUndefined();
-    m.ctl.expectOne(CALCULAR).flush(SIN_ALMACEN, NO_PROCESABLE);
+    primero.flush(SIN_ALMACEN, NO_PROCESABLE);
     await asentar(m.f);
     m.ctl.expectOne((r) => r.url === `${INV}/almacenes`).flush(pagina(ALMACENES));
     await asentar(m.f);
@@ -442,8 +443,7 @@ describe('IT-350 SPEC-VEN-003 §5.1: almacén de regreso y destinos', () => {
           .map((o) => o.valor),
       ).toEqual(['al-n1', 'al-n2']);
       expect(await violacionesAxe(m.el)).toEqual([]);
-      await m.elegir(ALMACEN, 'al-n2');
-      const calculo = m.ctl.expectOne(CALCULAR);
+      const calculo = await m.elegir(ALMACEN, 'al-n2');
       expect(calculo.request.body.lineas).toEqual([{ ...LINEA, almacenId: 'al-n2' }]);
       calculo.flush(CALCULO);
       await asentar(m.f);
@@ -464,20 +464,16 @@ describe('IT-350 SPEC-VEN-003 §5.1: almacén de regreso y destinos', () => {
 
   it('D-2: al cambiar el destino se olvida el almacén elegido, que era de otro tipo', async () => {
     const m = await hastaPedirAlmacen('saldoFavor');
-    await m.elegir(ALMACEN, 'al-n1');
-    m.ctl.expectOne(CALCULAR).flush(CALCULO);
+    (await m.elegir(ALMACEN, 'al-n1')).flush(CALCULO);
     await asentar(m.f);
-    await m.elegir(DESTINO, 'vendible');
+    const nuevo = await m.elegir(DESTINO, 'vendible');
     expect(m.selector(ALMACEN)).toBeUndefined();
-    expect(m.ctl.expectOne(CALCULAR).request.body.lineas).toEqual([
-      { ...LINEA, destino: 'vendible' },
-    ]);
+    expect(nuevo.request.body.lineas).toEqual([{ ...LINEA, destino: 'vendible' }]);
   });
 
   it('D-2: si el registro pide otro almacén, el elegido que ya no está activo se descarta', async () => {
     const m = await hastaPedirAlmacen('saldoFavor');
-    await m.elegir(ALMACEN, 'al-n1');
-    m.ctl.expectOne(CALCULAR).flush(CALCULO);
+    (await m.elegir(ALMACEN, 'al-n1')).flush(CALCULO);
     await asentar(m.f);
     await clic(m.f, '[data-registrar]', m.el);
     m.ctl
@@ -495,17 +491,18 @@ describe('IT-350 SPEC-VEN-003 §5.1: almacén de regreso y destinos', () => {
         .opciones()
         .map((o) => o.valor),
     ).toEqual(['al-n2']);
-    await esperarMs(300);
-    await asentar(m.f);
-    const calculos = m.ctl.match(CALCULAR);
+    const calculos = await vi.waitFor(() => {
+      const c = m.ctl.match(CALCULAR);
+      expect(c).not.toHaveLength(0);
+      return c;
+    });
     expect(calculos.at(-1)!.request.body.lineas).toEqual([LINEA]);
   });
 
   it('D-2: si no se pueden leer los almacenes se dice y se puede reintentar', async () => {
     const m = await abrir();
     escribir(m.el.querySelector('[data-devolver]'), '1');
-    await m.elegir(DESTINO, 'noVendible');
-    m.ctl.expectOne(CALCULAR).flush(SIN_ALMACEN, NO_PROCESABLE);
+    (await m.elegir(DESTINO, 'noVendible')).flush(SIN_ALMACEN, NO_PROCESABLE);
     await asentar(m.f);
     m.ctl
       .expectOne((r) => r.url === `${INV}/almacenes`)
@@ -520,15 +517,14 @@ describe('IT-350 SPEC-VEN-003 §5.1: almacén de regreso y destinos', () => {
   it('D-2 con D-1: un almacén de regreso de otro tipo (422 en la línea) también se puede cambiar', async () => {
     const m = await abrir();
     escribir(m.el.querySelector('[data-devolver]'), '1');
-    await m.elegir(DESTINO, 'noVendible');
-    m.ctl
-      .expectOne(CALCULAR)
-      .flush({ ...SIN_ALMACEN, codigo: 'ven.devolucion.destino_no_valido' }, NO_PROCESABLE);
+    (await m.elegir(DESTINO, 'noVendible')).flush(
+      { ...SIN_ALMACEN, codigo: 'ven.devolucion.destino_no_valido' },
+      NO_PROCESABLE,
+    );
     await asentar(m.f);
     m.ctl.expectOne((r) => r.url === `${INV}/almacenes`).flush(pagina(ALMACENES));
     await asentar(m.f);
-    await m.elegir(ALMACEN, 'al-n1');
-    expect(m.ctl.expectOne(CALCULAR).request.body.lineas).toEqual([
+    expect((await m.elegir(ALMACEN, 'al-n1')).request.body.lineas).toEqual([
       { ...LINEA, almacenId: 'al-n1' },
     ]);
   });

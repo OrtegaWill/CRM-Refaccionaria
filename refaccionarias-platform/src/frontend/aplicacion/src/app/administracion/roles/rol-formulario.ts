@@ -21,7 +21,7 @@ import { guardarCierreConEnvio } from '../usuarios/usuario-nuevo';
 const PREGUNTA_ROL_EN_VUELO = {
   titulo: 'Cambio de rol sin respuesta',
   mensaje:
-    'El rol puede haber quedado guardado o copiado. Si cierras ahora, revisa la lista antes de repetirlo. ¿Cerrar de todos modos?',
+    'El rol puede haber quedado guardado o copiado. Si cierra ahora, revise la lista antes de repetirlo. ¿Cerrar de todos modos?',
   textoConfirmar: 'Cerrar sin confirmar',
   destructiva: true,
 } as const;
@@ -175,7 +175,7 @@ export class RolFormulario implements OnInit {
     evento.preventDefault();
     if (this.ocupado() || this.soloLectura()) return;
     this.error.set(null);
-    this.errorNombre.set(this.nombre().trim() ? null : 'Escribe el nombre del rol.');
+    this.errorNombre.set(this.nombre().trim() ? null : 'Escriba el nombre del rol.');
     const permisos = this.permisosParaEnviar();
     this.errorLimites.set(
       permisos ? null : 'Un límite debe ser un número de cero en adelante, o quedar vacío.',
@@ -208,7 +208,7 @@ export class RolFormulario implements OnInit {
     evento.preventDefault();
     const actual = this.rol();
     if (this.ocupado() || !actual) return;
-    this.errorCopia.set(this.nombreCopia().trim() ? null : 'Escribe el nombre de la copia.');
+    this.errorCopia.set(this.nombreCopia().trim() ? null : 'Escriba el nombre de la copia.');
     if (this.errorCopia()) return;
     this.ocupado.set(true);
     this.enviando.set(true);

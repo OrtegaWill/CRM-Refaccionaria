@@ -1,0 +1,75 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+vendedor2
+Inicio
+Venta
+Ventas
+Existen­cias
+Catálogo
+Clientes
+Segui­mien­to
+3
+Taller
+Reportes
+Seguimiento
+Por seguir
+Mis tareas
+Oportunidades
+Embudo
+Más opciones
+Cotizaciones
+Mis tareas de hoy
+2
+tareas para hoy
+Tareas vencidas
+1
+pasó su fecha
+Documentos por vencer
+1
+documento por seguir pronto
+Oportunidades abiertas
+5
+oportunidades en curso
+Abiertos
+Por vencer
+Vencidos
+Todos
+Ver 50 filas
+FOLIO
+CLIENTE
+IMPORTE
+VIGENCIA
+ÚLTIMO SEGUIMIENTO
+TAREA ABIERTA
+ACCIONES
+S1C-000005 
+Por vencer
+Carga Pesada Los Altos de Jalpa S.A. de C.V.
+$1,440.00
+31/12/2026
+Sin seguimiento
+Ninguna
+Registrar seguimientoAbrir cotización
+S1C-000004
+Autotransportes Lomaverde S.A. de C.V.
+$2,040.00
+14/01/2027
+Llamada · 2026-12-30 03:37 · Tomás Espinoza Lara
+Confirmar si autorizan la cotización · 30/12/2026 
+Para hoy
+Registrar seguimientoAbrir cotización
+S1C-000006
+Taller Diésel El Sabino
+$800.00
+14/01/2027
+Sin seguimiento
+Ninguna
+Registrar seguimientoAbrir cotización
+Página 1 de 1 · 3 cotizaciones
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos

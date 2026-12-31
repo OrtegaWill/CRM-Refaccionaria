@@ -57,7 +57,7 @@ const incierto = (e: ErrorDeApi) =>
       }
       @if (congelado()) {
         <ui-aviso tono="advertencia" data-incierto>
-          No se sabe si se guardó. Reintenta: se repite el mismo envío y no se duplica.
+          No se sabe si se guardó. Reintente: se repite el mismo envío y no se duplica.
         </ui-aviso>
       }
       @if (aviso(); as a) {
@@ -196,8 +196,8 @@ export class ProductoProveedorFormulario {
     if (!p) {
       const proveedorId = this.proveedorId();
       const conceptoId = this.conceptoId();
-      this.errorProveedor.set(proveedorId ? null : 'Elige el proveedor.');
-      this.errorConcepto.set(conceptoId ? null : 'Elige el producto.');
+      this.errorProveedor.set(proveedorId ? null : 'Elija el proveedor.');
+      this.errorConcepto.set(conceptoId ? null : 'Elija el producto.');
       if (!proveedorId || !conceptoId) return false;
       const cuerpo: DatosDeProductoProveedorNuevo = {
         proveedorId,
@@ -256,9 +256,9 @@ export class ProductoProveedorFormulario {
     this.activo.set(resultado('activo'));
     this.base.set(r.valor);
     this.aviso.set(
-      'Otra persona cambió este registro. Se volvió a leer; revisa y confirma de nuevo.' +
+      'Otra persona cambió este registro. Se volvió a leer; revise y confirme de nuevo.' +
         (chocan.length
-          ? ` También cambió ${chocan.join(', ')}: se conserva lo que tú pusiste.`
+          ? ` También cambió ${chocan.join(', ')}: se conserva lo que usted puso.`
           : ''),
     );
   }

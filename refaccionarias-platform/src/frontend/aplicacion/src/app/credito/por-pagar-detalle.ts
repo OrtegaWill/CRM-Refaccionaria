@@ -5,7 +5,6 @@ import type { ErrorDeApi, ResultadoApi } from '@nucleo/comun/llamar-api';
 import {
   Aviso,
   Boton,
-  Campo,
   DATOS_SUPERPOSICION,
   Insignia,
   NotificacionServicio,
@@ -13,6 +12,7 @@ import {
   SuperposicionServicio,
 } from '@ui';
 import { operacionEnDialogo } from '@ui/superposicion/operacion-en-dialogo';
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import { conMensajeDeConflicto } from '../inventarios/comun-inv';
 import { aFechaIso, mostrarFecha } from '../ter-cat/comun';
@@ -40,7 +40,7 @@ type Escritura = ResultadoApi<DocumentoPorPagar>;
  */
 @Component({
   selector: 'app-por-pagar-detalle',
-  imports: [Aviso, Boton, Campo, Insignia],
+  imports: [Aviso, Boton, CampoFecha, Insignia],
   template: `
     @if (errorLectura(); as e) {
       <ui-aviso tono="peligro" data-error-lectura>
@@ -54,7 +54,7 @@ type Escritura = ResultadoApi<DocumentoPorPagar>;
         }
         @if (porConfirmar()) {
           <ui-aviso tono="advertencia" data-por-confirmar>
-            No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo.
+            No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo.
             <button
               uiBoton
               type="button"
@@ -120,7 +120,7 @@ type Escritura = ResultadoApi<DocumentoPorPagar>;
         }
 
         @if (puedeProgramar() && d.estado === 'abierto') {
-          <ui-campo
+          <app-campo-fecha
             etiqueta="Fecha de pago programada (AAAA-MM-DD; vacía la quita)"
             [(valor)]="fechaProgramada"
             [error]="errorFecha()"
@@ -175,7 +175,7 @@ export class PorPagarDetalle {
       confirmar(this.superposicion, {
         titulo: 'Programación sin confirmar',
         mensaje:
-          'La programación pudo quedar guardada. Si cierras, revisa la lista antes de repetirla. ¿Cerrar de todos modos?',
+          'La programación pudo quedar guardada. Si cierra, revise la lista antes de repetirla. ¿Cerrar de todos modos?',
         textoConfirmar: 'Cerrar sin confirmar',
         destructiva: true,
       }),
@@ -185,7 +185,7 @@ export class PorPagarDetalle {
         ? true
         : confirmar(this.superposicion, {
             titulo: 'Descartar la fecha escrita',
-            mensaje: 'Escribiste una fecha que no se ha guardado. ¿Descartarla?',
+            mensaje: 'Usted escribió una fecha que no se ha guardado. ¿Descartarla?',
             textoConfirmar: 'Descartar',
             destructiva: true,
           }),
@@ -228,7 +228,7 @@ export class PorPagarDetalle {
     const texto = this.fechaProgramada().trim();
     if (texto !== '' && aFechaIso(texto) === null) {
       this.errorFecha.set(
-        'Escribe una fecha real con el formato AAAA-MM-DD, por ejemplo 2026-12-31.',
+        'Escriba una fecha real con el formato AAAA-MM-DD, por ejemplo 2026-12-31.',
       );
       return;
     }
@@ -266,7 +266,7 @@ export class PorPagarDetalle {
     this.error.set(
       conMensajeDeConflicto(
         r.error,
-        'Otra persona cambió este documento mientras trabajabas. Se volvió a leer; revisa la fecha y confirma de nuevo.',
+        'Otra persona cambió este documento mientras usted trabajaba. Se volvió a leer; revise la fecha y confirme de nuevo.',
       ),
     );
     // Otra persona cambió el documento: nada se reenvía; se vuelve a leer y se confirma de nuevo.
@@ -279,10 +279,10 @@ export class PorPagarDetalle {
     if (this.sesion.usuario() !== this.usuario) return;
     this.notificaciones.mostrar(
       destino === 'aplicado'
-        ? 'La programación que cerraste sí quedó guardada.'
+        ? 'La programación que usted cerró sí quedó guardada.'
         : destino === 'no-aplicado'
-          ? 'La programación que cerraste no se guardó.'
-          : 'No sabemos si la programación que cerraste quedó guardada: revisa la lista.',
+          ? 'La programación que usted cerró no se guardó.'
+          : 'No sabemos si la programación que usted cerró quedó guardada: revise la lista.',
     );
   }
 }

@@ -21,7 +21,7 @@ import { ESTILOS_PORTAL } from './estilos';
       }
       @if (codigos(); as lista) {
         <ui-aviso tono="advertencia" titulo="Se muestran una sola vez">
-          Guárdalos en un lugar seguro. Cada uno sirve una vez si pierdes tu aplicación de códigos.
+          Guárdelos en un lugar seguro. Cada uno sirve una vez si pierde su aplicación de códigos.
         </ui-aviso>
         <ol class="secreto" data-codigos>
           @for (c of lista; track c) {

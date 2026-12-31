@@ -9,6 +9,9 @@
 | Depende de | SPEC-TER-001, SPEC-POS-001 |
 | Decisiones | DEC-046; DEC-011 |
 | Enmienda | §14, saldos iniciales de cartera: **Aprobada** el 2026-12-04 (DEC-207; D-10 y D-10a a f, DEC-204). Los motivos de reversa (P-SI-7) quedan pendientes |
+| Enmienda (2026-12-29, DEC-339) | §15, descuento por liquidación del adeudo total, con autorización y sin efecto fiscal. Prevalece sobre §5.1 donde lo toca |
+| Enmienda SC-1348-FIN (2026-12-30; **Aprobada** (DEC-349, 2026-12-30); ficha IT-1348) | §15: el descuento solo se otorga a ventas sin CFDI timbrado, según el estado que FIS da por el contrato C7; §15.7, §15.8, §15.9, AC-FIN-11 y §15.12 acotados. Prevalece sobre DEC-339 (7) donde lo toca |
+| Enmienda DEC-353 (2026-12-30; criterio **Aprobado** por Ortega; **no se programa** hasta que Ortega apruebe el resumen) | R-DL-14: el descuento se admite solo sobre lo **pendiente de facturación**, ya no por venta completa. §15.13 nueva: C7 ampliado, en el que cada abono confirmado genera en FIS un evento fiscal trazable e idempotente. Precisa §15.9 |
 
 ## 1. Objetivo
 
@@ -28,7 +31,7 @@ No incluye: Antigüedad de saldos, gestión de cobranza, cuentas por pagar, teso
 | Reglas | BR-FIN-001 a 004 |
 | Historias | US-FIN-001, 002 |
 | Casos de uso | UC-FIN-01, 02 |
-| Criterios de aceptación | AC-FIN-01, 02, 03 |
+| Criterios de aceptación | AC-FIN-01, 02, 03; AC-FIN-08 a 11 (§15, DEC-339) |
 
 ## 4. Entidades y modelo de datos
 
@@ -91,23 +94,23 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **El saldo se deriva:** `saldo = importe − Σ aplicaciones vigentes`. Una aplicación es una fila de `fin_abono_aplicacion` con `tipo`: `abono`, `devolucion`, `cancelacion`, `saldoFavor` o `reversa`; las reversas son filas con `compensa_a_id`, nunca ediciones. El `saldo` guardado en la fila se actualiza dentro de la misma transacción y lo comprueba la verificación diaria (como `inv_verificacion`).
 
 **Abono** (entra por `POST /pos/cobros`, `documentoTipo: "fin.abono"`; `pos.cobro.registrar` y `fin.abono.registrar`; BR-FIN-003)
-- **Cuerpo:** el de POS-001 (`documentoTipo`, `documentoId` = `abonoId`, `pagos`) más `abono: { terceroId, aplicaciones?: [ { documentoPorCobrarId, importe } ], excedente?: "saldoFavor"|"cambio", observaciones? }`.
+- **Cuerpo:** el de POS-001 (`documentoTipo`, `documentoId` = `abonoId`, `pagos`) más `abono: { terceroId, aplicaciones?: [ { documentoPorCobrarId, importe } ], excedente?: "saldoFavor"|"cambio", observaciones? }`. **Enmienda DEC-339 (2026-12-29):** además `abono.descuento?: { tipo, valor }` y `autorizacionId?` en el cuerpo del cobro, solo para liquidar el total (§15).
 - **Importe del abono** = `Σ importe de los pagos − cambio` (el cambio solo sale de efectivo, como en un cobro). Debe ser mayor que cero.
 - **Cómo se aplica:**
   - **Sin `aplicaciones`:** por antigüedad, de la más antigua a la más reciente por `vence` (empate: fecha del documento y luego identificador), a todos los documentos abiertos del cliente, hasta agotar el abono (§6.4).
   - **Con `aplicaciones`:** exactamente lo indicado; cada importe es mayor que cero, el documento es del mismo cliente, está abierto y `importe ≤ saldo`. Lo que no se aplica es el excedente.
   - **Excedente:** si el abono es mayor que los saldos aplicables, `excedente: "saldoFavor"` lo registra como saldo a favor del cliente y `"cambio"` lo devuelve como cambio (solo si lo recibido en efectivo alcanza; un pago electrónico nunca genera cambio). Sin `excedente` y con sobrante: 422 `fin.abono.excede_adeudo` con `adeudo` y `sobrante` al nivel del error (§6.4 dice «saldo a favor»; BR-FIN-003 dice «no excede el saldo»; esta distinción pide la decisión explícita, duda N2).
-- **Bloqueo y concurrencia:** POS toma el turno (`FOR SHARE`) y llama a `IAbonos.RegistrarAsync`; FIN bloquea los documentos por cobrar involucrados **por identificador** (`FOR UPDATE`) y calcula la aplicación **sobre los saldos ya bloqueados**. En modo automático la concurrencia no produce error: el abono se aplica a lo que realmente quede abierto. En modo explícito, si un saldo bajó mientras tanto, 422 `fin.abono.excede_saldo` con `documentoPorCobrarId` y `saldo` al nivel del error y no se guarda nada. Dos cajas abonando al mismo documento nunca dejan un saldo negativo.
+- **Bloqueo y concurrencia:** POS toma el turno (`FOR SHARE`) y llama a `IAbonos.RegistrarAsync`; FIN bloquea los documentos por cobrar involucrados **por identificador** (`FOR UPDATE`) y calcula la aplicación **sobre los saldos ya bloqueados**. En modo automático la concurrencia no produce error: el abono se aplica a lo que realmente quede abierto. En modo explícito, si un saldo bajó mientras tanto, 422 `fin.abono.excede_saldo` con `documentoPorCobrarId` y `saldo` al nivel del error y no se guarda nada. Dos cajas abonando al mismo documento nunca dejan un saldo negativo. *DEC-353 (por especificar; hoy no cambia):* con la operación 3 de C7 (§15.13), el abono tomará primero `ven_documento` y después estos bloqueos. Se coordina con IT-1238.
 - **Qué se guarda:** `fin_abono` (`id`, `folio` de la serie `fin.abono`, `tercero_id`, `importe`, `excedente_tipo`, `saldo_favor_id`, `turno_id` opaco, `creado_por`); una `fin_abono_aplicacion` por cada documento (con su importe y `tipo: "abono"`); el saldo a favor si hubo excedente; y POS los pagos con `pagadoTipo: "fin.abono"`. **Ejemplo de AC-FIN-03:** documentos de 500.00 y 300.00; abono de 600.00 sin `aplicaciones` deja saldos 0.00 y 200.00; el mismo abono con `aplicaciones` [300.00, 300.00] deja 200.00 y 0.00.
 - **Responde 201** (la de un cobro de POS-001, con `documentoTipo: "fin.abono"`): `{ documentoTipo, documentoId, folio, aplicado, cambio, pagos, turnoId, abono: { id, folio, terceroId, importe, aplicaciones: [ { documentoPorCobrarId, folio, importe, saldoDespues } ], saldoFavor: { id, importe }?, saldoRestanteDelCliente } }`.
-- **Errores:** 404 `core.no_existe`; 409 `pos.pago.ya_registrado`; 409 `fin.abono.ya_registrado` (`abonoId` repetido, con el registro); 422 `fin.abono.cliente_no_valido` (tercero sin rol de cliente o de otra empresa); 422 `fin.abono.sin_adeudo` (sin documentos abiertos y sin `excedente: "saldoFavor"`); 422 `fin.abono.excede_adeudo`; 422 `fin.abono.excede_saldo`; 422 `fin.abono.documento_no_es_del_cliente`; 422 `core.datos_invalidos`; y los de POS (`BR-POS-001`, `BR-POS-002`, `pos.turno.de_dia_anterior`, `pos.pago.forma_no_valida`, `pos.pago.referencia_no_valida`). Un cliente con crédito cancelado **sí puede abonar**.
+- **Errores:** 404 `core.no_existe`; 409 `pos.pago.ya_registrado`; 409 `fin.abono.ya_registrado` (`abonoId` repetido, con el registro); 422 `fin.abono.cliente_no_valido` (tercero sin rol de cliente o de otra empresa); 422 `fin.abono.sin_adeudo` (sin documentos abiertos y sin `excedente: "saldoFavor"`); 422 `fin.abono.excede_adeudo`; 422 `fin.abono.excede_saldo`; 422 `fin.abono.documento_no_es_del_cliente`; 422 `core.datos_invalidos`; y los de POS (`BR-POS-001`, `BR-POS-002`, `pos.turno.de_dia_anterior`, `pos.pago.forma_no_valida`, `pos.pago.referencia_no_valida`). Un cliente con crédito cancelado **sí puede abonar**. Con descuento, además los de §15.8 (DEC-339).
 - **`GET /fin/abonos?terceroId&desde&hasta&folio&pagina&tamano`** y **`GET /fin/abonos/{id}`** (`fin.abono.registrar`): `{ id, folio, terceroId, tercero: { id, nombre }, importe, aplicaciones, saldoFavor?, estado: "vigente"|"revertido", reversa?: { id, motivo, creadoEn }, registradoPor: { id, nombre }, creadoEn }`.
 
 **Reversa de un abono** (BR-FIN-003; «abono registrado por error: abono de reversa con autorización», §8)
 - **`POST /pos/reembolsos`** con `tipo: "abono"`, `abonoId`, `operacionId` (el identificador de la reversa), `motivoId`, `reembolsos` y `version` (la del abono que se consultó; **obligatoria**: sin ella 422 `core.datos_invalidos` en `version`, y una vieja 409 `core.version_obsoleta` antes de pedir autorización; IT-285). Exige `fin.abono.registrar` y la autorización de la reversa. El motivo es del catálogo `motivos` con `tipo: "reversaAbono"` (pendiente del negocio, duda N5).
 - **428:** `accion: "fin.abono.autorizar_reversa"`, `documentoTipo: "fin.abono"`, `documentoId: abonoId`, `valorSolicitado` el importe del abono, `unidad: "importe"`, `limiteUsuario: 0`, `motivoRequerido: true` (permiso nuevo, duda T4).
 - **Precisión sobre los 428 de esta especificación (§5.1 y §14):** `documentoTipo` y `documentoId` son datos de la autorización que se guarda (se leen en `GET /core/autorizaciones/{id}`); el cuerpo del 428 es el general de SPEC-CORE-002 §5.1 y no los lleva.
-- **Es total:** se revierte el abono entero, no una parte (un abono por una cantidad equivocada se revierte y se vuelve a capturar). Efecto, en una transacción: bloquea el abono y sus documentos por identificador; **inserta una reversa por cada aplicación** (con `compensa_a_id`; el saldo de cada documento vuelve a subir); el saldo a favor que generó el excedente se retira, si no se ha usado; POS registra los pagos negativos en el turno de quien atiende, con las reglas de dinero de VEN-003 §5.1 (misma forma, tope por pago, efectivo del turno). El abono pasa a `revertido`.
+- **Es total:** se revierte el abono entero, no una parte (un abono por una cantidad equivocada se revierte y se vuelve a capturar). Efecto, en una transacción: bloquea el abono y sus documentos por identificador; **inserta una reversa por cada aplicación** (con `compensa_a_id`; el saldo de cada documento vuelve a subir); el saldo a favor que generó el excedente se retira, si no se ha usado; POS registra los pagos negativos en el turno de quien atiende, con las reglas de dinero de VEN-003 §5.1 (misma forma, tope por pago, efectivo del turno). El abono pasa a `revertido`. **Enmienda DEC-339:** si el abono llevó descuento, sus aplicaciones `descuento` se revierten en la misma transacción y no se devuelven por caja (§15.7).
 - **Qué lo impide:** el abono ya revertido (409 `fin.abono.ya_revertido`); un saldo a favor derivado del abono que ya se aplicó total o parcialmente (422 `fin.abono.saldo_favor_usado`, con lo usado); un documento por cobrar cancelado cuyas aplicaciones ya se movieron a saldo a favor y se usó. Además (DEC-219, H-45 A; DEC-228), **una devolución que convirtió en saldo a favor lo abonado a alguno de sus documentos** (422 `fin.abono.devuelto_a_saldo_favor`, con `importe` al nivel del error: lo convertido en esos documentos): se rechaza antes de pedir autorización y sin escribir nada, se haya usado o no ese saldo a favor, y aunque se haya convertido solo una parte. Con varios abonos en el documento no se distingue cuál se convirtió: se bloquean todos. Si la devolución solo redujo el adeudo, el abono sí se revierte. Las devoluciones registradas antes de la migración `fin/0006` no quedaron declaradas y no bloquean. El mensaje dice qué lo impide y, si se puede, qué hay que deshacer primero. Un abono con más de un pago se reembolsa en el mismo orden de sus pagos.
 - **Responde 201** de `/pos/reembolsos` con `resultado: { abonoId, estado: "revertido", importeRevertido, documentosReabiertos: [ { documentoPorCobrarId, saldo } ] }`.
 
@@ -500,3 +503,168 @@ La carga real con los datos del cliente la hace el negocio en su servidor, nunca
 `02-requirements/requisitos-funcionales.md` (requisito propio, propuesto FR-FIN-013 «Saldos iniciales de cartera», E1; hoy FR-FIN-003 solo lo cubre de forma indirecta) y `matriz-trazabilidad.md`; `criterios-aceptacion.md` (§14.7); `09-testing/casos-prueba.md` (casos de §14.8) y `09-testing/matriz-trazabilidad.md`; `permisos.md` (dos permisos de §14.5); `04-architecture/catalogo-api.md` (seis rutas, errores, versión 2 del evento y los dos eventos nuevos); `05-data-model/catalogo-tablas.md` y `diccionario-datos.md` (dos tablas y columnas nuevas); `SPEC-TER-001` (contrato `BuscarPorClavesExternasAsync`); `SPEC-SYN-002` §13.2, fila de FIN (evento en versión 2 y eventos nuevos); `10-sdd/checklist-liberacion.md` 8.4 (cómo se concilia: totales de control y resumen por cliente); `06-modules/finanzas/README.md`; y el registro de decisiones (aprobación de la enmienda y respuestas a §14.10). Al aprobarse, el encabezado de esta especificación cambia la fila «Enmienda» y N3 y la pregunta 2 remiten aquí.
 
 **Enmienda DEC-300 D5 (2026-12-23, Ortega; P-10, IT-680, IT-780; sobre §5.1, evento `fin.abono.registrado`):** se **acepta el límite** del evento del abono. Cada fila del libro viaja en un solo evento (§5.1), y el central no lo parte por tramos: un abono aplicado a **más de 886 documentos** supera el tope de 1 MiB del evento (medido en IT-780 con un abono real de FIN: unos 1 182 B por documento) y el aplicador del central lo manda a la **cola de revisión con su motivo**; la operación no se pierde y la sucursal conserva el abono completo. Es poco probable en mostrador. No se parte el evento en tramos (sería un cambio de arquitectura) y no se agrega un tope a `POST /pos/cobros` por esta causa. **Pendiente de Ortega:** si el mostrador debe avisar al cajero al pasar de 886 documentos (hoy no avisa); no se programa sin su decisión.
+
+## 15. Enmienda: descuento por liquidación del adeudo total (DEC-339, 2026-12-29)
+
+| | |
+|---|---|
+| Estado | **Aprobada** por el dueño del producto el 2026-12-29 (DEC-339): «agrega esta opción de poder otorgar un descuento en porcentaje o en cantidad al liquidar el adeudo total del cliente, con autorización» y «el descuento se aplica como operación financiera interna sin tocar el CFDI» |
+| Clasificación | **Compleja** (dinero, autorización, varias tablas, concurrencia; DEC-104): integración .NET, revisor con segunda revisión Opus (DEC-170) y mutaciones (DEC-110) |
+| Entrega | Antes del instalador de la fase 2 |
+| Iteraciones | IT-1245 (servidor) e IT-1246 (pantalla, después de IT-1245 en `main`) |
+| Qué cambia | Agrega a §5.1 «Abono» el descuento por liquidación, el tipo de aplicación `descuento`, una acción de autorización y un permiso. Lo demás de §1 a §14 no cambia; donde esta sección agrega algo, prevalece |
+
+Ningún porcentaje, monto, cliente ni política real entra al repositorio (DEC-126, DEC-128). Los números de los ejemplos son sintéticos. El negocio decide en cada caso, con autorización, si otorga un descuento y de cuánto: no hay porcentaje por omisión, tope configurable ni regla automática.
+
+### 15.1 Alcance
+
+**Incluye:** al cobrar un abono por caja que **liquida por completo** los documentos por cobrar incluidos, otorgar un descuento en porcentaje o en monto sobre el saldo total, con autorización registrada; su reparto entre los documentos; su registro en el libro; su reversa junto con el abono; y su lectura en el abono, el estado de cuenta, el evento y el comprobante.
+
+**No incluye:** descuentos en abonos parciales; descuentos por documento elegidos a mano; intereses o recargos; condonar el adeudo completo (100 %); política o tope de descuentos por rol (pregunta P-DL-4); emitir o modificar CFDI (§15.9; la consulta y el registro en FIS por C7 sí entran, SC-1348-FIN); reportes de cartera con columna de descontado (pregunta P-DL-3); cuentas por pagar.
+
+### 15.2 Reglas
+
+| Id | Regla |
+|---|---|
+| R-DL-1 | **Solo al liquidar el total.** El abono y el descuento dejan en **cero** todos los documentos incluidos: los de `aplicaciones` o, sin ellas, todos los documentos abiertos del cliente. Con `aplicaciones`, el `importe` de cada una debe ser **igual al saldo vigente** del documento (se liquida completo); el servidor separa lo que es dinero y lo que es descuento (§15.3). Si un documento quedaría con saldo vivo: 422 `fin.abono.descuento_no_liquida` |
+| R-DL-2 | **Tipo y valor.** `tipo: "porcentaje"`: `valor` mayor que 0 y menor que 100, con dos decimales como máximo. `tipo: "monto"`: `valor` mayor que 0 y menor que el saldo total, con dos decimales como máximo. Fuera de eso: 422 `core.datos_invalidos` en `abono.descuento.valor` (o en `abono.descuento.tipo`) |
+| R-DL-3 | **Cálculo sobre el total** (DEC-142). `S` = suma de los saldos de los documentos incluidos, leídos con los documentos ya bloqueados. Porcentaje: `D = S × valor / 100` con todos los decimales y solo el resultado a centavos, **mitad hacia arriba**. Monto: `D = valor`. Nunca se calcula por documento y se suma |
+| R-DL-4 | **Importe a cobrar** `C = S − D`, y debe ser **mayor que cero**: no hay liquidación al 100 % ni condonación total. Si `D` redondeado es 0.00 o `C` es 0.00: 422 `core.datos_invalidos` en `abono.descuento.valor` |
+| R-DL-5 | **Lo cobrado debe ser `C` exacto.** El importe del abono (pagos menos cambio, §5.1) debe ser igual a `C`. Menor: 422 `fin.abono.descuento_no_liquida` con `saldoTotal`, `descuento` y `aCobrar` al nivel del error. Mayor: solo con `excedente: "cambio"` y dentro de lo recibido en efectivo; sin `excedente`, 422 `fin.abono.excede_adeudo` (§5.1). Con descuento, `excedente: "saldoFavor"` es 422 `core.datos_invalidos` en `abono.excedente` |
+| R-DL-6 | **Reparto proporcional al saldo.** Para cada documento `i`: `d_i = S_i × D / S` truncado a centavos. El sobrante `D − Σ d_i` va **completo al documento más antiguo que lo admita** (`vence`, luego fecha del documento, luego identificador), sin que `d_i` pase de `S_i`; lo que no quepa pasa al siguiente más antiguo. El dinero de cada documento es `a_i = S_i − d_i`. Siempre `Σ d_i = D`, `Σ a_i = C` y cada documento queda en 0.00 |
+| R-DL-7 | **Libro** (BR-FIN-004). Por documento, una fila `tipo: "abono"` por `a_i` (si `a_i > 0`) y una fila `tipo: "descuento"` por `d_i` (si `d_i > 0`), ambas con `origen_tipo = 'fin.abono'` y `origen_id = abonoId`. Ningún importe de documento se edita; el saldo es `importe − Σ aplicaciones vigentes`, donde `descuento` resta igual que `abono` |
+| R-DL-8 | **Autorización siempre** (BR-CORE-004): con cualquier descuento, aunque sea de un centavo. Ver §15.4 |
+| R-DL-9 | **No es dinero de caja.** El descuento no es un pago de POS, no tiene forma de pago, no entra al corte de caja, al efectivo esperado del turno ni a los reportes de cobros. POS solo registra los pagos por `C` |
+| R-DL-10 | **Bitácora** (BR-CORE-003): una entrada por abono con descuento: `tipo`, `valor`, `descuento`, `saldoTotal`, `aCobrar`, documentos con su `d_i`, `autorizacionId`, quien autorizó y el motivo (los dos últimos, de la autorización) |
+| R-DL-11 | **Idempotencia y eventos** (regla dura 11): como el abono de §5.1, por `abonoId` y `Idempotency-Key`; las filas `descuento` viajan en `fin.abono.registrado` dentro de la misma transacción |
+| R-DL-12 | **Aislamiento** (regla dura 4): empresa y sucursal de la sesión; ni el cuerpo ni la autorización aceptan empresa o sucursal. Un documento de otra empresa responde 404 `core.no_existe`; de otro cliente, 422 `fin.abono.documento_no_es_del_cliente` |
+| R-DL-14 | **Solo ventas sin facturar (SC-1348-FIN, DEC-349).** Dentro de la transacción, FIN consulta a FIS por C7 (`IFacturacionDeVentas`, `Finanzas.Contratos`) el estado de facturación de la venta de **cada** documento incluido. Si alguno no admite descuento (CFDI timbrado, en factura global timbrada, solicitud pendiente o con resultado incierto, sustituido, cancelación en proceso o venta cancelada), o su estado es desconocido, 422 `fin.abono.descuento_sobre_facturado` con `documentos` y su `motivo`, sin escribir nada. La elegibilidad es por venta completa. FIN no decide si una venta está facturada: usa el estado fiscal de FIS (`admiteDescuento`, que incluye que la venta no esté cancelada en VEN) y comprueba lo comercial propio (documento por cobrar vigente, del cliente, con saldo). Luego registra el descuento en FIS por C7, en la misma transacción; un descuento ≥ importe elegible responde el 422 `fis.descuento.excede_total` que FIS devuelve, tal cual. **Sin implementación de C7 (FIS nunca instalado)** no existe comprobante y la regla se cumple sola; **con FIS instalado pero deshabilitado, o con estado desconocido**, se niega el descuento (falla cerrada, `motivo: "estado_desconocido"`). **Orden de bloqueos (precisa §15.3):** FIN lee sus documentos sin bloqueo, llama a C7 (FIS toma `ven_documento` `FOR UPDATE` y su propia fila), después toma el candado del cliente y los documentos por cobrar y revalida que el conjunto no cambió; es el orden de la cancelación de VEN (`ven_documento` → FIN, `Credito.cs:380`). **La reversa del abono sigue el mismo orden** (precisa §15.7 y `Abonos.cs:437`, `:451`, `:466`): lee el abono sin bloqueo, llama a `RevertirDescuentoAsync` de C7 (FIS toma `ven_documento`), después toma el candado del cliente y los documentos y revalida que el conjunto no cambió. Orden único para abono, reversa y cancelación: `ven_documento` → FIS o cola → FIN. Si FIS rechaza el registro dentro de la transacción (por ejemplo con `BR-FIS-002`), el cliente recibe 422 `fin.abono.descuento_sobre_facturado` con ese `motivo`, no el 409 de FIS. Detalle: IT-1348 §5 y §8. **Precisada por DEC-353:** «la elegibilidad es por venta completa» se reemplaza. El descuento se admite sobre el importe **pendiente de facturación** que da FIS por C7, y un abono ya incluido en una global no lo impide. Si no queda nada pendiente (por ejemplo, una venta nominativa facturada completa desde el origen), responde 422 `fin.abono.descuento_sobre_facturado`. FIN sigue sin decidir lo fiscal. Lo que cambia en los casos está en IT-1348 (en actualización) |
+| R-DL-13 | **Núcleo sin giro** (regla dura 2): nada de esto es automotriz, de taller ni fiscal. Este descuento financiero no es el descuento de línea de BR-VEN-007 ni el de la regla dura 7: no toca ventas ni precios |
+
+### 15.3 Cuerpo y cálculo
+
+`POST /pos/cobros`, `documentoTipo: "fin.abono"`:
+
+```
+{ documentoTipo: "fin.abono", documentoId: <abonoId>, pagos: [ … por C ],
+  autorizacionId?: <id>,
+  abono: { terceroId, aplicaciones?: [ { documentoPorCobrarId, importe = saldo } ], excedente?: "cambio",
+           observaciones?, descuento?: { tipo: "porcentaje"|"monto", valor } } }
+```
+
+`autorizacionId` va al nivel del cobro, no dentro de `descuento`: es donde el interceptor de autorizaciones de la pantalla lo agrega al reenviar con la misma `Idempotency-Key`. Sin `descuento`, `autorizacionId` se ignora y el abono sigue como en §5.1.
+
+**Orden dentro de la transacción** (el de §5.1, más lo nuevo): POS toma el turno (`FOR SHARE`) y valida los pagos; FIN bloquea el candado del cliente y los documentos por identificador (`FOR UPDATE`); calcula `S`, `D`, `C` y el reparto **sobre los saldos ya bloqueados**; comprueba R-DL-1, R-DL-4 y R-DL-5 **antes** de pedir la autorización (no se pide autorización para un cobro que de todos modos falla); pide o consume la autorización (§15.4); inserta el abono, sus filas y el evento. Todo o nada: si falla algo, no queda abono, pago, autorización consumida ni copia.
+
+**Ejemplos sintéticos (casos de prueba):**
+- Saldos 500.00 y 300.00 (`S` = 800.00), `monto` 100.00: `d` = 62.50 y 37.50; `C` = 700.00; abono 437.50 y 262.50.
+- Los mismos, `porcentaje` 10: `D` = 80.00; `d` = 50.00 y 30.00; `C` = 720.00.
+- Tres saldos de 100.00 (`S` = 300.00), `monto` 100.00: `d` = 33.34 (el más antiguo), 33.33 y 33.33.
+- Tres saldos de 0.10 (`S` = 0.30), `porcentaje` 15: `D` = 0.045 → 0.05 (no 0.06, que saldría de redondear por documento); `d` = 0.03 (el más antiguo), 0.01 y 0.01; `C` = 0.25.
+- Saldo 10.00, `porcentaje` 0.01: `D` = 0.001 → 0.00: 422 `core.datos_invalidos`.
+
+### 15.4 Autorización
+
+- **428** con `accion: "fin.abono.autorizar_descuento"`, `valorSolicitado` = `D`, `unidad: "importe"`, `limiteUsuario: 0`, `motivoRequerido: true` (cuerpo general de SPEC-CORE-002 §5.1). La autorización guarda `documentoTipo: "fin.abono"` y `documentoId` = identificador derivado de la **huella** `abonoId | terceroId | tipo | valor | D | S | documentoId:saldo; …` (documentos en orden de identificador), como en DEC-219 y en la orden de compra. Cambiar cualquiera de esos datos (otro documento, un saldo que bajó mientras tanto, otro valor) pide otra autorización; la vieja responde el error de autorización no válida y no se consume.
+- **Detalles** que ve quien autoriza: cliente, saldo total, tipo y valor, descuento, importe a cobrar y número de documentos.
+- Es de un solo uso y por su valor exacto; se consume dentro de la transacción del abono. Con la autoautorización apagada (SPEC-CORE-002), quien cobra no se autoriza a sí mismo.
+
+### 15.5 Datos y migración
+
+**Migración `database/migrations/fin/0011_descuento_por_liquidacion.sql`** (aditiva, sin llenado; convenciones de `fin/0001`):
+1. `fin_abono_aplicacion`: la verificación `ck_fin_abono_aplicacion_tipo` admite además `'descuento'` (se quita y se vuelve a crear). `ck_fin_abono_aplicacion_compensa` no cambia: una fila `descuento` no lleva `compensa_a_id`; su reversa es una fila `reversa` que sí.
+2. `fin_abono`: `descuento_tipo VARCHAR(12) NULL` (`porcentaje`, `monto`), `descuento_valor DECIMAL(14,2) NULL`, `descuento_importe DECIMAL(14,2) NULL`, `descuento_autorizacion_id BINARY(16) NULL` (sin llave foránea a la autorización, como `reversa_autorizacion_id`), con verificaciones: los cuatro nulos o los cuatro presentes; `descuento_importe > 0`; `descuento_tipo IN ('porcentaje', 'monto')`; en porcentaje, `descuento_valor > 0 AND descuento_valor < 100`. `importe` sigue siendo lo cobrado (`C`, mayor que cero; `ck_fin_abono_importe` no cambia).
+3. Datos existentes: ninguno cambia. Las filas existentes quedan con nulos.
+
+`05-data-model/diccionario-datos.md` (`fin_abono_aplicacion.tipo` y `fin_abono.descuento_tipo`) y `catalogo-tablas.md` se actualizan al cerrar la iteración. POS no necesita migración: la copia del abono (`pos_abono_cobrado.aplicaciones`, JSON) lleva el descuento de cada documento como campo opcional.
+
+### 15.6 Respuesta, consultas, evento y comprobante
+
+- **201 del cobro** (§5.1): `abono` agrega `descuento?: { tipo, valor, importe, saldoTotal, autorizacionId }`; cada elemento de `abono.aplicaciones` agrega `descuento` (el `d_i` de ese documento, 0 si no hubo) y su `saldoDespues` es el final (0.00). `aplicado` y `abono.importe` siguen siendo solo el dinero (`C`).
+- **`GET /fin/abonos` y `GET /fin/abonos/{id}`**: el objeto agrega `descuento?` (la misma forma) y cada aplicación su `tipo` (`abono` o `descuento`). «Aplicado» (dinero) y «descontado» van en campos separados; nunca se suman en `importe`.
+- **Estado de cuenta**: movimiento nuevo `tipo: "descuento"` en la columna `abono`, con el folio del abono en `referencia`; su reversa aparece como `reversa`. El saldo corrido lo incluye.
+- **Evento `fin.abono.registrado`**: `aplicaciones` incluye las filas `tipo: "descuento"` (`AplicacionDeEvento.tipo` admite `descuento`), y el cuerpo agrega `descuento?: { tipo, valor, importe, autorizacionId }`. El aplicador del central agrega las cuatro columnas de `fin_abono`. `fin.abono.revertido` lleva también las reversas de las filas `descuento`.
+- **Comprobante del abono** (`GET /pos/comprobantes/{abonoId}`): un renglón «Descuento por liquidación» con el importe, además de lo abonado en dinero. El texto exacto lo confirma Ortega (P-DL-2).
+
+### 15.7 Reversa, cancelación y devolución
+
+- **Reversa del abono** (§5.1, `POST /pos/reembolsos`, `tipo: "abono"`): es total e incluye las filas `descuento`: una reversa por cada aplicación vigente (`abono` y `descuento`), con `compensa_a_id`, en la misma transacción; cada documento vuelve a su saldo anterior al abono. **Lo que se devuelve por caja es solo `C`**; el 428 de la reversa sigue con `valorSolicitado` = importe del abono (`C`). La autorización del descuento no se reutiliza ni se devuelve.
+- **Cancelación de la venta** (`CancelarDocumentoPorCobrarAsync`): las filas `descuento` vigentes del documento también se revierten, pero **no pasan a saldo a favor**: a saldo a favor solo va lo abonado en dinero. Sin esto, la fila de cancelación por `importe − devoluciones` dejaría un saldo negativo. Una reversa posterior del abono salta las filas ya compensadas por la cancelación.
+- **Devolución de la venta** (`DeclararAbonosASaldoFavorAsync`): solo lo abonado en dinero puede pasar a saldo a favor. Si VEN pide convertir más que lo abonado vigente menos lo ya declarado y la diferencia se explica por descuentos vigentes del documento, FIN responde 422 `fin.abono.descuento_no_convertible` con `importe` (lo convertible) al nivel del error, sin escribir nada y **sin** repetir la operación (hoy lanzaría «ganada por otra» y la repetiría). Para devolver más, primero se revierte el abono con descuento. La regla definitiva la decide Ortega (P-DL-1).
+- **Reversa con comprobante timbrado (SC-1348-FIN, DEC-349):** si FIS responde por C7 que la venta ya se timbró con ese descuento (`fijado_en_comprobante`), la reversa revierte solo lo abonado en dinero; las filas `descuento` de ese documento **quedan vigentes**, porque el CFDI ya las documenta, y el saldo recuperado es el importe del CFDI menos los pagos vigentes. Se registra la incidencia en bitácora y se remite a cobranza; el CFDI y su XML no cambian. Antes del timbrado y sin solicitud de factura, la reversa sigue igual que arriba y revierte también el descuento en FIS. **Con solicitud pendiente o con envío incierto**, la reversa se rechaza con 422 `fin.abono.reversa_bloqueada_por_factura_pendiente` hasta que FIS resuelva: si se timbra, rige el párrafo anterior; si se descarta, la reversa normal.
+- **Saldos iniciales** (§14, R9): una fila `descuento` vigente cuenta como «tocada»; la partida no se revierte sin revertir antes el abono.
+
+### 15.8 Errores nuevos
+
+| HTTP | Código | Cuándo |
+|---|---|---|
+| 422 | `fin.abono.descuento_no_liquida` | Un documento quedaría con saldo vivo, o lo cobrado es menor que `C`. Lleva `saldoTotal`, `descuento` y `aCobrar` |
+| 422 | `fin.abono.descuento_no_convertible` | Devolución que pediría pasar a saldo a favor lo descontado (§15.7). Lleva `importe` |
+| 422 | `core.datos_invalidos` | `tipo` o `valor` fuera de R-DL-2, `D` en 0.00, `C` en 0.00, o `excedente: "saldoFavor"` con descuento |
+| 428 | `requiere-autorizacion` | Descuento sin autorización válida (§15.4) |
+| 422 | `fin.abono.descuento_sobre_facturado` (SC-1348-FIN) | Algún documento incluido no admite descuento según C7 (R-DL-14). Lleva `documentos: [ { documentoPorCobrarId, documentoVentaId, motivo } ]`; `motivo` es el código que da FIS (`BR-FIS-002`, `fis.documento.en_factura_global`, `fis.documento.solicitud_pendiente`, `fis.documento.sustituido`, `fis.documento.cancelacion_en_proceso` o `fis.documento.cancelado`) o `estado_desconocido`, y FIN no lo interpreta. El descuento excesivo **no** va aquí |
+| 422 | `fis.descuento.excede_total` (SC-1348-FIN; lo devuelve FIS y FIN lo propaga tal cual) | Descuento ≥ importe elegible del documento |
+| 422 | `fin.abono.reversa_bloqueada_por_factura_pendiente` (SC-1348-FIN; propuesto) | Reversa del abono mientras la venta tiene una solicitud de factura pendiente o con envío incierto; se puede reintentar cuando FIS la resuelva |
+
+### 15.9 Efecto fiscal acotado (DEC-339, precisada por DEC-347 y DEC-349)
+
+**Texto anterior (DEC-339), sustituido por SC-1348-FIN y conservado como historia:** «Operación financiera interna: no emite, cancela ni modifica CFDI, nota de crédito ni complemento de pago, y FIN no llama a FIS. Pregunta abierta para el contador, no resuelta: si el descuento por liquidación de una venta ya facturada debe reflejarse en un CFDI de egreso o en el complemento de pago.»
+
+**Vigente (SC-1348-FIN, Aprobada (DEC-349, 2026-12-30); DEC-347 y DEC-349, confirmadas por el contador):** el descuento es operación interna: FIN **no emite, cancela ni modifica** CFDI, nota de crédito ni complemento de pago. La pregunta del contador está **resuelta**: una venta ya facturada (CFDI timbrado o en factura global timbrada) **no recibe** descuento (R-DL-14), así que no hay egreso ni complemento por él. **FIN no llama a FIS salvo por el contrato C7**: consulta el estado de facturación y registra o revierte el descuento en FIS, en la misma transacción; no lee tablas de FIS. Una venta sin facturar que recibió el descuento la factura FIS por `Total − D`, con el reparto de SPEC-FIS-001 §6.1 (SC-1348-FIS). PAC solo en modo demo (DEC-295); DEC-310 sigue.
+
+**Precisado por DEC-353 (2026-12-30):**
+- El descuento se aplica solo sobre lo **pendiente de facturación**. Lo ya facturado (individual, complemento o global) queda fuera y ningún CFDI timbrado se modifica.
+- Además de C7 para el descuento, FIN informa a FIS **cada abono confirmado** y su reversa (§15.13).
+- FIN sigue sin emitir, cancelar ni modificar CFDI, y sin calcular impuestos ni declaraciones.
+
+### 15.10 Permisos
+
+| Permiso | Para qué | Roles semilla (`permisos.md`) |
+|---|---|---|
+| `fin.abono.autorizar_descuento` (nuevo; sin límite) | Autorizar el descuento por liquidación | Administrador de empresa y Gerente de sucursal |
+
+Pedir el descuento solo exige lo del abono (`pos.cobro.registrar` y `fin.abono.registrar`). Lo declara `DeclaracionFinanzas`; `permisos.md` y `catalogo-api.md` se actualizan al cerrar IT-1245. La reversa del abono sigue siendo solo del Administrador de empresa (P-DL-4).
+
+### 15.11 Criterios de aceptación
+
+Propuestos para `02-requirements/criterios-aceptacion.md` (AC-FIN-04 a 07 quedan para §14.7). Cada uno pasa o falla.
+
+- **AC-FIN-08 (liquidación con descuento).** Dado un cliente con documentos de 500.00 y 300.00, un abono de 700.00 con `descuento { monto, 100.00 }` y autorización válida deja ambos documentos en 0.00, con filas `descuento` de 62.50 y 37.50 y filas `abono` de 437.50 y 262.50; con `porcentaje` 15 sobre tres saldos de 0.10 el descuento es 0.05 y el cobro 0.25.
+- **AC-FIN-09 (autorización y saldo vivo).** Sin autorización responde 428 `fin.abono.autorizar_descuento` por el importe del descuento y no escribe nada; con una autorización de otro importe, otro cliente u otros documentos tampoco escribe; un descuento que deje saldo vivo, o un cobro menor que el importe a cobrar, responde 422 `fin.abono.descuento_no_liquida`; 100 % responde 422.
+- **AC-FIN-10 (reversa).** Revertir el abono con descuento deja cada documento con su saldo anterior, inserta una reversa por cada fila `abono` y `descuento`, y devuelve por caja solo lo cobrado.
+- **AC-FIN-11 (fuera de caja y sin CFDI; reformulado por SC-1348-FIN).** Tras el abono con descuento, los pagos del turno y el corte suman solo lo cobrado; FIN **no crea ningún documento fiscal** (comprobante, nota de crédito ni complemento) ni solicitud de factura; sí consulta a FIS y registra el descuento por C7; la bitácora tiene tipo, valor, importe, documentos y autorización. *Texto anterior:* «no se crea ningún documento ni solicitud de FIS».
+- **AC-FIN-12 (venta facturada, SC-1348-FIN).** Con un documento cuya venta tiene CFDI timbrado, está en una factura global timbrada o tiene una solicitud pendiente, el abono con descuento responde 422 `fin.abono.descuento_sobre_facturado` y no escribe nada en FIN ni en FIS. Casos completos: IT-1348 §10.
+
+**Mutaciones que deben morir** (DEC-110): omitir la autorización; permitir saldo vivo tras la liquidación; aceptar un cobro distinto de `C`; meter el descuento a los pagos de POS o al corte; repartir mal los centavos (`Σ d_i ≠ D`); calcular el porcentaje por documento y no sobre el total; redondear a la baja; no revertir el descuento con el abono; pasar el descuento a saldo a favor en una cancelación o devolución; ligar la autorización sin los documentos o sin el importe.
+
+### 15.12 Preguntas abiertas
+
+**Para Ortega** (dinero o lo que ve el cliente: esperan respuesta expresa; mientras tanto vale lo marcado como «provisional»):
+
+| # | Pregunta | Recomendación (provisional en IT-1245) | ¿Bloquea? |
+|---|---|---|---|
+| P-DL-1 | Si el cliente devuelve mercancía de una venta que se liquidó con descuento, ¿cuánto se le da a saldo a favor? | Solo lo abonado en dinero; lo que pase de eso se rechaza (`descuento_no_convertible`) y se resuelve revirtiendo el abono | No: lo provisional no da dinero de más |
+| P-DL-2 | Texto del renglón en el comprobante del abono | «Descuento por liquidación» con el importe, y el porcentaje si fue por porcentaje | No para el servidor; sí para cerrar IT-1246 |
+| P-DL-3 | ¿Los reportes de cartera deben mostrar una columna de «descontado» en el periodo? | Sí, en una ficha de REP posterior al instalador; hoy el saldo ya baja por el descuento | No |
+| P-DL-4 | ¿Debe haber un tope de descuento por rol (límite) o lo autoriza siempre una persona con el permiso, por cualquier importe? | Siempre con autorización y sin tope, como pidió (`limiteUsuario: 0`); si quiere tope, se agrega el límite del permiso | No |
+
+**Para el contador:** la de §15.9, **resuelta** por DEC-347 y DEC-349 (§15.9).
+
+### 15.13 C7 ampliado: evento fiscal por abono (DEC-353 punto 10; no se programa hasta su especificación)
+
+- **Qué.** Cada **aplicación** de un abono **confirmado** (abono + documento de venta, porque un abono se reparte entre varios documentos, R-DL-6), y cada reversa, generan **en la misma transacción** un evento fiscal trazable e idempotente en FIS, por el puerto `IFacturacionDeVentas` de `Finanzas.Contratos`. Se conservan el historial de C6 y las operaciones 1 y 2 de C7 (DEC-349).
+- **Contenido mínimo** (DEC-353):
+  - identificador del abono y de la venta;
+  - fecha e importe del pago;
+  - tipo de operación fiscal;
+  - distribución por conceptos e impuestos;
+  - estado del procesamiento fiscal;
+  - relación con el CFDI o complemento que lo incorpore.
+- **Propuesta del coordinador** (Ortega todavía no la aprueba): **FIN envía solo hechos neutros**: `RegistrarAbonoAsync(empresaId, sucursalId, abonoId, fecha, formaPago, aplicaciones: [ { documentoVentaId, importe } ], compensaAAbonoId?)`. FIS deriva el tipo de operación y calcula la distribución, el estado y la relación. FIN no conoce términos fiscales (`arquitectura-modular.md` §2 regla 4) ni lee tablas `fis_*`.
+- **Idempotencia** por (`abonoId`, `documentoVentaId`): un reintento del cobro no duplica ninguna aplicación fiscal (BR-FIS-002 enmendada).
+- **Orden de bloqueos** (DEC-349 punto 4): `ven_documento` → FIS → FIN. **Impacto:** con la operación 3, **todo** abono aplicado a documentos de venta, y no solo el que lleva descuento, toma primero `ven_documento` (por la implementación de C7) y después el candado del cliente y los documentos por cobrar. Eso cambia el orden de §5.1 (hoy FIN bloquea primero sus documentos) y se coordina con IT-1238 (PR 1031) antes de programar.
+- **Sin implementación** (FIS nunca instalado): el abono funciona como hoy.
+- **Sin FIS, sea no instalado o deshabilitado** (**propuesta del coordinador**): el abono **no** se bloquea y **FIN no guarda ningún estado fiscal**. El abono y sus aplicaciones ya son datos de FIN. Al habilitarse FIS, este recupera por una **consulta idempotente** (por abono + documento), una lectura neutra de `Finanzas.Contratos` que implementa FIN, los abonos desde su fecha de habilitación. Con eso **C5 (SPEC-FIS-001) queda absorbido por C7**. Los abonos anteriores a la habilitación no se incorporan solos: su tratamiento queda **pendiente de validación del contador**. La operación 2 (descuento) conserva su falla cerrada.
+- **Saldos iniciales** (§14) y anticipos: quedan fuera de esta sección porque no tienen venta en VEN. Su tratamiento fiscal está **pendiente de validación del contador** y no se supone ninguno.
+- **Pendiente de validación del contador:** la reversa de un abono ya incorporado a un complemento de pago o a una global timbrada.
+- **Criterios de aceptación y mutaciones:** se escriben en la especificación nueva (DEC-353 punto 13).

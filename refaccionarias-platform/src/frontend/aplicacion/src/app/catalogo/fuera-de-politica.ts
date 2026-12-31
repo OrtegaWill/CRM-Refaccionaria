@@ -67,7 +67,7 @@ export function importeONada(n: number | null | undefined): string {
     @if (puede()) {
       <ui-aviso tono="informacion" data-explicacion>
         Estos precios no se aplican: en la venta se usa el precio de la empresa. No se editan ni se
-        borran; quedan en el historial. Si el importe sale del rango, captura un precio nuevo dentro
+        borran; quedan en el historial. Si el importe sale del rango, capture un precio nuevo dentro
         de él. Si falta la política o el precio de la empresa, los fija la empresa: un precio nuevo
         de sucursal no lo resuelve.
       </ui-aviso>

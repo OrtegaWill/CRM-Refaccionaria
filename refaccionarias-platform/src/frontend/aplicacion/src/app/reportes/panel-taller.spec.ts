@@ -160,7 +160,7 @@ describe('Panel de indicadores del taller (IT-581, CP-REP-54)', () => {
     await asentar(f);
     peticiones(ctl)[0].flush({ codigo: 'core.permiso.denegado' }, { status: 403, statusText: 'x' });
     await asentar(f);
-    expect(el.querySelector('[data-error-taller]')!.textContent).toContain('No tienes permiso');
+    expect(el.querySelector('[data-error-taller]')!.textContent).toContain('No tiene permiso');
     expect(el.querySelector('[data-error-taller] button')).toBeNull();
   });
 

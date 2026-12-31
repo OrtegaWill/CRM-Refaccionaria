@@ -1,0 +1,59 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+vendedor2
+Inicio
+Venta
+Ventas
+Existen­cias
+Catálogo
+Clientes
+Segui­mien­to
+3
+Taller
+Reportes
+Seguimiento
+Por seguir
+Mis tareas
+Oportunidades
+Embudo
+Prospectos
+Más opciones
+Prospectos
+Nuevo prospecto
+Todos
+Sin convertir
+Convertidos
+Ver 50 filas
+NOMBRE
+ORIGEN
+CALIFICACIÓN
+REGISTRADO
+ESTADO
+Mudanzas Puerto Seco
+Feria de transportistas
+Baja
+30/12/2026
+Prospecto
+Lechera del Valle Grande
+Llamada entrante
+Alta
+30/12/2026
+Prospecto
+Acarreos y Volteos La Cantera
+Visita al mostrador
+Media
+30/12/2026
+Prospecto
+Transportes Mineros Cerro Prieto
+Recomendación de un cliente
+Alta
+30/12/2026
+Prospecto
+Página 1 de 1 · 4 prospectos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos

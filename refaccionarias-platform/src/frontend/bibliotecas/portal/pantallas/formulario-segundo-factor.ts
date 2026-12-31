@@ -90,7 +90,7 @@ export class FormularioSegundoFactor {
     if (this.enviando()) return;
     this.error.set(null);
     const codigo = this.codigo().trim();
-    this.errorCampo.set(codigo ? null : 'Escribe el código.');
+    this.errorCampo.set(codigo ? null : 'Escriba el código.');
     if (!codigo) {
       enfocarPrimerError(this.anfitrion);
       return;

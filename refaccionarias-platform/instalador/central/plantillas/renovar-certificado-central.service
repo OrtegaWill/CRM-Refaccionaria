@@ -1,0 +1,16 @@
+[Unit]
+Description=Renovación del certificado del central en red local (@SERVICIO@)
+After=@UNIDAD_CADDY@
+
+[Service]
+Type=oneshot
+ExecStart=@CARPETA@/renovar-certificado-central.sh
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ProtectSystem=strict
+ReadWritePaths=@CARPETA@/pki @CARPETA@/secretos @CARPETA@/registro

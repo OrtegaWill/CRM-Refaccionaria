@@ -86,7 +86,7 @@ export const MENSAJES_COTIZACION: Readonly<Record<string, string>> = {
     'Ya existe una cotización con ese identificador y otro contenido.',
   'com.cotizacion_proveedor.estado_no_valido': 'La cotización ya está descartada.',
   'core.version_obsoleta':
-    'Otra persona cambió esta cotización mientras trabajabas. Se volvió a leer; revisa y confirma de nuevo.',
+    'Otra persona cambió esta cotización mientras usted trabajaba. Se volvió a leer; revise y confirme de nuevo.',
 };
 
 const seg = encodeURIComponent;

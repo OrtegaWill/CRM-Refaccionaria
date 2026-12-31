@@ -39,10 +39,10 @@ const valor = (n: number | null) => (n === null ? 'Sin definir' : cantidad(n));
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para consultar mínimos y máximos"
+      tituloSinPermiso="No tiene permiso para consultar mínimos y máximos"
       [revision]="revision()"
       tituloVacio="Todavía no hay mínimos ni máximos definidos"
-      descripcionVacio="Los umbrales son del negocio: define el primero cuando los tengas."
+      descripcionVacio="Los umbrales son del negocio: defina el primero cuando los tenga."
       elementos="productos"
       (activar)="abrir($event)"
     >

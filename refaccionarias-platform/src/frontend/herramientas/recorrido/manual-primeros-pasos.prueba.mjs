@@ -1,0 +1,755 @@
+// IT-1312: el capítulo de Primeros pasos del recorrido `manual` (capítulos `primeros-pasos/` y `configuracion/` del manual). Corre
+// en Node, sin navegador ni servidor: la API y la base son de mentira, la página del guion también y `capturaManual` se reemplaza
+// para anotar qué se capturó.
+// AC-1312-1: la lista exacta de capturas (carpeta, nombre y cantidad: 9 + 6, ninguna †; tres apagadas con su motivo) y que ninguna
+// siembra, nombre de archivo ni texto alternativo lleva una palabra prohibida (ni «de prueba»). Mutaciones que deben morir: quitar
+// una captura de la lista (falla «es exactamente la tabla de la ficha» y, en la corrida, «capturas tomadas») o dejar «de prueba»
+// en un nombre sembrado (falla «ningún nombre… lleva palabras prohibidas»; la prueba de abajo lo demuestra con un texto mutado).
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { buscarPalabrasProhibidas } from '../manual/comprobar-manual.mjs';
+import { resultados } from './comun.mjs';
+import { nuevoTokenDeTerminal } from './entorno-real.mjs';
+import {
+  AVISOS_DE_TAREA,
+  PREFIJO_TERMINAL_DEL_RECORRIDO,
+  SQL_PARAMETROS_SIN_MARCA,
+  TEXTOS,
+  comprobar,
+  entornoDesechable,
+  exigirEntornoDesechable,
+  masDias,
+  preparar,
+  rolDelEncargado,
+  sqlAvisoDeTarea,
+  textosDelCapitulo,
+  textosEsperados,
+  verificarEstados,
+} from './manual-primeros-pasos.mjs';
+import { exigirEntornoDesechable as exigirEnManual } from './manual.mjs';
+import { FORMA_DE_NOMBRE } from './navegador/captura-manual.mjs';
+import {
+  CAPTURAS,
+  CONSOLA_403,
+  DAGA_CON_VISTO_BUENO,
+  ESPERAN_FICHA,
+  OTRA_PC,
+  capturasHabilitadas,
+  capturasPendientes,
+  recorrerPrimerosPasos,
+} from './navegador/manual-primeros-pasos.mjs';
+import { planDeSiembra, textosDelPlan } from './sembrar-manual.mjs';
+
+const tomadas = vi.hoisted(() => []);
+vi.mock('./navegador/captura-manual.mjs', async (original) => ({
+  ...(await original()),
+  capturaManual: vi.fn(async (_p, o) => {
+    tomadas.push(o);
+    return o;
+  }),
+}));
+
+const plan = planDeSiembra();
+const MANUAL = fileURLToPath(new URL('../../../../docs/manual-usuario/', import.meta.url));
+const APP = fileURLToPath(new URL('../../aplicacion/src/app/', import.meta.url));
+
+/** La tabla de la ficha IT-1312, tal cual: carpeta, archivo (sin `.png`) y el texto alternativo que cita el capítulo. */
+const FICHA = [
+  [
+    'primeros-pasos',
+    '01-inicio-sesion',
+    'Pantalla para iniciar sesión con los campos de usuario y contraseña',
+  ],
+  ['primeros-pasos', '02-cambio-de-contrasena', 'Cuadro para cambiar la contraseña'],
+  ['primeros-pasos', '03-inicio-tablero', 'Pantalla Inicio con indicadores y accesos rápidos'],
+  ['primeros-pasos', '04-riel-y-encabezado', 'Menú de la izquierda y barra superior'],
+  ['primeros-pasos', '05-paleta-de-comandos', 'Ventana de comandos con la lista filtrada'],
+  ['primeros-pasos', '06-avisos', 'Panel de avisos'],
+  ['primeros-pasos', '07-pc-no-autorizada', 'Aviso de PC no autorizada'],
+  ['primeros-pasos', '08-modulo-no-disponible', 'Aviso de que la PC no abre ese módulo'],
+  ['primeros-pasos', '09-pantalla-bloqueada', 'Pantalla bloqueada'],
+  ['configuracion', '01-parametros', 'Lista de parámetros con su valor efectivo y su nivel'],
+  ['configuracion', '02-motivos', 'Catálogos generales con el catálogo de motivos'],
+  ['configuracion', '03-series', 'Series de folios de la sucursal'],
+  ['configuracion', '04-modulos', 'Lista de módulos con su estado y dependencias'],
+  ['configuracion', '05-licencia', 'Licencia instalada con sus derechos'],
+  ['configuracion', '06-versiones-en-espera', 'Versiones de precios en espera'],
+];
+const CARPETAS = ['primeros-pasos', 'configuracion'];
+const APAGADAS = ['08-modulo-no-disponible', '05-licencia', '06-versiones-en-espera'];
+const nombres = (lista) => lista.map((x) => x.nombre);
+const conCarpeta = (lista) => lista.map((x) => `${x.carpeta}/${x.nombre}`);
+const leerCapitulo = (carpeta) =>
+  readdirSync(join(MANUAL, carpeta))
+    .filter((n) => n.endsWith('.md'))
+    .map((n) => readFileSync(join(MANUAL, carpeta, n), 'utf8'))
+    .join('\n');
+
+describe('la lista de capturas (AC-1312-1)', () => {
+  it('es exactamente la tabla de la ficha: carpeta, nombre y texto alternativo, en orden, sin †', () => {
+    expect(CAPTURAS.map((x) => [x.carpeta, x.nombre, x.alt])).toEqual(FICHA);
+    expect(CAPTURAS).toHaveLength(15);
+    expect(new Set(conCarpeta(CAPTURAS)).size).toBe(15);
+    // Los nombres no se repiten ni entre carpetas: `textosEsperados` los usa como clave.
+    expect(new Set(nombres(CAPTURAS)).size).toBe(15);
+    expect(CAPTURAS.some((x) => x.daga)).toBe(false);
+    for (const x of CAPTURAS) expect(x.nombre).toMatch(FORMA_DE_NOMBRE);
+  });
+
+  it('se toman 12: ninguna †; las tres que el entorno no alcanza quedan pendientes con su motivo', () => {
+    expect(DAGA_CON_VISTO_BUENO).toEqual([]);
+    expect(Object.keys(ESPERAN_FICHA).sort()).toEqual([...APAGADAS].sort());
+    for (const motivo of Object.values(ESPERAN_FICHA)) expect(motivo.length).toBeGreaterThan(20);
+    expect(conCarpeta(capturasHabilitadas())).toEqual(
+      FICHA.filter((x) => !APAGADAS.includes(x[1])).map((x) => `${x[0]}/${x[1]}`),
+    );
+    expect(capturasPendientes().map((x) => `${x.carpeta}/${x.nombre}`)).toEqual([
+      'primeros-pasos/08-modulo-no-disponible',
+      'configuracion/05-licencia',
+      'configuracion/06-versiones-en-espera',
+    ]);
+    const porCarpeta = (c) => capturasHabilitadas().filter((x) => x.carpeta === c).length;
+    expect(CARPETAS.map(porCarpeta)).toEqual([8, 4]);
+  });
+
+  it('con todas encendidas se tomarían las 15', () => {
+    expect(capturasHabilitadas({ esperan: {} })).toHaveLength(15);
+    expect(capturasPendientes({ esperan: {} })).toEqual([]);
+  });
+
+  it('son exactamente las imágenes que ya citan los capítulos (ni falta ni sobra ninguna)', () => {
+    for (const carpeta of CARPETAS) {
+      const citadas = new Set();
+      for (const m of leerCapitulo(carpeta).matchAll(/imagenes\/([^)\s"']+)\.png/g))
+        citadas.add(m[1]);
+      expect([...citadas].sort(), carpeta).toEqual(
+        CAPTURAS.filter((x) => x.carpeta === carpeta)
+          .map((x) => x.nombre)
+          .sort(),
+      );
+    }
+  });
+
+  it('el texto alternativo es el que trae la ficha y con el que el capítulo cita la imagen', () => {
+    for (const x of CAPTURAS)
+      expect(leerCapitulo(x.carpeta), `${x.carpeta}/${x.nombre}`).toContain(
+        `![${x.alt}](imagenes/${x.nombre}.png)`,
+      );
+  });
+
+  it('cada ruta existe en las rutas de la aplicación', () => {
+    const app = readFileSync(join(APP, 'app.routes.ts'), 'utf8');
+    const inv = readFileSync(join(APP, 'inventarios/rutas.ts'), 'utf8');
+    for (const x of CAPTURAS) {
+      if (x.ruta === '/') continue; // la de inicio de sesión, Inicio y lo que se abre encima
+      if (x.ruta.startsWith('/administracion/'))
+        expect(app, x.ruta).toMatch(
+          new RegExp(`path: '${x.ruta.replace('/administracion/', '')}'`),
+        );
+      else if (x.ruta.startsWith('/existencias/')) {
+        expect(inv).toMatch(/path: 'existencias'/);
+        expect(inv, x.ruta).toMatch(new RegExp(`ruta: '${x.ruta.replace('/existencias/', '')}'`));
+      } else expect(app, x.ruta).toMatch(new RegExp(`path: '${x.ruta.slice(1)}'`));
+    }
+    expect(app).toMatch(/path: '',\s*pathMatch: 'full'/);
+  });
+
+  it('ningún nombre, texto alternativo ni texto sembrado lleva palabras prohibidas ni «de prueba»', () => {
+    const textos = [
+      ...CAPTURAS.flatMap((x) => [x.nombre, `${x.nombre}.png`, x.alt, x.carpeta]),
+      ...textosDelCapitulo(),
+      ...Object.values(ESPERAN_FICHA),
+      OTRA_PC,
+    ];
+    expect(textos.length).toBeGreaterThan(60);
+    const malo = (t) => buscarPalabrasProhibidas(t).length > 0 || /de prueba/i.test(t);
+    expect(textos.filter(malo)).toEqual([]);
+    expect(textos.some((t) => /@/.test(t))).toBe(false);
+    // La revisión sí mira: con «de prueba» en un nombre sembrado (la mutación), la encuentra.
+    const mutado = textosDelPlan({
+      TEXTOS: { ...TEXTOS, encargado: { ...TEXTOS.encargado, nombre: 'Encargada de prueba' } },
+    });
+    expect(mutado.filter(malo)).toEqual(['Encargada de prueba']);
+  });
+});
+
+describe('lo que se siembra', () => {
+  it('el encargado es una persona nueva, con la copia del rol Administrador de empresa de la siembra común', () => {
+    expect(plan.usuarios.map((u) => u.acceso)).not.toContain(TEXTOS.encargado.acceso);
+    expect(plan.usuarios.map((u) => u.nombre)).not.toContain(TEXTOS.encargado.nombre);
+    expect(rolDelEncargado(plan)).toBe(
+      plan.roles.find((r) => r.origen === 'Administrador de empresa').nombre,
+    );
+    for (const [, i] of TEXTOS.tareas) expect(plan.clientes[i], `cliente ${i}`).toBeDefined();
+    expect(TEXTOS.tareas.filter(([, , d]) => d < 0)).toHaveLength(1);
+    expect(TEXTOS.tareas.filter(([, , d]) => d === 0)).toHaveLength(1);
+  });
+
+  it('masDias suma y resta en el calendario, y rechaza lo que no es fecha', () => {
+    expect(masDias('2026-12-30', 2)).toBe('2027-01-01');
+    expect(masDias('2026-03-01', -2)).toBe('2026-02-27');
+    expect(() => masDias("2026-12-30'; DROP", 1)).toThrow(/Fecha inesperada/);
+  });
+
+  it('el aviso de una tarea se escribe como la tarea programada de CRM y sin repetirse', () => {
+    const tarea = '0194a3b2-0000-7000-8000-000000000001';
+    const aviso = '0194a3b2-0000-7000-8000-0000000000aa';
+    for (const [clase, a] of Object.entries(AVISOS_DE_TAREA)) {
+      const q = sqlAvisoDeTarea(tarea, clase, aviso);
+      expect(q).toContain('START TRANSACTION');
+      expect(q).toMatch(
+        /FOR UPDATE[\s\S]*INSERT INTO core_aviso[\s\S]*UPDATE crm_tarea[\s\S]*COMMIT/,
+      );
+      expect(q).toContain(`'${a.tipo}', '${a.titulo}'`);
+      expect(q).toContain(`'${a.severidad}'`);
+      expect(q).toContain(`'${a.tipo}:', BIN_TO_UUID(t.id)`);
+      // No repite: ni con la marca de esa fecha ni con el aviso ya escrito.
+      expect(q).toContain(`(t.${a.marca} IS NULL OR t.${a.marca} <> t.fecha_compromiso)`);
+      expect(q).toContain('NOT EXISTS (SELECT 1 FROM core_aviso x');
+      expect(q).toContain(`SET ${a.marca} = fecha_compromiso`);
+      expect(q).toContain(`UUID_TO_BIN('${tarea}')`);
+    }
+    expect(AVISOS_DE_TAREA.vencida.severidad).toBe('atencion');
+    expect(AVISOS_DE_TAREA.porVencer.severidad).toBe('info');
+    expect(() => sqlAvisoDeTarea("x'); DROP TABLE core_aviso; --", 'vencida')).toThrow(
+      /Identificador inesperado/,
+    );
+    expect(() => sqlAvisoDeTarea(tarea, 'otra')).toThrow(/desconocido/);
+  });
+
+  it('los textos del aviso son los de la tarea programada de CRM (Recordatorios.cs y DeclaracionCrm.cs)', () => {
+    const crm = fileURLToPath(new URL('../../../backend/Modulos/Crm/', import.meta.url));
+    const recordatorios = readFileSync(join(crm, 'Crm.Aplicacion/Recordatorios.cs'), 'utf8');
+    const declaracion = readFileSync(join(crm, 'Crm.Contratos/DeclaracionCrm.cs'), 'utf8');
+    for (const a of Object.values(AVISOS_DE_TAREA)) {
+      expect(declaracion).toContain(`"${a.tipo}"`);
+      expect(recordatorios).toContain(`"${a.titulo}", "${a.mensaje}{0}."`);
+      expect(recordatorios).toContain(`"${a.marca}"`);
+    }
+    expect(declaracion).toContain('EnlaceTarea = "crm.tarea"');
+  });
+
+  it('la marca que se quita es la que trae la migración de los parámetros de CORE', () => {
+    const migracion = readFileSync(
+      fileURLToPath(
+        new URL(
+          '../../../../database/migrations/core/0005_autorizaciones_bitacora_configuracion.sql',
+          import.meta.url,
+        ),
+      ),
+      'utf8',
+    );
+    expect(migracion).toMatch(/core_parametro_definicion[\s\S]*\(valor de prueba\)\./);
+    expect(SQL_PARAMETROS_SIN_MARCA.join(' ')).toContain("' (valor de prueba)'");
+  });
+});
+
+describe('la guarda del entorno desechable', () => {
+  const bueno = {
+    api: 'http://127.0.0.1:41234/api/v1',
+    tokenTerminal: nuevoTokenDeTerminal(),
+    carpeta: '/tmp/recorrido-x',
+  };
+  it('acepta el de recorrido.mjs y su prefijo es el de entorno-real.mjs', () => {
+    expect(nuevoTokenDeTerminal().startsWith(PREFIJO_TERMINAL_DEL_RECORRIDO)).toBe(true);
+    expect(entornoDesechable(bueno)).toEqual([]);
+    expect(() => exigirEntornoDesechable(bueno)).not.toThrow();
+  });
+  it('rechaza un central y lo dice con el nombre del capítulo (la misma guarda de manual.mjs)', () => {
+    const malo = { ...bueno, api: 'https://central.refaccionaria.mx/api/v1' };
+    expect(() => exigirEntornoDesechable(malo)).toThrow(
+      /^Manual primeros pasos: .*entorno desechable/,
+    );
+    expect(() => exigirEnManual(malo)).toThrow(/^Manual: .*entorno desechable/);
+  });
+});
+
+// ——— API y base de mentira para `preparar` ———
+
+const HOY = '2026-12-30';
+const hex = (id) => id.toLowerCase();
+
+function apiDeMentira({ yaAvisado = false, sinRol = false, adminSinCrm = false } = {}) {
+  let n = 0;
+  const id = () => `00000000-0000-7000-8000-${String(++n).padStart(12, '0')}`;
+  const llamadas = [];
+  const consultas = [];
+  const usuarios = new Map();
+  const tareas = [];
+  const avisos = [];
+  const rol = { id: id(), nombre: rolDelEncargado(plan) };
+  let descripcion = 'Minutos que vive una solicitud (valor de prueba).';
+  const responder = (metodo, ruta, cuerpo, token) => {
+    const [camino] = ruta.split('?');
+    let x;
+    if (metodo === 'GET' && camino === '/core/roles')
+      return [200, { datos: sinRol ? [] : [{ id: id(), nombre: 'Otro' }, rol] }];
+    if (metodo === 'POST' && camino === '/core/usuarios') {
+      const u = { id: id(), ...cuerpo, debeCambiarContrasena: true, contrasenaTemporal: 'Tm9x' };
+      usuarios.set(u.id, u);
+      return [201, u];
+    }
+    if ((x = /^\/core\/usuarios\/([^/]+)\/asignaciones$/.exec(camino))) {
+      usuarios.get(x[1]).asignacion = cuerpo;
+      return [201, { id: id() }];
+    }
+    if ((x = /^\/core\/usuarios\/([^/]+)$/.exec(camino))) {
+      const u = usuarios.get(x[1]);
+      return [200, { id: u.id, debeCambiarContrasena: u.debeCambiarContrasena }];
+    }
+    if (camino === '/crm/pendientes')
+      return adminSinCrm && token === 'token-admin'
+        ? [403, { codigo: 'core.permiso.denegado' }]
+        : [200, { fecha: HOY }];
+    if (metodo === 'POST' && camino === '/crm/tareas') {
+      const t = { id: id(), ...cuerpo, estado: 'abierta' };
+      tareas.push(t);
+      return [201, t];
+    }
+    if (camino === '/core/parametros')
+      return [200, { datos: [{ codigo: 'core.autorizacion.vigencia_minutos', descripcion }] }];
+    if (camino === '/core/catalogos/motivos')
+      return [200, { datos: [{ clave: 'ENT', descripcion: 'Existencia inicial' }] }];
+    if (camino === '/core/series') return [200, { datos: [{ prefijo: 'V' }] }];
+    if (camino === '/core/modulos') return [200, [{ codigo: 'core', nombre: 'Núcleo' }]];
+    return [500, { ruta }];
+  };
+  /** La base: solo lo que este capítulo pide (cambiar la fecha, escribir el aviso, quitar la marca, contar). */
+  const sql = (q) => {
+    consultas.push(q);
+    let x;
+    if (
+      (x =
+        /^UPDATE crm_tarea SET fecha_compromiso = '([^']+)' WHERE id = UUID_TO_BIN\('([^']+)'\)$/.exec(
+          q,
+        ))
+    ) {
+      tareas.find((t) => hex(t.id) === x[2]).fechaCompromiso = x[1];
+      return [];
+    }
+    if (q.includes('INSERT INTO core_aviso')) {
+      const tarea = tareas.find((t) => q.includes(`UUID_TO_BIN('${hex(t.id)}')`));
+      const tipo = /'(crm\.tarea\.[a-z_]+)', '/.exec(q)[1];
+      if (!yaAvisado) avisos.push({ tipo, destino: tarea.responsableId });
+      return [];
+    }
+    if (q.startsWith('UPDATE core_parametro_definicion')) {
+      descripcion = descripcion.replace(' (valor de prueba)', '');
+      return [];
+    }
+    if (q.startsWith('SELECT COUNT(*)') && q.includes('FROM crm_tarea')) {
+      const u = /UUID_TO_BIN\('([^']+)'\)/.exec(q)[1];
+      const mias = tareas.filter((t) => hex(t.responsableId) === u && t.estado === 'abierta');
+      return [[String(mias.length), String(mias.filter((t) => t.fechaCompromiso < HOY).length)]];
+    }
+    if (q.startsWith('SELECT tipo FROM core_aviso')) {
+      const u = /UUID_TO_BIN\('([^']+)'\)/.exec(q)[1];
+      return avisos.filter((a) => hex(a.destino) === u).map((a) => [a.tipo]);
+    }
+    throw new Error('Consulta inesperada: ' + q.slice(0, 120));
+  };
+  const c = {
+    async llamar(metodo, ruta, { cuerpo, token } = {}) {
+      llamadas.push({ metodo, ruta, cuerpo, token });
+      const [e, b] = responder(metodo, ruta, cuerpo, token);
+      return { estado: e, cuerpo: b, texto: JSON.stringify(b) };
+    },
+    async exigir(esperados, metodo, ruta, opciones) {
+      const r = await this.llamar(metodo, ruta, opciones);
+      if (!esperados.includes(r.estado)) throw new Error(`${metodo} ${ruta} -> ${r.estado}`);
+      return r.cuerpo;
+    },
+    async iniciarSesion(acceso) {
+      llamadas.push({ metodo: 'POST', ruta: '/core/sesiones', cuerpo: { acceso } });
+      return { token: `token-${acceso}` };
+    },
+  };
+  return { c, sql, llamadas, consultas, usuarios, tareas, avisos, rol };
+}
+
+/** Lo que deja la siembra común (`sembrarManual`) y que este capítulo usa. */
+function siembraComun() {
+  let n = 900;
+  const id = () => `00000000-0000-7000-8000-${String(++n).padStart(12, '0')}`;
+  return {
+    admin: 'token-admin',
+    empresaId: id(),
+    negocio: plan.negocio,
+    clientes: plan.clientes.map((x) => ({ id: id(), nombre: x.nombre })),
+    usuarios: { supervisor1: { acceso: 'supervisor1', contrasena: 'x4' } },
+  };
+}
+const ENTORNO = {
+  api: 'http://127.0.0.1:41234/api/v1',
+  tokenTerminal: nuevoTokenDeTerminal(),
+  carpeta: '/tmp/recorrido-x',
+};
+
+describe('preparar', () => {
+  it('se niega fuera del entorno desechable sin llamar a la API ni a la base', async () => {
+    const api = apiDeMentira();
+    await expect(
+      preparar(api.c, siembraComun(), {
+        estado: { ...ENTORNO, api: 'https://central.refaccionaria.mx/api/v1' },
+        sql: api.sql,
+      }),
+    ).rejects.toThrow(/entorno desechable/);
+    expect(api.llamadas).toEqual([]);
+    expect(api.consultas).toEqual([]);
+  });
+
+  it('deja cada estado de los dos capítulos, lo comprueba y entrega lo que usa el guion', async () => {
+    const api = apiDeMentira();
+    const s = siembraComun();
+    const x = await preparar(api.c, s, { estado: ENTORNO, sql: api.sql, contrasenaNueva: 'Nv7k' });
+    expect(verificarEstados(x.estados)).toEqual([]);
+    // La persona nueva, con la copia del rol y alcance de empresa; su contraseña temporal no se cambió.
+    const [u] = [...api.usuarios.values()];
+    expect(u).toMatchObject({
+      nombreAcceso: TEXTOS.encargado.acceso,
+      nombre: TEXTOS.encargado.nombre,
+      debeCambiarContrasena: true,
+      asignacion: { rolId: api.rol.id, tipoAlcance: 'empresa', alcanceId: s.empresaId },
+    });
+    expect(api.llamadas.some((l) => l.ruta === '/core/sesiones/contrasena')).toBe(false);
+    expect(x.encargado).toEqual({ acceso: 'encargado1', temporal: 'Tm9x', nueva: 'Nv7k' });
+    // Las tareas, a su cargo y para clientes de la siembra; la vencida, dos días atrás en la base.
+    expect(api.tareas.map((t) => [t.responsableId, t.fechaCompromiso])).toEqual([
+      [u.id, HOY],
+      [u.id, masDias(HOY, -2)],
+    ]);
+    expect(api.tareas.map((t) => t.terceroId)).toEqual(
+      TEXTOS.tareas.map(([, i]) => s.clientes[i].id),
+    );
+    // Un aviso por tarea, de su clase, y la descripción de los parámetros sin la marca.
+    expect([...x.estados.avisos].sort()).toEqual(['crm.tarea.por_vencer', 'crm.tarea.vencida']);
+    expect(x.estados.parametros.prohibidas).toEqual([]);
+    // Lo que recibe el guion.
+    expect(x.supervisor).toEqual({ acceso: 'supervisor1', contrasena: 'x4' });
+    expect(x.motivo).toBe('Existencia inicial');
+    expect(x.avisos).toEqual(['Tarea por vencer', 'Tarea vencida']);
+    expect(x.filtroDeComandos).toBe(TEXTOS.filtroDeComandos);
+    expect(x.negocio.empresa).toBe(plan.negocio.empresa);
+    // Nada de lo que leen los demás capítulos cambia: ningún parámetro, rol, módulo ni serie por la API.
+    const escrituras = api.llamadas.filter((l) => l.metodo !== 'GET').map((l) => l.ruta);
+    expect(escrituras.filter((r) => /parametros|roles|modulos|series/.test(r))).toEqual([]);
+  });
+
+  it('falla si un estado no se alcanza (AC-1312-3): sin avisos en la bandeja', async () => {
+    const api = apiDeMentira({ yaAvisado: true });
+    await expect(
+      preparar(api.c, siembraComun(), { estado: ENTORNO, sql: api.sql }),
+    ).rejects.toThrow(/estados no alcanzados: .*falta «Tarea por vencer»/);
+  });
+
+  it('si el administrador no tiene permiso de seguimiento, la fecha la pide el supervisor', async () => {
+    const api = apiDeMentira({ adminSinCrm: true });
+    const x = await preparar(api.c, siembraComun(), { estado: ENTORNO, sql: api.sql });
+    expect(verificarEstados(x.estados)).toEqual([]);
+    const pendientes = api.llamadas.filter((l) => l.ruta === '/crm/pendientes');
+    expect(pendientes.map((l) => l.token)).toEqual(['token-admin', 'token-supervisor1']);
+  });
+
+  it('falla si la siembra común no dejó la copia del rol', async () => {
+    const api = apiDeMentira({ sinRol: true });
+    await expect(
+      preparar(api.c, siembraComun(), { estado: ENTORNO, sql: api.sql }),
+    ).rejects.toThrow(/Falta el rol/);
+  });
+});
+
+describe('verificarEstados', () => {
+  const bueno = () => ({
+    encargado: { debeCambiar: true },
+    tareas: { abiertas: 2, vencidas: 1 },
+    avisos: ['crm.tarea.por_vencer', 'crm.tarea.vencida'],
+    parametros: { total: 40, prohibidas: [] },
+    motivos: { total: 9, prohibidas: [] },
+    series: 8,
+    modulos: { total: 14, prohibidas: [] },
+  });
+  it('sin problemas cuando todo está', () => {
+    expect(verificarEstados(bueno())).toEqual([]);
+  });
+  it.each([
+    ['no pide cambiar la contraseña', (l) => (l.encargado.debeCambiar = false)],
+    ['tareas abiertas', (l) => (l.tareas.abiertas = 1)],
+    ['tareas vencidas', (l) => (l.tareas.vencidas = 0)],
+    ['falta «Tarea vencida»', (l) => (l.avisos = ['crm.tarea.por_vencer'])],
+    ['parámetros:', (l) => (l.parametros.total = 0)],
+    ['parámetros con palabras prohibidas', (l) => (l.parametros.prohibidas = ['x de prueba'])],
+    ['motivos activos', (l) => (l.motivos.total = 0)],
+    ['series de folios', (l) => (l.series = 0)],
+    ['módulos con palabras prohibidas', (l) => (l.modulos.prohibidas = ['demo'])],
+  ])('señala «%s»', (texto, romper) => {
+    const l = bueno();
+    romper(l);
+    expect(verificarEstados(l).join(' | ')).toContain(texto);
+  });
+});
+
+// ——— El guion, con una página de mentira ———
+
+/** Un localizador que acepta toda la cadena de Playwright que usa el guion y no hace nada (`count` da 0). */
+function localizador() {
+  const l = {};
+  for (const f of [
+    'locator',
+    'getByRole',
+    'getByLabel',
+    'getByText',
+    'getByPlaceholder',
+    'filter',
+    'first',
+    'last',
+    'nth',
+  ])
+    l[f] = () => l;
+  for (const f of ['click', 'fill', 'press', 'check', 'waitFor']) l[f] = async () => {};
+  l.count = async () => 0;
+  return l;
+}
+function paginaDeMentira(registro) {
+  const p = localizador();
+  p.waitForURL = async () => {};
+  p.waitForFunction = async () => {};
+  p.waitForLoadState = async () => {};
+  p.evaluate = async () => {};
+  p.on = () => {};
+  p.goto = async (u) => registro.push(['goto', u]);
+  p.keyboard = { press: async (k) => registro.push(['tecla', k]) };
+  p.route = async (patron, f) => registro.push(['route', patron, f]);
+  return p;
+}
+function navegadorDeMentira(registro) {
+  return {
+    newContext: async (o) => {
+      registro.push(['contexto', o]);
+      return {
+        newPage: async () => paginaDeMentira(registro),
+        close: async () => registro.push(['cerrar']),
+      };
+    },
+  };
+}
+function siembraDelGuion() {
+  return {
+    encargado: { acceso: 'encargado1', temporal: 'Tm9x', nueva: 'Nv7k' },
+    supervisor: { acceso: 'supervisor1', contrasena: 'x' },
+    negocio: { empresa: 'Refaccionaria Centro' },
+    filtroDeComandos: 'ca',
+    motivo: 'Existencia inicial',
+    avisos: ['Tarea por vencer', 'Tarea vencida'],
+  };
+}
+const libDeMentira = (registro) => {
+  const observado = {
+    consola: [],
+    http5xx: [],
+    respuestas404: [],
+    ultimas: [],
+    esperadoConsola: null,
+  };
+  const lib = {
+    base: 'http://127.0.0.1:4200',
+    deDonde: () => '',
+    observado,
+    registrar: vi.fn(),
+    entrar: vi.fn(async () => ({
+      p: paginaDeMentira(registro),
+      ctx: { close: async () => registro.push(['cerrar']) },
+    })),
+    irA: vi.fn(async () => {
+      // Lo que esperaba la consola cuando se navegó (el 403 solo alrededor de la PC no autorizada).
+      registro.push(['irA', observado.esperadoConsola]);
+    }),
+    paso: async (_n, f) => f(),
+  };
+  return lib;
+};
+
+describe('el guion', () => {
+  beforeEach(() => tomadas.splice(0));
+
+  it('toma exactamente las 12 habilitadas, con su carpeta, ruta y el perfil de escritorio', async () => {
+    const datos = {};
+    const registro = [];
+    await recorrerPrimerosPasos({
+      navegador: navegadorDeMentira(registro),
+      siembra: siembraDelGuion(),
+      datos,
+      lib: libDeMentira(registro),
+    });
+    expect([...datos.capturadas].sort()).toEqual(nombres(capturasHabilitadas()).sort());
+    expect(tomadas).toHaveLength(12);
+    for (const o of tomadas) {
+      const x = CAPTURAS.find((y) => y.carpeta === o.carpeta && y.nombre === o.nombre);
+      expect(o).toEqual({
+        perfil: 'escritorio',
+        ruta: x.ruta,
+        nombre: x.nombre,
+        carpeta: x.carpeta,
+      });
+    }
+  });
+
+  it('con las apagadas encendidas toma las 15', async () => {
+    const datos = {};
+    const registro = [];
+    await recorrerPrimerosPasos({
+      navegador: navegadorDeMentira(registro),
+      siembra: siembraDelGuion(),
+      datos,
+      lib: libDeMentira(registro),
+      capturas: capturasHabilitadas({ esperan: {} }),
+    });
+    expect(datos.capturadas).toHaveLength(15);
+  });
+
+  it('con una apagada, salta su paso y toma las demás', async () => {
+    const datos = {};
+    const registro = [];
+    await recorrerPrimerosPasos({
+      navegador: navegadorDeMentira(registro),
+      siembra: siembraDelGuion(),
+      datos,
+      lib: libDeMentira(registro),
+      capturas: capturasHabilitadas({ esperan: { ...ESPERAN_FICHA, '07-pc-no-autorizada': 'x' } }),
+    });
+    expect(datos.capturadas).toHaveLength(11);
+    expect(datos.capturadas).not.toContain('07-pc-no-autorizada');
+  });
+
+  it('se llega con clics: una sola dirección abierta y lo demás por el menú', async () => {
+    const registro = [];
+    const lib = libDeMentira(registro);
+    await recorrerPrimerosPasos({
+      navegador: navegadorDeMentira(registro),
+      siembra: siembraDelGuion(),
+      datos: {},
+      lib,
+    });
+    expect(registro.filter((x) => x[0] === 'goto')).toEqual([['goto', `${lib.base}/`]]);
+    // La primera entrada es de una computadora sin sesión, a 1366×768.
+    expect(registro.find((x) => x[0] === 'contexto')[1].viewport).toEqual({
+      width: 1366,
+      height: 768,
+    });
+    expect(lib.entrar.mock.calls.map((x) => x[1])).toEqual(['supervisor', 'encargado-otra-pc']);
+    // La sesión aparte entra con la contraseña nueva, no con la temporal.
+    expect(lib.entrar.mock.calls[1][2]).toEqual({ acceso: 'encargado1', contrasena: 'Nv7k' });
+    expect(
+      lib.irA.mock.calls.map(([, seccion, sub]) => (sub ? `${seccion} > ${sub}` : seccion)),
+    ).toEqual([
+      'Existencias',
+      'Inicio',
+      'Administración > Parámetros',
+      'Administración > Catálogos',
+      'Administración > Series de folios',
+      'Administración > Módulos',
+      'Existencias',
+    ]);
+  });
+
+  it('el 403 se espera solo en el cambio de contraseña y en la PC no autorizada, y se deja como estaba', async () => {
+    const registro = [];
+    const lib = libDeMentira(registro);
+    await recorrerPrimerosPasos({
+      navegador: navegadorDeMentira(registro),
+      siembra: siembraDelGuion(),
+      datos: {},
+      lib,
+    });
+    const navegaciones = registro.filter((x) => x[0] === 'irA').map((x) => x[1]);
+    expect(navegaciones.slice(0, -1).every((x) => x === null)).toBe(true);
+    expect(navegaciones.at(-1)).toBe(CONSOLA_403);
+    expect(lib.observado.esperadoConsola).toBe(null);
+    expect(CONSOLA_403.test('Failed to load resource: 403 (Forbidden)')).toBe(true);
+    expect(CONSOLA_403.test('Failed to load resource: 401 (Unauthorized)')).toBe(false);
+    // La sesión aparte presenta otra identidad de PC en cada petición a la API.
+    const [, patron, f] = registro.find((x) => x[0] === 'route');
+    expect(patron).toBe('**/api/v1/**');
+    let enviado;
+    await f({
+      request: () => ({ headers: () => ({ 'x-dispositivo': 'la-del-recorrido', a: 'b' }) }),
+      continue: async (o) => (enviado = o),
+    });
+    expect(enviado).toEqual({ headers: { 'x-dispositivo': OTRA_PC, a: 'b' } });
+  });
+});
+
+describe('comprobar', () => {
+  const extra = () => ({
+    ...siembraDelGuion(),
+    estados: {
+      encargado: { debeCambiar: true },
+      tareas: { abiertas: 2, vencidas: 1 },
+      avisos: ['crm.tarea.por_vencer', 'crm.tarea.vencida'],
+      parametros: { total: 40, prohibidas: [] },
+      motivos: { total: 9, prohibidas: [] },
+      series: 8,
+      modulos: { total: 14, prohibidas: [] },
+    },
+  });
+  const capturasDe = (e, lista = capturasHabilitadas()) => {
+    const debe = textosEsperados(e);
+    return lista.map((x) => ({ ...x, texto: (debe[x.nombre] ?? []).join('\n') }));
+  };
+  const correr = async (capturas, e = extra()) => {
+    const desde = resultados.length;
+    await comprobar({ v: { datos: { capturas } }, extra: e });
+    return resultados.slice(desde);
+  };
+
+  it('cada captura tiene lo que debe mostrar, sin huecos', () => {
+    const debe = textosEsperados(extra());
+    expect(Object.keys(debe).sort()).toEqual(nombres(CAPTURAS).sort());
+    for (const [n, textos] of Object.entries(debe)) {
+      expect(textos.length, n).toBeGreaterThan(0);
+      expect(textos.every(Boolean), n).toBe(true);
+    }
+  });
+
+  it('todo en verde con las capturas habilitadas y sus textos', async () => {
+    const r = await correr(capturasDe(extra()));
+    expect(r.filter((x) => !x.ok)).toEqual([]);
+  });
+
+  it('los guiones suaves del menú («Existen\u00ADcias») no cuentan al comparar', async () => {
+    const capturas = capturasDe(extra()).map((x) => ({
+      ...x,
+      texto: x.texto.replace('Existencias', 'Existen\u00ADcias'),
+    }));
+    expect(capturas.some((x) => x.texto.includes('\u00AD'))).toBe(true);
+    const r = await correr(capturas);
+    expect(r.filter((x) => !x.ok)).toEqual([]);
+  });
+
+  it('falla si falta una captura (mutación: quitarla del guion)', async () => {
+    const r = await correr(capturasDe(extra()).slice(1));
+    expect(r.find((x) => /capturas tomadas/.test(x.nombre)).ok).toBe(false);
+  });
+
+  it('falla si una contraseña quedó en el texto de una captura', async () => {
+    const capturas = capturasDe(extra());
+    capturas[0] = { ...capturas[0], texto: capturas[0].texto + '\nTm9x' };
+    const r = await correr(capturas);
+    expect(r.filter((x) => !x.ok).map((x) => x.nombre)).toEqual([
+      'Manual primeros pasos: ninguna contraseña en el texto de las capturas',
+    ]);
+  });
+
+  it('falla si una pantalla no muestra lo esperado o un estado no se alcanzó', async () => {
+    const capturas = capturasDe(extra());
+    capturas[0] = { ...capturas[0], texto: 'Iniciar sesión' };
+    const e = extra();
+    e.estados.series = 0;
+    const r = await correr(capturas, e);
+    expect(r.filter((x) => !x.ok).map((x) => x.nombre)).toEqual([
+      'Manual primeros pasos · primeros-pasos/01-inicio-sesion: muestra lo que pide la ficha',
+      'Manual primeros pasos: estados alcanzados antes de fotografiar',
+    ]);
+  });
+});

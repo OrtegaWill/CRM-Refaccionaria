@@ -9,17 +9,36 @@ import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
   asentar,
+  boton,
+  campoPorEtiqueta,
   capa,
   conSesion,
+  escribir,
   limpiar,
   respuestaDeInicio,
   responderPermisos,
 } from '../../pruebas/aplicacion';
+import { PRESENTADOR_REAL } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { FORMAS_URL, FORMA_EFECTIVO, POS, configurarVen } from '../../pruebas/ven';
 import { ImpresionServicio } from '../ventas/impresion';
-import { AbonoFormulario } from './abono-formulario';
-import { ABONO, DOC_2, DOC_SI, FIN } from './datos-de-prueba';
+import {
+  AVISO_AUTORIZACION_DEL_DESCUENTO,
+  AVISO_DESCUENTO_SIN_AUTORIZAR,
+  AVISO_SIGUE_ABIERTA,
+  AbonoFormulario,
+  calcularLiquidacion,
+} from './abono-formulario';
+import {
+  ABONO,
+  ABONO_CON_DESCUENTO,
+  ABONO_UNO_SIN_DINERO,
+  DOCS_UNO_SIN_DINERO,
+  DOC_1,
+  DOC_2,
+  DOC_SI,
+  FIN,
+} from './datos-de-prueba';
 
 const TODOS = ['fin.abono.registrar', 'pos.cobro.registrar'];
 const DIARIO = 'pos.diario-de-cobros';
@@ -643,8 +662,8 @@ describe('Un solo abono sin respuesta por cliente en el navegador (IT-359; DEC-2
     await capturar(m, 'cliente-uno');
     const texto = impedido(m)?.textContent ?? '';
     expect(texto).toContain('Este cliente tiene un abono del que todavía no se sabe');
-    expect(texto).toContain('Si esa pestaña sigue abierta, resuélvelo allá');
-    expect(texto).toContain('Si ya la cerraste');
+    expect(texto).toContain('Si esa pestaña sigue abierta, resuélvalo allá');
+    expect(texto).toContain('Si usted ya la cerró');
     expect(botonCobrar(m).disabled).toBe(true);
     await enter(m);
     m.c.cobrar(new Event('submit'));
@@ -876,5 +895,1013 @@ describe('Un solo abono sin respuesta por cliente en el navegador (IT-359; DEC-2
     await cambioEnElDiario(m);
     expect(impedido(m)).toBeNull();
     m.ctl.match(() => true);
+  });
+});
+
+describe('Liquidar con descuento (IT-1246; SPEC-FIN-001 §15, DEC-339)', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    limpiar();
+    localStorage.clear();
+    document.querySelectorAll('app-abono-formulario').forEach((x) => x.remove());
+  });
+
+  const R428 = { status: 428, statusText: 'Precondition Required' };
+  const SOLICITUD = {
+    tipo: 'requiere-autorizacion',
+    solicitudId: 'sol-1',
+    accion: 'fin.abono.autorizar_descuento',
+    motivoRequerido: true,
+    valorSolicitado: 100,
+    unidad: 'importe',
+    limiteUsuario: 0,
+    descripcion: 'Descuento por liquidación del adeudo',
+  };
+  const esperarMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  /** Tres saldos de 0.10, del más antiguo al más reciente (§15.3, cuarto caso). */
+  const TRES_DE_DIEZ = ['01', '02', '03'].map((dia, i) => ({
+    ...DOC_1,
+    id: `dc-${i + 1}`,
+    folio: `A-00020${i + 1}`,
+    importe: 0.1,
+    saldo: 0.1,
+    vence: `2026-11-${dia}`,
+  }));
+
+  async function conDocumentos(docs: object[] = [DOC_1, DOC_2], con428 = false) {
+    const ctl = configurarVen([
+      {
+        provide: RefSuperposicion,
+        useValue: { cerrar: () => undefined, intentarCerrar: () => undefined },
+      },
+      ...(con428 ? [PRESENTADOR_REAL] : []),
+    ]);
+    await conSesion(ctl, permisos(...TODOS));
+    const f = TestBed.createComponent(AbonoFormulario);
+    const el = f.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    const m = { ctl, f, c: f.componentInstance as unknown as Interno, el };
+    await asentar(f);
+    m.c.clienteId.set('t-1');
+    await asentar(f);
+    ctl.expectOne((r) => r.url === `${FIN}/por-cobrar`).flush(pagina(docs, 200));
+    await asentar(f);
+    return m;
+  }
+  type D = Awaited<ReturnType<typeof conDocumentos>>;
+  const en = (m: D, s: string) => m.el.querySelector<HTMLElement>(s);
+  const texto = (m: D, s: string) => (en(m, s)?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  const cobrarBoton = (m: D) => en(m, '[data-cobrar]') as HTMLButtonElement;
+  const campoValor = (m: D) =>
+    campoPorEtiqueta(m.el, 'Monto del descuento') ?? campoPorEtiqueta(m.el, 'Porcentaje de');
+
+  async function liquidar(m: D, tipo: 'Porcentaje' | 'Monto', valor: string) {
+    if (!en(m, '[data-descuento]')) {
+      (en(m, '[data-liquidar-con-descuento]') as HTMLInputElement).click();
+      await asentar(m.f);
+    }
+    boton(en(m, '[data-descuento]')!, tipo)!.click();
+    await asentar(m.f);
+    escribir(campoValor(m), valor);
+    await asentar(m.f);
+  }
+  async function elegirDocumentos(m: D, ...folios: string[]) {
+    boton(m.el, 'Elegir documentos')!.click();
+    await asentar(m.f);
+    for (const folio of folios) {
+      (en(m, `[aria-label="Liquidar el documento ${folio}"]`) as HTMLInputElement).click();
+      await asentar(m.f);
+    }
+  }
+  /** «Cobrar abono» y, en el diálogo de cobro, Enter: efectivo exacto por lo que dice el total. */
+  async function cobrarExacto(m: D) {
+    cobrarBoton(m).click();
+    await asentar(m.f);
+    formas(m.ctl);
+    await asentar(m.f);
+    (capa().querySelector('app-cobro-dialogo form') as HTMLFormElement).requestSubmit();
+    await asentar(m.f);
+  }
+  const resumen = (m: D) => [
+    texto(m, '[data-saldo-total]'),
+    texto(m, '[data-descuento-total]'),
+    texto(m, '[data-a-cobrar]'),
+  ];
+  const repartos = (m: D) =>
+    [...m.el.querySelectorAll('[data-reparto]')].map((x) => x.textContent?.trim());
+  interface CuerpoConDescuento {
+    documentoId: string;
+    pagos: { importe: number; formaPagoId: string }[];
+    abono: Record<string, unknown>;
+    autorizacionId?: string;
+  }
+  /** El diálogo de autorización, encima del de cobro. */
+  async function dialogoDeAutorizacion(): Promise<HTMLElement> {
+    const buscar = () =>
+      [...document.querySelectorAll<HTMLElement>('.ui-dialogo')].find((d) =>
+        (d.textContent ?? '').includes('Acceso del autorizador'),
+      );
+    for (let i = 0; i < 1000 && !buscar(); i++) await esperarMs(5);
+    await esperarMs(30);
+    return buscar()!;
+  }
+
+  it('sin documentos abiertos no se ofrece la opción', async () => {
+    const m = await conDocumentos([]);
+    expect(en(m, '[data-liquidar-con-descuento]')).toBeNull();
+    m.ctl.match(() => true);
+  });
+
+  it('con cliente y documentos abiertos se ofrece, apagada', async () => {
+    const n = await conDocumentos();
+    expect(en(n, '[data-liquidar-con-descuento]')).not.toBeNull();
+    expect(en(n, '[data-descuento]')).toBeNull();
+    n.ctl.match(() => true);
+  });
+
+  it('aceptación 1: saldos 500.00 y 300.00, «Monto» 100.00: resumen 800.00 / 100.00 / 700.00, reparto 62.50 y 37.50, y el cuerpo lleva el descuento y pagos por 700.00', async () => {
+    const m = await conDocumentos();
+    await liquidar(m, 'Monto', '100');
+    expect(resumen(m)).toEqual(['$800.00', '$100.00', '$700.00']);
+    expect(repartos(m)).toEqual(['$62.50', '$37.50']);
+    expect(texto(m, '[data-aviso-autorizacion]')).toBe(AVISO_AUTORIZACION_DEL_DESCUENTO);
+    // Con descuento no se captura un importe: se cobra «A cobrar».
+    expect(campoPorEtiqueta(m.el, 'Importe del abono')).toBeNull();
+    expect(cobrarBoton(m).disabled).toBe(false);
+    await cobrarExacto(m);
+    const q = m.ctl.expectOne(`${POS}/cobros`);
+    const b = q.request.body as CuerpoConDescuento;
+    expect(b.abono).toEqual({
+      terceroId: 't-1',
+      excedente: 'cambio',
+      descuento: { tipo: 'monto', valor: 100 },
+    });
+    expect(b.pagos.map((p) => p.importe)).toEqual([700]);
+    cortar(q);
+    await asentar(m.f);
+    m.ctl.match(() => true);
+  });
+
+  it('aceptación 1: con «Elegir documentos», cada aplicación lleva el saldo completo del documento', async () => {
+    const m = await conDocumentos();
+    await liquidar(m, 'Monto', '100.00');
+    await elegirDocumentos(m, 'A-000101', 'A-000102');
+    expect(resumen(m)).toEqual(['$800.00', '$100.00', '$700.00']);
+    expect(repartos(m)).toEqual(['$62.50', '$37.50']);
+    await cobrarExacto(m);
+    const q = m.ctl.expectOne(`${POS}/cobros`);
+    const b = q.request.body as CuerpoConDescuento;
+    expect(b.abono['aplicaciones']).toEqual([
+      { documentoPorCobrarId: 'dc-1', importe: 500 },
+      { documentoPorCobrarId: 'dc-2', importe: 300 },
+    ]);
+    expect(b.abono['descuento']).toEqual({ tipo: 'monto', valor: 100 });
+    expect(b.pagos.map((p) => p.importe)).toEqual([700]);
+    cortar(q);
+    await asentar(m.f);
+    m.ctl.match(() => true);
+  });
+
+  it('con «Elegir documentos» sin marcar ninguno no se cobra, y solo se liquida lo marcado', async () => {
+    const m = await conDocumentos();
+    await liquidar(m, 'Monto', '100');
+    await elegirDocumentos(m);
+    expect(texto(m, '[data-error-incluidos]')).toContain('Marque los documentos');
+    expect(cobrarBoton(m).disabled).toBe(true);
+    (en(m, '[aria-label="Liquidar el documento A-000101"]') as HTMLInputElement).click();
+    await asentar(m.f);
+    expect(resumen(m)).toEqual(['$500.00', '$100.00', '$400.00']);
+    expect(repartos(m)).toEqual(['$100.00', '']);
+    m.ctl.match(() => true);
+  });
+
+  it('aceptación 2: «Porcentaje» 15 con tres saldos de 0.10: descuento 0.05 y «A cobrar» 0.25 (no 0.06 / 0.24); los centavos sobrantes al más antiguo', async () => {
+    const m = await conDocumentos(TRES_DE_DIEZ);
+    await liquidar(m, 'Porcentaje', '15');
+    expect(resumen(m)).toEqual(['$0.30', '$0.05', '$0.25']);
+    expect(repartos(m)).toEqual(['$0.03', '$0.01', '$0.01']);
+    m.ctl.match(() => true);
+  });
+
+  for (const [caso, tipo, valor, docs, mensaje] of [
+    ['porcentaje 100', 'Porcentaje', '100', [DOC_1, DOC_2], 'menor que 100'],
+    ['porcentaje 0', 'Porcentaje', '0', [DOC_1, DOC_2], 'mayor que 0'],
+    ['porcentaje 100.5', 'Porcentaje', '100.5', [DOC_1, DOC_2], 'menor que 100'],
+    ['monto igual al saldo', 'Monto', '800', [DOC_1, DOC_2], 'menor que el saldo ($800.00)'],
+    ['tres decimales', 'Monto', '1.005', [DOC_1, DOC_2], 'dos decimales'],
+    ['con coma', 'Monto', '1,5', [DOC_1, DOC_2], 'punto decimal'],
+    [
+      'descuento que redondea a 0.00',
+      'Porcentaje',
+      '0.01',
+      [{ ...DOC_1, saldo: 10 }],
+      'queda en $0.00',
+    ],
+    [
+      '«A cobrar» en 0.00',
+      'Porcentaje',
+      '99',
+      [{ ...DOC_1, saldo: 0.01 }],
+      'no queda nada por cobrar',
+    ],
+  ] as const)
+    it(`aceptación 3: ${caso}: mensaje en el campo, «Cobrar» deshabilitado y no se envía nada`, async () => {
+      const m = await conDocumentos([...docs]);
+      await liquidar(m, tipo, valor);
+      const campo = campoValor(m)!;
+      expect(campo.getAttribute('aria-invalid')).toBe('true');
+      expect(m.el.textContent).toContain(mensaje);
+      expect(cobrarBoton(m).disabled).toBe(true);
+      expect(texto(m, '[data-a-cobrar]')).toBe('—');
+      // Ni con Enter ni llamando al cobro: el foco vuelve al campo con error.
+      (en(m, 'form') as HTMLFormElement).requestSubmit();
+      m.c.cobrar(new Event('submit'));
+      await asentar(m.f);
+      expect(document.querySelector('app-cobro-dialogo')).toBeNull();
+      expect(document.activeElement).toBe(campo);
+      m.ctl.expectNone((r) => r.method === 'POST');
+      m.ctl.match(() => true);
+    });
+
+  it('aceptación 3: sin valor no se cobra, y al intentarlo se pide', async () => {
+    const m = await conDocumentos();
+    (en(m, '[data-liquidar-con-descuento]') as HTMLInputElement).click();
+    await asentar(m.f);
+    expect(cobrarBoton(m).disabled).toBe(true);
+    m.c.cobrar(new Event('submit'));
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('Escriba el valor del descuento.');
+    expect(document.activeElement).toBe(campoValor(m));
+    m.ctl.expectNone((r) => r.method === 'POST');
+    m.ctl.match(() => true);
+  });
+
+  it('aceptación 4 y punto 2: el 428 de `fin.abono.autorizar_descuento` abre el diálogo, que exige el motivo; se reenvía con la misma clave y `autorizacionId`', async () => {
+    const m = await conDocumentos([DOC_1, DOC_2], true);
+    await liquidar(m, 'Monto', '100');
+    await cobrarExacto(m);
+    const primera = m.ctl.expectOne(`${POS}/cobros`);
+    const clave = primera.request.headers.get('Idempotency-Key');
+    const original = primera.request.body as CuerpoConDescuento;
+    primera.flush(SOLICITUD, R428);
+    const d = await dialogoDeAutorizacion();
+    escribir(campoPorEtiqueta(d, 'Acceso del autorizador'), 'jefe');
+    escribir(campoPorEtiqueta(d, 'Contraseña del autorizador'), 'contrasena-del-jefe');
+    boton(d, 'Autorizar')!.click();
+    await esperarMs(20);
+    // El motivo lo exige el diálogo (`motivoRequerido: true`): sin él no se aprueba.
+    expect(d.textContent).toContain('Escriba el motivo de la autorización.');
+    m.ctl.expectNone(`${API}/core/autorizaciones/sol-1/aprobar`);
+    escribir(campoPorEtiqueta(d, 'Motivo'), 'Liquidación pactada');
+    boton(d, 'Autorizar')!.click();
+    await esperarMs(20);
+    const aprobar = m.ctl.expectOne(`${API}/core/autorizaciones/sol-1/aprobar`);
+    expect((aprobar.request.body as { motivo: string }).motivo).toBe('Liquidación pactada');
+    aprobar.flush({ id: 'sol-1', estado: 'aprobada' });
+    await esperarMs(20);
+    const reenvio = m.ctl.expectOne(`${POS}/cobros`);
+    expect(reenvio.request.headers.get('Idempotency-Key')).toBe(clave);
+    const b = reenvio.request.body as CuerpoConDescuento;
+    expect(b.autorizacionId).toBe('sol-1');
+    expect({ ...b, autorizacionId: undefined }).toEqual({ ...original, autorizacionId: undefined });
+    cortar(reenvio);
+    await asentar(m.f);
+    m.ctl.match(() => true);
+  });
+
+  for (const como of ['Cancelar', 'Escape'] as const)
+    it(`aceptación 4: con «${como}» en la autorización no se envía y el formulario conserva los datos`, async () => {
+      const m = await conDocumentos([DOC_1, DOC_2], true);
+      await liquidar(m, 'Monto', '100');
+      await cobrarExacto(m);
+      const primera = m.ctl.expectOne(`${POS}/cobros`);
+      primera.flush(SOLICITUD, R428);
+      const d = await dialogoDeAutorizacion();
+      if (como === 'Cancelar') (d.querySelector('[data-cancelar]') as HTMLButtonElement).click();
+      else
+        d.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'Escape',
+            keyCode: 27,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      await esperarMs(30);
+      await asentar(m.f);
+      m.ctl.expectNone(`${POS}/cobros`);
+      m.ctl.expectNone(`${API}/core/autorizaciones/sol-1/aprobar`);
+      expect(capa().querySelector('app-cobro-dialogo')).toBeNull();
+      expect(texto(m, '[data-aviso]')).toBe(AVISO_DESCUENTO_SIN_AUTORIZAR);
+      expect((en(m, '[data-liquidar-con-descuento]') as HTMLInputElement).checked).toBe(true);
+      expect(campoValor(m)!.value).toBe('100');
+      expect(resumen(m)).toEqual(['$800.00', '$100.00', '$700.00']);
+      expect(cobrarBoton(m).disabled).toBe(false);
+      m.ctl.match(() => true);
+    });
+
+  for (const como of ['Cancelar', 'Escape'] as const)
+    it(`sin descuento, con «${como}» en la autorización no se muestra el aviso del descuento`, async () => {
+      const m = await conDocumentos([DOC_1, DOC_2], true);
+      escribir(campoPorEtiqueta(m.el, 'Importe del abono'), '100');
+      await asentar(m.f);
+      await cobrarExacto(m);
+      const primera = m.ctl.expectOne(`${POS}/cobros`);
+      expect((primera.request.body as CuerpoConDescuento).abono['descuento']).toBeUndefined();
+      primera.flush(SOLICITUD, R428);
+      const d = await dialogoDeAutorizacion();
+      if (como === 'Cancelar') (d.querySelector('[data-cancelar]') as HTMLButtonElement).click();
+      else
+        d.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'Escape',
+            keyCode: 27,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      await esperarMs(30);
+      await asentar(m.f);
+      m.ctl.expectNone(`${API}/core/autorizaciones/sol-1/aprobar`);
+      expect(texto(m, '[data-aviso]')).not.toContain(AVISO_DESCUENTO_SIN_AUTORIZAR);
+      expect(m.el.textContent ?? '').not.toContain('el descuento no quedó autorizado');
+      // Como antes de IT-1246: el diálogo de cobro sigue abierto con su propio error.
+      expect(capa().querySelector('app-cobro-dialogo')).not.toBeNull();
+      m.ctl.match(() => true);
+    });
+
+  for (const como of ['Cancelar', 'Escape'] as const)
+    it(`sin descuento, con «${como}» en la autorización cae en el manejo de siempre: el error del cobro, el diálogo sigue abierto y no se envía nada más`, async () => {
+      const m = await conDocumentos([DOC_1, DOC_2], true);
+      escribir(campoPorEtiqueta(m.el, 'Importe del abono'), '100');
+      await asentar(m.f);
+      await cobrarExacto(m);
+      const primera = m.ctl.expectOne(`${POS}/cobros`);
+      expect((primera.request.body as CuerpoConDescuento).abono['descuento']).toBeUndefined();
+      primera.flush(SOLICITUD, R428);
+      const d = await dialogoDeAutorizacion();
+      if (como === 'Cancelar') (d.querySelector('[data-cancelar]') as HTMLButtonElement).click();
+      else
+        d.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'Escape',
+            keyCode: 27,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      await esperarMs(30);
+      await asentar(m.f);
+      const dc = capa().querySelector('app-cobro-dialogo') as HTMLElement;
+      expect(dc).not.toBeNull();
+      expect((dc.querySelector('[data-error-cobro]')?.textContent ?? '').trim()).toBe(
+        'Esta acción necesita la autorización de otra persona. La solicitud queda pendiente: cuando la autorice, vuelva a guardar con los mismos datos y la operación termina.',
+      );
+      expect(texto(m, '[data-aviso]')).toBe('');
+      expect(m.el.textContent ?? '').not.toContain(
+        'No se cobró nada: el descuento no quedó autorizado. Los datos siguen capturados; cuando tenga la autorización, vuelva a cobrar.',
+      );
+      const cobrar = dc.querySelector('[data-cobrar]') as HTMLButtonElement;
+      const cancelar = dc.querySelector('[data-cancelar]') as HTMLButtonElement;
+      expect([cobrar.textContent?.trim(), cobrar.disabled]).toEqual(['Cobrar', false]);
+      expect([cancelar.textContent?.trim(), cancelar.disabled]).toEqual(['Cancelar', false]);
+      expect((campoPorEtiqueta(dc, 'Efectivo') as HTMLInputElement).value).toBe('100.00');
+      expect((campoPorEtiqueta(m.el, 'Importe del abono') as HTMLInputElement).value).toBe('100');
+      // Nada más sale: ni la aprobación ni un reenvío del cobro, tampoco un momento después.
+      await esperarMs(100);
+      await asentar(m.f);
+      m.ctl.expectNone(`${API}/core/autorizaciones/sol-1/aprobar`);
+      m.ctl.expectNone(`${POS}/cobros`);
+      m.ctl.verify();
+    });
+
+  it('aceptación 5: 422 `fin.abono.descuento_no_liquida` muestra los importes del servidor y recalcula; no se reenvía solo', async () => {
+    const m = await conDocumentos();
+    await liquidar(m, 'Monto', '100');
+    await cobrarExacto(m);
+    m.ctl.expectOne(`${POS}/cobros`).flush(
+      {
+        codigo: 'fin.abono.descuento_no_liquida',
+        mensaje: 'x',
+        saldoTotal: 750,
+        descuento: 100,
+        aCobrar: 650,
+      },
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
+    await asentar(m.f);
+    // Se vuelven a leer los saldos: otra caja pudo haber abonado.
+    m.ctl
+      .expectOne((r) => r.url === `${FIN}/por-cobrar`)
+      .flush(pagina([{ ...DOC_1, saldo: 450 }, DOC_2], 200));
+    await asentar(m.f);
+    expect(capa().querySelector('app-cobro-dialogo')).toBeNull();
+    expect(resumen(m)).toEqual(['$750.00', '$100.00', '$650.00']);
+    expect(en(m, '[data-del-servidor]')).not.toBeNull();
+    expect(texto(m, '[data-aviso]')).toContain('Otra caja pudo haber abonado');
+    m.ctl.expectNone(`${POS}/cobros`);
+    // El siguiente cobro, si la persona lo pide, es por lo que dijo el servidor.
+    await cobrarExacto(m);
+    const q = m.ctl.expectOne(`${POS}/cobros`);
+    expect((q.request.body as CuerpoConDescuento).pagos.map((p) => p.importe)).toEqual([650]);
+    cortar(q);
+    await asentar(m.f);
+    m.ctl.match(() => true);
+  });
+
+  it('aceptación 6: con descuento no se ofrece dejar el excedente a favor; el cambio en efectivo sí', async () => {
+    const m = await conDocumentos();
+    expect(m.el.textContent).toContain('Saldo a favor');
+    await liquidar(m, 'Monto', '100');
+    expect(
+      [...m.el.querySelectorAll('[role="radio"]')].map((x) => x.textContent?.trim()),
+    ).not.toContain('Saldo a favor');
+    expect(texto(m, '[data-sin-saldo-a-favor]')).toContain('se le da cambio');
+    cobrarBoton(m).click();
+    await asentar(m.f);
+    formas(m.ctl);
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(capa(), 'Efectivo'), '1000');
+    await asentar(m.f);
+    expect(capa().querySelector('[data-cambio]')?.textContent).toContain('$300.00');
+    (capa().querySelector('app-cobro-dialogo form') as HTMLFormElement).requestSubmit();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${POS}/cobros`);
+    const b = q.request.body as CuerpoConDescuento;
+    expect(b.abono['excedente']).toBe('cambio');
+    expect(b.pagos.map((p) => p.importe)).toEqual([1000]);
+    cortar(q);
+    await asentar(m.f);
+    m.ctl.match(() => true);
+  });
+
+  it('aceptación 7: con la respuesta 201, el aviso dice «Cobrado 700.00» y «Descuento por liquidación 100.00»; la tabla, cada documento en 0.00', async () => {
+    const m = await conDocumentos();
+    await liquidar(m, 'Monto', '100');
+    await cobrarExacto(m);
+    const q = m.ctl.expectOne(`${POS}/cobros`);
+    const id = (q.request.body as CuerpoConDescuento).documentoId;
+    q.flush(
+      {
+        documentoTipo: 'fin.abono',
+        documentoId: id,
+        folio: 'AB-0007',
+        aplicado: 700,
+        cambio: 0,
+        pagos: [{ pagoId: 'pg-1', formaPagoId: 'EFE', importe: 700, cambio: 0 }],
+        turnoId: 'tu-1',
+        abono: {
+          id,
+          folio: 'AB-0007',
+          terceroId: 't-1',
+          terceroNombre: 'Cliente de prueba',
+          importe: 700,
+          aplicaciones: [
+            {
+              documentoPorCobrarId: 'dc-1',
+              folio: 'A-000101',
+              importe: 437.5,
+              saldoDespues: 0,
+              descuento: 62.5,
+            },
+            {
+              documentoPorCobrarId: 'dc-2',
+              folio: 'A-000102',
+              importe: 262.5,
+              saldoDespues: 0,
+              descuento: 37.5,
+            },
+          ],
+          saldoRestanteDelCliente: 0,
+          descuento: {
+            tipo: 'monto',
+            valor: 100,
+            importe: 100,
+            saldoTotal: 800,
+            autorizacionId: 'sol-1',
+          },
+        },
+      },
+      { status: 201, statusText: 'Created' },
+    );
+    await asentar(m.f);
+    // El diálogo de cobro dice «Listo» (no «Nueva venta»); al cerrarlo se lee el abono registrado.
+    const listo = capa().querySelector('[data-nueva-venta]') as HTMLButtonElement;
+    expect(listo.textContent?.trim()).toBe('Listo');
+    listo.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${FIN}/abonos/${id}`).flush({ ...ABONO_CON_DESCUENTO, id });
+    await asentar(m.f);
+    expect(texto(m, '[data-cobrado]')).toBe('Cobrado $700.00.');
+    expect(texto(m, '[data-descontado]')).toBe('Descuento por liquidación $100.00.');
+    const filas = [...m.el.querySelectorAll('[data-aplicacion]')].map((f) =>
+      [...f.querySelectorAll('td')].map((c) => c.textContent?.trim()),
+    );
+    expect(filas).toEqual([
+      ['A-000101', '$437.50', '$62.50', '$0.00'],
+      ['A-000102', '$262.50', '$37.50', '$0.00'],
+    ]);
+    expect(await violacionesAxe(m.el)).toEqual([]);
+    m.ctl.match(() => true);
+  });
+
+  it('revisión: un documento antiguo que el descuento cubre todo sale con Cobrado 0.00, su saldo como Descuento y Saldo final 0.00', async () => {
+    // Números de `RepartirDescuento` de IT-1245; ver DOCS_UNO_SIN_DINERO.
+    const m = await conDocumentos(DOCS_UNO_SIN_DINERO);
+    await liquidar(m, 'Monto', '99');
+    expect(resumen(m)).toEqual(['$100.03', '$99.00', '$1.03']);
+    expect(repartos(m)).toEqual(['$0.03', '$49.49', '$49.48']);
+    await cobrarExacto(m);
+    const q = m.ctl.expectOne(`${POS}/cobros`);
+    const b = q.request.body as CuerpoConDescuento;
+    expect(b.pagos.map((p) => p.importe)).toEqual([1.03]);
+    q.flush(
+      {
+        documentoTipo: 'fin.abono',
+        documentoId: b.documentoId,
+        folio: 'AB-0031',
+        aplicado: 1.03,
+        cambio: 0,
+        pagos: [{ pagoId: 'pg-1', formaPagoId: 'EFE', importe: 1.03, cambio: 0 }],
+        turnoId: 'tu-1',
+        abono: {
+          id: b.documentoId,
+          folio: 'AB-0031',
+          terceroId: 't-1',
+          terceroNombre: 'Cliente de prueba',
+          importe: 1.03,
+          // La copia de POS lleva una por documento, también la de 0.00 de dinero.
+          aplicaciones: [
+            {
+              documentoPorCobrarId: 'dc-31',
+              folio: 'A-000301',
+              importe: 0,
+              saldoDespues: 0,
+              descuento: 0.03,
+            },
+            {
+              documentoPorCobrarId: 'dc-32',
+              folio: 'A-000302',
+              importe: 0.51,
+              saldoDespues: 0,
+              descuento: 49.49,
+            },
+            {
+              documentoPorCobrarId: 'dc-33',
+              folio: 'A-000303',
+              importe: 0.52,
+              saldoDespues: 0,
+              descuento: 49.48,
+            },
+          ],
+          saldoRestanteDelCliente: 0,
+          descuento: {
+            tipo: 'monto',
+            valor: 99,
+            importe: 99,
+            saldoTotal: 100.03,
+            autorizacionId: 'sol-1',
+          },
+        },
+      },
+      { status: 201, statusText: 'Created' },
+    );
+    await asentar(m.f);
+    (capa().querySelector('[data-nueva-venta]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${FIN}/abonos/${b.documentoId}`)
+      .flush({ ...ABONO_UNO_SIN_DINERO, id: b.documentoId });
+    await asentar(m.f);
+    expect(texto(m, '[data-cobrado]')).toBe('Cobrado $1.03.');
+    expect(texto(m, '[data-descontado]')).toBe('Descuento por liquidación $99.00.');
+    const filas = [...m.el.querySelectorAll('[data-aplicacion]')].map((f) =>
+      [...f.querySelectorAll('td')].map((c) => c.textContent?.trim()),
+    );
+    expect(filas).toEqual([
+      ['A-000301', '$0.00', '$0.03', '$0.00'],
+      ['A-000302', '$0.51', '$49.49', '$0.00'],
+      ['A-000303', '$0.52', '$49.48', '$0.00'],
+    ]);
+    m.ctl.match(() => true);
+  });
+
+  it('un abono sin descuento se muestra como antes: «Importe» y una fila por documento', async () => {
+    const m = await conDocumentos();
+    m.c.importeTexto.set('600');
+    await asentar(m.f);
+    await cobrarExacto(m);
+    const q = m.ctl.expectOne(`${POS}/cobros`);
+    q.flush({ codigo: 'fin.abono.ya_registrado' }, { status: 409, statusText: 'x' });
+    await asentar(m.f);
+    m.ctl.expectOne((r) => r.url.startsWith(`${FIN}/abonos/`)).flush(ABONO);
+    await asentar(m.f);
+    expect(texto(m, '[data-abono] ui-aviso')).toContain('Importe $600.00.');
+    expect(en(m, '[data-descontado]')).toBeNull();
+    expect(m.el.querySelectorAll('[data-aplicacion]')).toHaveLength(2);
+    m.ctl.match(() => true);
+  });
+
+  it('aceptación 10: teclado: opción, tipo, valor y «Cobrar» en orden de Tab; Enter cobra; Escape cierra el cobro sin enviar', async () => {
+    const m = await conDocumentos();
+    const focalizables = () =>
+      [
+        ...m.el.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ].filter((x) => x.getAttribute('tabindex') !== '-1');
+    const opcion = en(m, '[data-liquidar-con-descuento]') as HTMLInputElement;
+    // Espacio sobre la casilla es su clic nativo.
+    opcion.focus();
+    opcion.click();
+    await asentar(m.f);
+    const radio = en(m, '[data-descuento] [role="radio"][tabindex="0"]') as HTMLElement;
+    expect(radio.textContent?.trim()).toBe('Porcentaje');
+    radio.focus();
+    radio.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await asentar(m.f);
+    expect(campoPorEtiqueta(m.el, 'Monto del descuento')).not.toBeNull();
+    escribir(campoValor(m), '100');
+    await asentar(m.f);
+    const orden = focalizables();
+    const pos = [
+      opcion,
+      en(m, '[data-descuento] [role="radio"][tabindex="0"]'),
+      campoValor(m),
+      cobrarBoton(m),
+    ].map((x) => orden.indexOf(x as HTMLElement));
+    expect(pos.every((p) => p >= 0)).toBe(true);
+    expect([...pos].sort((a, b) => a - b)).toEqual(pos);
+    // Etiquetas accesibles: el tipo, el valor y «A cobrar» en una región viva.
+    expect(en(m, '[data-descuento] ui-segmentado')?.getAttribute('aria-label')).toBe(
+      'Tipo de descuento',
+    );
+    expect(en(m, '[data-a-cobrar]')?.getAttribute('aria-live')).toBe('polite');
+    expect(await violacionesAxe(m.el)).toEqual([]);
+    // Enter en el valor envía el formulario: abre el cobro.
+    (en(m, 'form') as HTMLFormElement).requestSubmit();
+    await asentar(m.f);
+    formas(m.ctl);
+    await asentar(m.f);
+    const dialogo = capa().querySelector('app-cobro-dialogo') as HTMLElement;
+    expect(dialogo).not.toBeNull();
+    (document.activeElement ?? dialogo).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
+    );
+    await asentar(m.f);
+    expect(capa().querySelector('app-cobro-dialogo')).toBeNull();
+    m.ctl.expectNone((r) => r.method === 'POST');
+    m.ctl.match(() => true);
+  });
+
+  it('aceptación 11: con un abono del mismo cliente sin respuesta, la liquidación con descuento tampoco se envía', async () => {
+    const m = await conDocumentos();
+    await liquidar(m, 'Monto', '100');
+    await cobrarExacto(m);
+    const q = m.ctl.expectOne(`${POS}/cobros`);
+    cortar(q);
+    await asentar(m.f);
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+    m.f.destroy();
+    // Otro formulario (otra pestaña o el panel abierto de nuevo) con el mismo cliente.
+    const f = TestBed.createComponent(AbonoFormulario);
+    const n = {
+      ...m,
+      f,
+      c: f.componentInstance as unknown as Interno,
+      el: f.nativeElement as HTMLElement,
+    };
+    document.body.appendChild(n.el);
+    await asentar(f);
+    n.c.clienteId.set('t-1');
+    await asentar(f);
+    n.ctl.expectOne((r) => r.url === `${FIN}/por-cobrar`).flush(pagina([DOC_1, DOC_2], 200));
+    await asentar(f);
+    await liquidar(n, 'Monto', '100');
+    expect(texto(n, '[data-cliente-bloqueado]')).toContain('Este cliente tiene un abono');
+    expect(cobrarBoton(n).disabled).toBe(true);
+    (en(n, 'form') as HTMLFormElement).requestSubmit();
+    n.c.cobrar(new Event('submit'));
+    await asentar(n.f);
+    expect(document.querySelector('app-cobro-dialogo')).toBeNull();
+    n.ctl.expectNone((r) => r.method === 'POST' && r.body !== null);
+    n.ctl.match(() => true);
+  });
+});
+
+describe('Cálculo de la liquidación con descuento (IT-1246; SPEC-FIN-001 §15.2)', () => {
+  it('el cálculo: mitad hacia arriba sobre el total, R-DL-6 como el servidor y en centavos enteros', () => {
+    const docs = [
+      { id: 'b', saldo: 100, vence: '2026-11-02', fechaDocumento: '2026-10-01' },
+      { id: 'a', saldo: 100, vence: '2026-11-01', fechaDocumento: '2026-10-01' },
+      { id: 'c', saldo: 100, vence: '2026-11-02', fechaDocumento: '2026-10-01' },
+    ];
+    const r = calcularLiquidacion(docs, 'monto', '100');
+    expect(r.ok && [...r.reparto.entries()]).toEqual([
+      ['a', 33.34],
+      ['b', 33.33],
+      ['c', 33.33],
+    ]);
+    const p = calcularLiquidacion(docs.slice(0, 2), 'porcentaje', '10');
+    expect(p.ok && [p.descuento, p.aCobrar]).toEqual([20, 180]);
+    // 0.1 + 0.2 en flotante no es 0.3: en centavos sí.
+    const q = calcularLiquidacion(
+      [
+        { id: 'x', saldo: 0.1, vence: '2026-11-01', fechaDocumento: '' },
+        { id: 'y', saldo: 0.2, vence: '2026-11-02', fechaDocumento: '' },
+      ],
+      'monto',
+      '0.1',
+    );
+    expect(q.ok && [q.saldo, q.descuento, q.aCobrar]).toEqual([0.3, 0.1, 0.2]);
+  });
+});
+
+describe('Formato del comprobante de abono (IT-1248 parte B; DEC-294, DEC-136)', () => {
+  const CLAVE = 'plataforma.comprobante.formato';
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    limpiar();
+    localStorage.clear();
+  });
+
+  /** Literal de `GET /pos/comprobantes/{abonoId}` para un abono (`ComprobanteDto`), con texto que se debe escapar. */
+  const DEL_SERVIDOR = {
+    esCopia: false,
+    formato: '80',
+    empresa: { nombre: 'Empresa de prueba', identificadorFiscal: 'XXX010101XXX' },
+    sucursal: { codigo: 'S1', nombre: 'Sucursal de prueba' },
+    pagos: [
+      { formaPagoId: 'EFE', descripcion: 'Efectivo', importe: 700, cambio: 100, referencia: null },
+    ],
+    saldoPorPagar: 0,
+    cajero: { id: 'u-1', nombre: 'Cajera de prueba' },
+    caja: { clave: 'C1', nombre: 'Caja de prueba' },
+    leyendas: [],
+    abono: {
+      id: 'ab-1',
+      folio: 'AB-000007',
+      creadoEn: '2026-12-02T10:15:00-06:00',
+      terceroId: 't-1',
+      terceroNombre: 'Refacciones <Norte> & Hijos',
+      importe: 600,
+      cambio: 100,
+      aplicaciones: [
+        { documentoPorCobrarId: 'd-1', folio: 'A-000010', importe: 600, saldoDespues: 150.5 },
+      ],
+      saldoRestanteDelCliente: 150.5,
+    },
+  };
+  /** SPEC-FIN-001 §15.3: 500.00 y 300.00 liquidados con 100.00 de descuento; se cobran 700.00 con 800.00 en efectivo. */
+  const CON_DESCUENTO = {
+    ...DEL_SERVIDOR,
+    pagos: [
+      { formaPagoId: 'EFE', descripcion: 'Efectivo', importe: 800, cambio: 100, referencia: null },
+    ],
+    abono: {
+      ...DEL_SERVIDOR.abono,
+      importe: 700,
+      aplicaciones: [
+        {
+          documentoPorCobrarId: 'd-1',
+          folio: 'A-000010',
+          importe: 437.5,
+          saldoDespues: 0,
+          descuento: 62.5,
+        },
+        {
+          documentoPorCobrarId: 'd-2',
+          folio: 'A-000011',
+          importe: 262.5,
+          saldoDespues: 0,
+          descuento: 37.5,
+        },
+      ],
+      saldoRestanteDelCliente: 0,
+      descuento: { tipo: 'porcentaje', valor: 12.5, importe: 100, saldoTotal: 800 },
+    },
+  };
+
+  /** El ticket de 80 mm de hoy, renglón por renglón (sin la fecha, que depende de la zona del equipo). */
+  const TICKET_80 = [
+    '               Empresa de prueba',
+    '               Sucursal de prueba',
+    '------------------------------------------------',
+    '              COMPROBANTE DE ABONO',
+    'Folio: AB-000007',
+    'Cliente: Refacciones <Norte> & Hijos',
+    'Atendió: Cajera de prueba',
+    'Caja: Caja de prueba',
+    '------------------------------------------------',
+    'Abono a A-000010                         $600.00',
+    '  Saldo del documento                    $150.50',
+    'ABONO                                    $600.00',
+    '------------------------------------------------',
+    'Efectivo                                 $700.00',
+    '  Cambio                                 $100.00',
+    'Saldo del cliente                        $150.50',
+  ];
+  const INICIO_80 =
+    '<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><title>Comprobante</title><style>@page{size:80mm auto;margin:0}html,body{margin:0}body{width:80mm}pre{width:48ch;margin:0 auto;padding:2mm 0;font:2.4mm/1.3 monospace;white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><pre>';
+  const FIN_80 = '</pre></body></html>';
+  const desescapar = (t: string) =>
+    t
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&amp;', '&');
+
+  async function montarConAbono(conDescuento = false) {
+    const ctl = configurarVen([
+      {
+        provide: RefSuperposicion,
+        useValue: { cerrar: () => undefined, intentarCerrar: () => undefined },
+      },
+    ]);
+    await conSesion(ctl, permisos(...TODOS));
+    const f = TestBed.createComponent(AbonoFormulario);
+    const interno = f.componentInstance as unknown as {
+      registrados: { set(v: readonly unknown[]): void };
+    };
+    interno.registrados.set([conDescuento ? ABONO_CON_DESCUENTO : { ...ABONO, id: 'ab-1' }]);
+    await asentar(f);
+    const imprimir = vi.spyOn(TestBed.inject(ImpresionServicio), 'imprimir').mockReturnValue(true);
+    const raiz = f.nativeElement as HTMLElement;
+    const grupo = () => raiz.querySelector<HTMLElement>('[data-abono] ui-segmentado')!;
+    const opcion = (etiqueta: string) =>
+      [...grupo().querySelectorAll<HTMLButtonElement>('[role="radio"]')].find(
+        (b) => b.textContent!.trim() === etiqueta,
+      )!;
+    const id = conDescuento ? ABONO_CON_DESCUENTO.id : 'ab-1';
+    /** Pulsa «Imprimir», contesta el servidor y devuelve la petición y el HTML que se mandó a imprimir. */
+    const imprimirCon = async (respuesta: object = conDescuento ? CON_DESCUENTO : DEL_SERVIDOR) => {
+      imprimir.mockClear();
+      raiz.querySelector<HTMLButtonElement>(`[data-imprimir-abono="${id}"]`)!.click();
+      const q = ctl.expectOne((r) => r.url === `${POS}/comprobantes/${id}`);
+      q.flush(respuesta);
+      await asentar(f);
+      return { q, html: imprimir.mock.calls.at(-1)?.[0] as string | undefined };
+    };
+    return { ctl, f, raiz, grupo, opcion, imprimir, imprimirCon };
+  }
+
+  it('AC-1, AC-3, AC-4: por omisión elige «Ticket 80 mm» y el HTML del ticket es idéntico al de hoy', async () => {
+    const m = await montarConAbono();
+    const etiquetas = [...m.grupo().querySelectorAll('[role="radio"]')].map((b) =>
+      b.textContent!.trim(),
+    );
+    expect(m.grupo().getAttribute('aria-label')).toBe('Formato');
+    expect(etiquetas).toEqual(['Ticket 80 mm', 'Tamaño Carta', '58 mm']);
+    expect(m.opcion('Ticket 80 mm').getAttribute('aria-checked')).toBe('true');
+    const { q, html } = await m.imprimirCon();
+    expect(q.request.params.get('formato')).toBe('80');
+    expect(q.request.params.get('copia')).toBe('false');
+    expect(html!.startsWith(INICIO_80)).toBe(true);
+    expect(html!.endsWith(FIN_80)).toBe(true);
+    const texto = desescapar(html!.slice(INICIO_80.length, -FIN_80.length));
+    expect(texto.split('\n').filter((l) => !l.startsWith('Fecha: '))).toEqual(TICKET_80);
+    expect(texto.split('\n').filter((l) => l.startsWith('Fecha: '))).toHaveLength(1);
+    expect(html).toContain('Refacciones &lt;Norte&gt; &amp; Hijos');
+    m.ctl.match(() => true);
+  });
+
+  it('AC-1, AC-2, AC-4, AC-5: al elegir «Tamaño Carta» se guarda, al servidor se le pide 80 y se imprime la hoja carta', async () => {
+    const m = await montarConAbono();
+    m.opcion('Tamaño Carta').click();
+    await asentar(m.f);
+    expect(localStorage.getItem(CLAVE)).toBe('carta');
+    expect(m.opcion('Tamaño Carta').getAttribute('aria-checked')).toBe('true');
+    const { q, html } = await m.imprimirCon();
+    expect(q.request.params.get('formato')).toBe('80');
+    expect(html).toContain('@page{size:letter;margin:12mm}');
+    expect(html).not.toContain('@page{size:80mm auto;margin:0}');
+    expect(html).toContain('Comprobante de abono');
+    for (const t of [
+      'Empresa de prueba',
+      'Sucursal de prueba',
+      'AB-000007',
+      'Refacciones &lt;Norte&gt; &amp; Hijos',
+      'Aplicaciones del abono',
+      'A-000010',
+      '$600.00',
+      'Saldo del cliente',
+      '$150.50',
+      'Efectivo',
+    ])
+      expect(html).toContain(t);
+    expect(html).not.toContain('<Norte>');
+    expect(html).not.toMatch(/[Cc]osto|[Mm]argen/);
+    // La reimpresión es copia y lo dice en la hoja.
+    const otra = await m.imprimirCon({ ...DEL_SERVIDOR, esCopia: true });
+    expect(otra.q.request.params.get('copia')).toBe('true');
+    expect(otra.html).toContain('*** COPIA ***');
+    expect(otra.html).toContain('@page{size:letter;margin:12mm}');
+    m.ctl.match(() => true);
+  });
+
+  it('AC-1, AC-2: con «58 mm» se pide y se imprime el ticket de 58; al volver a «Ticket 80 mm», el de 80', async () => {
+    const m = await montarConAbono();
+    m.opcion('58 mm').click();
+    await asentar(m.f);
+    expect(localStorage.getItem(CLAVE)).toBe('58');
+    const de58 = await m.imprimirCon({ ...DEL_SERVIDOR, formato: '58' });
+    expect(de58.q.request.params.get('formato')).toBe('58');
+    expect(de58.html).toContain('@page{size:58mm auto;margin:0}');
+    expect(de58.html).not.toContain('@page{size:letter;margin:12mm}');
+    m.opcion('Ticket 80 mm').click();
+    await asentar(m.f);
+    expect(localStorage.getItem(CLAVE)).toBe('80');
+    const de80 = await m.imprimirCon();
+    expect(de80.q.request.params.get('formato')).toBe('80');
+    expect(de80.html).toContain('@page{size:80mm auto;margin:0}');
+    m.ctl.match(() => true);
+  });
+
+  it('AC-4: lee la preferencia guardada (la misma clave de ventas) al abrir e imprime en ese formato', async () => {
+    localStorage.setItem(CLAVE, 'carta');
+    const m = await montarConAbono();
+    expect(m.opcion('Tamaño Carta').getAttribute('aria-checked')).toBe('true');
+    const { q, html } = await m.imprimirCon();
+    expect(q.request.params.get('formato')).toBe('80');
+    expect(html).toContain('@page{size:letter;margin:12mm}');
+    m.ctl.match(() => true);
+  });
+
+  it('AC-4: si el almacenamiento falla no se rompe y el formato elegido vale en esta vista', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('sin almacenamiento');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('sin almacenamiento');
+    });
+    const m = await montarConAbono();
+    expect(m.opcion('Ticket 80 mm').getAttribute('aria-checked')).toBe('true');
+    m.opcion('Tamaño Carta').click();
+    await asentar(m.f);
+    expect(m.opcion('Tamaño Carta').getAttribute('aria-checked')).toBe('true');
+    const { html } = await m.imprimirCon();
+    expect(html).toContain('@page{size:letter;margin:12mm}');
+    m.ctl.match(() => true);
+  });
+
+  it('AC-5, IT-1246: la hoja carta de un abono con descuento lleva el renglón «Descuento por liquidación» aparte de lo cobrado', async () => {
+    const m = await montarConAbono(true);
+    m.opcion('Tamaño Carta').click();
+    await asentar(m.f);
+    const { html } = await m.imprimirCon();
+    expect(html).toContain('@page{size:letter;margin:12mm}');
+    expect(html).toMatch(/<td>ABONO<\/td><td class="num">\$700\.00<\/td>/);
+    expect(html).toMatch(
+      /<td>Descuento por liquidación \(12\.5 %\)<\/td><td class="num">\$100\.00<\/td>/,
+    );
+    expect(html).toContain('A-000011');
+    // En el ticket también: el mismo abono en 80 mm.
+    m.opcion('Ticket 80 mm').click();
+    await asentar(m.f);
+    const ticket = await m.imprimirCon();
+    expect(ticket.html).toContain('@page{size:80mm auto;margin:0}');
+    expect(ticket.html).toMatch(/Descuento por liquidación \(12\.5 %\) +\$100\.00/);
+    m.ctl.match(() => true);
+  });
+
+  it('AC-8, AC-9: si la impresión falla se avisa en usted y el abono sigue registrado', async () => {
+    const m = await montarConAbono();
+    m.opcion('Tamaño Carta').click();
+    await asentar(m.f);
+    m.imprimir.mockReturnValue(false);
+    await m.imprimirCon();
+    const aviso = m.raiz.querySelector('[data-abono] [data-error-comprobante]');
+    expect(aviso?.textContent?.trim()).toBe(
+      'No se pudo imprimir el comprobante. El abono ya está registrado: vuelva a intentarlo.',
+    );
+    expect(m.raiz.querySelector('[data-abono] code')?.textContent).toBe(ABONO.folio);
+    m.ctl.expectNone((r) => r.method !== 'GET');
+    m.ctl.match(() => true);
+  });
+
+  it('AC-10: el selector y «Imprimir» se alcanzan y se activan con teclado; axe sin violaciones', async () => {
+    const m = await montarConAbono();
+    const elegida = m.opcion('Ticket 80 mm');
+    expect(elegida.tabIndex).toBe(0);
+    expect(m.opcion('Tamaño Carta').tabIndex).toBe(-1);
+    elegida.focus();
+    elegida.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await asentar(m.f);
+    expect(m.opcion('Tamaño Carta').getAttribute('aria-checked')).toBe('true');
+    expect(localStorage.getItem(CLAVE)).toBe('carta');
+    const imprimirBoton = m.raiz.querySelector<HTMLButtonElement>('[data-imprimir-abono="ab-1"]')!;
+    expect(imprimirBoton.tagName).toBe('BUTTON');
+    expect(imprimirBoton.disabled).toBe(false);
+    expect(await violacionesAxe(m.raiz)).toEqual([]);
+    m.ctl.match(() => true);
+  });
+});
+
+describe('IT-1276: texto en usted', () => {
+  it('la otra pestaña abierta se resuelve en usted', () => {
+    expect(AVISO_SIGUE_ABIERTA).toBe(
+      'Todavía no se puede consultar desde aquí: el navegador da por abierta la otra pestaña. Resuélvalo allá o vuelva a intentarlo en unos minutos.',
+    );
   });
 });

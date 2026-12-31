@@ -1,5 +1,6 @@
 using System.Globalization;
 using Plataforma.Compartido;
+using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
 using Plataforma.Reportes.Contratos;
 using Plataforma.Reportes.Dominio;
@@ -177,7 +178,7 @@ public sealed class ConsultarReportes(
         }
 
         var alcance = new AlcanceDeReporte(sesion.EmpresaId, sucursales, soloUsuario, conCosto);
-        var paginaPedida = new PaginaDeReporte((pagina - 1) * tamano, tamano, orden.Valor.Descendente ? "-" + orden.Valor.Clave : orden.Valor.Clave);
+        var paginaPedida = new PaginaDeReporte(new ParametrosDePagina(Math.Max(pagina, 1), tamano).Saltar, tamano, orden.Valor.Descendente ? "-" + orden.Valor.Clave : orden.Valor.Clave);
         var permisosDelContexto = concedidos.Concedidos.Select(x => x.Permiso).ToHashSet(StringComparer.Ordinal);
         if (!conCosto)
         {
@@ -202,7 +203,7 @@ public sealed class ConsultarReportes(
         var d = ejecutor.Definicion;
         var periodo = contexto.Periodo;
         var agrupar = contexto.Agrupar;
-        var pagina = contexto.Pagina.Saltar / Math.Max(contexto.Pagina.Tomar, 1) + 1;
+        var pagina = Entero(parametrosDePeticion, "pagina", 1); // La pedida: recalcularla desde Saltar no vale cuando está topado.
         var tamano = contexto.Pagina.Tomar;
         using var limite = CancellationTokenSource.CreateLinkedTokenSource(cancelacion);
         limite.CancelAfter(LimiteEnLinea);

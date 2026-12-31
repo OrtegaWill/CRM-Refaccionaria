@@ -111,7 +111,7 @@ internal sealed class LectorDeTerceros(ComandosSql sql)
 /// <summary>Busca terceros que parecen el mismo (SPEC-TER-001 §6.1): identificador fiscal exacto, teléfono exacto y nombre parecido.</summary>
 public sealed class BuscadorDeDuplicados(ComandosSql sql, IEnumerable<IIdentificadoresGenericos> genericos)
 {
-    private const int TopeDeCandidatos = 20_000;
+    private const int LoteDeCandidatos = 5_000;
 
     public bool EsGenerico(string identificador) => genericos.Any(g => g.EsGenerico(identificador));
 
@@ -158,15 +158,30 @@ public sealed class BuscadorDeDuplicados(ComandosSql sql, IEnumerable<IIdentific
         var normalizado = TextoDeBusqueda.Normalizar(nombre);
         if (normalizado.Length > 0)
         {
-            var candidatos = await sql.ListarAsync(
-                $"SELECT id, nombre_busqueda FROM ter_tercero WHERE empresa_id = @e AND longitud_busqueda BETWEEN @a AND @b LIMIT {TopeDeCandidatos}",
-                l => (Id: l.GetGuid(0), Nombre: l.GetString(1)), ct, ("@e", empresaId), ("@a", normalizado.Length - 1), ("@b", normalizado.Length + 1));
-            foreach (var (id, candidato) in candidatos)
+            // Todos los candidatos, por lotes con cursor (longitud, id): ninguno se pierde por un tope (SPEC-TER-001 §14.9).
+            var maximo = normalizado.Length + 1;
+            var (largo, ultimo) = (normalizado.Length - 1, Guid.Empty);
+            while (true)
             {
-                if (TextoDeBusqueda.DiferenAComoMucho1(normalizado, candidato))
+                var lote = await sql.ListarAsync(
+                    "SELECT id, longitud_busqueda, nombre_busqueda FROM ter_tercero WHERE empresa_id = @e AND longitud_busqueda <= @max "
+                    + $"AND (longitud_busqueda > @l OR (longitud_busqueda = @l AND id > @u)) ORDER BY longitud_busqueda, id LIMIT {LoteDeCandidatos}",
+                    l => (Id: l.GetGuid(0), Largo: Convert.ToInt32(l.GetValue(1), System.Globalization.CultureInfo.InvariantCulture), Nombre: l.GetString(2)), ct,
+                    ("@e", empresaId), ("@max", maximo), ("@l", largo), ("@u", ultimo));
+                foreach (var (id, _, candidato) in lote)
                 {
-                    Anotar(id, "nombre");
+                    if (TextoDeBusqueda.DiferenAComoMucho1(normalizado, candidato))
+                    {
+                        Anotar(id, "nombre");
+                    }
                 }
+
+                if (lote.Count < LoteDeCandidatos)
+                {
+                    break;
+                }
+
+                (largo, ultimo) = (lote[^1].Largo, lote[^1].Id);
             }
         }
 
@@ -724,7 +739,8 @@ public sealed class ConsultarTerceros(ComandosSql sql, PublicoEnGeneral publico,
         {
             // La intercalación de la tabla ignora acentos y mayúsculas, así que LIKE ya compara «sin acentos ni mayúsculas».
             condiciones += " AND (t.nombre LIKE @q OR t.nombre_comercial LIKE @q OR t.identificador_fiscal LIKE @q OR t.nombre_busqueda LIKE @qn "
-                + "OR EXISTS (SELECT 1 FROM ter_contacto c WHERE c.tercero_id = t.id AND c.activo = 1 AND (c.telefono LIKE @q OR c.telefono_alterno LIKE @q)))";
+                // Los teléfonos, en una subconsulta que se evalúa una sola vez: correlacionada costaba una sonda por tercero (IT-1079).
+                + "OR t.id IN (SELECT c.tercero_id FROM ter_contacto c WHERE c.empresa_id = @e AND c.activo = 1 AND (c.telefono LIKE @q OR c.telefono_alterno LIKE @q)))";
             parametros.Add(("@q", "%" + Utiles.EscaparLike(f.Texto.Trim()) + "%"));
             parametros.Add(("@qn", "%" + Utiles.EscaparLike(TextoDeBusqueda.Normalizar(f.Texto)) + "%"));
         }

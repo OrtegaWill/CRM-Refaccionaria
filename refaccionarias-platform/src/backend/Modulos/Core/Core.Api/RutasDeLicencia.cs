@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Modulos;
@@ -21,14 +22,16 @@ internal static class RutasDeLicencia
     {
         grupo.MapGet("/licencia", async (HttpContext http, ConsultarLicencia caso, CancellationToken ct) => Responder(http, await caso.ConsultarAsync(ct)))
             .ConPermiso(PermisosDeCore.ParametroEditar);
+        // DEC-265 (límite técnico): el verificador acepta hasta TamanoMaximo; el tope nunca es menor, más el margen de los bordes de multipart.
+        var limite = new RequestSizeLimitAttribute(VerificadorDeLicencia.TamanoMaximo + RutasComunes.LimiteDeCuerpo);
         grupo.MapPost("/licencia", async (HttpContext http, InstalarLicencia instalar, ConsultarLicencia consultar, CancellationToken ct) =>
         {
             var instalada = await instalar.InstalarAsync(await LeerArchivoAsync(http, ct), ct);
             return instalada.EsCorrecto ? Responder(http, await consultar.ConsultarAsync(ct)) : Error(http, instalada.Error!);
-        }).ConPermiso(PermisosDeCore.ModuloHabilitar);
+        }).ConPermiso(PermisosDeCore.ModuloHabilitar).WithMetadata(limite);
         grupo.MapPost("/licencia/comprobar", async (HttpContext http, InstalarLicencia caso, CancellationToken ct) =>
             Responder(http, await caso.ComprobarAsync(await LeerArchivoAsync(http, ct), ct)))
-            .ConPermiso(PermisosDeCore.ModuloHabilitar);
+            .ConPermiso(PermisosDeCore.ModuloHabilitar).WithMetadata(limite);
     }
 
     private static IResult Responder<T>(HttpContext http, Resultado<T> resultado) =>

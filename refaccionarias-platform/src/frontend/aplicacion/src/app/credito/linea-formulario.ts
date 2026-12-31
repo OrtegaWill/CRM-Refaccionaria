@@ -43,7 +43,7 @@ export interface DatosDelFormularioDeLinea {
 const PREGUNTA_SIN_RESPUESTA = {
   titulo: 'Cambio de crédito sin respuesta',
   mensaje:
-    'El cambio puede haber quedado aplicado, o no. Si cierras ahora, revisa la ficha del cliente antes de darlo por hecho. ¿Cerrar de todos modos?',
+    'El cambio puede haber quedado aplicado, o no. Si cierra ahora, revise la ficha del cliente antes de darlo por hecho. ¿Cerrar de todos modos?',
   textoConfirmar: 'Cerrar sin confirmar',
   destructiva: true,
 } as const;
@@ -64,7 +64,7 @@ const PREGUNTA_SIN_RESPUESTA = {
       }
       @if (porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
-          No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo.
+          No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo.
           <button
             uiBoton
             type="button"
@@ -199,15 +199,15 @@ export class LineaFormulario {
         ? null
         : this.limite().includes(',')
           ? MENSAJE_COMA
-          : 'Escribe el límite en pesos, de cero en adelante, con punto decimal.',
+          : 'Escriba el límite en pesos, de cero en adelante, con punto decimal.',
     );
     this.errorPlazo.set(
-      plazo !== null ? null : 'Escribe el plazo en días naturales, un número entero.',
+      plazo !== null ? null : 'Escriba el plazo en días naturales, un número entero.',
     );
     const motivo = this.motivo().trim();
     const cambiaEstado = this.datos.linea !== null && this.estado() !== this.datos.linea.estado;
     this.errorMotivo.set(
-      cambiaEstado && this.estado() === 'cancelada' && !motivo ? 'Escribe el motivo.' : null,
+      cambiaEstado && this.estado() === 'cancelada' && !motivo ? 'Escriba el motivo.' : null,
     );
     if (limite === null || plazo === null || this.errorMotivo()) return;
     const cuerpo: DatosDeLineaDeCredito = {
@@ -249,7 +249,7 @@ export class LineaFormulario {
       this.error.set(
         conMensajeDeConflicto(
           r.error,
-          'Otra persona cambió el crédito de este cliente mientras trabajabas. Cierra este panel y ábrelo de nuevo para ver lo vigente.',
+          'Otra persona cambió el crédito de este cliente mientras usted trabajaba. Cierre este panel y ábralo de nuevo para ver lo vigente.',
         ),
       );
       return;

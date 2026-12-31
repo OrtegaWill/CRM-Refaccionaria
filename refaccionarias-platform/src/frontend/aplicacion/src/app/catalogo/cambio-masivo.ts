@@ -46,7 +46,7 @@ type Resultado = Awaited<ReturnType<CatalogoServicio['cambioMasivo']>>;
 const PREGUNTA_SIN_RESPUESTA = {
   titulo: 'Cambio sin respuesta',
   mensaje:
-    'El cambio masivo pudo haberse aplicado. Si cierras, revisa los precios antes de repetirlo: aplicarlo otra vez ' +
+    'El cambio masivo pudo haberse aplicado. Si cierra, revise los precios antes de repetirlo: aplicarlo otra vez ' +
     'sumaría el ajuste dos veces. ¿Cerrar?',
   textoConfirmar: 'Cerrar sin confirmar',
   destructiva: true,
@@ -224,7 +224,7 @@ import { CampoFecha } from '../administracion/compartido/campo-fecha';
       </div>
       @if (!aplicado() && !puedeAplicar()) {
         <p class="ayuda" data-ayuda-simulacion>
-          Para aplicar, primero simula con estos mismos datos.
+          Para aplicar, primero simule con estos mismos datos.
         </p>
       }
     </form>
@@ -331,15 +331,15 @@ export class CambioMasivoPanel {
   /** Valida y arma el cuerpo sin la bandera de simulación; `null` si algo no es válido. */
   private armar(): Omit<CambioMasivo, 'simular'> | null {
     const e: Record<string, string> = {};
-    if (!this.listaPrecioId()) e['lista'] = 'Elige la lista.';
+    if (!this.listaPrecioId()) e['lista'] = 'Elija la lista.';
     if (!this.categoriaId() && !this.marcaId() && !this.tipoConcepto())
-      e['alcance'] = 'Elige al menos un criterio: categoría, marca o tipo.';
+      e['alcance'] = 'Elija al menos un criterio: categoría, marca o tipo.';
     const v = aDecimalConSigno(this.valor());
-    if (v === null || v === 0) e['valor'] = 'Escribe el valor del ajuste.';
+    if (v === null || v === 0) e['valor'] = 'Escriba el valor del ajuste.';
     const desde =
       this.vigenteDesde().trim() === '' ? undefined : (aFechaIso(this.vigenteDesde()) ?? 'mal');
-    if (desde === 'mal') e['fecha'] = 'Usa AAAA-MM-DD o AAAA-MM-DD HH:mm.';
-    if (!this.motivo().trim()) e['motivo'] = 'Escribe el motivo.';
+    if (desde === 'mal') e['fecha'] = 'Use AAAA-MM-DD o AAAA-MM-DD HH:mm.';
+    if (!this.motivo().trim()) e['motivo'] = 'Escriba el motivo.';
     this.errores.set(e);
     if (Object.keys(e).length) return null;
     return {

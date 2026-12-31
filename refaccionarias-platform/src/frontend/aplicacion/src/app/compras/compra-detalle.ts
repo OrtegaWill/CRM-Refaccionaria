@@ -100,17 +100,17 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
         <ui-aviso [tono]="r.existe === 'si' ? 'correcto' : 'advertencia'" data-recuperada>
           @switch (r.existe) {
             @case ('si') {
-              Lo que enviaste antes ({{ nombreDe(r.tipo) }}) sí quedó registrado. No se envía de
+              Lo que usted envió antes ({{ nombreDe(r.tipo) }}) sí quedó registrado. No se envía de
               nuevo.
             }
             @case ('no') {
-              Lo que enviaste antes ({{ nombreDe(r.tipo) }}) no llegó al servidor. Puedes capturarlo
-              de nuevo.
+              Lo que usted envió antes ({{ nombreDe(r.tipo) }}) no llegó al servidor. Puede
+              capturarlo de nuevo.
             }
             @default {
-              No se pudo saber si lo que enviaste antes ({{ nombreDe(r.tipo) }}) quedó registrado.
-              Solo se puede consultar, no repetir: no se captura otro igual hasta saberlo. Sin red
-              puedes seguir con otra operación.
+              No se pudo saber si lo que usted envió antes ({{ nombreDe(r.tipo) }}) quedó
+              registrado. Solo se puede consultar, no repetir: no se captura otro igual hasta
+              saberlo. Sin red puede seguir con otra operación.
               <button uiBoton type="button" data-consultar-anterior (click)="consultarAnteriores()">
                 Consultar si ya se registró
               </button>
@@ -162,7 +162,7 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
         />
         @if (accionPorConfirmar()) {
           <ui-aviso tono="advertencia" data-por-confirmar-accion>
-            No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo.
+            No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo.
             <button
               uiBoton
               type="button"
@@ -181,9 +181,9 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
               titulo="Este navegador no puede guardar el diario de recepciones"
               data-sin-diario
             >
-              Si se pierde la respuesta del servidor, no podrás saber después de recargar si la
-              recepción quedó registrada. Puedes recibir, pero no cierres ni recargues la pantalla
-              si algo falla.
+              Si se pierde la respuesta del servidor, no podrá saber después de recargar si la
+              recepción quedó registrada. Puede recibir, pero no cierre ni recargue la pantalla si
+              algo falla.
             </ui-aviso>
           }
           @if (veAlmacenes()) {
@@ -215,7 +215,7 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
             <ui-campo
               #campoCodigo
               etiqueta="Código de barras o código"
-              marcador="Escanea o escribe y pulsa Enter: suma una pieza recibida"
+              marcador="Escanee o escriba y pulse Enter: suma una pieza recibida"
               [(valor)]="codigo"
               [error]="errorCodigo()"
               [deshabilitado]="op.ocupada"
@@ -665,7 +665,7 @@ export class CompraDetalle {
     const texto = textoDelCampo(this.campoCodigo(), this.codigo()).trim();
     this.aviso.set(null);
     if (!texto) {
-      this.errorCodigo.set('Escanea o escribe un código.');
+      this.errorCodigo.set('Escanee o escriba un código.');
       return;
     }
     this.errorCodigo.set(null);
@@ -696,7 +696,7 @@ export class CompraDetalle {
       const r = rt === '' ? 0 : aCantidad(rt);
       const d = dt === '' ? 0 : aCantidad(dt);
       if (r === null || d === null) {
-        this.errorModo.set(errorDeCantidad(`${rt}${dt}`, `Revisa las cantidades de ${l.nombre}.`));
+        this.errorModo.set(errorDeCantidad(`${rt}${dt}`, `Revise las cantidades de ${l.nombre}.`));
         return;
       }
       if (esIgual(r, 0) && esIgual(d, 0)) continue;
@@ -713,7 +713,7 @@ export class CompraDetalle {
       });
     }
     if (lineas.length === 0) {
-      this.errorModo.set('Captura al menos una pieza recibida o dañada.');
+      this.errorModo.set('Capture al menos una pieza recibida o dañada.');
       return;
     }
     this.errorModo.set(null);
@@ -786,7 +786,7 @@ export class CompraDetalle {
     this.error.set(
       conMensajeDeConflicto(
         r.error,
-        'Otra persona cambió esta compra mientras trabajabas. Ya se volvió a leer: revisa lo que ves y lo que capturaste, y confirma de nuevo.',
+        'Otra persona cambió esta compra mientras usted trabajaba. Ya se volvió a leer: revise lo que ve y lo que usted capturó, y confirme de nuevo.',
       ),
     );
   }
@@ -837,7 +837,7 @@ export class CompraDetalle {
       this.error.set(
         conMensajeDeConflicto(
           r.error,
-          'Otra persona cambió esta compra mientras trabajabas. Ya se volvió a leer: revisa lo que ves y confirma de nuevo.',
+          'Otra persona cambió esta compra mientras usted trabajaba. Ya se volvió a leer: revise lo que ve y confirme de nuevo.',
         ),
       );
       return;

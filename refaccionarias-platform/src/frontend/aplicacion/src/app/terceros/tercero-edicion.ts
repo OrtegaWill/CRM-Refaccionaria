@@ -95,7 +95,7 @@ export class TerceroEdicion {
     evento.preventDefault();
     if (this.ocupado()) return;
     this.error.set(null);
-    this.errorNombre.set(this.nombre().trim() ? null : 'Escribe el nombre.');
+    this.errorNombre.set(this.nombre().trim() ? null : 'Escriba el nombre.');
     if (this.errorNombre()) return;
     const t = this.t;
     const cambio: CambioDeTercero = {

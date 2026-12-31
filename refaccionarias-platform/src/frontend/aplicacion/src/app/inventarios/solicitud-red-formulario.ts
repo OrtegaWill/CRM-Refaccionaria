@@ -40,7 +40,7 @@ type ResultadoDeAlta = Awaited<ReturnType<InventariosServicio['solicitarEnRed']>
     >
       @if (!puedeBuscarConceptos()) {
         <ui-aviso tono="advertencia" data-sin-catalogo>
-          Para elegir productos necesitas el permiso de consultar el catálogo.
+          Para elegir productos necesita el permiso de consultar el catálogo.
         </ui-aviso>
       }
       @if (error(); as e) {
@@ -48,7 +48,7 @@ type ResultadoDeAlta = Awaited<ReturnType<InventariosServicio['solicitarEnRed']>
       }
       @if (porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
-          No sabemos si la solicitud quedó registrada. Reintenta: se vuelve a enviar exactamente lo
+          No sabemos si la solicitud quedó registrada. Reintente: se vuelve a enviar exactamente lo
           mismo.
           <button
             uiBoton
@@ -207,7 +207,7 @@ export class SolicitudRedFormulario {
     this.errorLineas.set(null);
     const id = this.concepto();
     const n = aCantidad(this.cantidadTexto());
-    if (!id) this.errorLineas.set('Elige el producto.');
+    if (!id) this.errorLineas.set('Elija el producto.');
     if (n === null || !esMayor(n, 0)) {
       this.errorLinea.set(
         errorDeCantidad(this.cantidadTexto(), 'La cantidad debe ser mayor que cero.'),
@@ -224,7 +224,7 @@ export class SolicitudRedFormulario {
     try {
       texto = await this.conceptos.etiqueta(id);
     } catch {
-      this.errorLinea.set('No se pudo agregar el producto. Inténtalo de nuevo.');
+      this.errorLinea.set('No se pudo agregar el producto. Inténtelo de nuevo.');
       return;
     } finally {
       this.agregando.set(false);
@@ -261,12 +261,12 @@ export class SolicitudRedFormulario {
     this.error.set(null);
     const sucursal = this.sucursal();
     const almacen = this.almacen();
-    this.errorSucursal.set(sucursal ? null : 'Elige la sucursal a la que se pide.');
-    this.errorAlmacen.set(almacen ? null : 'Elige el almacén que recibirá.');
-    this.errorLineas.set(this.lineas().length ? null : 'Agrega al menos un producto.');
+    this.errorSucursal.set(sucursal ? null : 'Elija la sucursal a la que se pide.');
+    this.errorAlmacen.set(almacen ? null : 'Elija el almacén que recibirá.');
+    this.errorLineas.set(this.lineas().length ? null : 'Agregue al menos un producto.');
     if (this.concepto() !== null)
       this.errorLineas.set(
-        'Hay un producto elegido sin agregar: agrégalo o quítalo antes de enviar.',
+        'Hay un producto elegido sin agregar: agréguelo o quítelo antes de enviar.',
       );
     if (!sucursal || !almacen || this.lineas().length === 0 || this.concepto() !== null) return;
     const motivo = this.motivo().trim();
@@ -301,7 +301,7 @@ export class SolicitudRedFormulario {
     }
     if (r.error.codigo === 'inv.traspaso.ya_registrado') {
       this.notificaciones.mostrar(
-        'Esa solicitud ya estaba registrada y no se duplicó. Revísala en la lista.',
+        'Esa solicitud ya estaba registrada y no se duplicó. Revísela en la lista.',
       );
       this.ref.cerrar(false);
       return;

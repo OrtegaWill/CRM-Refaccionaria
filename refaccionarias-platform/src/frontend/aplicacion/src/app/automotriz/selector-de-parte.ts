@@ -27,7 +27,7 @@ import { Busqueda, OpcionSelector, Selector } from '@ui/pesados';
     />
     <ui-selector
       [etiqueta]="etiqueta()"
-      [marcador]="todos() ?? 'Elige una parte'"
+      [marcador]="todos() ?? 'Elija una parte'"
       [opciones]="opciones()"
       [error]="error()"
       [(valor)]="valor"

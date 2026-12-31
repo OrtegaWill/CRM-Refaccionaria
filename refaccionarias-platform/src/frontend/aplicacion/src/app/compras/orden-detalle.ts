@@ -42,7 +42,7 @@ const TITULO: Readonly<Record<Accion, string>> = {
 };
 const EXPLICACION: Readonly<Partial<Record<Accion, string>>> = {
   confirmar:
-    'Si el importe pasa de tu límite de autorización se pedirá la autorización de otra persona; mientras tanto la orden sigue en borrador.',
+    'Si el importe pasa de su límite de autorización se pedirá la autorización de otra persona; mientras tanto la orden sigue en borrador.',
   enviar:
     'Al enviar, la orden queda enviada y nace su compra registrada, contra la que el almacén recibe. No mueve inventario.',
 };
@@ -157,7 +157,7 @@ const EXPLICACION: Readonly<Partial<Record<Accion, string>>> = {
           }
           @if (envio.porConfirmar()) {
             <ui-aviso tono="advertencia" titulo="No sabemos si se aplicó" data-por-confirmar>
-              No se recibió respuesta. Reintenta: se repite el mismo envío y no se duplica.
+              No se recibió respuesta. Reintente: se repite el mismo envío y no se duplica.
             </ui-aviso>
           }
           @if (motivos(); as m) {
@@ -168,7 +168,7 @@ const EXPLICACION: Readonly<Partial<Record<Accion, string>>> = {
             }
             <ui-selector
               etiqueta="Motivo"
-              marcador="Elige el motivo"
+              marcador="Elija el motivo"
               [opciones]="m.opciones()"
               [error]="errorMotivo()"
               [deshabilitado]="envio.porConfirmar() || operacion.enVuelo()"
@@ -236,7 +236,7 @@ export class OrdenDetalle {
       confirmar(this.superposicion, {
         titulo: 'Operación sin confirmar',
         mensaje:
-          'La orden pudo quedar confirmada, enviada, cancelada o cerrada. Si cierras, revisa la lista antes de repetirlo.',
+          'La orden pudo quedar confirmada, enviada, cancelada o cerrada. Si cierra, revise la lista antes de repetirlo.',
         textoConfirmar: 'Cerrar sin confirmar',
       }),
     sinRespuesta: () => this.envio.porConfirmar(),
@@ -316,7 +316,7 @@ export class OrdenDetalle {
     const motivoId = this.motivoId();
     const pideMotivo = a === 'cancelar' || a === 'cerrar';
     if (!reintento && pideMotivo) {
-      this.errorMotivo.set(motivoId ? null : 'Elige el motivo.');
+      this.errorMotivo.set(motivoId ? null : 'Elija el motivo.');
       if (!motivoId) return;
     }
     this.error.set(null);
@@ -329,8 +329,8 @@ export class OrdenDetalle {
     if (this.operacion.soltada()) {
       this.notificaciones.mostrar(
         e.destino === 'aplicado'
-          ? 'La operación que cerraste sí quedó aplicada.'
-          : 'Revisa la lista: no sabemos si la operación que cerraste quedó aplicada.',
+          ? 'La operación que usted cerró sí quedó aplicada.'
+          : 'Revise la lista: no sabemos si la operación que usted cerró quedó aplicada.',
       );
       return;
     }
@@ -347,7 +347,7 @@ export class OrdenDetalle {
       this.accion.set(null);
       await this.leer();
       this.error.set(err);
-      this.aviso.set('Se volvió a leer la orden: revisa su estado antes de continuar.');
+      this.aviso.set('Se volvió a leer la orden: revise su estado antes de continuar.');
     }
   }
 

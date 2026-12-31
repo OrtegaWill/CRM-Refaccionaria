@@ -2,6 +2,9 @@ name: pruebas a pedido
 
 # DEC-162: las corridas largas de integración de una rama corren aquí y no en el servidor de desarrollo.
 # Se lanza con docs/herramientas/probar-en-github.sh. No sustituye a la CI del pull request.
+# IT-1014: un filtro puede nombrar pruebas de Integracion o de Arquitectura; cada proyecto corre el filtro
+# y el flujo sale rojo solo si una prueba falla o si ningún proyecto ejecutó ninguna prueba con ese filtro.
+# IT-1176: lo que cuenta son las pruebas ejecutadas del .trx (no el texto del mensaje, que depende del idioma).
 on:
   workflow_dispatch:
     inputs:
@@ -35,9 +38,52 @@ jobs:
           global-json-file: ${{ env.RAIZ }}/global.json
       - name: Compilar sin advertencias
         run: dotnet build ${{ env.RAIZ }}/Pruebas/Integracion --configuration Release -warnaserror
+      - name: Compilar arquitectura sin advertencias
+        run: dotnet build ${{ env.RAIZ }}/Pruebas/Arquitectura --configuration Release -warnaserror
       - name: Pruebas
         env:
           FILTRO: ${{ matrix.filtro }}
         run: |
           echo "FILTRO: $FILTRO"
-          dotnet test ${{ env.RAIZ }}/Pruebas/Integracion --configuration Release --no-build --filter "$FILTRO"
+          trx="$RUNNER_TEMP/trx-integracion"
+          set +e
+          dotnet test ${{ env.RAIZ }}/Pruebas/Integracion --configuration Release --no-build --filter "$FILTRO" --logger "trx;LogFileName=int.trx" --results-directory "$trx" > "$RUNNER_TEMP/integracion.log" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/integracion.log"
+          [ "$rc" -eq 0 ] || exit "$rc"
+          ej=$(cat "$trx"/*.trx 2>/dev/null | grep -a -o '<Counters [^>]*' | grep -o ' executed="[0-9]*' | grep -o '[0-9]*$' | awk '{s+=$1} END {print s+0}')
+          if [ "$ej" -gt 0 ]; then
+            echo "corrio" > "$RUNNER_TEMP/integracion.estado"
+          else
+            echo "sin-coincidencias" > "$RUNNER_TEMP/integracion.estado"
+            echo "Integracion: el filtro no nombra pruebas de este proyecto (0 ejecutadas)."
+          fi
+      - name: Pruebas de arquitectura
+        env:
+          FILTRO: ${{ matrix.filtro }}
+        run: |
+          echo "FILTRO: $FILTRO"
+          trx="$RUNNER_TEMP/trx-arquitectura"
+          set +e
+          dotnet test ${{ env.RAIZ }}/Pruebas/Arquitectura --configuration Release --no-build --filter "$FILTRO" --logger "trx;LogFileName=arq.trx" --results-directory "$trx" > "$RUNNER_TEMP/arquitectura.log" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/arquitectura.log"
+          [ "$rc" -eq 0 ] || exit "$rc"
+          ej=$(cat "$trx"/*.trx 2>/dev/null | grep -a -o '<Counters [^>]*' | grep -o ' executed="[0-9]*' | grep -o '[0-9]*$' | awk '{s+=$1} END {print s+0}')
+          if [ "$ej" -gt 0 ]; then
+            echo "corrio" > "$RUNNER_TEMP/arquitectura.estado"
+          else
+            echo "sin-coincidencias" > "$RUNNER_TEMP/arquitectura.estado"
+            echo "Arquitectura: el filtro no nombra pruebas de este proyecto (0 ejecutadas)."
+          fi
+      - name: Verificar que algún proyecto corrió el filtro
+        run: |
+          if [ "$(cat "$RUNNER_TEMP/integracion.estado")" != corrio ] && [ "$(cat "$RUNNER_TEMP/arquitectura.estado")" != corrio ]; then
+            echo "::error::ningún proyecto ejecutó pruebas con ese filtro"
+            echo "ningún proyecto ejecutó pruebas con ese filtro: ${FILTRO}"
+            exit 1
+          fi
+        env:
+          FILTRO: ${{ matrix.filtro }}

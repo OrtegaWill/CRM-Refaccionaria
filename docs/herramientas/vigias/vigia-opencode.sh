@@ -1,7 +1,12 @@
 #!/bin/bash
 # Vigía OpenCode: cada 10 min. Sale si cambia de-opencode.md (sin la línea Latido) o si pasan >60 min sin ningún push al archivo.
 # Tras avisar de silencio NO se relanza: el coordinador no insiste ni consulta hasta que Ortega lo indique.
-cd $(git rev-parse --show-toplevel 2>/dev/null || echo /Users/won/CRM-Refaccionaria) || exit 1
+# Raíz del clon (IT-1186): PLATAFORMA_REPO; si no está definida, el clon de este guion y, si el guion es una copia fuera del clon, el de la carpeta actual.
+r=${PLATAFORMA_REPO:-}
+[ -n "$r" ] || r=$(git -C "$(dirname "${BASH_SOURCE[0]:-$0}")" rev-parse --show-toplevel 2>/dev/null)
+[ -n "$r" ] || r=$(git rev-parse --show-toplevel 2>/dev/null)
+if [ -z "$r" ] || [ ! -d "$r/docs/herramientas" ]; then echo "vigia-opencode: no encuentro el clon de la plataforma; define PLATAFORMA_REPO=<raíz del clon> o lánzalo desde el clon" >&2; exit 2; fi
+cd "$r" || exit 1
 leer() { git fetch -q origin canal-opencode 2>/dev/null; git show origin/canal-opencode:de-opencode.md 2>/dev/null; }
 huella() { grep -v '^Latido:' | shasum | cut -d' ' -f1; }
 base=$(leer | huella)

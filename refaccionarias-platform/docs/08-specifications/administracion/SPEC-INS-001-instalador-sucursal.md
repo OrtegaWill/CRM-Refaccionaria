@@ -5,6 +5,7 @@
 | **Aprobación DEC-207 (2026-12-04)** | **Aprobada** §5.1 (D-23, con D-P1 a D-P6). Prevalece sobre las notas «pendiente de aprobación» de esas secciones |
 | **Enmiendas DEC-212 (2026-12-04)** | N-01 (§5.1, respaldo antes de migrar), N-02 (§6, permisos de la carpeta raíz en Windows), N-03 (§2 y §4, autoridad con nombres limitados; con ADR-016 §10), N-04 (§2, aviso de vencimiento del instalador) y N-05 (§2, catálogos del SAT en la liberación). Programadas en IT-245 |
 | **Enmienda DEC-257 y DEC-258 (2026-12-09)** | Modos de instalación 1/2/3, marcas de la instalación, catálogos SAT en la instalación y la actualización, códigos de salida y herramienta «restablecer a limpia» (§4.1). Cambia §4 (parámetro `--modo`) y la carga del SAT al actualizar. El estado **Aprobada** se conserva |
+| **Enmienda DEC-342 (2026-12-29, SC-038)** | `confiar-central` y sucursal en servidor público (`--red publico`). Cambia §2 y §4 a §7. Diseño y fichas: `docs/propuestas/enmienda-spec-ins-002-modos-local-y-publico-2026-12-29.md`. El estado **Aprobada** se conserva |
 | Módulo | Transversal (operación) |
 | Entrega | E1 |
 | Estado | **Aprobada** el 2026-12-01 por el dueño del producto (DEC-111) |
@@ -13,7 +14,7 @@
 
 ## 1. Objetivo
 
-Que una sucursal se instale y se actualice de forma repetible, en Windows o en Linux, sin depender de internet, y que sus PCs de mostrador se conecten por HTTPS para poder activarse con su par de claves.
+Que una sucursal se instale y se actualice de forma repetible, en Windows o en Linux, sin depender de internet (salvo en modo `publico`, que lo necesita para su certificado y para operar; DEC-342), y que sus PCs de mostrador se conecten por HTTPS para poder activarse con su par de claves.
 
 ## 2. Alcance
 
@@ -34,6 +35,8 @@ Que una sucursal se instale y se actualice de forma repetible, en Windows o en L
   - Kestrel sirve por HTTPS;
   - la aplicación web se sirve desde el mismo servidor (mismo origen).
 - **Confianza en las PCs:** un guion por sistema operativo que instala la autoridad local en el almacén de confianza de la PC, y su instructivo.
+- **Confianza en el central (`confiar-central`; DEC-342):** guarda en la carpeta de la instalación la autoridad de un central en red local, solo para el enlace, con huella obligatoria y restricción de nombres comprobada. No toca el almacén del sistema. Se conserva al actualizar, respaldar y restaurar.
+- **Sucursal en servidor público (`--red publico`; DEC-342):** certificado público renovado solo y servido por el propio servidor, sin proxy. No crea autoridad local ni usa `confiar-pc`. Sin internet, sus PC no venden. La VPN o las IP fijas son prerrequisito del cliente: el instalador no las crea.
 - **Comandos del servidor que usa el instalador** (DEC-117):
   - `migrar`: aplica las migraciones pendientes y termina; el servicio arranca siempre en «solo verificar»;
   - `primera-configuracion`: crea la organización, la empresa, la sucursal y el primer administrador, con una contraseña temporal de 48 horas que se muestra solo en pantalla; si ya estaba configurado, no cambia nada.
@@ -82,13 +85,15 @@ Parámetros reales, según `refaccionarias-platform/instalador/LEEME.md` (Linux 
 | `--precios-con-impuesto si\|no` · `-PreciosConImpuesto si\|no` | Si los precios incluyen impuesto |
 | `--admin-nombre-acceso` · `-AdminNombreAcceso`; `--admin-nombre` · `-AdminNombre` | Primer administrador de la empresa |
 | `--moneda` | Opcional (ISO 4217). Sin ella rige la que el servidor trae por omisión, pendiente de confirmar con el negocio |
-| `--direccion` · `-Direccion` | Nombres y/o IP con que las PCs abren la aplicación, separados por coma (el certificado los lleva todos) |
+| `--direccion` · `-Direccion` | Nombres y/o IP con que las PCs abren la aplicación, separados por coma (el certificado los lleva todos). En `publico`, un solo dominio público, el único que lleva el certificado (DEC-342) |
 | `--puerto` · `-Puerto` | Puerto HTTPS. 443 por omisión |
 | `--mysql` · `-Mysql` | `instalar` (por omisión) o `existente` |
 | `--carpeta` · `-Carpeta` | `/opt/plataforma` · `C:\Plataforma` |
 | `--confirmo-base-con-datos` · `-ConfirmoBaseConDatos` | Confirmación para instalar sobre datos de esta misma sucursal (§5.1) |
 | `--renovar-autoridad` · `-RenovarAutoridad` | Crea una autoridad local nueva con los nombres de `--direccion` (DEC-212, N-03); después hay que repetir la confianza en cada PC |
 | `--modo 1\|2\|3` · `-Modo 1\|2\|3` | Modo de instalación nueva (§4.1). Sin él y con terminal, se pregunta; sin terminal, se detiene |
+| `--red local\|publico` · `-Red` | Sin él, `local`. En Windows, la sucursal se instala como hoy, en `local`: el instalador de Windows rechaza `-Red publico` (sale con 2); no detecta si el equipo es un VPS (DEC-342) |
+| `--correo-certificado`, `--permitir-desde` | Solo en `publico`, y obligatorios: correo de la cuenta del certificado público, y lista de IP o rangos permitidos. En `publico`, además, el servidor es Linux, `--direccion` lleva un único dominio público y se confirma por escrito que sin internet no se vende (DEC-342) |
 | `--primera-pc-nombre` · `-PrimeraPcNombre`; `--primera-pc-tipo` · `-PrimeraPcTipo` | PC cuyo código de activación se muestra al final |
 
 Los datos del negocio (organización, empresa, sucursal y administrador) **no se inventan**: se piden como parámetros (BR-CORE-001) y el instalador se los pasa al comando `primera-configuracion` del servidor (DEC-117), que los crea. El asistente de primera configuración de SPEC-CORE-001 se entrega así.
@@ -106,7 +111,8 @@ Los datos del negocio (organización, empresa, sucursal y administrador) **no se
 ## 5. Validaciones
 
 - La instalación se niega si el puerto está ocupado, si no hay permisos de administrador o si el sistema no está soportado.
-- El certificado debe incluir el nombre y la IP con los que las PCs abren la aplicación.
+- El certificado debe incluir el nombre y la IP con los que las PCs abren la aplicación. En `publico`, solo el dominio (DEC-342).
+- **En `publico` (DEC-342), se niega (3)** si falta la lista, si admite a todo internet, si el cortafuegos no está activo y negando por omisión, si otra regla abre el 443 a todos, o si el dominio no resuelve a una IP pública del equipo.
 - Instalación nueva sobre una base con datos (D-23, DEC-204, SC-022; DEC-207): ver §5.1.
 - La instalación termina con una comprobación:
   - `GET /core/salud` responde `ok`;
@@ -142,6 +148,7 @@ Construida en IT-210. Aplica a la **instalación nueva**: la carpeta no tiene un
 - Los guiones no desactivan el cortafuegos: abren solo el puerto elegido.
 - **Permisos de la carpeta de instalación (DEC-212, N-02):** en Windows la carpeta raíz corta la herencia de la unidad y solo la abren SYSTEM y Administradores (control total) y la cuenta del servicio (lectura); programas, MySQL, base y registro la heredan, y solo `datos` y `archivos` suman la escritura de la cuenta del servicio. En Linux, `registro/` queda en 750 como lo demás sensible.
 - La autoridad local solo admite los nombres de la sucursal (§2, N-03).
+- La autoridad del central solo vale para el enlace, y solo se guarda con la huella dada por otro medio (DEC-342).
 
 ## 7. Pruebas
 
@@ -153,6 +160,16 @@ Construida en IT-210. Aplica a la **instalación nueva**: la carpeta no tiene un
 - **Base con datos:** en Linux y en Windows, los cuatro casos de §5.1, el de no poder comprobar y los de repetición; en las negativas, las bases y las cuentas quedan sin cambios.
 - **Confianza:** una petición HTTPS con el certificado de la autoridad local responde sin advertencia.
 - **DEC-212:** en Linux y en Windows, la autoridad lleva la restricción crítica y un certificado para un sitio ajeno firmado por ella no valida; una dirección no admitida se niega sin cambios; una autoridad anterior sin restricción se conserva con aviso y `--renovar-autoridad` la reemplaza; la salida dice la fecha de vencimiento; una instalación nueva sobre una base con datos respalda antes de migrar y, si la migración falla, la base vuelve a como estaba. En Windows, la raíz no hereda permisos.
+
+**Sucursal en servidor público (DEC-342).** La numeración sigue a la de SPEC-INS-002 §7; `confiar-central` se prueba con CA-15 a CA-17 de esa especificación.
+
+| # | Pasa si |
+|---|---|
+| CA-31 | Una PC sin `confiar-pc` abre la aplicación sin advertencia; un equipo autorizado entra y uno no autorizado no |
+| CA-32 | Una IP fuera de la lista no llega al 443, ni por IPv4 ni por IPv6. En el 80 no contestan ni la aplicación ni la API |
+| CA-33 | Se niega con 3, sin cambios, en cada caso de §5; ninguna opción lo salta |
+| CA-34 | El certificado se renueva y Kestrel lo sirve, con su cadena completa, sin reiniciar. Si la renovación falla, conserva el vigente y avisa |
+| CA-35 | Una sucursal ya instalada, sin `--red`, se actualiza como `local`, sin cambios en su certificado ni en su cortafuegos |
 
 ## 8. Plan técnico
 
@@ -168,5 +185,6 @@ Construida en IT-210. Aplica a la **instalación nueva**: la carpeta no tiene un
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto | 2026-12-01 | Aprobada (DEC-111) |
+| Dueño del producto (Ortega) | 2026-12-29 | Enmienda DEC-342 aprobada («se aprueba», transmitido por el coordinador) |
 
 **Enmienda DEC-306 (2026-12-23, Ortega):** el respaldo incremental deja de estar fuera de alcance. Se incorporan: binlog copiado y cifrado cada 15 minutos (parámetro `-RespaldoIncrementalMinutos`), volcado diario con posición del binlog, copia externa en USB rotado (`-RespaldoExternoDestino`), segundo disco obligatorio, prueba de restauración semanal automática con conciliación §8.10, y retención de 2 años en la copia externa. Detalle y fichas B0 a B7 en `docs/propuestas/propuesta-respaldo-local-por-sucursal-2026-12-23.md`. El instalador no se regenera hasta que lo indique Ortega.

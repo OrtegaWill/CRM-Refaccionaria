@@ -78,7 +78,7 @@ describe('Diálogo de cobro (IT-033; SPEC-POS-001 §5.1, criterio 6)', () => {
     const m = await abrir(0.3);
     await ponerImporte('Efectivo', '0.1');
     await ponerImporte('Tarjeta', '0.2');
-    expect(ctx()).toContain('Escribe el folio de aprobación');
+    expect(ctx()).toContain('Escriba el folio de aprobación');
     expect(cobrar().disabled).toBe(true);
     await ponerImporte('Folio de aprobación (Tarjeta)', 'AUT123');
     expect(capa().querySelector('[data-pagado]')?.textContent).toContain('0.30');

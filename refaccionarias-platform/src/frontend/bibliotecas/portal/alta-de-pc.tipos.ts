@@ -52,26 +52,44 @@ export const CODIGO_CODIGO_REPETIDO = 'syn.dispositivo.codigo_repetido';
 /** Un mensaje por código del servidor (respuesta) o de la sucursal (`detalle` de la orden). */
 export const MENSAJES_ALTA_DE_PC: Readonly<Record<string, string>> = {
   [CODIGO_ALTA_REPETIDA]:
-    'Esta alta ya se había generado y su código no se puede volver a mostrar. Genera otro código.',
+    'Esta alta ya se había generado y su código no se puede volver a mostrar. Genere otro código.',
   [CODIGO_TRANSICION_INVALIDA]: 'La PC ya no está en un estado que permita generar un código.',
   [CODIGO_NOMBRE_REPETIDO]: 'Ya hay una PC con ese nombre en la sucursal (o un alta pendiente).',
-  [CODIGO_TIPO_NO_VALIDO]: 'Elige un tipo de PC de la lista.',
-  [CODIGO_DATOS_INVALIDOS]: 'Revisa el nombre y el tipo de la PC.',
+  [CODIGO_TIPO_NO_VALIDO]: 'Elija un tipo de PC de la lista.',
+  [CODIGO_DATOS_INVALIDOS]: 'Revise el nombre y el tipo de la PC.',
   [CODIGO_TOPE_DE_LICENCIA]: 'La sucursal rechazó el alta: ya tiene todas las PCs de su licencia.',
-  [CODIGO_CODIGO_REPETIDO]: 'La sucursal rechazó el código por repetido. Genera otro código.',
+  [CODIGO_CODIGO_REPETIDO]: 'La sucursal rechazó el código por repetido. Genere otro código.',
 };
 
-export const MENSAJE_NOMBRE_DE_LA_PC = 'Escribe el nombre de la PC, de 1 a 100 caracteres.';
-export const MENSAJE_TIPO_DE_LA_PC = 'Elige el tipo de la PC.';
+export const MENSAJE_NOMBRE_DE_LA_PC = 'Escriba el nombre de la PC, de 1 a 100 caracteres.';
+export const MENSAJE_TIPO_DE_LA_PC = 'Elija el tipo de la PC.';
 export const MENSAJE_ALTA_SIN_SEGUNDO_FACTOR =
   'No se generó el código: no se repitió el segundo factor.';
 export const MENSAJE_SE_MUESTRA_UNA_VEZ =
-  'Se muestra una sola vez. Anótalo ahora: al cerrar ya no se puede volver a ver.';
-export const MENSAJE_CODIGO_VENCIDO = 'El código ya venció. Genera otro código.';
+  'Se muestra una sola vez. Anótelo ahora: al cerrar ya no se puede volver a ver.';
+export const MENSAJE_CODIGO_VENCIDO = 'El código ya venció. Genere otro código.';
 export const MENSAJE_SIN_ESTADO =
   'No se pudo saber si la sucursal está conectada: el código podría vencer antes de que se conecte.';
 export const MENSAJE_ALTA_PENDIENTE =
   'La PC queda por crear hasta que la sucursal se conecte y se active con el código.';
+
+/**
+ * Aviso que sigue a «Se generó el código de la PC…» según el estado de la PC (SPEC-SYN-001 §5: `pendiente`, `activa`,
+ * `suspendida`, `revocada`). Cada texto es una oración completa, aprobada por el coordinador para `activa` y `revocada`.
+ * `suspendida` no tiene texto: devuelve vacío.
+ */
+export function avisoDeAltaSegunEstado(estado: string): string {
+  switch (estado) {
+    case 'pendiente':
+      return MENSAJE_ALTA_PENDIENTE;
+    case 'activa':
+      return 'La PC ya está autorizada.';
+    case 'revocada':
+      return 'La PC pide licencia o código nuevo.';
+    default:
+      return '';
+  }
+}
 
 /** Texto de cada estado de `GET /sucursales/estado` (SPEC-SYN-003 §7.5), copiado a propósito (L4). */
 export const ESTADOS_DE_CONEXION: Readonly<Record<string, string>> = {

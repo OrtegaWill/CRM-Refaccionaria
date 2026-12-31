@@ -123,7 +123,7 @@ const CODIGOS_DE_UNIDAD: ReadonlySet<string> = new Set([
   'ven.unidad.no_es_del_cliente',
   'ven.unidad.inactiva',
 ]);
-const CORRIGE_LAS_CANTIDADES = 'Corrige las cantidades marcadas antes de continuar.';
+const CORRIGE_LAS_CANTIDADES = 'Corrija las cantidades marcadas antes de continuar.';
 /** La acción del 428 de crédito sin disponible o con vencido (SPEC-FIN-001 §5.1). */
 const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
 
@@ -160,7 +160,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
       <h2 id="titulo-venta" class="solo-lector">Venta de mostrador</h2>
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para vender">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para vender">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -176,7 +176,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
         }
         @if (puedeCobrar() && errorDeTurno(); as e) {
           <ui-aviso tono="advertencia" data-error-turno>
-            No se pudo comprobar tu turno de caja. {{ e.mensaje }}
+            No se pudo comprobar su turno de caja. {{ e.mensaje }}
             <button uiBoton type="button" (click)="revisarTurno()">Revisar de nuevo</button>
           </ui-aviso>
         }
@@ -186,7 +186,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
         @if (!diario()) {
           <ui-aviso tono="advertencia" data-sin-diario>
             Este navegador no puede guardar el diario de cobros: no se puede cobrar hasta que haya
-            espacio. Libera espacio de almacenamiento.
+            espacio. Libere espacio de almacenamiento.
             <button uiBoton type="button" (click)="revisarDiario()">Comprobar de nuevo</button>
           </ui-aviso>
         }
@@ -195,7 +195,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
         }
         @if (cobroEnOtraPestana()) {
           <ui-aviso tono="informacion" data-otra-pestana>
-            Otra pestaña tiene un cobro en curso. Termínalo allá antes de cobrar aquí.
+            Otra pestaña tiene un cobro en curso. Termínelo allá antes de cobrar aquí.
           </ui-aviso>
         }
         <app-envio-sin-respuesta
@@ -204,8 +204,8 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
         />
         @if (diferenciaDeTotal(); as d) {
           <ui-aviso tono="advertencia" titulo="El total cambió" data-diferencia>
-            El total era {{ importe(d.antes) }} y ahora es {{ importe(d.despues) }}. Revisa el
-            ticket y vuelve a cobrar.
+            El total era {{ importe(d.antes) }} y ahora es {{ importe(d.despues) }}. Revise el
+            ticket y vuelva a cobrar.
           </ui-aviso>
         }
         @if (carrito.origen(); as o) {
@@ -279,7 +279,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
             @if (noAgregados().length > 0) {
               <ui-aviso tono="advertencia" data-no-agregados>
                 No se agregó lo leído mientras se guardaba la cotización:
-                {{ noAgregados().join(', ') }}. Vuelve a leerlo.
+                {{ noAgregados().join(', ') }}. Vuelva a leerlo.
               </ui-aviso>
             }
             @if (cola.lecturas().length > 0) {
@@ -302,10 +302,10 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                             No hay resultados para este código. No se agregó nada.
                           }
                           @case ('error') {
-                            {{ l.error?.mensaje }} No se agregó; reintenta.
+                            {{ l.error?.mensaje }} No se agregó; reintente.
                           }
                           @case ('varios') {
-                            Hay varios resultados: elige cuál agregar.
+                            Hay varios resultados: elija cuál agregar.
                           }
                         }
                       </span>
@@ -367,7 +367,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
               <ui-estado-vacio
                 variante="sin-resultados"
                 [titulo]="'No hay resultados para «' + sinResultados() + '»'"
-                descripcion="Revisa el código o busca por una parte del nombre."
+                descripcion="Revise el código o busque por una parte del nombre."
               >
                 <button uiBoton accion type="button" (click)="buscarOtro()">
                   Buscar otra cosa
@@ -561,7 +561,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
             <div class="ticket-cuerpo" data-ticket-cuerpo>
               @if (carrito.lineas().length === 0) {
                 <p class="texto" data-ticket-vacio>
-                  Escanea o escribe un código y pulsa Enter para agregar el primer resultado.
+                  Escanee o escriba un código y pulse Enter para agregar el primer resultado.
                 </p>
               } @else {
                 <ul class="lineas" data-lineas>
@@ -721,7 +721,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                     }
                   } @else {
                     <p class="texto" data-credito-publico>
-                      Para vender a crédito elige un cliente (<kbd uiTecla>F3</kbd>). Al público en
+                      Para vender a crédito elija un cliente (<kbd uiTecla>F3</kbd>). Al público en
                       general no se le da crédito.
                     </p>
                   }
@@ -751,7 +751,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                   data-credito-detenido
                 >
                   El importe a crédito excede el disponible o el cliente tiene documentos vencidos.
-                  No se registró. Pide la autorización o cobra la venta de contado.
+                  No se registró. Pida la autorización o cobre la venta de contado.
                   <span class="fila-acciones">
                     <button
                       uiBoton
@@ -1209,22 +1209,22 @@ export class VentaMostrador {
   protected readonly errorDeTurno = signal<ErrorDeApi | null>(null);
   /** Por qué no se puede cobrar ahora mismo; `null` si se puede. */
   protected readonly motivoSinCobro = computed(() => {
-    if (!this.puedeCobrar()) return 'No tienes permiso para cobrar.';
+    if (!this.puedeCobrar()) return 'No tiene permiso para cobrar.';
     if (this.guardandoCotizacion())
-      return 'Se está guardando la cotización: espera la respuesta antes de cobrar.';
+      return 'Se está guardando la cotización: espere la respuesta antes de cobrar.';
     if (!this.conexion.puedeCobrar()) return AVISO_SIN_SERVIDOR;
     if (this.controlador.fase() !== 'captura')
-      return 'Hay un cobro sin resolver: resuélvelo antes de cobrar otra vez.';
-    if (!this.puedeVender()) return 'No tienes permiso para vender.';
+      return 'Hay un cobro sin resolver: resuélvalo antes de cobrar otra vez.';
+    if (!this.puedeVender()) return 'No tiene permiso para vender.';
     if (this.carrito.lineas().length === 0)
-      return 'El ticket está vacío: agrega un producto antes de cobrar.';
+      return 'El ticket está vacío: agregue un producto antes de cobrar.';
     if (this.hayCantidadInvalida()) return CORRIGE_LAS_CANTIDADES;
     if (this.carrito.calculando())
-      return 'El total todavía se está calculando. Vuelve a cobrar en un momento.';
+      return 'El total todavía se está calculando. Vuelva a cobrar en un momento.';
     if (!this.carrito.listoParaCobrar())
       return 'Todavía no hay un total del servidor para este ticket: no se puede cobrar.';
     if (this.carrito.origen()?.modo === 'edicion')
-      return 'Estás corrigiendo una cotización: guárdala o cancélala antes de cobrar.';
+      return 'Está corrigiendo una cotización: guárdela o cancélela antes de cobrar.';
     return this.avisoDeTurno();
   });
   /** Lo que se contestó al último intento de cobrar; deja de verse en cuanto ya no es cierto. */
@@ -1233,9 +1233,9 @@ export class VentaMostrador {
   protected readonly avisoDeTurno = computed(() => {
     const t = this.turno();
     if (!this.puedeCobrar() || t === 'desconocido') return null;
-    if (t === null) return 'No tienes un turno abierto. Ábrelo en Caja para poder cobrar.';
+    if (t === null) return 'No tiene un turno abierto. Ábralo en Caja para poder cobrar.';
     if (t.deDiaAnterior)
-      return 'Tu turno es de un día anterior. Haz el corte en Caja y abre uno nuevo antes de cobrar.';
+      return 'Su turno es de un día anterior. Haga el corte en Caja y abra uno nuevo antes de cobrar.';
     return null;
   });
   /**
@@ -1505,7 +1505,7 @@ export class VentaMostrador {
       if (this.carrito.hayCaptura())
         this.errorDeAccion.set({
           clase: 'regla',
-          mensaje: 'Hay una venta en captura. Termínala o cancélala antes de traer una cotización.',
+          mensaje: 'Hay una venta en captura. Termínela o cancélela antes de traer una cotización.',
           recargar: false,
         });
       else if (convertir) await this.convertirCotizacion(convertir);
@@ -1524,7 +1524,7 @@ export class VentaMostrador {
       this.errorDeAccion.set({
         clase: 'regla',
         mensaje:
-          'Hay una venta en curso: lo que juntaste para cotizar sigue guardado. Termina o cancela esta venta y vuelve a abrir Venta.',
+          'Hay una venta en curso: lo que usted juntó para cotizar sigue guardado. Termine o cancele esta venta y vuelva a abrir Venta.',
         recargar: false,
       });
       return;
@@ -1607,7 +1607,7 @@ export class VentaMostrador {
       if (this.carrito.congelado()) {
         // La lectura se queda a la vista: la pieza no está en el ticket.
         this.notificaciones.mostrar(
-          `La pieza ${r.concepto.codigo} está en el catálogo, pero no entró al ticket porque quedó congelado: agrégala en el siguiente.`,
+          `La pieza ${r.concepto.codigo} está en el catálogo, pero no entró al ticket porque quedó congelado: agréguela en el siguiente.`,
         );
         return;
       }
@@ -1953,7 +1953,7 @@ export class VentaMostrador {
       : n === null
         ? texto.includes(',')
           ? MENSAJE_COMA
-          : 'Escribe la cantidad con punto decimal (hasta cuatro decimales).'
+          : 'Escriba la cantidad con punto decimal (hasta cuatro decimales).'
         : n === 0
           ? 'La cantidad debe ser mayor que cero.'
           : null;
@@ -2229,7 +2229,7 @@ export class VentaMostrador {
         const folio = String(r.error.cuerpo?.['folio'] ?? '');
         this.errorDeAccion.set({
           ...r.error,
-          mensaje: `La cotización ${folio} ya quedó guardada con el contenido anterior. Lo que cambiaste no está en ella y sigue en este ticket: anótalo, cancela esta venta, abre la cotización desde Cotizaciones y corrígela.`,
+          mensaje: `La cotización ${folio} ya quedó guardada con el contenido anterior. Lo que usted cambió no está en ella y sigue en este ticket: anótelo, cancele esta venta, abra la cotización desde Cotizaciones y corríjala.`,
         });
         return;
       }
@@ -2276,7 +2276,7 @@ export class VentaMostrador {
       this.errorDeAccion.set({
         clase: 'regla',
         mensaje:
-          'Un ticket que viene de una cotización no se deja en espera: termínalo o cancélalo.',
+          'Un ticket que viene de una cotización no se deja en espera: termínelo o cancélelo.',
         recargar: false,
       });
       return;
@@ -2291,7 +2291,7 @@ export class VentaMostrador {
         this.errorDeAccion.set({
           clase: 'regla',
           mensaje:
-            'Hay códigos sin agregar (sin resultado, con varios o con error). Atiéndelos o descártalos antes de dejar la venta en espera: no se pierde ninguno sin decirlo.',
+            'Hay códigos sin agregar (sin resultado, con varios o con error). Atiéndalos o descártelos antes de dejar la venta en espera: no se pierde ninguno sin decirlo.',
           recargar: false,
         });
         return;
@@ -2356,7 +2356,7 @@ export class VentaMostrador {
       this.errorDeAccion.set({
         clase: 'regla',
         mensaje:
-          'Ya hay una venta en curso. Cóbrala, déjala en espera o cancélala antes de recuperar otra.',
+          'Ya hay una venta en curso. Cóbrela, déjela en espera o cancélela antes de recuperar otra.',
         recargar: false,
       });
       return;
@@ -2389,7 +2389,7 @@ export class VentaMostrador {
     if (this.cola.ocupada()) {
       this.errorDeAccion.set({
         clase: 'regla',
-        mensaje: 'Hay códigos sin terminar de agregar o sin atender. Resuélvelos antes de cobrar.',
+        mensaje: 'Hay códigos sin terminar de agregar o sin atender. Resuélvalos antes de cobrar.',
         recargar: false,
       });
       return;
@@ -2573,8 +2573,9 @@ export class VentaMostrador {
     }
     if (e.codigo === CODIGO_FALTANTE) {
       const lineas = (e.cuerpo?.['lineas'] as readonly LineaConFaltante[] | undefined) ?? [];
+      const negativoPermitido = e.cuerpo?.['negativoPermitido'] === true;
       this.controlador.cancelarEnvio();
-      void this.decidirFaltantes(lineas);
+      void this.decidirFaltantes(lineas, negativoPermitido);
       return true;
     }
     // En el diálogo de cobro el error se ve ahí; fuera de él (pendiente, crédito) se dice en la pantalla.
@@ -2582,8 +2583,12 @@ export class VentaMostrador {
     return false;
   }
 
-  private async decidirFaltantes(lineas: readonly LineaConFaltante[]): Promise<void> {
+  private async decidirFaltantes(
+    lineas: readonly LineaConFaltante[],
+    negativoPermitido: boolean,
+  ): Promise<void> {
     const datos: DatosDeFaltantes = {
+      negativoPermitido,
       lineas: lineas.map((l) => ({
         ...l,
         nombre: this.carrito.lineas().find((x) => x.lineaId === l.lineaId)?.nombre ?? l.conceptoId,

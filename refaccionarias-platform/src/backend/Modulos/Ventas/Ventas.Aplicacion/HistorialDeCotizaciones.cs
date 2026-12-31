@@ -1,4 +1,5 @@
 using Plataforma.Compartido.Datos;
+using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
 using Plataforma.Terceros.Contratos;
 using Plataforma.Ventas.Contratos;
@@ -39,7 +40,7 @@ public sealed class HistorialDeCotizaciones(ComandosSql sql, IContextoOperacion 
             + $"JOIN (SELECT id FROM ven_cotizacion WHERE {condicion} ORDER BY creado_en DESC, id DESC LIMIT @n OFFSET @o) p ON p.id = c.id ORDER BY c.creado_en DESC, c.id DESC",
             l => new ElementoDeHistorial(
                 "cotizacion", l.GetGuid(0), l.GetString(1), ComandosSql.Fecha(l, 2), $"Vigente hasta {DateOnly.FromDateTime(l.GetDateTime(3)):dd/MM/yyyy}", l.GetDecimal(4), l.GetString(5)),
-            cancelacion, [.. parametros, ("@n", tamano), ("@o", Math.Max(0, pagina - 1) * tamano)]);
+            cancelacion, [.. parametros, ("@n", tamano), ("@o", new ParametrosDePagina(Math.Max(pagina, 1), tamano).Saltar)]);
         return new PaginaDeSeccion(total, filas);
     }
 }

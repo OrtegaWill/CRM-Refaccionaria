@@ -79,7 +79,7 @@ export class SucursalesDeRed {
     } @else {
       <ui-selector
         [etiqueta]="etiqueta()"
-        [marcador]="sucursales.cargando() ? 'Cargando sucursales…' : 'Elige una sucursal'"
+        [marcador]="sucursales.cargando() ? 'Cargando sucursales…' : 'Elija una sucursal'"
         [opciones]="opciones()"
         [error]="error()"
         [deshabilitado]="sucursales.cargando()"

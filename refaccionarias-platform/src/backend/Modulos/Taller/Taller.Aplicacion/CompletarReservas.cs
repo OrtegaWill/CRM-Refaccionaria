@@ -77,7 +77,7 @@ public sealed class CompletarReservas(
         }
 
         var ahora = Utiles.Truncar(reloj.Ahora);
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar("reservas_completadas", new ContextoDeCambio(
             actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, null, JsonSerializer.Serialize(new { lineas = conFaltante.Select(l => l.Id) })));
         var final = await espera.RevisarAsync(actor, ordenId, dominio, ahora, ct);
@@ -180,7 +180,7 @@ public sealed class CompletarReservas(
         }
 
         var ahora = Utiles.Truncar(reloj.Ahora);
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, sistema, orden, ct);
         _ = dominio.CambiarEstado(destino, "revisar_espera", new ContextoDeCambio(
             null, null, ahora.UtcDateTime, null,
             JsonSerializer.Serialize(new { tarea = Tarea, lineasConFaltante = conFaltante, faltante = conFaltante.Select(id => new { lineaId = id, porSurtir = faltantes[id] }) })));

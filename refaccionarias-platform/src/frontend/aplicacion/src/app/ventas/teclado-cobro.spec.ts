@@ -33,8 +33,8 @@ import { DialogoDeCliente } from './dialogos-venta';
  * Teclado completo en los diálogos del cobro (IT-964; hallazgo de IT-919; diseno-interfaz.md §7 y §9, NFR-USA-01):
  * cobro, aplicar anticipo y recibir anticipo. Mismo formato que `ventas/teclado.spec.ts`. Equivalencia, no verificación
  * directa: jsdom no simula Enter sobre un botón ni Tab; (a) «se abre con Enter» queda garantizado por ser un BUTTON
- * nativo, (b) el orden de Tab se verifica como orden del DOM y (c) Enter es el evento `submit` del formulario (o el clic
- * del botón nativo en el diálogo de aplicar, que no es formulario). Sin esperas fijas: el foco y las respuestas se esperan
+ * nativo, (b) el orden de Tab se verifica como orden del DOM y (c) Enter es el evento `submit` del formulario (también
+ * en el diálogo de aplicar desde IT-1059). Sin esperas fijas: el foco y las respuestas se esperan
  * por estado. Datos ficticios; sin cambios de producto.
  */
 const FOCALIZABLES =
@@ -227,9 +227,9 @@ const CASOS: Caso[] = [
       await elegirOpcion(() => asentar(m.f), capa(), 'Anticipo', 'AN-000001');
     },
     envio: '[data-aplicar]',
-    // «Aplicar» no es el último: va entre los campos y las salidas del diálogo (por diseño, no es formulario).
-    orden: ['input', '[data-aplicar]', '[data-dejar]', '[data-cobrar-resto]'],
-    envioUltimo: false,
+    // IT-1059 (DEC-330 punto 6): formulario con «Dejar pendiente» (Cancelar) a la izquierda y «Aplicar» al final.
+    orden: ['input', '[data-dejar]', '[data-cobrar-resto]', '[data-aplicar]'],
+    envioUltimo: true,
     escritura: { metodo: 'POST', url: APLICAR },
     verificar: (c) =>
       expect(c).toEqual({
@@ -238,7 +238,7 @@ const CASOS: Caso[] = [
         importe: 300,
         version: 2,
       }),
-    enter: (envio) => envio.click(),
+    enter: enterDeFormulario,
   },
   {
     nombre: 'recibir anticipo',

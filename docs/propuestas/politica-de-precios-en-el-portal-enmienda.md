@@ -140,8 +140,8 @@ faltantes: [ DetalleError ] }   // los de 422 syn.version.no_publicable, para co
 - El contenido actual de las ramas remotas 516 a 519; usé `git diff` contra `origin/main`.
 
 ### Critical Files for Implementation
-- /Users/won/CRM-Refaccionaria/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Aplicacion/VersionesEnElCentral.cs
-- /Users/won/CRM-Refaccionaria/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Aplicacion/VersionesEnLaSucursal.cs
-- /Users/won/CRM-Refaccionaria/refaccionarias-platform/src/backend/Modulos/Catalogo/Catalogo.Aplicacion/PreciosDeSucursal.cs
-- /Users/won/CRM-Refaccionaria/refaccionarias-platform/src/backend/Modulos/Catalogo/Catalogo.Aplicacion/Sincronizacion/CapturaDeCatalogo.cs
-- /Users/won/CRM-Refaccionaria/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Api/RutasDelPortalDeSincronizacion.cs
+- <carpeta de trabajo>/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Aplicacion/VersionesEnElCentral.cs
+- <carpeta de trabajo>/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Aplicacion/VersionesEnLaSucursal.cs
+- <carpeta de trabajo>/refaccionarias-platform/src/backend/Modulos/Catalogo/Catalogo.Aplicacion/PreciosDeSucursal.cs
+- <carpeta de trabajo>/refaccionarias-platform/src/backend/Modulos/Catalogo/Catalogo.Aplicacion/Sincronizacion/CapturaDeCatalogo.cs
+- <carpeta de trabajo>/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Api/RutasDelPortalDeSincronizacion.cs

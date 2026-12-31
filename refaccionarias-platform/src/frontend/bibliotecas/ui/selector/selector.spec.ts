@@ -415,6 +415,6 @@ describe('Selector (IT-010, criterios 3 y 4; diseno-interfaz.md §4 y §9)', () 
 
   it('sin valor muestra el marcador', () => {
     const { control } = montar();
-    expect(control().textContent).toContain('Elige una opción');
+    expect(control().textContent).toContain('Elija una opción');
   });
 });

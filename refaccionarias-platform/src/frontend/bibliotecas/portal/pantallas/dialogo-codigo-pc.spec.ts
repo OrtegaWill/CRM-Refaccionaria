@@ -104,6 +104,22 @@ describe('Portal: diálogo del código de PC y «Generar otro código» (IT-697)
     expect(m.host.avisos[0]!.texto).not.toMatch(/creada/i);
   });
 
+  it('SPEC-SYN-001 §5: el aviso al cerrar depende del estado de la PC (pendiente, activa, revocada; suspendida sin texto)', async () => {
+    const m = await montar();
+    const cerrarCon = async (estado: string) => {
+      m.host.dialogo().mostrar(emitido, { ...PC, estado }, m.origen);
+      await m.listo();
+      m.q('[data-cerrar]')!.click();
+      await m.listo();
+      return m.host.avisos.at(-1)!.texto;
+    };
+    const base = `Se generó el código de la PC ${PC.nombre}.`;
+    expect(await cerrarCon('pendiente')).toContain('queda por crear');
+    expect(await cerrarCon('activa')).toBe(`${base} La PC ya está autorizada.`);
+    expect(await cerrarCon('revocada')).toBe(`${base} La PC pide licencia o código nuevo.`);
+    expect(await cerrarCon('suspendida')).toBe(base);
+  });
+
   it('otro código con el segundo factor cancelado, 409 o red: su aviso y sin código', async () => {
     const m = await montar();
     let p = m.host.dialogo().generarOtro(PC, m.origen);

@@ -82,7 +82,7 @@ export class PaseACotizacion {
     if (contexto && this.entrada.tieneOtroContexto(contexto)) {
       reemplazar = await confirmar(this.superposicion, {
         titulo: 'Otro vehículo',
-        mensaje: `Lo juntado es para «${this.entrada.contexto()?.texto}» y esta parte es de «${contexto.texto}». Si cambias el vehículo, las partes ya juntadas se quedan y la cotización llevará el nuevo. Con «Cancelar» no se agrega.`,
+        mensaje: `Lo juntado es para «${this.entrada.contexto()?.texto}» y esta parte es de «${contexto.texto}». Si cambia el vehículo, las partes ya juntadas se quedan y la cotización llevará el nuevo. Con «Cancelar» no se agrega.`,
         textoConfirmar: 'Cambiar el vehículo',
       });
       if (!reemplazar || !sigue()) return false;

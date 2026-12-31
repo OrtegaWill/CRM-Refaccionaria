@@ -1,4 +1,7 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Sincronizacion.Aplicacion;
 using Xunit;
 using static Plataforma.Pruebas.Integracion.Sincronizacion.Central.ArnesDeAplicacion;
 using M = Plataforma.Pruebas.Integracion.Sincronizacion.Central.ModuloDeAplicacionDePrueba;
@@ -48,10 +51,12 @@ public sealed class TopeDeFilasPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
     [Fact(Timeout = 180_000)]
     public async Task IT680_2_con_1048576_bytes_se_aplica_y_con_un_byte_mas_va_a_revision_aunque_sea_una_fila()
     {
-        var (c, e, token, servidor) = await CentralAsync(
-            MySql, RutaDeMigracionesDelProducto, new Dictionary<string, string?> { ["Plataforma:Sincronizacion:Enlace:BytesPorLote"] = "8388608" });
+        var (c, e, token, servidor) = await CentralAsync(MySql, RutaDeMigracionesDelProducto);
         await using var _c = c;
         using var _s = servidor;
+
+        // Tras el arranque: por configuración, un valor mayor que el tope de la ruta (1 MiB) no deja arrancar (IT-1251). El servidor de pruebas no aplica ese tope.
+        c.Servicios.GetRequiredService<IOptions<OpcionesDelEnlace>>().Value.BytesPorLote = 8_388_608;
 
         // MySQL guarda `{"t": ["…"]}`: 11 bytes más que las letras.
         await EnviarAsync(c, token, S1, 1,

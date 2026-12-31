@@ -70,7 +70,7 @@ describe('Listas de precios (IT-024; SPEC-CAT-001 §5.1)', () => {
     await abrir(m, 'Nueva lista');
     boton(panel(), 'Crear lista')?.click();
     await asentar(m.f);
-    expect(panel().textContent).toContain('Escribe la clave');
+    expect(panel().textContent).toContain('Escriba la clave');
     m.ctl.expectNone(L);
     escribir(campoPorEtiqueta(panel(), 'Clave'), 'ESP');
     escribir(campoPorEtiqueta(panel(), 'Nombre'), 'Especial');

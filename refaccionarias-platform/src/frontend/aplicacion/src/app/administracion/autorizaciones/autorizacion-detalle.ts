@@ -168,11 +168,11 @@ export class AutorizacionDetalle {
     const motivo = this.motivo().trim();
     this.error.set(null);
     if (accion === 'rechazar' && !motivo) {
-      this.errorMotivo.set('Escribe el motivo del rechazo.');
+      this.errorMotivo.set('Escriba el motivo del rechazo.');
       return;
     }
     if (accion === 'aprobar' && this.a().motivoRequerido && !motivo) {
-      this.errorMotivo.set('Escribe el motivo de la autorización.');
+      this.errorMotivo.set('Escriba el motivo de la autorización.');
       return;
     }
     this.errorMotivo.set(null);

@@ -60,7 +60,7 @@ describe('Por cobrar (IT-038; SPEC-FIN-001 §5.1, FR-FIN-003)', () => {
   it('solo con fin.abono.registrar el cliente es obligatorio: sin él no se consulta nada y lo dice (duda T7)', async () => {
     const m = await montar(['fin.abono.registrar']);
     expect(m.el.querySelector('[data-falta-filtro]')?.textContent).toContain(
-      'Elige primero al cliente',
+      'Elija primero al cliente',
     );
     m.ctl.expectNone((r) => r.url.startsWith(`${FIN}/por-cobrar`));
     await elegirCliente(m.f, m.ctl, m.esperar);
@@ -73,7 +73,7 @@ describe('Por cobrar (IT-038; SPEC-FIN-001 §5.1, FR-FIN-003)', () => {
 
   it('sin ningún permiso de FIN lo dice; un error se dice como error', async () => {
     const a = await montar(['ven.venta.crear']);
-    expect(a.el.textContent).toContain('No tienes permiso para ver lo que se debe');
+    expect(a.el.textContent).toContain('No tiene permiso para ver lo que se debe');
     limpiar();
     TestBed.resetTestingModule();
     const b = await montar(['fin.credito.administrar']);
@@ -232,7 +232,7 @@ describe('Saldos a favor (IT-038; SPEC-FIN-001 §5.1, FR-FIN-012)', () => {
     const f = TestBed.createComponent(SaldosFavor);
     f.detectChanges();
     await asentar(f);
-    expect(f.nativeElement.textContent).toContain('No tienes permiso para ver saldos a favor');
+    expect(f.nativeElement.textContent).toContain('No tiene permiso para ver saldos a favor');
   });
 });
 
@@ -388,7 +388,7 @@ describe('Estado de cuenta (IT-038; SPEC-FIN-001 §5.1, FR-FIN-005)', () => {
 
   it('sin permisos de FIN lo dice; un error se dice como error', async () => {
     const a = await montar(['ven.venta.crear']);
-    expect(a.el.textContent).toContain('No tienes permiso para ver estados de cuenta');
+    expect(a.el.textContent).toContain('No tiene permiso para ver estados de cuenta');
     limpiar();
     TestBed.resetTestingModule();
     const b = await montar();

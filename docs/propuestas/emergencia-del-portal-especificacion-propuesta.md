@@ -150,8 +150,8 @@ Reservas disjuntas de IT-680 (AplicacionEnElCentral.cs, TopeDeFilasPruebas.cs), 
 - Que ninguna otra rama abierta reserve estos archivos (solo leí IT-680, 681 y 682).
 
 ### Archivos clave
-- /Users/won/CRM-Refaccionaria/refaccionarias-platform/docs/08-specifications/administracion/SPEC-SYN-005-modo-emergencia.md
-- /Users/won/CRM-Refaccionaria/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Aplicacion/EmergenciaEnElCentral.cs
-- /Users/won/CRM-Refaccionaria/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Api/RutasDelPortalDeSincronizacion.cs
-- /Users/won/CRM-Refaccionaria/refaccionarias-platform/src/backend/Modulos/Core/Core.Aplicacion/Emergencia/CredencialYSesionDeEmergencia.cs
-- /Users/won/CRM-Refaccionaria/refaccionarias-platform/src/frontend/bibliotecas/portal/pantallas/pcs-y-ordenes.ts (modelo de la pantalla)
+- <carpeta de trabajo>/refaccionarias-platform/docs/08-specifications/administracion/SPEC-SYN-005-modo-emergencia.md
+- <carpeta de trabajo>/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Aplicacion/EmergenciaEnElCentral.cs
+- <carpeta de trabajo>/refaccionarias-platform/src/backend/Modulos/Sincronizacion/Sincronizacion.Api/RutasDelPortalDeSincronizacion.cs
+- <carpeta de trabajo>/refaccionarias-platform/src/backend/Modulos/Core/Core.Aplicacion/Emergencia/CredencialYSesionDeEmergencia.cs
+- <carpeta de trabajo>/refaccionarias-platform/src/frontend/bibliotecas/portal/pantallas/pcs-y-ordenes.ts (modelo de la pantalla)

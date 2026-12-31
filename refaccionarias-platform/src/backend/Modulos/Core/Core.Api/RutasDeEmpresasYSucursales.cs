@@ -38,9 +38,9 @@ internal static class RutasDeEmpresasYSucursales
         grupo.MapGet("/sucursales/{id:guid}", ObtenerSucursalAsync).ConPermiso(Permiso);
         grupo.MapPost("/sucursales", CrearSucursalAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
         grupo.MapPut("/sucursales/{id:guid}", EditarSucursalAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
-        grupo.MapPost("/sucursales/{id:guid}/suspender", SuspenderAsync).ConPermiso(Permiso).EscrituraDelCentral();
-        grupo.MapPost("/sucursales/{id:guid}/reactivar", ReactivarAsync).ConPermiso(Permiso).EscrituraDelCentral();
-        grupo.MapPost("/sucursales/{id:guid}/baja", DarDeBajaAsync).ConPermiso(Permiso).EscrituraDelCentral();
+        grupo.MapPost("/sucursales/{id:guid}/suspender", SuspenderAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
+        grupo.MapPost("/sucursales/{id:guid}/reactivar", ReactivarAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
+        grupo.MapPost("/sucursales/{id:guid}/baja", DarDeBajaAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
     }
 
     private static async Task<IResult> ObtenerOrganizacionAsync(
@@ -52,9 +52,15 @@ internal static class RutasDeEmpresasYSucursales
     private static async Task<IResult> ListarEmpresasAsync(
         HttpContext http, IContextoOperacion contexto, ConsultasDeOrganizacion consultas, CancellationToken cancelacion)
     {
+        if (!RutasComunes.TryLeerPagina(http, out var pagina))
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
         var sesion = contexto.SesionRequerida;
         var empresa = await consultas.ObtenerEmpresaAsync(sesion.OrganizacionId, sesion.EmpresaId, cancelacion);
-        return RutasComunes.Json(new PaginaDeDatos<EmpresaDto>(empresa.EsCorrecto ? [empresa.Valor] : [], 1, ParametrosDePagina.TamanoPorOmision, empresa.EsCorrecto ? 1 : 0));
+        IReadOnlyList<EmpresaDto> datos = empresa.EsCorrecto && pagina.Saltar == 0 ? [empresa.Valor] : [];
+        return RutasComunes.Json(new PaginaDeDatos<EmpresaDto>(datos, pagina.Pagina, pagina.Tamano, empresa.EsCorrecto ? 1 : 0));
     }
 
     private static async Task<IResult> ObtenerEmpresaAsync(

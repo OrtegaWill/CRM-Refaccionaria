@@ -76,7 +76,7 @@ describe('Negativos pendientes (IT-030; SPEC-INV-001 §5.1, BR-INV-006)', () => 
 
   it('sin permiso no se pide nada; axe', async () => {
     const s = await montar([]);
-    expect(s.el.textContent).toContain('No tienes permiso');
+    expect(s.el.textContent).toContain('No tiene permiso');
     s.ctl.expectNone((r) => r.url.startsWith(`${INV}/negativos`));
     limpiar();
     TestBed.resetTestingModule();

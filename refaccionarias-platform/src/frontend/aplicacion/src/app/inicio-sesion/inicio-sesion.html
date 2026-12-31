@@ -10,13 +10,13 @@
     }
     @if (suspendidaPc()) {
       <ui-aviso tono="informacion" data-pc-suspendida>
-        Esta PC está suspendida. Pide al administrador que la reactive.
+        Esta PC está suspendida. Pida al administrador que la reactive.
       </ui-aviso>
     }
     @if (puedeActivarDeNuevo()) {
       @if (confirmandoReactivacion()) {
         <ui-aviso tono="advertencia" titulo="¿Activar esta PC de nuevo?" data-confirmar-activar>
-          Se borrará la identidad de esta computadora en este navegador y tendrás que activarla con
+          Se borrará la identidad de esta computadora en este navegador y tendrá que activarla con
           un código nuevo del administrador.
           <button uiBoton type="button" (click)="confirmandoReactivacion.set(false)">
             Seguir aquí

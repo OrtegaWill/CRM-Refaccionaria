@@ -78,7 +78,7 @@ describe('Portal: invitar administrador (IT-644; SPEC-SYN-003 §6 y §7.1)', () 
     expect(await violacionesAxe(m.raiz())).toEqual([]);
     await m.enviar();
     m.ctl.expectNone(`${P}/invitaciones`);
-    expect(m.raiz().textContent).toContain('Escribe el correo de la persona que invitas.');
+    expect(m.raiz().textContent).toContain('Escriba el correo de la persona que invita.');
     m.escribir('Correo', 'admin@ejemplo.test');
     await m.enviar();
     const req = m.ctl.expectOne({ method: 'POST', url: `${P}/invitaciones` });
@@ -121,7 +121,7 @@ describe('Portal: invitar administrador (IT-644; SPEC-SYN-003 §6 y §7.1)', () 
       .flush({ codigo: 'core.permiso.denegado', mensaje: 'x' }, { status: 403, statusText: 'x' });
     await m.listo();
     expect(m.raiz().querySelector('[data-error-form]')?.textContent).toContain(
-      'No tienes permiso para esta acción.',
+      'No tiene permiso para esta acción.',
     );
 
     await m.enviar();

@@ -45,52 +45,52 @@ export interface ErrorUi {
   readonly detalle?: readonly DetalleDeModulo[];
 }
 
-export const MENSAJE_NO_EXISTE = 'No existe o no tienes acceso.';
+export const MENSAJE_NO_EXISTE = 'No existe o no tiene acceso.';
 export const MENSAJE_VERSION_OBSOLETA =
-  'Otra persona cambió este registro mientras lo editabas. Recarga para ver la versión vigente; tus cambios no se guardaron.';
+  'Otra persona cambió este registro mientras usted lo editaba. Recargue para ver la versión vigente; sus cambios no se guardaron.';
 export const MENSAJE_TRANSICION = 'Esta acción no es válida en el estado actual del registro.';
 export const MENSAJE_REGLA_GENERICA =
   'No se pudo completar la operación porque no cumple una regla.';
 export const MENSAJE_REQUIERE_AUTORIZACION =
-  'Esta acción necesita la autorización de otra persona. La solicitud queda pendiente: cuando la autorice, vuelve a guardar con los mismos datos y la operación termina.';
-export const MENSAJE_PETICION = 'Revisa los datos e inténtalo de nuevo.';
+  'Esta acción necesita la autorización de otra persona. La solicitud queda pendiente: cuando la autorice, vuelva a guardar con los mismos datos y la operación termina.';
+export const MENSAJE_PETICION = 'Revise los datos e inténtelo de nuevo.';
 
 /** Textos de los 422 y 409 de CORE por código (catalogo-api §1, IT-011 e IT-015). */
 const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
-  'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',
+  'core.datos_invalidos': 'Revise los datos: alguno no es válido.',
   'core.parametro.referencia_invalida':
-    'Eso ya no está disponible: no existe, está inactivo o es de otra empresa o sucursal. Elige otro de la lista.',
-  'core.catalogo.tipo_no_declarado': 'Elige un tipo de la lista: ningún módulo usa ese.',
+    'Eso ya no está disponible: no existe, está inactivo o es de otra empresa o sucursal. Elija otro de la lista.',
+  'core.catalogo.tipo_no_declarado': 'Elija un tipo de la lista: ningún módulo usa ese.',
   'core.asignacion.repetida': 'El usuario ya tiene esa asignación.',
-  'core.asignacion.fuera_de_la_empresa': 'Ese alcance no pertenece a tu empresa.',
-  'core.asignacion.alcance_excede_el_propio': 'No puedes asignar un alcance mayor que el tuyo.',
+  'core.asignacion.fuera_de_la_empresa': 'Ese alcance no pertenece a su empresa.',
+  'core.asignacion.alcance_excede_el_propio': 'No puede asignar un alcance mayor que el suyo.',
   'core.empresa.identificador_fiscal_repetido':
     'Ya existe una empresa con ese identificador fiscal.',
   'core.empresa.ultimo_administrador':
-    'No se puede quitar al último administrador de la empresa: asigna ese acceso a otra persona primero.',
+    'No se puede quitar al último administrador de la empresa: asigne ese acceso a otra persona primero.',
   'core.organizacion.nombre_repetido': 'Ya existe una organización con ese nombre.',
   'core.rol.escalada_de_permisos':
-    'No puedes conceder permisos que tú no tienes, ni con un límite mayor al tuyo.',
+    'No puede conceder permisos que usted no tiene, ni con un límite mayor al suyo.',
   'core.rol.nombre_repetido': 'Ya existe un rol con ese nombre.',
   'core.rol.permiso_desconocido': 'Alguno de los permisos elegidos no existe.',
   'core.sucursal.codigo_repetido': 'Ya existe una sucursal con ese código.',
   'core.sucursal.es_la_de_la_sesion':
-    'No puedes suspender ni dar de baja la sucursal en la que estás trabajando.',
+    'No puede suspender ni dar de baja la sucursal en la que está trabajando.',
   'core.sucursal.suspension_impedida':
-    'La sucursal no se puede suspender ni dar de baja mientras tenga pendientes. Resuélvelos primero.',
+    'La sucursal no se puede suspender ni dar de baja mientras tenga pendientes. Resuélvalos primero.',
   'core.usuario.nombre_acceso_repetido': 'Ya existe un usuario con ese nombre de acceso.',
   'core.usuario.contrasena_no_cumple_politica': 'La contraseña no cumple la política.',
   'core.usuario.transicion_invalida': MENSAJE_TRANSICION,
   'core.sucursal.transicion_invalida': MENSAJE_TRANSICION,
-  'core.rol.semilla_no_editable': 'Un rol semilla no se edita. Cópialo y cambia la copia.',
+  'core.rol.semilla_no_editable': 'Un rol semilla no se edita. Cópielo y cambie la copia.',
   // SPEC-CORE-002 §5.1 (IT-020).
   'core.autorizacion.limite_insuficiente':
-    'El límite de esa persona no alcanza para autorizar este valor. Pide a alguien con un límite mayor.',
+    'El límite de esa persona no alcanza para autorizar este valor. Pida a alguien con un límite mayor.',
   'core.autorizacion.autoautorizacion_no_permitida':
-    'No puedes autorizar tu propia solicitud. Pide a otra persona que la autorice.',
+    'No puede autorizar su propia solicitud. Pida a otra persona que la autorice.',
   'core.autorizacion.transicion_invalida':
-    'Esta solicitud ya fue resuelta, venció o ya se usó. Actualiza la lista.',
-  'core.autorizacion.motivo_requerido': 'Escribe el motivo de la autorización.',
+    'Esta solicitud ya fue resuelta, venció o ya se usó. Actualice la lista.',
+  'core.autorizacion.motivo_requerido': 'Escriba el motivo de la autorización.',
   'core.autorizacion.no_valida':
     'La autorización ya no sirve: venció, ya se usó o es de otra operación.',
   'core.parametro.fuera_de_rango': 'El valor está fuera del rango permitido para este parámetro.',
@@ -98,17 +98,17 @@ const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
   'core.parametro.tipo_invalido': 'El valor no es del tipo que pide este parámetro.',
   'core.catalogo.clave_repetida': 'Ya existe un elemento con esa clave en este catálogo.',
   'core.catalogo.efectivo_con_turnos_abiertos':
-    'No se puede desactivar una forma de pago en efectivo mientras haya turnos de caja abiertos. Haz el corte de esos turnos y vuelve a intentarlo.',
+    'No se puede desactivar una forma de pago en efectivo mientras haya turnos de caja abiertos. Haga el corte de esos turnos y vuelva a intentarlo.',
   'core.catalogo.en_uso':
-    'No se puede desactivar: ya se usa en documentos o configuraciones. Déjalo activo.',
+    'No se puede desactivar: ya se usa en documentos o configuraciones. Déjelo activo.',
   'core.serie.repetida': 'Ya hay una serie para esta sucursal y este tipo de documento.',
   'core.serie.no_disponible':
-    'No hay una serie de folios activa para este documento en la sucursal. Pide al administrador que la active en Series.',
+    'No hay una serie de folios activa para este documento en la sucursal. Pida al administrador que la active en Series.',
   'core.serie.con_folios':
-    'La serie ya entregó folios: su prefijo y su longitud no se cambian. Crea otra serie o desactiva esta.',
+    'La serie ya entregó folios: su prefijo y su longitud no se cambian. Cree otra serie o desactive esta.',
   'core.serie.prefijo_repetido': 'Otra serie de la empresa ya usa ese prefijo.',
   'core.asignacion.permiso_exige_alcance_de_empresa':
-    'El rol tiene permisos que exigen alcance de toda la empresa. Asígnalo con alcance de empresa.',
+    'El rol tiene permisos que exigen alcance de toda la empresa. Asígnelo con alcance de empresa.',
   'core.empresa.zona_con_operacion':
     'La zona horaria no se cambia cuando la empresa ya tiene operación fechada.',
   'core.sucursal.zona_con_operacion':
@@ -121,14 +121,14 @@ const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
   'core.modulo.requerido_por':
     'No se puede deshabilitar: otros módulos habilitados dependen de este.',
   'core.modulo.procesos_abiertos':
-    'No se puede deshabilitar: el módulo tiene procesos abiertos. Ciérralos primero.',
+    'No se puede deshabilitar: el módulo tiene procesos abiertos. Ciérrelos primero.',
   'core.modulo.obligatorio': 'Este módulo es obligatorio y no se puede deshabilitar.',
   'core.archivo.tipo_no_permitido': 'Ese tipo de archivo no está permitido.',
   'core.archivo.demasiado_grande': 'El archivo es demasiado grande.',
   'core.archivo.disco_lleno':
-    'El disco del servidor está casi lleno y no recibe archivos nuevos. Avisa al administrador.',
+    'El disco del servidor está casi lleno y no recibe archivos nuevos. Avise al administrador.',
   'core.idempotencia.cuerpo_distinto':
-    'Esta operación ya se había enviado con otros datos. Vuelve a intentarla.',
+    'Esta operación ya se había enviado con otros datos. Vuelva a intentarla.',
 };
 
 export const CODIGO_VERSION_OBSOLETA = 'core.version_obsoleta';

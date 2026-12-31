@@ -67,12 +67,6 @@ interface Caso {
   envio(contenedor: HTMLElement): HTMLElement | null;
   escritura: { metodo: string; url: string };
   verificar(cuerpo: unknown): void;
-  /**
-   * INCUMPLIMIENTO DE LA CONVENCIÓN (reportado en IT-951, no corregido aquí): en la propuesta de licencia «Confirmar e instalar» va
-   * ANTES de «Cancelar» en el orden de Tab. Mientras no se corrija, la prueba exige ese orden exacto; al corregirlo
-   * fallará y habrá que quitar este campo para que rija la regla general (envío último).
-   */
-  envioAntesDeCancelarConocido?: boolean;
 }
 
 const enSuperposicion = () =>
@@ -343,7 +337,6 @@ const CASOS: Caso[] = [
       /* la propuesta ya está comprobada */
     },
     envio: (c) => c.querySelector('[data-instalar]'),
-    envioAntesDeCancelarConocido: true,
     escritura: { metodo: 'POST', url: LICENCIA },
     verificar: (c) => expect(c).toBe(ARCHIVO),
   },
@@ -406,17 +399,11 @@ describe('Teclado completo en Administración (IT-951; NFR-USA-01)', () => {
         expect(operables.filter((x) => x.getAttribute('tabindex') === '-1')).toEqual([]);
         // M5: el envío es lo último; si hay «Cancelar», va antes que él.
         const cancelar = controles.find((x) => x.textContent?.trim() === 'Cancelar');
-        if (c.envioAntesDeCancelarConocido) {
-          expect(controles.indexOf(envio!), 'orden conocido: el envío va antes de «Cancelar»').toBe(
-            controles.indexOf(cancelar!) - 1,
+        expect(controles[controles.length - 1], 'el envío debe ser el último de Tab').toBe(envio);
+        if (cancelar)
+          expect(controles.indexOf(cancelar), '«Cancelar» va antes del envío').toBeLessThan(
+            controles.indexOf(envio!),
           );
-        } else {
-          expect(controles[controles.length - 1], 'el envío debe ser el último de Tab').toBe(envio);
-          if (cancelar)
-            expect(controles.indexOf(cancelar), '«Cancelar» va antes del envío').toBeLessThan(
-              controles.indexOf(envio!),
-            );
-        }
         expect(await violacionesAxe(contenedor)).toEqual([]);
       },
       TOPE,

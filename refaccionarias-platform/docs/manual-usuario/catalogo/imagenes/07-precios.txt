@@ -1,0 +1,225 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Catálogo
+Conceptos
+Partes por vehículo
+Listas de precios
+Importación
+Precios
+Más opciones
+Precios
+Nuevo precio
+Cambio masivo
+Lista de precios
+Buscar concepto
+Concepto
+Todos los conceptos
+Ver 50 filas
+CÓDIGO
+PRODUCTO
+IMPORTE
+IMPUESTO
+DESDE
+HASTA
+ESTADO
+MOTIVO
+CAPTURÓ
+ACCIONES
+TVN-1171
+Balata para freno de tambor 16.5 x 7 in eje delantero Torvanta
+$1,240.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+PSC-1162
+Tuerca de birlo 7/8 in derecha Pesacor
+$55.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+MVT-1155
+Birlo de rueda M22 x 1.5 de 95 mm Marvelt
+$90.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+SLK-1148
+Loderas 24 x 36 in con logotipo genérico Solkara
+$755.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+VCP-1141
+Espejo retrovisor principal lado derecho con calefacción Vectrapes
+$1,465.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+DNR-1134
+Tubo flexible de escape 5 in x 12 in Duranorte
+$965.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+BRN-1127
+Silenciador horizontal 11 in entrada 4 in Brintor
+$3,915.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+KLM-1120
+Barra de dirección eje delantero 74 in Kalmeda
+$2,900.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+TVN-1113
+Terminal de dirección rosca derecha 1 1/4 in Torvanta
+$1,100.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+RDX-1106
+Tapón de radiador presión 7 psi Ruedax
+$255.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+GVR-1099
+Manguera de radiador inferior 3 in Galvero
+$720.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+TRZ-1092
+Yugo de cardán serie 1810 deslizable Trazmont
+$2,250.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+FNV-1085
+Cruceta de cardán serie 1710 Fenvik
+$1,270.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+NDA-1078
+Aceite para transmisión SAE 50 sintético 19 L Nordalta
+$230.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+QRV-1071
+Aceite para motor diésel 15W40 cubeta 4 L Quorvel
+$200.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+ILV-1064
+Filtro de combustible elemento cartucho 13 L Ilvanto
+$455.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+PSC-1057
+Filtro de aceite roscable 1 1/8-16 desvío Pesacor
+$495.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+MVT-1050
+Plafón LED de gálibo rojo 2 in Marvelt
+$210.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+SLK-1043
+Foco halógeno 1157 24 V doble polo Solkara
+$140.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+VCP-1036
+Anillos de pistón estándar 125 mm Vectrapes
+$2,430.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+DNR-1029
+Juego de juntas de cabeza motor diésel 15 L Duranorte
+$4,350.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+BRN-1022
+Amortiguador de eje delantero ojo-perno 500 mm Brintor
+$1,550.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+KLM-1015
+Amortiguador de cabina ojo-perno 310 mm Kalmeda
+$930.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+TVN-1008
+Tambor de freno 16.5 x 8 5/8 in 10 birlos Torvanta
+$3,845.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+RDX-1001
+Balata para freno de tambor 16.5 x 7 in eje delantero Ruedax
+$1,285.00
+Incluido
+2026-12-30 03:04
+Vigente
+Ramiro Elizondo Cantú
+Página 1 de 1 · 25 precios
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos

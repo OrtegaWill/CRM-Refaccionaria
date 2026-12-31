@@ -218,7 +218,7 @@ export class ConceptoEquivalencias {
       return;
     }
     const equivalente = this.equivalenteId();
-    this.errorEquivalente.set(equivalente ? null : 'Elige el producto equivalente.');
+    this.errorEquivalente.set(equivalente ? null : 'Elija el producto equivalente.');
     if (!equivalente) return;
     const cuerpo = {
       equivalenteId: equivalente,

@@ -314,7 +314,7 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
     await m.listo();
     releer(m);
     await m.listo();
-    expect(m.aviso()?.textContent).toContain('Ya no existe o no está a tu alcance.');
+    expect(m.aviso()?.textContent).toContain('Ya no existe o no está a su alcance.');
     expect(m.foco()).toBe(m.aviso());
 
     await m.pulsar(m.nombrado('Suspender la PC Caja uno'));
@@ -337,7 +337,7 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
     );
     await m.listo();
     expect(m.raiz().querySelector('[data-error-ordenes]')?.textContent).toContain(
-      'No tienes permiso para ver esta lista.',
+      'No tiene permiso para ver esta lista.',
     );
     expect(m.raiz().querySelector('[data-sin-ordenes]')).toBeNull();
     await m.elegir('portal-pcs-sucursal', 'suc-1');
@@ -352,7 +352,7 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
     m.ordenes().flush({ elementos: [orden('o-1')] });
     await m.listo();
     expect(m.raiz().querySelector('[data-error-pcs]')?.textContent).toContain(
-      'No tienes permiso para ver esta lista.',
+      'No tiene permiso para ver esta lista.',
     );
     expect(m.raiz().querySelector('[data-sin-pcs]')).toBeNull();
     expect(m.raiz().querySelectorAll('[data-orden]')).toHaveLength(1);
@@ -458,6 +458,26 @@ describe('Portal: PCs y órdenes (IT-678; SPEC-SYN-003 §6)', () => {
       expect(m.raiz().querySelectorAll('[data-otro-codigo-pc]')).toHaveLength(1);
       expect(m.nombrado('Generar otro código para la PC Caja dos')).not.toBeNull();
       expect(await violacionesAxe(m.raiz())).toEqual([]);
+    });
+
+    it('IT-852: «Autorizar de nuevo» en activa y revocada, no en suspendida; «Generar otro código» sigue en pendiente', async () => {
+      const m = await conSucursal(
+        [
+          pc('pc-1', 'Caja uno'),
+          pc('pc-2', 'Caja dos', { estado: 'pendiente', activadaEn: null }),
+          pc('pc-3', 'Caja tres', { estado: 'suspendida' }),
+          pc('pc-5', 'Caja cinco', { estado: 'revocada' }),
+        ],
+        [],
+        [],
+      );
+      expect(m.raiz().querySelectorAll('[data-autorizar-de-nuevo-pc]')).toHaveLength(2);
+      expect(m.nombrado('Autorizar de nuevo la PC Caja uno')).not.toBeNull();
+      expect(m.nombrado('Autorizar de nuevo la PC Caja cinco')).not.toBeNull();
+      expect(m.nombrado('Autorizar de nuevo la PC Caja tres')).toBeNull();
+      expect(m.nombrado('Autorizar de nuevo la PC Caja dos')).toBeNull();
+      expect(m.nombrado('Generar otro código para la PC Caja dos')).not.toBeNull();
+      expect(m.nombrado('Generar otro código para la PC Caja uno')).toBeNull();
     });
 
     it('alta desde la pantalla: el código solo en su diálogo; al cerrar, «pendiente» y relectura (mutación 6)', async () => {

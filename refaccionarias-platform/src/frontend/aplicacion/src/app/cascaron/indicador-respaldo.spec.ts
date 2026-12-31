@@ -169,7 +169,7 @@ describe('Indicador de respaldo (IT-020, alcance 9; SPEC-CORE-002 §5.1 y §8)',
     expect(renglones[0]).toContain('prueba.uno: falló el');
     expect(renglones[0]).toContain('(TimeoutException)');
     expect(renglones[1]).toContain('prueba.dos');
-    expect(d.textContent).toContain('Avisa al administrador.');
+    expect(d.textContent).toContain('Avise al administrador.');
     expect(await violacionesAxe(el)).toEqual([]);
     s.focus();
     s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));

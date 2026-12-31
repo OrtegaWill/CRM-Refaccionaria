@@ -55,7 +55,7 @@ const ACCIONES: Readonly<Record<AccionDeUsuario, DescripcionDeAccion>> = {
     confirmar: 'Bloquear',
     destructiva: true,
     mensaje: (u) =>
-      `${u.nombre} no podrá iniciar sesión hasta que lo desbloquees. Se cerrarán sus sesiones abiertas.`,
+      `${u.nombre} no podrá iniciar sesión hasta que lo desbloquee. Se cerrarán sus sesiones abiertas.`,
     exito: 'Usuario bloqueado',
   },
   desbloquear: {
@@ -72,7 +72,7 @@ const ACCIONES: Readonly<Record<AccionDeUsuario, DescripcionDeAccion>> = {
     confirmar: 'Desactivar',
     destructiva: true,
     mensaje: (u) =>
-      `${u.nombre} dejará de poder entrar al sistema. Su historia se conserva y puedes reactivarlo después.`,
+      `${u.nombre} dejará de poder entrar al sistema. Su historia se conserva y puede reactivarlo después.`,
     exito: 'Usuario desactivado',
   },
   reactivar: {
@@ -304,9 +304,9 @@ export class UsuarioDetalle implements OnInit {
     evento.preventDefault();
     if (this.ocupado()) return;
     const tipo = this.alcance();
-    this.errorRol.set(this.rolElegido() ? null : 'Elige el rol que se va a asignar.');
+    this.errorRol.set(this.rolElegido() ? null : 'Elija el rol que se va a asignar.');
     this.errorSucursal.set(
-      tipo !== 'sucursal' || this.sucursalElegida() ? null : 'Elige la sucursal.',
+      tipo !== 'sucursal' || this.sucursalElegida() ? null : 'Elija la sucursal.',
     );
     if (this.errorRol() || this.errorSucursal() || !tipo) return;
     const alcanceId =
@@ -318,7 +318,7 @@ export class UsuarioDetalle implements OnInit {
     if (!alcanceId) {
       this.error.set({
         clase: 'no-existe',
-        mensaje: 'No se pudo determinar el alcance. Recarga e inténtalo de nuevo.',
+        mensaje: 'No se pudo determinar el alcance. Recargue e inténtelo de nuevo.',
         recargar: false,
       });
       return;

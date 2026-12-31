@@ -24,7 +24,7 @@ export type DecisionDeConversion = 'convertir' | 'hoy';
       @if (datos.aviso.vencida) {
         <ui-aviso tono="advertencia" titulo="La cotización venció" data-vencida>
           La cotización {{ datos.aviso.folio }} venció el {{ datos.aviso.vigenteHasta }} y ya no se
-          puede convertir con sus precios. Puedes traer su contenido como una venta nueva con los
+          puede convertir con sus precios. Puede traer su contenido como una venta nueva con los
           precios de hoy.
         </ui-aviso>
       } @else {

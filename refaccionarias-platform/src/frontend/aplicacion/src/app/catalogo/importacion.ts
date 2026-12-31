@@ -51,13 +51,13 @@ export const COLUMNAS_DE_LA_PLANTILLA: readonly { nombre: string; descripcion: s
   {
     nombre: 'costo_referencia',
     descripcion:
-      'Costo, con cuatro decimales como máximo. Solo si tienes el permiso de consultar costos.',
+      'Costo, con cuatro decimales como máximo. Solo si tiene el permiso de consultar costos.',
   },
   { nombre: 'codigo_barras', descripcion: 'Código de barras. Opcional.' },
   { nombre: 'lista', descripcion: 'Clave de la lista de precios. Va junto con «precio».' },
   {
     nombre: 'precio',
-    descripcion: 'Precio en esa lista. Solo si tienes el permiso de administrar precios.',
+    descripcion: 'Precio en esa lista. Solo si tiene el permiso de administrar precios.',
   },
   {
     nombre: 'impuesto',
@@ -82,12 +82,12 @@ export const COLUMNAS_DE_LA_PLANTILLA: readonly { nombre: string; descripcion: s
         <h2 id="titulo-importacion">Importación</h2>
       </header>
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para importar al catálogo">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para importar al catálogo">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
         <p class="texto" data-ayuda>
-          Elige el archivo de la plantilla y simula la carga: no se cambia nada hasta que aplicas.
+          Elija el archivo de la plantilla y simule la carga: no se cambia nada hasta que aplique.
           Con más de
           {{ filasInmediatas }} filas la importación se procesa en segundo plano.
         </p>
@@ -111,9 +111,9 @@ export const COLUMNAS_DE_LA_PLANTILLA: readonly { nombre: string; descripcion: s
             Descargar plantilla
           </button>
           <p class="texto" data-como-guardar>
-            La importación solo acepta archivos <strong>.csv</strong>. Si trabajas en Excel: abre la
-            plantilla, llena las filas y elige Archivo, Guardar como, «CSV UTF-8 (delimitado por
-            comas)». No la guardes como libro de Excel (.xlsx).
+            La importación solo acepta archivos <strong>.csv</strong>. Si trabaja en Excel: abra la
+            plantilla, llene las filas y elija Archivo, Guardar como, «CSV UTF-8 (delimitado por
+            comas)». No la guarde como libro de Excel (.xlsx).
           </p>
           <table class="tabla-simple" aria-label="Columnas de la plantilla" data-columnas>
             <thead>
@@ -179,14 +179,14 @@ export const COLUMNAS_DE_LA_PLANTILLA: readonly { nombre: string; descripcion: s
           </div>
           @if (archivo() && !puedeAplicar()) {
             <p class="ayuda" data-ayuda-simulacion>
-              Para aplicar, primero simula este archivo sin errores.
+              Para aplicar, primero simule este archivo sin errores.
             </p>
           }
         </div>
 
         @if (aplicando()) {
           <ui-aviso tono="informacion" titulo="Aplicando la importación" data-aplicando>
-            Se están aplicando {{ aplicando() }} filas. Puede tardar unos segundos: no cierres esta
+            Se están aplicando {{ aplicando() }} filas. Puede tardar unos segundos: no cierre esta
             pantalla.
           </ui-aviso>
         }
@@ -201,7 +201,7 @@ export const COLUMNAS_DE_LA_PLANTILLA: readonly { nombre: string; descripcion: s
                   {{ f.reintenta ? 'Se vuelve a intentar sola.' : '' }}
                 </span>
               } @else {
-                Puedes quedarte en esta pantalla; se actualiza sola.
+                Puede quedarse en esta pantalla; se actualiza sola.
               }
               <button uiBoton type="button" data-consultar-avance (click)="vigilar(r.id, true)">
                 Consultar avance

@@ -36,7 +36,7 @@ const VISTAS = [
   { valor: 'todos' as Vista, etiqueta: 'Todos' },
   { valor: 'vencidos' as Vista, etiqueta: 'Vencidos' },
 ];
-const MENSAJE_FECHA = 'Escribe una fecha real con el formato AAAA-MM-DD, por ejemplo 2026-12-31.';
+const MENSAJE_FECHA = 'Escriba una fecha real con el formato AAAA-MM-DD, por ejemplo 2026-12-31.';
 
 /** Una fecha escrita: vacía es «sin filtro»; una inválida no se consulta y se dice. */
 function fechaDe(texto: string): { valida: boolean; valor: string | null } {
@@ -64,10 +64,10 @@ import { CampoFecha } from '../administracion/compartido/campo-fecha';
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para ver lo que se debe a proveedores"
+      tituloSinPermiso="No tiene permiso para ver lo que se debe a proveedores"
       [revision]="revision()"
       [habilitada]="fechasValidas()"
-      mensajeSinFiltro="Corrige las fechas del filtro: AAAA-MM-DD, por ejemplo 2026-12-31."
+      mensajeSinFiltro="Corrija las fechas del filtro: AAAA-MM-DD, por ejemplo 2026-12-31."
       tituloVacio="No hay documentos con ese filtro"
       descripcionVacio="Un documento del proveedor registrado en Compras deja aquí su saldo y su vencimiento."
       varianteVacio="sin-resultados"

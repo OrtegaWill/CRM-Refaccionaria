@@ -135,11 +135,11 @@ export class AplicacionFormulario {
     if (this.ocupado()) return;
     this.error.set(null);
     this.detalle.set([]);
-    this.errorParte.set(this.a || this.parteId() ? null : 'Elige la parte.');
-    this.errorVehiculo.set(this.a || this.vehiculo() ? null : 'Elige el vehículo.');
-    this.errorPosicion.set(this.posicion() ? null : 'Elige la posición.');
-    this.errorLado.set(this.lado() ? null : 'Elige el lado.');
-    this.errorFuente.set(this.fuente().trim() ? null : 'Escribe la fuente de la aplicación.');
+    this.errorParte.set(this.a || this.parteId() ? null : 'Elija la parte.');
+    this.errorVehiculo.set(this.a || this.vehiculo() ? null : 'Elija el vehículo.');
+    this.errorPosicion.set(this.posicion() ? null : 'Elija la posición.');
+    this.errorLado.set(this.lado() ? null : 'Elija el lado.');
+    this.errorFuente.set(this.fuente().trim() ? null : 'Escriba la fuente de la aplicación.');
     const posicion = this.posicion();
     const lado = this.lado();
     if (

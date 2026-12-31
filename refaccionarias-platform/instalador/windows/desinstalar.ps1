@@ -31,6 +31,8 @@ if (Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue) {
 }
 $tareaRespaldo = Get-ScheduledTask -TaskName "$NombreServicio-respaldo" -ErrorAction SilentlyContinue
 if ($tareaRespaldo) { Unregister-ScheduledTask -TaskName "$NombreServicio-respaldo" -Confirm:$false }
+$tareaRenovar = Get-ScheduledTask -TaskName "$NombreServicio-renovar-certificado" -ErrorAction SilentlyContinue
+if ($tareaRenovar) { Unregister-ScheduledTask -TaskName "$NombreServicio-renovar-certificado" -Confirm:$false }
 $mysqlSvc = "$NombreServicio-mysql"
 if (Get-Service -Name $mysqlSvc -ErrorAction SilentlyContinue) {
     Stop-Service -Name $mysqlSvc -Force -ErrorAction SilentlyContinue
@@ -38,6 +40,46 @@ if (Get-Service -Name $mysqlSvc -ErrorAction SilentlyContinue) {
 }
 $regla = Get-NetFirewallRule -DisplayName "$NombreServicio HTTPS *" -ErrorAction SilentlyContinue
 if ($regla) { $regla | Remove-NetFirewallRule }
+# IT-1296: la línea de hosts que escribió confiar-central para ESTA carpeta termina en su marca (la de …2 es de otra instalación).
+# hosts se reescribe en el mismo archivo (conserva propietario y ACL) y sin truncarlo antes: si la escritura falla, no queda vacío.
+function Poner-Bytes([string]$Ruta, [byte[]]$Datos) {
+    $f = New-Object IO.FileStream($Ruta, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::Write, [IO.FileShare]::Read, 1)   # sin búfer: el fallo sale en Write
+    try {
+        $largo = $f.Length
+        if ($Datos.Length -gt $largo) { $f.SetLength($Datos.Length) }   # sin sitio en el disco, falla aquí, antes de pisar nada
+        try { $f.Write($Datos, 0, $Datos.Length) } catch { $f.SetLength($largo); throw }
+        $f.SetLength($Datos.Length)
+    } finally { $f.Dispose() }
+}
+# Con copia en disco mientras dura: si falla, repone lo de antes; si tampoco puede, conserva la copia y dice dónde. Siempre lanza al fallar.
+function Escribir-SinVaciar([string]$Ruta, [byte[]]$Datos) {
+    $antes = New-Object byte[] 0; if (Test-Path -LiteralPath $Ruta) { $antes = [IO.File]::ReadAllBytes($Ruta) }
+    $copia = Join-Path ([IO.Path]::GetTempPath()) ('hosts-antes-' + [Guid]::NewGuid().ToString('N'))
+    [IO.File]::WriteAllBytes($copia, $antes)   # si no se puede guardar la copia, no se toca nada
+    try { Poner-Bytes $Ruta $Datos }
+    catch {
+        $causa = $_.Exception.Message
+        try { Poner-Bytes $Ruta $antes } catch { }
+        $igual = $false; try { $igual = [Convert]::ToBase64String([IO.File]::ReadAllBytes($Ruta)) -ceq [Convert]::ToBase64String($antes) } catch { }
+        if (-not $igual) { throw "$Ruta puede haber quedado incompleto; cópiele encima $copia. $causa" }
+        Remove-Item -LiteralPath $copia -Force -ErrorAction SilentlyContinue
+        throw "$Ruta sigue como estaba. $causa"
+    }
+    Remove-Item -LiteralPath $copia -Force -ErrorAction SilentlyContinue
+}
+$hosts = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
+try {
+    if (Test-Path -LiteralPath $hosts) {
+        $latin = [Text.Encoding]::GetEncoding(28591); $fin = "# plataforma confiar-central $Carpeta"   # byte por byte: lo ajeno no cambia
+        $antes = $latin.GetString([IO.File]::ReadAllBytes($hosts))
+        $despues = -join @([regex]::Matches($antes, '[^\r\n]*(?:\r\n|\r|\n)|[^\r\n]+\z') | ForEach-Object { $_.Value } | Where-Object { -not $_.TrimEnd("`r", "`n").EndsWith($fin, [StringComparison]::OrdinalIgnoreCase) })
+        if ($despues -cne $antes) {
+            Escribir-SinVaciar $hosts ($latin.GetBytes($despues))
+            Write-Host "Se quitó de $hosts la línea que escribió confiar-central. Si reinstala y el nombre del central no resuelve, repita confiar-central con -IpCentral."
+            try { Clear-DnsClientCache } catch { }
+        }
+    }
+} catch { Write-Warning "No se pudo quitar de $hosts la línea «# plataforma confiar-central $Carpeta»; bórrela a mano: $($_.Exception.Message)" }
 Start-Sleep -Seconds 2
 if ($BorrarTodo) {
     # IT-728: ahora SÍ se borra la carpeta completa aunque la sesión (o el proceso) esté dentro de ella: se sale antes, para no dejar a quien llamó en una ruta que ya no existe.

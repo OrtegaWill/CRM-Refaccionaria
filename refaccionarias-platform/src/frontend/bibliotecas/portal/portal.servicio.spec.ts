@@ -3,6 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { interceptorDelPortal } from './portal.interceptor';
+import {
+  CODIGO_ACCESO_ESPERA,
+  MENSAJE_SERVIDOR,
+  MENSAJES_PORTAL,
+  mensajeDeEspera,
+} from './portal.mensajes';
 import { PortalServicio } from './portal.servicio';
 import { RELOJ_DEL_PORTAL, SesionDelPortal } from './sesion-del-portal';
 
@@ -199,7 +205,7 @@ describe('Portal: servicio e interceptor de sesión (IT-616; SPEC-SYN-003 §8.2-
       );
     expect(await e).toMatchObject({
       ok: false,
-      error: { mensaje: 'Demasiados intentos. Podrás intentar de nuevo en 30 s.' },
+      error: { mensaje: 'Demasiados intentos. Podrá intentar de nuevo en 30 s.' },
     });
     expect(c.sesion.enEspera()).toBe(true);
     ahora += 29_001;
@@ -243,7 +249,7 @@ describe('Portal: servicio e interceptor de sesión (IT-616; SPEC-SYN-003 §8.2-
         codigo: 'portal.contrasena.no_cumple_politica',
         mensaje: 'La contraseña o los datos no cumplen la política del portal.',
         campos: {
-          nombre: 'Escribe tu nombre (200 caracteres como máximo).',
+          nombre: 'Escriba su nombre (200 caracteres como máximo).',
           contrasena: 'La contraseña no tiene el largo que pide el portal.',
         },
       },
@@ -296,5 +302,15 @@ describe('Portal: servicio e interceptor de sesión (IT-616; SPEC-SYN-003 §8.2-
       expect(c.sesion.nivel()).toBe('fuera');
       expect(c.sesion.marca()).toBeNull();
     });
+  });
+});
+
+describe('Portal: textos en usted (IT-1281)', () => {
+  it('los mensajes del portal hablan de usted', () => {
+    expect(MENSAJES_PORTAL[CODIGO_ACCESO_ESPERA]).toBe(
+      'Demasiados intentos. Espere antes de volver a intentar.',
+    );
+    expect(MENSAJE_SERVIDOR).toBe('El portal no pudo responder. Inténtelo de nuevo en un momento.');
+    expect(mensajeDeEspera(30)).toBe('Demasiados intentos. Podrá intentar de nuevo en 30 s.');
   });
 });

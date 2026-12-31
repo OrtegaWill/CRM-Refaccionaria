@@ -11,9 +11,9 @@ export const MENSAJES_ANTICIPO: Readonly<Record<string, string>> = {
   'ven.operacion.requiere_caja':
     'Hay dinero que devolver en caja: la operación se hace con el reembolso.',
   'core.version_obsoleta':
-    'Otra persona cambió este anticipo mientras lo revisabas. Se recargó; revisa el saldo y vuelve a intentar.',
+    'Otra persona cambió este anticipo mientras usted lo revisaba. Se recargó; revise el saldo y vuelva a intentar.',
   'core.no_existe': 'El anticipo no existe o es de otra sucursal.',
-  'BR-POS-001': 'No tienes un turno abierto. Ábrelo en Caja.',
+  'BR-POS-001': 'No tiene un turno abierto. Ábralo en Caja.',
   'pos.turno.de_dia_anterior':
-    'Tu turno es de un día anterior. Haz el corte en Caja y abre uno nuevo.',
+    'Su turno es de un día anterior. Haga el corte en Caja y abra uno nuevo.',
 };

@@ -98,9 +98,9 @@ export class ReferenciaFormulario {
     if (this.ocupado()) return;
     this.error.set(null);
     this.detalle.set([]);
-    this.errorOrigen.set(this.r || this.origen().trim() ? null : 'Escribe el número de origen.');
-    this.errorDestino.set(this.r || this.destino().trim() ? null : 'Escribe el número de destino.');
-    this.errorFuente.set(this.fuente().trim() ? null : 'Escribe la fuente de la referencia.');
+    this.errorOrigen.set(this.r || this.origen().trim() ? null : 'Escriba el número de origen.');
+    this.errorDestino.set(this.r || this.destino().trim() ? null : 'Escriba el número de destino.');
+    this.errorFuente.set(this.fuente().trim() ? null : 'Escriba la fuente de la referencia.');
     const tipo = this.tipo();
     if (this.errorOrigen() || this.errorDestino() || this.errorFuente() || !tipo) return;
 

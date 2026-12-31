@@ -81,6 +81,31 @@ dominio_resuelve_aqui() {  # DOMINIO: 0 si alguna de sus IP es del equipo
   return 1
 }
 
+# IT-1264: privada = 10/8, 172.16/12, 192.168/16 o 100.64/10 (VPN). dominio_resuelve_a_ip_publica_aqui: 0 si alguna IP del nombre es de este equipo Y pública.
+ip_es_privada() {
+  local a b c d; IFS=. read -r a b c d <<< "$1"
+  [[ "$a$b$c$d" =~ ^[0-9]+$ ]] || return 1
+  [ "$a" -eq 10 ] && return 0
+  [ "$a" -eq 172 ] && [ "$b" -ge 16 ] && [ "$b" -le 31 ] && return 0
+  [ "$a" -eq 192 ] && [ "$b" -eq 168 ] && return 0
+  [ "$a" -eq 100 ] && [ "$b" -ge 64 ] && [ "$b" -le 127 ] && return 0
+  return 1
+}
+ip_es_publica() {  # no privada, ni loopback, ni enlace local, ni IPv6 local
+  local ip="$1"
+  [[ "$ip" == *:* ]] && { [[ "$ip" =~ ^(::1|[fF][cCdD]|[fF][eE]80) ]] && return 1; return 0; }
+  ip_es_privada "$ip" && return 1
+  [[ "$ip" =~ ^(127\.|169\.254\.|0\.) ]] && return 1
+  return 0
+}
+dominio_resuelve_a_ip_publica_aqui() {  # DOMINIO
+  local ip locales; locales="$(direcciones_locales)"
+  for ip in $(getent ahosts "$1" | awk '{print $1}' | sort -u); do
+    grep -qxF "$ip" <<< "$locales" && ip_es_publica "$ip" && return 0
+  done
+  return 1
+}
+
 # ---------------------------------------------------------------- clave de firma de versiones (§2.2)
 # clave_firma_valida ARCHIVO: 0 si es una llave PRIVADA ECDSA P-256. Una pública, una RSA o una P-384 no pasan; una cifrada tampoco (no se pide contraseña).
 clave_firma_valida() {
@@ -123,6 +148,29 @@ abrir_puerto_publico() {  # PUERTO
   else
     info "No hay un cortafuegos activo (ufw o firewalld); no se cambió nada."
   fi
+  return 0
+}
+
+# IT-1264: --cambiar-red de publico a local deja de usar el 80. Cierra solo lo que ESTE instalador abrió (lo anotado en cortafuegos.abierto); si lo abrió otra
+# regla, no se toca y se avisa.
+cerrar_puerto_publico() {  # PUERTO
+  local p="$1" f="$CONF/cortafuegos.abierto" gestor puerto resto zona restantes="" cerrado=0
+  [ -f "$f" ] || { info "El puerto $p ya no se usa; no hay una regla anotada por este instalador. Si otra regla lo abrió, ciérrela a mano."; return 0; }
+  while read -r gestor puerto resto; do
+    [ -n "$gestor" ] || continue
+    if [ "$puerto" = "$p" ]; then
+      case "$gestor" in
+        ufw) if ufw delete allow "$p/tcp" > /dev/null 2>&1; then info "ufw: puerto $p cerrado."; cerrado=1; else aviso "No se pudo cerrar el puerto $p en ufw; ciérrelo a mano."; restantes+="$gestor $puerto $resto"$'\n'; fi;;
+        firewalld) zona="${resto##* }"; [ "$zona" != "$resto" ] || zona=""
+          if firewall-cmd --permanent ${zona:+--zone="$zona"} --remove-port="$p/tcp" > /dev/null 2>&1 && firewall-cmd --reload > /dev/null 2>&1; then info "firewalld: puerto $p cerrado."; cerrado=1
+          else aviso "No se pudo cerrar el puerto $p en firewalld; ciérrelo a mano."; restantes+="$gestor $puerto $resto"$'\n'; fi;;
+        *) restantes+="$gestor $puerto $resto"$'\n';;
+      esac
+    else restantes+="$gestor $puerto $resto"$'\n'
+    fi
+  done < "$f"
+  ( umask 077; printf '%s' "$restantes" > "$f" )
+  [ "$cerrado" = 1 ] || info "El puerto $p ya no se usa; si otra regla lo abrió, ciérrelo a mano."
   return 0
 }
 
@@ -178,7 +226,7 @@ esperar_mysql() {  # comando de prueba, segundos
   local i; for i in $(seq 1 "$2"); do "${@:1:1}" "${@:3}" > /dev/null 2>&1 && return 0; sleep 1; done; return 1
 }
 instalar_mysql_local() {
-  local mdir="$CARPETA/mysql" ddir="$CARPETA/datos/mysql" err="$CARPETA/datos/mysql-error.log" sock clave_root cnf unidad
+  local faltan mdir="$CARPETA/mysql" ddir="$CARPETA/datos/mysql" err="$CARPETA/datos/mysql-error.log" sock clave_root cnf unidad
   sock="$ddir/mysql.sock"
   clave_root="$(secreto mysql-administrador.clave 32)"
   if [ ! -x "$mdir/bin/mysqld" ]; then
@@ -193,8 +241,9 @@ instalar_mysql_local() {
     info "Instalando MySQL en $mdir"
     rm -rf "$mdir.parcial"; mkdir -p "$mdir.parcial"; tar -xJf "$origen" -C "$mdir.parcial" --strip-components=1; mv "$mdir.parcial" "$mdir"
   fi
-  if ldd "$mdir/bin/mysqld" 2> /dev/null | grep -q 'not found'; then
-    die "A MySQL le faltan bibliotecas del sistema: $(ldd "$mdir/bin/mysqld" | grep 'not found' | awk '{print $1}' | tr '\n' ' '). Instálelas con el gestor de paquetes (el instalador no instala paquetes del sistema): libaio.so.1 es libaio1 en Ubuntu 22.04 y libaio1t64 en 24.04; libnuma.so.1 es libnuma1. En Ubuntu 24.04 o más nuevo puede hacer falta el enlace libaio.so.1 -> libaio.so.1t64."
+  faltan="$(bibliotecas_faltantes "$mdir")"
+  if [ -n "$faltan" ]; then
+    die "A MySQL le faltan bibliotecas del sistema: $faltan. El instalador no instala paquetes del sistema. En Ubuntu 24.04 o más nuevo: apt-get install -y libaio1t64 libnuma1; en Ubuntu 22.04: apt-get install -y libaio1 libnuma1. Después repita la instalación: el enlace libaio.so.1 -> libaio.so.1t64 lo crea el instalador."
   fi
   getent passwd "$DB_SISTEMA" > /dev/null || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$DB_SISTEMA"
   cnf="[mysqld]
@@ -387,20 +436,30 @@ ligar_caddyfile() {
   printf '%s' "${c/$'\tadmin off'/$'\tadmin off\n\tdefault_bind '$ip}"
 }
 instalar_caddy() {
-  local bin tls unidad caddyfile cambio=0
+  local bin tls unidad caddyfile cambio=0 direcciones
   bin="$(localizar_caddy)"
   getent passwd "$USUARIO_CADDY" > /dev/null || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$USUARIO_CADDY"
   mkdir -p "$CARPETA/caddy-datos" "$CARPETA/proxy"; chown "$USUARIO_CADDY" "$CARPETA/caddy-datos"; chmod 700 "$CARPETA/caddy-datos"; chmod 755 "$CARPETA/proxy"
   if [ "$CERT_MODO" = archivo ]; then
     tls="$PKI/central.crt $SEC/certificado.llave"
     if [ -n "$CERT_ARCHIVO" ]; then
+      # IT-1272: el Caddyfile nombra siempre las mismas dos rutas, así que un certificado nuevo no lo cambia y Caddy seguiría sirviendo el anterior:
+      # se comparan certificado y llave con los instalados ANTES de copiar y solo si alguno cambió se marca el reinicio (nunca si son iguales).
+      if ! cmp -s "$CERT_ARCHIVO" "$PKI/central.crt" || ! cmp -s "$LLAVE_CERT_ARCHIVO" "$SEC/certificado.llave"; then cambio=1; fi
       install -m 644 -o root -g root "$CERT_ARCHIVO" "$PKI/central.crt"
       install -m 640 -o root -g "$USUARIO_CADDY" "$LLAVE_CERT_ARCHIVO" "$SEC/certificado.llave"
     fi
+  elif [ "$CERT_MODO" = autoridad ]; then
+    tls="$PKI/central.crt $SEC/certificado.llave"   # IT-1264: el certificado de la autoridad propia (lo dejó preparar_red_local)
   else
     tls="$CORREO_CERT"
   fi
-  caddyfile="$(llenar "$PAQUETE/plantillas/Caddyfile" "DOMINIO=$DOMINIO" "TLS=$tls" "PUERTO=$PUERTO_INTERNO")"
+  if [ "$RED" = local ]; then   # solo el 443, sin ACME ni redirección; también por IP si se dio --ip
+    direcciones="$DOMINIO"; [ -z "${IP_CENTRAL:-}" ] || direcciones="$DOMINIO, $IP_CENTRAL"
+    caddyfile="$(llenar "$PAQUETE/plantillas/Caddyfile-local" "DIRECCIONES=$direcciones" "CERTIFICADO=$PKI/central.crt" "LLAVE=$SEC/certificado.llave" "PUERTO=$PUERTO_INTERNO")"
+  else
+    caddyfile="$(llenar "$PAQUETE/plantillas/Caddyfile" "DOMINIO=$DOMINIO" "TLS=$tls" "PUERTO=$PUERTO_INTERNO")"
+  fi
   caddyfile="$(ligar_caddyfile "$caddyfile")"
   escribir_si_cambia "$CARPETA/proxy/Caddyfile" 644 root:root "$caddyfile" && cambio=1
   "$bin" validate --config "$CARPETA/proxy/Caddyfile" --adapter caddyfile > /dev/null 2>&1 || die "Caddy no acepta el Caddyfile generado ($CARPETA/proxy/Caddyfile)."
@@ -413,7 +472,6 @@ Wants=$UNIDAD
 User=$USUARIO_CADDY
 Environment=XDG_DATA_HOME=$CARPETA/caddy-datos XDG_CONFIG_HOME=$CARPETA/caddy-datos
 ExecStart=$bin run --config $CARPETA/proxy/Caddyfile --adapter caddyfile
-ExecReload=$bin reload --config $CARPETA/proxy/Caddyfile --adapter caddyfile --force
 AmbientCapabilities=CAP_NET_BIND_SERVICE
 Restart=on-failure
 RestartSec=5
@@ -424,13 +482,13 @@ LimitNOFILE=65535
 
 [Install]
 WantedBy=multi-user.target"
-  if escribir_si_cambia "/etc/systemd/system/$UNIDAD_CADDY" 644 root:root "$unidad"; then systemctl daemon-reload; cambio=2; fi
+  if escribir_si_cambia "/etc/systemd/system/$UNIDAD_CADDY" 644 root:root "$unidad"; then systemctl daemon-reload; cambio=1; fi
   # IT-735: refuerzo de Caddy como drop-in (la unidad se escribe arriba; el endurecimiento va aparte y se reaplica en cada corrida).
-  if escribir_dropin "$UNIDAD_CADDY" endurecimiento.conf "$(llenar "$PAQUETE/plantillas/endurecimiento-caddy.conf" "ESTADO=$CARPETA/caddy-datos")"; then systemctl daemon-reload; cambio=2; fi
+  if escribir_dropin "$UNIDAD_CADDY" endurecimiento.conf "$(llenar "$PAQUETE/plantillas/endurecimiento-caddy.conf" "ESTADO=$CARPETA/caddy-datos")"; then systemctl daemon-reload; cambio=1; fi
   systemctl enable "$UNIDAD_CADDY" > /dev/null 2>&1
+  # IT-1263: el Caddyfile lleva "admin off" y "caddy reload" necesita esa interfaz: no hay recarga, todo cambio (también solo del Caddyfile) reinicia.
   if ! systemctl is-active --quiet "$UNIDAD_CADDY"; then systemctl start "$UNIDAD_CADDY"
-  elif [ "$cambio" = 2 ]; then systemctl restart "$UNIDAD_CADDY"
-  elif [ "$cambio" = 1 ]; then systemctl reload "$UNIDAD_CADDY"; fi
+  elif [ "$cambio" = 1 ]; then systemctl restart "$UNIDAD_CADDY"; fi
 }
 
 # ---------------------------------------------------------------- comprobación final (§5)
@@ -449,7 +507,9 @@ esperar_salud_interna() {  # segundos
 }
 verificar_instalacion() {
   local cuerpo="$TMP_MYSQL/cuerpo" i ok=0 opciones=(--resolve "$DOMINIO:443:127.0.0.1") url="https://$DOMINIO"
-  [ "$CERT_MODO" != archivo ] || opciones+=(-k)
+  if [ "$CERT_MODO" = archivo ]; then opciones+=(-k)
+  elif [ "$RED" = local ]; then opciones+=(--cacert "$PKI/autoridad-central.crt")   # IT-1264: con la autoridad, nunca -k
+  fi
   esperar_salud_interna 90 || { journalctl -u "$UNIDAD" -n 30 --no-pager >&2 || true; echo "El servicio no responde la salud con modo=central." >&2; return 1; }
   for i in $(seq 1 60); do   # Caddy puede tardar en conseguir el certificado
     [ "$(codigo_http "$cuerpo" "$url/api/v1/salud" "${opciones[@]}")" = 200 ] && grep -q '"modo":"central"' "$cuerpo" && { ok=1; break; }

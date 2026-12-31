@@ -93,7 +93,7 @@ describe('Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, criterios 3 y 4)', ()
 
   it('sin permiso de cobrar lo dice y no pide nada', async () => {
     const m = await montar(['ven.venta.crear']);
-    expect(m.el.textContent).toContain('No tienes permiso para cobrar');
+    expect(m.el.textContent).toContain('No tiene permiso para cobrar');
   });
 
   it('CP-POS-55: al cerrar el cobro el foco no queda en body: vuelve a un control útil de la pantalla', async () => {

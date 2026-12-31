@@ -68,7 +68,7 @@ import { PERMISOS_FIS } from './permisos';
         }
       </header>
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para emitir la factura global">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para emitir la factura global">
           <a accion uiBoton routerLink="/">Volver al inicio</a>
         </ui-estado-vacio>
       } @else if (puede()) {
@@ -128,7 +128,7 @@ import { PERMISOS_FIS } from './permisos';
         }
         @if (congelado()) {
           <ui-aviso tono="advertencia" titulo="No llegó la respuesta" data-sin-respuesta>
-            La global pudo haberse emitido. Repite el mismo envío: no se emite dos veces.
+            La global pudo haberse emitido. Repita el mismo envío: no se emite dos veces.
             <button uiBoton type="button" data-repetir [disabled]="ocupado()" (click)="repetir()">
               Repetir el mismo envío
             </button>
@@ -373,7 +373,7 @@ export class FacturaGlobal {
     if (!esFecha(desde) || !esFecha(hasta)) {
       this.error.set({
         clase: 'regla',
-        mensaje: 'Escribe las fechas como AAAA-MM-DD.',
+        mensaje: 'Escriba las fechas como AAAA-MM-DD.',
         recargar: false,
       });
       return;

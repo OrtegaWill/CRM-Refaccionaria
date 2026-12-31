@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
@@ -19,8 +20,10 @@ internal static class RutasDeCalidad
 
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
+        // IT-1171: 100 respuestas, 100 pruebas y 50 retrabajos con sus textos al máximo pasan de 256 KiB.
+        var limiteListas = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 16);
         grupo.MapGet(Ruta, ListarAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
-        grupo.MapPost(Ruta, RegistrarAsync).ConPermiso(PermisosDeTaller.CalidadLiberar).Idempotente();
+        grupo.MapPost(Ruta, RegistrarAsync).ConPermiso(PermisosDeTaller.CalidadLiberar).Idempotente().WithMetadata(limiteListas);
     }
 
     private static async Task<IResult> ListarAsync(Guid id, HttpContext http, ControlDeCalidad caso, CancellationToken ct)

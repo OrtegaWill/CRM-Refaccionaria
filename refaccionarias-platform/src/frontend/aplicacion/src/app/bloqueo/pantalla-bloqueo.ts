@@ -59,7 +59,7 @@ export class PantallaBloqueo implements AfterViewInit {
     evento.preventDefault();
     if (this.enviando()) return;
     if (!this.contrasena()) {
-      this.error.set('Escribe tu contraseña para continuar.');
+      this.error.set('Escriba su contraseña para continuar.');
       return;
     }
     this.error.set(null);

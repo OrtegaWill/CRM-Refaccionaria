@@ -130,7 +130,7 @@ describe('Por pagar y vencimientos (IT-405; SPEC-FIN-002 §5.2, US-FIN-011)', ()
 
   it('sin permiso de por pagar lo dice y no consulta nada', async () => {
     const m = await montar(['fin.abono.registrar']);
-    expect(m.el.textContent).toContain('No tienes permiso para ver lo que se debe a proveedores');
+    expect(m.el.textContent).toContain('No tiene permiso para ver lo que se debe a proveedores');
     m.ctl.expectNone((r) => r.url.startsWith(`${FIN}/por-pagar`));
   });
 
@@ -175,7 +175,7 @@ describe('Por pagar y vencimientos (IT-405; SPEC-FIN-002 §5.2, US-FIN-011)', ()
     escribir(campoPorEtiqueta(m.el, 'Programado hasta'), '2026-13-45');
     await m.esperar();
     m.ctl.expectNone((r) => r.url.startsWith(`${FIN}/por-pagar`));
-    expect(m.el.textContent).toContain('Escribe una fecha real');
+    expect(m.el.textContent).toContain('Escriba una fecha real');
   });
 
   it('el detalle muestra las aplicaciones y programar manda solo fechaProgramada y version, con Idempotency-Key', async () => {
@@ -219,7 +219,34 @@ describe('Por pagar y vencimientos (IT-405; SPEC-FIN-002 §5.2, US-FIN-011)', ()
     (panel().querySelector('[data-guardar]') as HTMLButtonElement).click();
     await m.esperar();
     m.ctl.expectNone(`${FIN}/por-pagar/dp-1/programacion`);
-    expect(panel().textContent).toContain('Escribe una fecha real');
+    expect(panel().textContent).toContain('Escriba una fecha real');
+  });
+
+  it('AC-1306-1: la fecha programada tiene calendario; una fecha imposible no se guarda y el calendario la pone', async () => {
+    const m = await conLista();
+    await abrirPrimero(m);
+    const cal = panel().querySelector('input[data-calendario]') as HTMLInputElement | null;
+    expect(cal).not.toBeNull();
+    expect(cal?.type).toBe('date');
+    escribir(campoPorEtiqueta(panel(), 'Fecha de pago programada'), '2026-02-30');
+    (panel().querySelector('[data-guardar]') as HTMLButtonElement).click();
+    await m.esperar();
+    m.ctl.expectNone(`${FIN}/por-pagar/dp-1/programacion`);
+    expect(panel().textContent).toContain(
+      'Escriba una fecha real con el formato AAAA-MM-DD, por ejemplo 2026-12-31.',
+    );
+    // Elegida en el calendario, la fecha queda escrita en el campo y se guarda.
+    cal!.value = '2026-12-31';
+    cal!.dispatchEvent(new Event('change'));
+    await m.esperar();
+    expect(campoPorEtiqueta(panel(), 'Fecha de pago programada')?.value).toBe('2026-12-31');
+    (panel().querySelector('[data-guardar]') as HTMLButtonElement).click();
+    await m.esperar();
+    expect(m.ctl.expectOne(`${FIN}/por-pagar/dp-1/programacion`).request.body).toEqual({
+      fechaProgramada: '2026-12-31',
+      version: 3,
+    });
+    m.ctl.match(() => true);
   });
 
   it('con solo fin.cxp.consultar el detalle no ofrece programar', async () => {
@@ -270,6 +297,9 @@ describe('Por pagar y vencimientos (IT-405; SPEC-FIN-002 §5.2, US-FIN-011)', ()
     await m.esperar();
     expect(panel().querySelector('[data-por-confirmar]')).not.toBeNull();
     expect(campoPorEtiqueta(panel(), 'Fecha de pago programada')?.disabled).toBe(true);
+    expect((panel().querySelector('input[data-calendario]') as HTMLInputElement).disabled).toBe(
+      true,
+    );
     boton(panel(), 'Reintentar')?.click();
     await m.esperar();
     const q2 = m.ctl.expectOne(`${FIN}/por-pagar/dp-1/programacion`);

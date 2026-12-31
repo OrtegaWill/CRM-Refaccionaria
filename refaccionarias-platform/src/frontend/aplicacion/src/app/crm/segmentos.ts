@@ -49,7 +49,7 @@ import { SegmentoTerceros, type DatosDeSegmentoTerceros } from './segmento-terce
       </header>
 
       @if (!puedeVer()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para ver los segmentos">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para ver los segmentos">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else if (error(); as e) {

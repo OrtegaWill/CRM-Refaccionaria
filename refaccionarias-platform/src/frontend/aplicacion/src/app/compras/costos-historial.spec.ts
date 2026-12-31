@@ -58,7 +58,7 @@ describe('Historial de costos (IT-038; SPEC-COM-001 §5.1, FR-COM-010)', () => {
 
   it('criterio 3: sin cat.costo.consultar no se pide nada y la pantalla dice por qué', async () => {
     const m = await montar(['com.compra.registrar']);
-    expect(m.el.textContent).toContain('No tienes permiso para consultar costos');
+    expect(m.el.textContent).toContain('No tiene permiso para consultar costos');
     m.ctl.expectNone((r) => r.url.startsWith(`${COM}/costos-historial`));
   });
 

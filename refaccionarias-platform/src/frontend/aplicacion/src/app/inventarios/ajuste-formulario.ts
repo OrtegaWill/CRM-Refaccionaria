@@ -48,7 +48,7 @@ const CLASES: OpcionSelector<ClaseDeAjuste>[] = [
       }
       @if (!puedeBuscarConceptos()) {
         <ui-aviso tono="advertencia" data-sin-catalogo>
-          Para elegir productos necesitas el permiso de consultar el catálogo.
+          Para elegir productos necesita el permiso de consultar el catálogo.
         </ui-aviso>
       }
       <app-avisos-de-solicitud [solicitud]="solicitud" />
@@ -56,7 +56,7 @@ const CLASES: OpcionSelector<ClaseDeAjuste>[] = [
       <app-selector-almacen etiqueta="Almacén" [error]="errorAlmacen()" [(valor)]="almacen" />
       <ui-selector
         etiqueta="Motivo"
-        marcador="Elige un motivo"
+        marcador="Elija un motivo"
         [opciones]="motivos.opciones()"
         [error]="errorMotivo()"
         [(valor)]="motivoId"
@@ -232,7 +232,7 @@ export class AjusteFormulario {
     this.errorLineas.set(null);
     const id = this.concepto();
     const n = aCantidad(this.cantidadTexto());
-    if (!id) this.errorLineas.set('Elige el producto.');
+    if (!id) this.errorLineas.set('Elija el producto.');
     if (n === null || !esMayor(n, 0)) {
       this.errorLinea.set(
         errorDeCantidad(this.cantidadTexto(), 'La cantidad debe ser mayor que cero.'),
@@ -262,7 +262,7 @@ export class AjusteFormulario {
     try {
       texto = await this.conceptos.etiqueta(id);
     } catch {
-      this.errorLinea.set('No se pudo agregar el producto. Inténtalo de nuevo.');
+      this.errorLinea.set('No se pudo agregar el producto. Inténtelo de nuevo.');
       return;
     } finally {
       this.agregando.set(false);
@@ -314,13 +314,13 @@ export class AjusteFormulario {
     const clase = this.clase();
     const almacenId = this.almacen();
     const motivoId = this.motivoId();
-    this.errorAlmacen.set(almacenId ? null : 'Elige el almacén.');
-    this.errorMotivo.set(motivoId ? null : 'Elige un motivo.');
-    this.errorLineas.set(this.lineas().length ? null : 'Agrega al menos una línea.');
+    this.errorAlmacen.set(almacenId ? null : 'Elija el almacén.');
+    this.errorMotivo.set(motivoId ? null : 'Elija un motivo.');
+    this.errorLineas.set(this.lineas().length ? null : 'Agregue al menos una línea.');
     const sinAgregar = this.concepto() !== null;
     if (sinAgregar)
       this.errorLineas.set(
-        'Hay un producto elegido sin agregar: agrégalo o quítalo antes de solicitar.',
+        'Hay un producto elegido sin agregar: agréguelo o quítelo antes de solicitar.',
       );
     if (!clase || !almacenId || !motivoId || this.lineas().length === 0 || sinAgregar) return;
     const obs = this.observaciones().trim();

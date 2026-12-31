@@ -161,8 +161,8 @@ public sealed class MovimientosPorDocumento(IContextoOperacion contexto, Comando
         }
 
         var original = await sql.PrimeroAsync(
-            "SELECT concepto_id, almacen_id, sentido, cantidad, costo_unitario FROM inv_movimiento WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
-            l => new Original(l.GetGuid(0), l.GetGuid(1), l.GetInt32(2), l.GetDecimal(3), l.GetDecimal(4)),
+            "SELECT concepto_id, almacen_id, sentido, cantidad, costo_unitario, tipo FROM inv_movimiento WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+            l => new Original(l.GetGuid(0), l.GetGuid(1), l.GetInt32(2), l.GetDecimal(3), l.GetDecimal(4), l.GetString(5)),
             cancelacion, ("@id", movimientoOriginalId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
         if (original is null)
         {
@@ -172,6 +172,11 @@ public sealed class MovimientosPorDocumento(IContextoOperacion contexto, Comando
         if (sentido != -original.Sentido)
         {
             return Resultado.Fallo<ResultadoMovimiento>(ErroresInventarios.DatoInvalido("tipo", "Un movimiento se compensa con uno de sentido contrario."));
+        }
+
+        if (!TiposDeMovimiento.CompensaA(original.Tipo, tipo!))
+        {
+            return Resultado.Fallo<ResultadoMovimiento>(ErroresInventarios.DatoInvalido("tipo", $"Un movimiento «{original.Tipo}» no se compensa con «{tipo}»."));
         }
 
         var unidad = libro.Nueva(actor);
@@ -283,7 +288,7 @@ public sealed class MovimientosPorDocumento(IContextoOperacion contexto, Comando
 
     private sealed record Previo(Guid Id, Guid? CompensaAId, Guid AlmacenId, decimal Cantidad, int Sentido, decimal Costo, decimal Existencia, decimal Promedio);
 
-    private sealed record Original(Guid ConceptoId, Guid AlmacenId, int Sentido, decimal Cantidad, decimal Costo);
+    private sealed record Original(Guid ConceptoId, Guid AlmacenId, int Sentido, decimal Cantidad, decimal Costo, string Tipo);
 
     internal static void ExigirTransaccion(IConexionOperacion operacion)
     {

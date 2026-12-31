@@ -73,7 +73,7 @@ type FiltroDeRol = 'todos' | RolDeTercero;
       </header>
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para consultar terceros">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para consultar terceros">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -124,7 +124,7 @@ type FiltroDeRol = 'todos' | RolDeTercero;
               [cargando]="cargando()"
               [tituloVacio]="hayFiltro() ? 'Ningún tercero coincide' : 'Todavía no hay terceros'"
               [descripcionVacio]="
-                hayFiltro() ? 'Cambia la búsqueda o el filtro.' : 'Crea el primero para empezar.'
+                hayFiltro() ? 'Cambie la búsqueda o el filtro.' : 'Cree el primero para empezar.'
               "
               [varianteVacio]="hayFiltro() ? 'sin-resultados' : 'sin-datos'"
               [accionVacio]="hayFiltro() ? 'Quitar filtros' : 'Nuevo tercero'"

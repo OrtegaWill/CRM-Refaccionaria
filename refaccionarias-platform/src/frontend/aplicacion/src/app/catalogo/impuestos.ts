@@ -55,7 +55,7 @@ import { ImpuestoFormulario } from './impuesto-formulario';
         }
       </header>
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para consultar el catálogo">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para consultar el catálogo">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -77,7 +77,7 @@ import { ImpuestoFormulario } from './impuesto-formulario';
               [claveFila]="claveFila"
               [cargando]="cargando()"
               tituloVacio="Todavía no hay impuestos"
-              descripcionVacio="Las claves y tasas reales son del negocio: crea el primero cuando las tengas."
+              descripcionVacio="Las claves y tasas reales son del negocio: cree el primero cuando las tenga."
               varianteVacio="sin-datos"
               accionVacio="Nuevo impuesto"
               (accionVacioElegida)="abrir(null)"

@@ -75,10 +75,10 @@ const oSinMaximo = (n: number | null) => (n === null ? 'Sin máximo definido' : 
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para ver la sugerencia de compra"
+      tituloSinPermiso="No tiene permiso para ver la sugerencia de compra"
       [revision]="almacen() ?? ''"
       tituloVacio="Ningún producto necesita resurtido"
-      descripcionVacio="Aparecen los productos con disponible menor o igual a su punto de reorden; define los puntos en Inventarios, Mínimos y máximos."
+      descripcionVacio="Aparecen los productos con disponible menor o igual a su punto de reorden; defina los puntos en Inventarios, Mínimos y máximos."
       elementos="productos"
     >
       @if (veAlmacenes()) {

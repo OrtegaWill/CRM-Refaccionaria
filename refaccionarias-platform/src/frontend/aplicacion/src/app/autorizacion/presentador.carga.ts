@@ -26,7 +26,7 @@ export function ofrecerVolverAPedir(injector: Injector): Promise<boolean> {
   return confirmar(injector.get(SuperposicionServicio), {
     titulo: 'La autorización ya no sirve',
     mensaje:
-      'La autorización venció, ya se usó o es de otra operación. ¿Quieres volver a pedirla para repetir la operación?',
+      'La autorización venció, ya se usó o es de otra operación. ¿Quiere volver a pedirla para repetir la operación?',
     textoConfirmar: 'Volver a pedir',
   });
 }

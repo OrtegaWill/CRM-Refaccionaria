@@ -75,7 +75,7 @@ interface Criterio {
         <h2 id="titulo-busqueda-aut">Buscar partes</h2>
       </header>
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para consultar partes">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para consultar partes">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -137,11 +137,11 @@ interface Criterio {
 
         @if (motoresOfrecidos().length > 0) {
           <ui-aviso tono="advertencia" titulo="Falta el motor" data-motor-requerido>
-            Este tipo de parte depende del motor y el vehículo elegido no lo tiene. Elige el motor
+            Este tipo de parte depende del motor y el vehículo elegido no lo tiene. Elija el motor
             para ver las partes; no se rellena con otro.
             <ui-selector
               etiqueta="Motor del vehículo"
-              marcador="Elige el motor"
+              marcador="Elija el motor"
               [opciones]="opcionesDeMotor()"
               (valorChange)="elegirMotor($event)"
             />
@@ -156,7 +156,7 @@ interface Criterio {
         @if (avisoDeMotor()) {
           <ui-aviso tono="informacion" data-aviso-motor>
             Hay tipos de parte que dependen del motor y no se muestran porque el vehículo no trae
-            motor. Elige un vehículo con motor para verlos.
+            motor. Elija un vehículo con motor para verlos.
           </ui-aviso>
         }
 
@@ -179,8 +179,8 @@ interface Criterio {
         @if (!hayCriterio()) {
           <ui-estado-vacio
             variante="sin-datos"
-            titulo="Busca una parte"
-            descripcion="Escribe un número de parte, un código de barras o el nombre de la pieza, o elige un vehículo."
+            titulo="Busque una parte"
+            descripcion="Escriba un número de parte, un código de barras o el nombre de la pieza, o elija un vehículo."
             data-inicio
           >
             <button uiBoton accion type="button" (click)="elegirVehiculo()">Elegir vehículo</button>
@@ -189,7 +189,7 @@ interface Criterio {
           <ui-estado-vacio
             variante="sin-resultados"
             titulo="Sin resultados"
-            descripcion="Prueba una de estas salidas. Si la pieza no está, cotízala: sin existencia no se promete precio ni entrega."
+            descripcion="Pruebe una de estas salidas. Si la pieza no está, cotícela: sin existencia no se promete precio ni entrega."
             data-sin-resultados
           >
             @if (vehiculo()) {

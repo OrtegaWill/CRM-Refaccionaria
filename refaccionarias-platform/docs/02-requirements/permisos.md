@@ -56,6 +56,8 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `syn.version.publicar` | S | | | | | | | | | | | |
 | `syn.estado.consultar` | S | | | | | | | | | | | |
 | `syn.version.confirmar` (local de la sucursal; DEC-284, DEC-286) | S | S | | | | | | | | | | |
+| `syn.salto_folios.solicitar` (local de la sucursal; DEC-346, DEC-348) | S | S | S | | | | | | | | | |
+| `syn.salto_folios.firmar` (local de la sucursal; DEC-346, DEC-348) | S | S | | | | | | | | | | |
 | `syn.emergencia.activar` (alcance de su sucursal; V2) | | S | | | | | | | | | | |
 | `syn.emergencia.operar` (alcance sucursal; V2) | | | | | S | | | | | | | |
 | `ter.tercero.consultar` | S | S | S | S | S | | S | S | S | S | | C |
@@ -74,6 +76,8 @@ Roles de un tercero (DEC-219 H-28 A; SPEC-TER-001 §5.1): agregar el rol «clien
 Sincronización con el central (SPEC-SYN-002 §10; SC-034, D-01): `syn.enlace.administrar`, `syn.revision.resolver`, `syn.version.publicar` y `syn.estado.consultar` los trae solo el Administrador de empresa, con alcance de empresa, igual que `syn.dispositivo.administrar`. Los roles del portal se agregan con SPEC-SYN-003.
 
 Confirmación de versiones en la sucursal (DEC-284; SPEC-SYN-002 §8.5 y SPEC-SYN-003 §8.8): `syn.version.confirmar` (alcance sucursal) permite confirmar o rechazar una versión que quedó `en_espera` por cambiar más precios que el umbral de esa sucursal. Lo traen el Administrador de empresa y el Gerente de sucursal (DEC-286; la fila de la tabla lo marca y la prueba de arquitectura AC_IT053_4 lo exige). Portal (DEC-282, DEC-284): editan la política de precios quienes tienen `cat.precio.administrar` con alcance de empresa y publican quienes tienen `syn.version.publicar`; hoy los dos son solo del Administrador de empresa. Un precio bajo el costo lo autoriza quien tiene `cat.precio.autorizar` con alcance de empresa, con motivo y segundo factor (puede ser la misma persona). Administrar PCs desde el portal usa `syn.dispositivo.administrar` (DEC-280, DEC-281), pero dar de alta, reactivar y reasignar es solo del rol de Administrador de empresa; el Gerente de sucursal sigue solo con suspender y consultar (DEC-283, O1).
+
+Firma del salto de folios de una restauración (DEC-346, DEC-348; SPEC-SYN-002 §8.9): `syn.salto_folios.solicitar` (Administrador de empresa, Gerente de sucursal y Supervisor) permite ver los saltos propuestos y pedir la firma; `syn.salto_folios.firmar` (Administrador de empresa y Gerente de sucursal) la da. Ambos son locales, sin límite y sin alcance de empresa. Quien solicita no firma, aunque la empresa permita la autoautorización.
 
 Modo emergencia, V2 (SC-036; DEC-243, ADR-015 punto 2 y 6, SPEC-SYN-005 §9): `syn.emergencia.activar` (abrir y pedir el cierre desde el portal, con segundo factor) lo trae el Gerente de sucursal con alcance de su sucursal (DV2-09 = A); `syn.emergencia.operar` lo trae el Cajero, con alcance sucursal, y solo opera quien además tiene dada de alta su credencial de emergencia propia (DV2-06 = B). Qué otros roles los llevan, incluido quien autoriza una excepción en emergencia (ADR-015 punto 4), no lo fijan ADR ni SPEC: pendiente de dato.
 
@@ -146,6 +150,7 @@ Precios de sucursal, V2 (SC-036; DEC-243, SPEC-CAT-002 §5 y §9): `cat.precio_s
 | `fin.credito.autorizar_excedente` | A | A | | | | | | L | | | | |
 | `fin.abono.registrar` | | S | S | | S | | | S | | | | |
 | `fin.abono.autorizar_reversa` | S | | | | | | | | | | | |
+| `fin.abono.autorizar_descuento` (descuento por liquidación del adeudo total; siempre se pide, sin tope; DEC-339) | S | S | | | | | | | | | | |
 | `fin.cxp.administrar` | S | | | | | | | S | | | | |
 | `fis.factura.emitir` | | S | S | S | S | | | S | S | | | |
 | `fis.factura.cancelar` | A | L | | | | | | S | | | | |

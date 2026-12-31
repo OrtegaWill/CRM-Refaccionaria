@@ -98,7 +98,9 @@ paso "build -warnaserror" dotnet build Plataforma.sln --configuration Release -w
 paso "format" dotnet format Plataforma.sln --verify-no-changes
 paso "unitarias" dotnet test Pruebas/Unitarias -c Release --no-build
 paso "arquitectura" dotnet test Pruebas/Arquitectura -c Release --no-build
-printf "%s\n" "$SEMAFORO_GRUPOS" | while IFS="$(printf "\t")" read -r g f; do [ -n "$g" ] || continue; paso "integracion «${g}»" dotnet test Pruebas/Integracion -c Release --no-build --filter "$f" || exit 1; done'
+i=0; printf "%s\n" "$SEMAFORO_GRUPOS" | while IFS="$(printf "\t")" read -r g f; do [ -n "$g" ] || continue; i=$((i+1)); paso "integracion «${g}»" dotnet test Pruebas/Integracion -c Release --no-build --filter "$f" --logger "trx;LogFileName=int-$i.trx" --results-directory /tmp/trx || exit 1; done || exit 1
+# IT-1175: dotnet test sale 0 si el filtro no empareja nada; se suman las ejecutadas de los .trx (no depende del idioma). Sin .trx cuenta 0.
+[ -z "$SEMAFORO_GRUPOS" ] || [ "$(cat /tmp/trx/*.trx 2>/dev/null | grep -o "<Counters [^>]*" | grep -o " executed=\"[0-9]*" | grep -o "[0-9]*$" | awk "{s+=\$1} END {print s+0}")" -gt 0 ] || exit 6'
     # IT-890: la cadena viaja en un archivo temporal 600 montado de solo lectura (no en -e: «docker inspect» la mostraría); se borra en el trap.
     # IT-891 punto 2: restos de un «kill -9» anterior (archivos de cadena de más de 1 hora) se barren; los contenedores ajenos solo se avisan, nunca se tocan.
     cfile=$(umask 077; mktemp "$tmp/cadena.XXXXXX") || { echo "NO VERIFICADO: no pude crear el archivo temporal"; exit 5; }
@@ -119,6 +121,7 @@ printf "%s\n" "$SEMAFORO_GRUPOS" | while IFS="$(printf "\t")" read -r g f; do [ 
     wait "$lg" 2>/dev/null; lg=''; rm -f "$cfile" "$cfile.rc"
     grep -aE '^(OK|FALLA) ' "$sal" | sed 's/^OK /  ok    /; s/^FALLA /  FALLA /'
     [ "$r" != 5 ] || { grep -a 'NO VERIFICADO' "$sal" | tail -1; exit 5; }
+    [ "$r" != 6 ] || exit 6
     [ "$r" = 0 ] || { ! grep -aq 'is full' "$sal" || { echo "NO VERIFICADO: MySQL de pruebas lleno (la prueba falló con «table is full»)"; exit 5; }; echo "  (detalle: $sal)"; grep -aE '\[FAIL\]|error (CS|CA|IDE)|Failed |Con error' "$sal" | tail -8 | cut -c1-240; exit 1; }
   fi
   if [ "$hacer_pantallas" = 1 ]; then
@@ -203,5 +206,6 @@ case $r in
   75) echo "NO ES MOMENTO: sin turno de pesado.sh; vuelve a correr (no es PASA ni NO PASA)"; exit 4 ;;
   5) echo "NO VERIFICADO: faltan requisitos (código 5); lee arriba. No es PASA ni NO PASA"; exit 5 ;;
   2) echo "NO VERIFICADO: uso o clasificación inválidos (código 2); lee arriba"; exit 2 ;;
+  6) echo "NO PASA: no corrió ninguna prueba de integración (el filtro no empareja ninguna); usa 'FullyQualifiedName~Clase' · detalle en $sal"; exit 1 ;;
   *) echo "NO PASA: falló una comprobación; detalle en $sal"; exit 1 ;;
 esac

@@ -465,7 +465,7 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
       );
     await m.listo();
     expect(m.raiz().querySelector('[data-error-lista]')?.textContent).toContain(
-      'No tienes permiso para ver esta lista.',
+      'No tiene permiso para ver esta lista.',
     );
     expect(m.raiz().querySelector('[data-sin-filas]')).toBeNull();
   });
@@ -511,7 +511,7 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
       m.raiz().querySelector<HTMLInputElement>('[data-dialogo] input[type="password"]')!;
     await m.enviar();
     m.ctl.expectNone(`${CRED}/usr-1`);
-    expect(m.dialogo()?.textContent).toContain('Escribe la contraseña de emergencia.');
+    expect(m.dialogo()?.textContent).toContain('Escriba la contraseña de emergencia.');
     clave().value = 'corta';
     clave().dispatchEvent(new Event('input'));
     await m.enviar();
@@ -571,7 +571,7 @@ describe('Portal: emergencia (IT-679c; SPEC-SYN-005 §5 bis propuesto)', () => {
     clave!.dispatchEvent(new Event('input'));
     await m.enviar();
     m.ctl.expectNone((x) => x.url.startsWith(`${CRED}/`));
-    expect(m.dialogo()?.textContent).toContain('Escribe el identificador del usuario.');
+    expect(m.dialogo()?.textContent).toContain('Escriba el identificador del usuario.');
     usuario!.value = 'a1b2c3d4-0000-4000-8000-000000000077';
     usuario!.dispatchEvent(new Event('input'));
     await m.enviar();

@@ -249,7 +249,7 @@ public sealed class SustituirLinea(
             await EscrituraDePresupuesto.GuardarCalculoAsync(sql, actor, borrador.Id, todo.Valor, ahora, ct);
         }
 
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         if (creado is not null)
         {
             dominio.Registrar("presupuesto_creado", new ContextoDeCambio(
@@ -335,7 +335,8 @@ public sealed class SustituirLinea(
     /// <summary>Crea el complementario en borrador que recibe la sustituta (SPEC-TAL-002 §6.1 punto 4): enciende <c>complementario_pendiente</c> y no cambia el estado de la orden.</summary>
     private async Task<FilaPresupuesto> CrearComplementarioAsync(Actor actor, Guid ordenId, Guid presupuestoId, CalculoDePrecios forma, DateTimeOffset ahora, CancellationToken ct)
     {
-        var numero = (int)await sql.ContarAsync("SELECT COALESCE(MAX(version_numero), 0) + 1 FROM tal_presupuesto WHERE orden_id = @o", ct, ("@o", ordenId));
+        var numero = (int)await sql.ContarAsync(
+            "SELECT COALESCE(MAX(version_numero), 0) + 1 FROM tal_presupuesto WHERE orden_id = @o AND empresa_id = @e AND sucursal_id = @s", ct, ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
         _ = await sql.EjecutarAsync(
             "INSERT INTO tal_presupuesto (id, empresa_id, sucursal_id, orden_id, version_numero, es_complementario, estado, moneda, precios_con_impuesto, "
             + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @o, @n, 1, 'borrador', @m, @ci, {Utiles.ValoresDeCreacion})", ct,

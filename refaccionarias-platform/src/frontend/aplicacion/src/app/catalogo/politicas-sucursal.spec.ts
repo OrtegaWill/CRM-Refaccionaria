@@ -100,7 +100,7 @@ describe('Política por sucursal (IT-600; SPEC-CAT-002 §5 y §9; US-CAT-011a)',
     f.detectChanges();
     await asentar(f);
     const el = f.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('No tienes permiso');
+    expect(el.textContent).toContain('No tiene permiso');
     expect(boton(el, 'Nueva política')).toBeNull();
     ctl.expectNone((r) => r.url.startsWith(POL));
   });

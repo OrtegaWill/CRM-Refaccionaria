@@ -186,7 +186,7 @@ describe('Reservas (IT-030; SPEC-INV-001 §5.1, FR-INV-006, BR-INV-004 y 012)', 
 
   it('sin inv.existencia.consultar no se pide nada; un error se dice como error', async () => {
     const m = await montar([]);
-    expect(m.el.textContent).toContain('No tienes permiso');
+    expect(m.el.textContent).toContain('No tiene permiso');
     m.ctl.expectNone((r) => r.url.startsWith(`${INV}/reservas`));
     limpiar();
     TestBed.resetTestingModule();

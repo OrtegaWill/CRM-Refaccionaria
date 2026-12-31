@@ -66,7 +66,7 @@ export class Contador {
     const minimo = this.minimo();
     const maximo = this.maximo();
     if (!Number.isFinite(escrito)) {
-      this.mensaje.set(`Escribe un número válido. Se conservó ${this.valor()}.`);
+      this.mensaje.set(`Escriba un número válido. Se conservó ${this.valor()}.`);
     } else if (escrito < minimo) {
       this.mensaje.set(`El mínimo es ${minimo}. Se ajustó a ${minimo}.`);
       this.fijar(minimo);

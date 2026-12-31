@@ -34,7 +34,7 @@ import {
 } from '@ui';
 import { Segmentado, Selector } from '@ui/pesados';
 import { MENSAJE_SIN_MOTIVOS } from '../compras/comun-com';
-import { capturaDeLaSesion } from '../inventarios/captura-sesion';
+import { capturaDeLaSesion, guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { mostrarFecha } from '../ter-cat/comun';
 import { abrirComprobante } from './comprobante';
 import {
@@ -94,7 +94,7 @@ const SE_RELEE = new Set([
         <ui-aviso tono="advertencia" data-recuperada>
           @switch (r.existe) {
             @case ('si') {
-              Una devolución anterior sin confirmar sí quedó registrada. No la repitas.
+              Una devolución anterior sin confirmar sí quedó registrada. No la repita.
               @if (puedeCaja() && r.pagoIds.length > 0) {
                 <button
                   uiBoton
@@ -110,7 +110,7 @@ const SE_RELEE = new Set([
               Una devolución anterior sin confirmar no quedó registrada.
             }
             @default {
-              No se pudo saber si una devolución anterior quedó registrada. No devuelvas de nuevo.
+              No se pudo saber si una devolución anterior quedó registrada. No devuelva de nuevo.
               <button uiBoton type="button" data-consultar-anterior (click)="consultarAnteriores()">
                 Consultar
               </button>
@@ -129,7 +129,7 @@ const SE_RELEE = new Set([
           data-por-confirmar
         >
           @if (op.hayEnvio) {
-            No la captures de nuevo: repite con los mismos datos o consulta.
+            No la capture de nuevo: repita con los mismos datos o consulte.
             <button
               uiBoton
               type="button"
@@ -143,7 +143,7 @@ const SE_RELEE = new Set([
               Consultar si ya se registró
             </button>
           } @else {
-            El servidor confirmó que no la recibió: puedes capturarla de nuevo.
+            El servidor confirmó que no la recibió: puede capturarla de nuevo.
           }
           @if (op.fase() === 'no-registrada') {
             <button uiBoton type="button" data-cancelar-envio (click)="op.cancelarEnvio()">
@@ -207,7 +207,7 @@ const SE_RELEE = new Set([
           }
           <ui-selector
             etiqueta="Motivo de la devolución"
-            marcador="Elige un motivo"
+            marcador="Elija un motivo"
             [opciones]="opcionesDeMotivo()"
             [deshabilitado]="op.fase() !== 'libre'"
             [(valor)]="motivoId"
@@ -306,6 +306,14 @@ export class AnticipoDetalle {
   protected readonly motivoId = signal<string | null>(null);
   protected readonly observaciones = signal('');
   protected readonly referencias = signal<Readonly<Record<string, string>>>({});
+  /**
+   * Motivo y observaciones con los que salió la última devolución registrada: tras registrarla se quedan en pantalla, pero
+   * ya no son una captura a medias (IT-1056).
+   */
+  private registradaCon: { motivoId: string | null; observaciones: string } = {
+    motivoId: null,
+    observaciones: '',
+  };
   private readonly caja = signal<PagosReembolsables | null>(null);
   private readonly formas = signal<readonly FormaDePago[]>([]);
 
@@ -357,7 +365,7 @@ export class AnticipoDetalle {
     if (t.includes(',')) return MENSAJE_COMA;
     const n = leerImporte(t);
     return n === null || !esMayor(n, 0)
-      ? 'Escribe un importe mayor que cero, con punto decimal.'
+      ? 'Escriba un importe mayor que cero, con punto decimal.'
       : (MENSAJES_ANTICIPO['ven.anticipo.saldo_insuficiente'] ?? null);
   });
 
@@ -401,7 +409,22 @@ export class AnticipoDetalle {
   );
 
   constructor() {
-    this.ref.guardia = () => this.op.fase() !== 'enviando' && this.op.fase() !== 'consultando';
+    // Una devolución a medias no se pierde sin preguntar (IT-1056, como la cancelación y el retiro).
+    guardarCierreDelPanel(
+      this.ref,
+      () =>
+        this.op.fase() !== 'libre' ||
+        this.texto().trim() !== '' ||
+        this.observaciones().trim() !== this.registradaCon.observaciones ||
+        this.motivoId() !== this.registradaCon.motivoId ||
+        Object.values(this.referencias()).some((r) => r.trim() !== ''),
+    );
+    // Mientras sale o se consulta no se cierra: la respuesta debe llegar aquí.
+    const guardia = this.ref.guardia;
+    this.ref.guardia = () =>
+      this.op.fase() !== 'enviando' &&
+      this.op.fase() !== 'consultando' &&
+      (guardia ? guardia() : true);
     capturaDeLaSesion(
       () => this.op.ocupada,
       () => this.op.descartar(),
@@ -430,7 +453,7 @@ export class AnticipoDetalle {
     return this.op.fase() === 'libre' &&
       this.motivoId() !== null &&
       !(this.referencias()[pagoId] ?? '').trim()
-      ? 'Escribe la referencia del reembolso.'
+      ? 'Escriba la referencia del reembolso.'
       : null;
   }
   protected ponerReferencia(pagoId: string, v: string): void {
@@ -528,6 +551,10 @@ export class AnticipoDetalle {
 
   private async registrada(texto: string): Promise<void> {
     this.devuelto.set(texto);
+    this.registradaCon = {
+      motivoId: this.motivoId(),
+      observaciones: this.observaciones().trim(),
+    };
     this.devolucionId = uuidV7();
     this.idsDePago.clear();
     this.referencias.set({});

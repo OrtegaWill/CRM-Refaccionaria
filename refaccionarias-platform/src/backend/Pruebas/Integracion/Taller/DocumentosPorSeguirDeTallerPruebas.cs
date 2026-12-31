@@ -259,6 +259,28 @@ public sealed class DocumentosPorSeguirDeTallerPruebas(MySqlDesechable mysql) : 
     }
 
     [Fact(Timeout = 240_000)]
+    public async Task BR_CORE_001_BR_CORE_002_los_cierres_no_cuentan_autorizaciones_ni_presupuestos_de_otra_sucursal()
+    {
+        using var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var s = await SiembraAsync(e);
+        var orden = await s.OrdenAsync("entregada");
+        var version = await s.VersionAsync(orden, 1, "autorizado", "2030-06-30");
+        _ = await s.AutorizacionAsync(orden, version, "total", "2030-06-10 18:00:00");
+
+        // Una autorización de otra sucursal sobre la versión propia no es una conversión más.
+        _ = await s.AutorizacionAsync(orden, version, "total", "2030-06-11 18:00:00", sucursal: EscenarioDeSesion.OtraSucursalId);
+
+        // Una autorización de la sucursal sobre una versión de otra sucursal no se cuenta: la versión no es de aquí.
+        var ajena = await s.OrdenAsync("entregada", sucursal: EscenarioDeSesion.OtraSucursalId);
+        var versionAjena = await s.VersionAsync(ajena, 1, "rechazado", "2030-06-30", sucursal: EscenarioDeSesion.OtraSucursalId);
+        _ = await s.AutorizacionAsync(ajena, versionAjena, "rechazo", "2030-06-12 18:00:00");
+
+        var junio = new PeriodoDeCierres(
+            new DateOnly(2030, 6, 1), new DateOnly(2030, 6, 30), new DateTimeOffset(2030, 6, 1, 6, 0, 0, TimeSpan.Zero), new DateTimeOffset(2030, 7, 1, 6, 0, 0, TimeSpan.Zero), new DateOnly(2030, 7, 5));
+        Assert.Equal(new CierresDeDocumentos(1, 0, 0), await FuenteAsync(e, "tal.presupuesto", f => f.CierresAsync(Alcance(), junio, CancellationToken.None)));
+    }
+
+    [Fact(Timeout = 240_000)]
     public async Task PA_5_US_CRM_004_recomendaciones_pendientes_de_cualquier_estado_de_orden_sin_las_atendidas_ni_descartadas()
     {
         using var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto);

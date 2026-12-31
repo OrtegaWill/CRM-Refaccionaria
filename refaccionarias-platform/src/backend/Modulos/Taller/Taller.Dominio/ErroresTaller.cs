@@ -511,7 +511,7 @@ public static class ErroresTaller
 
     /// <summary>El reingreso pasa de <c>consumida − cobrada + devuelta</c>: lo cobrado vuelve primero por una devolución en VEN. <c>maximo</c> va al nivel del error.</summary>
     public static ErrorRegla ReingresoMayorQueLoDevuelto(decimal maximo) =>
-        new(ReingresoSinDevolucion, "Primero registra la devolución en ventas.", [new DetalleError("cantidad", "Excede lo que puede reingresar.")])
+        new(ReingresoSinDevolucion, "Primero registre la devolución en ventas.", [new DetalleError("cantidad", "Excede lo que puede reingresar.")])
         {
             Datos = new Dictionary<string, object?> { ["maximo"] = maximo },
         };

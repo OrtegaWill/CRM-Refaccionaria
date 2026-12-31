@@ -34,20 +34,20 @@ export function presentarCompatibilidad(c: Compatibilidad): PresentacionDeCompat
       return {
         texto: 'Verificar',
         tono: 'advertencia',
-        ayuda: 'Aplicación sin revisar: confirma que sirve antes de prometerla.',
+        ayuda: 'Aplicación sin revisar: confirme que sirve antes de prometerla.',
       };
     case 'sinAplicacion':
       return {
         texto: 'Sin aplicación',
         tono: 'peligro',
-        ayuda: 'No hay aplicación para este vehículo: no se presenta como compatible. Cotiza.',
+        ayuda: 'No hay aplicación para este vehículo: no se presenta como compatible. Cotice.',
       };
     default:
       // `sinVehiculo` o un valor que no conocemos: nunca queda en blanco ni se presenta como compatible.
       return {
         texto: 'Sin dato',
         tono: 'neutra',
-        ayuda: 'No hay dato de compatibilidad: elige un vehículo para evaluarla.',
+        ayuda: 'No hay dato de compatibilidad: elija un vehículo para evaluarla.',
       };
   }
 }

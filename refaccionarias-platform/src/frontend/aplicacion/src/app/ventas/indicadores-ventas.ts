@@ -98,7 +98,7 @@ export class IndicadoresVentas {
     const neta = numero(r.valor.totales['ventaNeta']);
     this.poner({
       id: 'vendido',
-      titulo: todas ? 'Vendido hoy' : 'Tus ventas de hoy',
+      titulo: todas ? 'Vendido hoy' : 'Sus ventas de hoy',
       cifra: formatearImporte(neta, r.valor.moneda),
       nota: plural(n, 'venta', 'ventas'),
       acento: true,

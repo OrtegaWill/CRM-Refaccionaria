@@ -81,7 +81,7 @@ describe('Productos por proveedor (IT-116; SPEC-COM-001 §5.1, FR-COM-001)', () 
 
   it('sin com.compra.registrar no pide nada y lo dice', async () => {
     const m = await montar(['cat.costo.consultar']);
-    expect(m.el.textContent).toContain('No tienes permiso para ver los productos por proveedor');
+    expect(m.el.textContent).toContain('No tiene permiso para ver los productos por proveedor');
     m.ctl.expectNone((r) => r.url.startsWith(BASE));
   });
 
@@ -108,8 +108,8 @@ describe('Productos por proveedor (IT-116; SPEC-COM-001 §5.1, FR-COM-001)', () 
     boton(m.el, 'Agregar producto')?.click();
     await asentar(m.f);
     await guardar(m, 'Agregar');
-    expect(panel().textContent).toContain('Elige el proveedor');
-    expect(panel().textContent).toContain('Elige el producto');
+    expect(panel().textContent).toContain('Elija el proveedor');
+    expect(panel().textContent).toContain('Elija el producto');
     m.ctl.expectNone(BASE);
     const c = componenteDe<{
       proveedorId: { set(v: string): void };

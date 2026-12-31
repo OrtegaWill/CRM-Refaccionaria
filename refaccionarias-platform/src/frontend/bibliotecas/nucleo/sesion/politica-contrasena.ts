@@ -9,7 +9,7 @@ import type { CuerpoError } from './sesion.tipos';
 export const POLITICA_CONTRASENA = { minimo: 4, maximo: 8 } as const;
 
 /** Texto de ayuda para quien escribe una contraseña nueva. */
-export const AYUDA_CONTRASENA = `De ${POLITICA_CONTRASENA.minimo} a ${POLITICA_CONTRASENA.maximo} caracteres, sin tu nombre de acceso y que no sea una contraseña común.`;
+export const AYUDA_CONTRASENA = `De ${POLITICA_CONTRASENA.minimo} a ${POLITICA_CONTRASENA.maximo} caracteres, sin su nombre de acceso y que no sea una contraseña común.`;
 
 /** Mensaje de largo fuera de la guía, o `null` si el largo está dentro. */
 export function errorDeLargoDeContrasena(contrasena: string): string | null {

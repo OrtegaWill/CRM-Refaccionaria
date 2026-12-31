@@ -30,13 +30,13 @@
 | Latido, eventos, cambios, versiones | sucursal ↔ central | la sucursal siempre llama (saliente 443); cada 60 s | `BE/…/RecepcionDelCentral.cs:19,51` (intervalo, `EnvioAutomatico=true`) |
 
 No hay certificado de cliente: la sucursal se autentica con su par de claves (desafío firmado → token de 1 h).
-La sucursal **confía en el certificado del central por el almacén del sistema operativo**; no hay opción `--ca` ni ajuste
-de certificado (`BE/Modulos/Sincronizacion/LEEME.md:12`: «`ClienteDelCentral` sin ajuste de certificado»).
+La sucursal **confía en el certificado del central por el almacén del sistema operativo** y, con un central en red local, **solo por la autoridad que se guarda con `confiar-central.sh`** (IT-1262; sin opción `--ca` ni ajuste
+de certificado en el cliente (`BE/Modulos/Sincronizacion/LEEME.md:12`: «`ClienteDelCentral` sin ajuste de certificado»)).
 
 ## 2. Requisitos previos
 
-1. **VPS** Ubuntu 22.04 x86_64 con systemd, bibliotecas `libaio1` y `libnuma1` (el instalador no instala paquetes:
-   `INS/central/LEEME.md:10-13`). Puertos **80 y 443** abiertos también en el cortafuegos del proveedor del VPS.
+1. **VPS** Ubuntu 24.04 o más nuevo x86_64 con systemd, bibliotecas `libaio1t64`, `libnuma1` y `libncurses6`
+   (en Ubuntu 22.04: `libaio1`, `libnuma1` y `libncurses6`; el instalador crea el enlace `libaio.so.1`, con paquetes armados con IT-1269, pero no instala paquetes: `INS/central/LEEME.md:10-13`). Puertos **80 y 443** abiertos también en el cortafuegos del proveedor del VPS.
 2. **DNS:** un registro A de `<dominio-del-central>` → `<ip-del-vps>`, ya propagado. El instalador se niega si el dominio
    no resuelve a una IP del propio equipo (`INS/central/instalar.sh:155-157`; `lib/central.sh:75-81`). Si el VPS tiene
    la IP pública por NAT (no en la interfaz), esa comprobación falla: ver H-9.

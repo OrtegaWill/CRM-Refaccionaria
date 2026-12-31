@@ -86,9 +86,9 @@ const errorDeImporte = (t: string): string | null =>
     ? null
     : t.includes(',')
       ? MENSAJE_COMA
-      : 'Escribe un importe con dos decimales como máximo.';
+      : 'Escriba un importe con dos decimales como máximo.';
 const esCuenta = (t: string) => /^\d{0,9}$/.test(t.trim());
-const MENSAJE_CUENTA = 'Escribe un número entero.';
+const MENSAJE_CUENTA = 'Escriba un número entero.';
 
 /**
  * Saldos iniciales de cartera (IT-225; SPEC-FIN-001 §14). Asistente: plantilla, fecha de corte, archivo, **simular**,
@@ -114,7 +114,7 @@ import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-f
   ],
   template: `
     @if (sinPermiso()) {
-      <ui-estado-vacio variante="error" titulo="No tienes permiso para cargar saldos iniciales">
+      <ui-estado-vacio variante="error" titulo="No tiene permiso para cargar saldos iniciales">
         <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
       </ui-estado-vacio>
     } @else if (puedeVer()) {
@@ -124,12 +124,12 @@ import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-f
         </header>
         <p class="texto">
           Se carga lo que los clientes deben o tienen a favor en el sistema anterior, un renglón por
-          documento. Primero se simula: no se escribe nada hasta que aplicas, y se aplica todo o
-          nada.
+          documento. Primero se simula: no se escribe nada hasta que usted aplica, y se aplica todo
+          o nada.
         </p>
         @if (porConfirmar()) {
           <ui-aviso tono="advertencia" data-por-confirmar>
-            No sabemos si se aplicó. Reintenta: se vuelve a enviar exactamente lo mismo.
+            No sabemos si se aplicó. Reintente: se vuelve a enviar exactamente lo mismo.
             <button
               uiBoton
               type="button"
@@ -162,7 +162,7 @@ import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-f
           </button>
           <p class="texto">
             Solo <strong>.csv</strong> (UTF-8 o Windows-1252), hasta 5,000 filas y 5 MB por archivo.
-            No lo guardes como libro de Excel (.xlsx).
+            No lo guarde como libro de Excel (.xlsx).
           </p>
           <table class="tabla-simple" aria-label="Columnas de la plantilla" data-columnas>
             <thead>
@@ -241,7 +241,7 @@ import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-f
           >
             <h3 id="titulo-totales">Totales de control</h3>
             <p class="texto">
-              Escribe los totales que da el reporte del sistema anterior a la fecha de corte. Deben
+              Escriba los totales que da el reporte del sistema anterior a la fecha de corte. Deben
               coincidir al centavo con el archivo; los compara el servidor.
             </p>
             <ui-campo
@@ -282,7 +282,7 @@ import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-f
           </form>
         } @else if (archivo()) {
           <p class="ayuda" data-ayuda-simulacion>
-            Para aplicar, primero simula este archivo con esta fecha de corte, sin errores.
+            Para aplicar, primero simule este archivo con esta fecha de corte, sin errores.
           </p>
         }
       </section>
@@ -515,7 +515,7 @@ export class SaldosIniciales {
     const a = this.archivo();
     if (!a || this.bloqueado()) return;
     const fecha = this.fechaCorte().trim();
-    this.errorFecha.set(esFecha(fecha) ? null : 'Escribe la fecha de corte como AAAA-MM-DD.');
+    this.errorFecha.set(esFecha(fecha) ? null : 'Escriba la fecha de corte como AAAA-MM-DD.');
     if (this.errorFecha()) return;
     this.reiniciar();
     this.ocupado.set(true);

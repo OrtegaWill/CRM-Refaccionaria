@@ -56,17 +56,17 @@ const TITULO_RESULTADO: Readonly<Record<EstadoDeImportacion, string>> = {
         }
       </header>
       <p class="texto" data-ayuda>
-        Elige el archivo de la plantilla y simula la carga: no se cambia nada hasta que aplicas.
+        Elija el archivo de la plantilla y simule la carga: no se cambia nada hasta que aplique.
         Aplicar es todo o nada. Una celda vacía no borra datos. Con más de
         {{ filasInmediatas }} filas la importación se procesa en segundo plano.
       </p>
       @if (!puedeEnviar()) {
         <ui-aviso tono="advertencia" data-sin-permisos>
-          Para simular o aplicar necesitas además los permisos de crear y de editar terceros.
+          Para simular o aplicar necesita además los permisos de crear y de editar terceros.
         </ui-aviso>
       } @else if (!puedeCondiciones()) {
         <ui-aviso tono="informacion" data-sin-condiciones>
-          No tienes permiso de condiciones comerciales: el archivo no puede traer valores de
+          No tiene permiso de condiciones comerciales: el archivo no puede traer valores de
           «lista_precio» a «moneda».
         </ui-aviso>
       }
@@ -152,15 +152,15 @@ const TITULO_RESULTADO: Readonly<Record<EstadoDeImportacion, string>> = {
         </div>
         @if (archivo() && !puedeAplicar()) {
           <p class="ayuda" data-ayuda-simulacion>
-            Para aplicar, primero simula este archivo sin errores.
+            Para aplicar, primero simule este archivo sin errores.
           </p>
         }
       </div>
 
       @if (porConfirmar()) {
         <ui-aviso tono="advertencia" titulo="No sabemos si el envío llegó" data-por-confirmar>
-          Reintenta el mismo envío para saber qué pasó: no se duplica. Puedes ir a otra sección y
-          volver; si recargas o cierras la sesión, revísalo en las cargas anteriores.
+          Reintente el mismo envío para saber qué pasó: no se duplica. Puede ir a otra sección y
+          volver; si recarga o cierra la sesión, revíselo en las cargas anteriores.
           <button
             uiBoton
             type="button"
@@ -174,7 +174,7 @@ const TITULO_RESULTADO: Readonly<Record<EstadoDeImportacion, string>> = {
       }
       @if (aplicando(); as a) {
         <ui-aviso tono="informacion" titulo="Aplicando la importación" data-aplicando>
-          Se están aplicando {{ a.filas }} filas. No recargues ni cierres la sesión.
+          Se están aplicando {{ a.filas }} filas. No recargue ni cierre la sesión.
           @if (a.avance !== null) {
             <span data-avance>Avance: {{ a.avance }} %.</span>
           }
@@ -184,7 +184,7 @@ const TITULO_RESULTADO: Readonly<Record<EstadoDeImportacion, string>> = {
       @if (resultado(); as r) {
         @if (r.estado === 'procesando') {
           <ui-aviso tono="informacion" titulo="Procesando en segundo plano" data-procesando>
-            Avance: {{ r.avance }} %. Se actualiza sola; también puedes consultarla después en la
+            Avance: {{ r.avance }} %. Se actualiza sola; también puede consultarla después en la
             lista de cargas.
           </ui-aviso>
         }

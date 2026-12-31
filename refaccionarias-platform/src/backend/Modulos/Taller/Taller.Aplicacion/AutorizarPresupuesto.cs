@@ -244,7 +244,7 @@ public sealed class AutorizarPresupuesto(
         var recomendaciones = await RecomendacionesAsync(actor, ordenId, [.. rechazadas.Where(l => l.SustituyeAId is null)], ahora, ct);
 
         // 6. Estado: el principal pasa a autorizada (fila 5) o rechazada (fila 6); el complementario no lo cambia y apaga su indicador. Al final, RevisarEspera.
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         var detalle = JsonSerializer.Serialize(new
         {
             autorizacionId,
@@ -437,7 +437,8 @@ public sealed class AutorizarPresupuesto(
         foreach (var l in rechazadas.Where(l => l.HallazgoId is null))
         {
             var id = identificadores.Nuevo();
-            var numero = (int)await sql.ContarAsync("SELECT COALESCE(MAX(numero), 0) + 1 FROM tal_hallazgo WHERE orden_id = @o", ct, ("@o", ordenId));
+            var numero = (int)await sql.ContarAsync(
+                "SELECT COALESCE(MAX(numero), 0) + 1 FROM tal_hallazgo WHERE orden_id = @o AND empresa_id = @e AND sucursal_id = @s", ct, ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
             _ = await sql.EjecutarAsync(
                 "INSERT INTO tal_hallazgo (id, empresa_id, sucursal_id, orden_id, numero, descripcion, gravedad, clase, origen, estado, registro_id, "
                 + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @o, @n, @d, NULL, 'recomendacion', 'rechazo', 'abierto', @u, {Utiles.ValoresDeCreacion})", ct,
@@ -482,7 +483,8 @@ public sealed class AutorizarPresupuesto(
         }
 
         var c = r.Valor.Lineas[0];
-        var numero = (int)await sql.ContarAsync("SELECT COALESCE(MAX(numero), 0) + 1 FROM tal_orden_linea WHERE orden_id = @o", ct, ("@o", orden.Id));
+        var numero = (int)await sql.ContarAsync(
+            "SELECT COALESCE(MAX(numero), 0) + 1 FROM tal_orden_linea WHERE orden_id = @o AND empresa_id = @e AND sucursal_id = @s", ct, ("@o", orden.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
         var descripcion = concepto.Nombre.Length > LineasDeOrden.DescripcionMaxima ? concepto.Nombre[..LineasDeOrden.DescripcionMaxima] : concepto.Nombre;
         _ = await sql.EjecutarAsync(
             "INSERT INTO tal_orden_linea (id, empresa_id, sucursal_id, orden_id, numero, presupuesto_id, tipo, concepto_id, libre, codigo, descripcion, unidad_clave, unidad_nombre, "
@@ -673,7 +675,7 @@ public sealed class AutorizarPresupuesto(
         var recomendaciones = await RecomendacionesAsync(actor, ordenId, [.. aRechazada.Select(id => porId[id]).Where(l => l.SustituyeAId is null)], ahora, ct);
         var necesarios = await NecesariosAsync(actor, ordenId, [.. aAutorizada.Select(id => porId[id])], ahora, ct);
 
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar("autorizacion_corregida", new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, motivo, JsonSerializer.Serialize(new
         {
             autorizacionId,

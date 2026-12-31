@@ -3,7 +3,14 @@ import type { WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
 import { violacionesAxe } from '@ui/pruebas/axe';
-import { API, asentar, conSesion, configurar, limpiar } from '../../pruebas/aplicacion';
+import {
+  API,
+  asentar,
+  conSesion,
+  configurar,
+  limpiar,
+  respuestaDeInicio,
+} from '../../pruebas/aplicacion';
 import { permisos } from '../../pruebas/ter-cat';
 import { TableroDeInicio } from './tablero-de-inicio';
 
@@ -50,9 +57,21 @@ async function esperar(
   throw new Error(`No llegó ${url}`);
 }
 
-async function montar(nombres: string[], banderas: Record<string, boolean> = BANDERAS) {
+async function montar(
+  nombres: string[],
+  banderas: Record<string, boolean> = BANDERAS,
+  modulosDeLaPc?: string[],
+) {
   const ctl = configurar([], { banderas });
-  await conSesion(ctl, permisos(...nombres));
+  if (modulosDeLaPc) {
+    const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
+    ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+    await p;
+    ctl
+      .expectOne(`${API}/core/sesiones/permisos`)
+      .flush({ permisos: permisos(...nombres), modulosDeLaPc });
+    await Promise.resolve();
+  } else await conSesion(ctl, permisos(...nombres));
   const f = TestBed.createComponent(TableroDeInicio);
   document.body.appendChild(f.nativeElement);
   f.detectChanges();
@@ -127,8 +146,16 @@ describe('Inicio, diseño 2026-12', () => {
     await new Promise<void>((ok) => setTimeout(ok, 30));
     expect(ctl.match(`${API}/core/sesiones/contexto`).length).toBe(0);
     expect(ctl.match((r) => r.url.startsWith(`${API}/rep/`)).length).toBe(0);
+    // IT-1357: detrás del cuadro no se dice «Revisando…» ni queda un aviso vivo con texto.
+    expect(f.nativeElement.textContent).not.toContain('Revisando…');
+    expect(
+      [...f.nativeElement.querySelectorAll('[aria-live]')].some((e: Element) =>
+        e.textContent?.trim(),
+      ),
+    ).toBe(false);
     cambio.set(false);
     f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Revisando…');
     (await esperar(ctl, `${API}/core/sesiones/contexto`)).flush(CONTEXTO);
     await asentar(f);
     expect(ctl.match((r) => r.url.startsWith(`${API}/rep/`)).length).toBeGreaterThan(0);
@@ -155,10 +182,17 @@ describe('Inicio, diseño 2026-12', () => {
     const ids = [...m.el.querySelectorAll('.tarjeta')].map((x) => x.getAttribute('data-atencion'));
     expect(ids).toEqual(['turno', 'cotizaciones', 'agotarse', 'vencidos']);
     expect(m.el.querySelector('[data-atencion="turno"]')?.textContent).toContain(
-      'Tu turno de Caja 1 es de otro día',
+      'Su turno de Caja 1 es de otro día',
     );
     expect(m.el.querySelector('[data-atencion="cotizaciones"]')?.textContent).toContain(
       '2 cotizaciones vencen hoy o mañana',
+    );
+    // IT-1282: los textos de las tarjetas en usted, literales.
+    expect(m.el.querySelector('[data-atencion="turno"]')?.textContent).toContain(
+      'Haga el corte para poder cobrar.',
+    );
+    expect(m.el.querySelector('[data-atencion="cotizaciones"]')?.textContent).toContain(
+      'Llame al cliente o conviértalas en venta.',
     );
   });
 
@@ -184,6 +218,38 @@ describe('Inicio, diseño 2026-12', () => {
     expect(accesos).toContain('Nueva venta');
     expect(accesos).not.toContain('Caja');
     expect(accesos.some((t) => t?.startsWith('Buscar cualquier cosa'))).toBe(true);
+  });
+
+  const DE_TALLER = ['tal.orden.consultar', 'tal.orden.consultar_todas', 'rep.taller.consultar'];
+  const accesosDe = (el: HTMLElement) =>
+    [...el.querySelectorAll('[data-accesos] .acceso')].map((x) => x.textContent?.trim());
+
+  it('AC-1123-3: control, una PC que admite `tal` pide los datos del taller y enseña su acceso', async () => {
+    const m = await montar(DE_TALLER, { ...BANDERAS, taller: true }, ['*']);
+    await esperar(m.ctl, `${API}/rep/taller`);
+    await esperar(m.ctl, `${API}/tal/tablero`);
+    expect(accesosDe(m.el)).toContain('Taller');
+  });
+
+  it('AC-1123-3: en una PC de mostrador no hay tarjeta, indicador ni acceso de taller, ni se pide nada a /tal', async () => {
+    // Los de «mostrador» (DEC-095): sin `tal`.
+    const m = await montar(DE_TALLER, { ...BANDERAS, taller: true }, [
+      'aut',
+      'cat',
+      'crm',
+      'fis',
+      'inv',
+      'rep',
+      'ter',
+      'ven',
+    ]);
+    await new Promise<void>((ok) => setTimeout(ok, 30));
+    await asentar(m.f);
+    m.ctl.expectNone((r) => r.url.startsWith(`${API}/tal`));
+    m.ctl.expectNone(`${API}/rep/taller`);
+    expect(m.el.querySelector('[data-indicador]')).toBeNull();
+    expect(m.el.querySelector('[data-atencion="entregar"]')).toBeNull();
+    expect(accesosDe(m.el)).not.toContain('Taller');
   });
 
   it('pasa axe', async () => {

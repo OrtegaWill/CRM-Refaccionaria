@@ -46,6 +46,24 @@ describe('Ubicaciones (IT-162; SPEC-INV-001 §5.1, FR-INV-001)', () => {
     return { ctl, esperar: () => asentar(f) };
   }
 
+  it('IT-1315: la tabla va dentro de .tabla-desplazable, con sus columnas y botones', async () => {
+    await abrir();
+    const tabla = panel().querySelector('table[data-ubicaciones]') as HTMLTableElement;
+    expect(tabla).not.toBeNull();
+    // El marco que se desplaza es el padre directo de la tabla y está dentro del panel (no el cuerpo del panel).
+    const marco = tabla.parentElement as HTMLElement;
+    expect(marco.classList.contains('tabla-desplazable')).toBe(true);
+    expect(panel().contains(marco)).toBe(true);
+    expect([...tabla.querySelectorAll('thead th')].map((th) => th.textContent?.trim())).toEqual([
+      'Clave',
+      'Nombre',
+      'Nivel',
+      'Estado',
+      'Acciones',
+    ]);
+    expect(boton(marco, 'Desactivar Zona de prueba')).not.toBeNull();
+  });
+
   for (const [caso, fallar] of [
     ['se pierde la respuesta', { red: true }],
     ['choca la versión', { red: false }],

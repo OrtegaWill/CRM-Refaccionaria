@@ -78,13 +78,13 @@ const MODOS = [
     >
       @if (!puedeCapturar()) {
         <ui-aviso tono="advertencia" data-sin-costo>
-          Para capturar una compra necesitas el permiso de consultar costos: el costo de cada
+          Para capturar una compra necesita el permiso de consultar costos: el costo de cada
           producto es parte de la compra.
         </ui-aviso>
       } @else {
         @if (!puedeBuscarConceptos()) {
           <ui-aviso tono="advertencia" data-sin-catalogo>
-            Para elegir productos necesitas el permiso de consultar el catálogo.
+            Para elegir productos necesita el permiso de consultar el catálogo.
           </ui-aviso>
         }
         @if (error(); as e) {
@@ -376,7 +376,7 @@ export class CompraFormulario {
     const id = this.concepto();
     const n = aCantidad(this.cantidadTexto());
     const c = aCosto(this.costoTexto());
-    if (!id) this.errorLineas.set('Elige el producto.');
+    if (!id) this.errorLineas.set('Elija el producto.');
     if (n === null || !esMayor(n, 0)) {
       this.errorCantidad.set(
         errorDeCantidad(this.cantidadTexto(), 'La cantidad debe ser mayor que cero.'),
@@ -385,7 +385,7 @@ export class CompraFormulario {
     // El costo va de cero en adelante (SPEC-COM-001 §5.1).
     if (c === null) {
       this.errorCosto.set(
-        errorDeCantidad(this.costoTexto(), 'Escribe el costo con punto decimal (puede ser cero).'),
+        errorDeCantidad(this.costoTexto(), 'Escriba el costo con punto decimal (puede ser cero).'),
       );
     }
     if (!id || n === null || !esMayor(n, 0) || c === null) return;
@@ -438,7 +438,7 @@ export class CompraFormulario {
       const r = rt === '' ? 0 : aCantidad(rt);
       const d = dt === '' ? 0 : aCantidad(dt);
       if (r === null || d === null)
-        return errorDeCantidad(`${rt}${dt}`, `Revisa las cantidades de ${l.texto}.`);
+        return errorDeCantidad(`${rt}${dt}`, `Revise las cantidades de ${l.texto}.`);
       if (esIgual(r, 0) && esIgual(d, 0)) continue;
       let recepcionLineaId = this.recepcionLineaIds.get(l.lineaId);
       if (!recepcionLineaId) this.recepcionLineaIds.set(l.lineaId, (recepcionLineaId = uuidV7()));
@@ -450,7 +450,7 @@ export class CompraFormulario {
       });
     }
     return lineas.length === 0
-      ? 'Captura al menos una pieza recibida o dañada, o elige solo registrar la compra.'
+      ? 'Capture al menos una pieza recibida o dañada, o elija solo registrar la compra.'
       : { recepcionId: this.recepcionId, lineas };
   }
 
@@ -463,14 +463,14 @@ export class CompraFormulario {
     const proveedor = this.proveedorId();
     const documento = this.documento().trim();
     const fecha = this.fecha().trim();
-    this.errorProveedor.set(proveedor ? null : 'Elige el proveedor.');
-    this.errorDocumento.set(documento ? null : 'Escribe el documento del proveedor.');
-    this.errorFecha.set(!fecha || esFecha(fecha) ? null : 'Escribe la fecha como AAAA-MM-DD.');
-    this.errorLineas.set(this.lineas().length ? null : 'Agrega al menos un producto.');
+    this.errorProveedor.set(proveedor ? null : 'Elija el proveedor.');
+    this.errorDocumento.set(documento ? null : 'Escriba el documento del proveedor.');
+    this.errorFecha.set(!fecha || esFecha(fecha) ? null : 'Escriba la fecha como AAAA-MM-DD.');
+    this.errorLineas.set(this.lineas().length ? null : 'Agregue al menos un producto.');
     const sinAgregar = this.concepto() !== null;
     if (sinAgregar)
       this.errorLineas.set(
-        'Hay un producto elegido sin agregar: agrégalo o quítalo antes de registrar.',
+        'Hay un producto elegido sin agregar: agréguelo o quítelo antes de registrar.',
       );
     if (!proveedor || !documento || this.errorFecha() || this.lineas().length === 0 || sinAgregar)
       return;

@@ -24,6 +24,7 @@ import {
 } from '@ui';
 import { Selector } from '@ui/pesados';
 import { operacionEnDialogo } from '@ui/superposicion/operacion-en-dialogo';
+import { CampoFecha } from '../administracion/compartido/campo-fecha';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import { SelectorTercero } from '../compras/selector-tercero';
 import { aFechaIso } from '../ter-cat/comun';
@@ -38,7 +39,7 @@ import {
   importeFin,
 } from './comun-fin';
 
-const MENSAJE_FECHA = 'Escribe una fecha real con el formato AAAA-MM-DD, por ejemplo 2026-12-31.';
+const MENSAJE_FECHA = 'Escriba una fecha real con el formato AAAA-MM-DD, por ejemplo 2026-12-31.';
 type Escritura = ResultadoApi<PagoProveedor>;
 
 /**
@@ -49,7 +50,7 @@ type Escritura = ResultadoApi<PagoProveedor>;
  */
 @Component({
   selector: 'app-pago-proveedor-formulario',
-  imports: [Aviso, Boton, Campo, Selector, SelectorTercero],
+  imports: [Aviso, Boton, Campo, CampoFecha, Selector, SelectorTercero],
   template: `
     <form class="formulario" novalidate (submit)="guardar($event)">
       @if (error(); as e) {
@@ -62,7 +63,7 @@ type Escritura = ResultadoApi<PagoProveedor>;
       }
       @if (porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
-          No sabemos si el pago quedó registrado. Reintenta: se vuelve a enviar exactamente lo
+          No sabemos si el pago quedó registrado. Reintente: se vuelve a enviar exactamente lo
           mismo.
           <button
             uiBoton
@@ -86,7 +87,7 @@ type Escritura = ResultadoApi<PagoProveedor>;
       }
       <ui-selector
         etiqueta="Forma de pago"
-        marcador="Elige una forma de pago"
+        marcador="Elija una forma de pago"
         [opciones]="opcionesFormas()"
         [error]="errorForma()"
         [deshabilitado]="bloqueado()"
@@ -98,7 +99,7 @@ type Escritura = ResultadoApi<PagoProveedor>;
         [error]="errorImporte()"
         [deshabilitado]="bloqueado()"
       />
-      <ui-campo
+      <app-campo-fecha
         etiqueta="Fecha del pago (AAAA-MM-DD; vacía es hoy)"
         [(valor)]="fechaPago"
         [error]="errorFecha()"
@@ -130,7 +131,7 @@ type Escritura = ResultadoApi<PagoProveedor>;
           </p>
         } @else {
           <p class="texto">
-            Sin escribir nada, el pago se aplica a lo más antiguo. Para elegir, escribe cuánto va a
+            Sin escribir nada, el pago se aplica a lo más antiguo. Para elegir, escriba cuánto va a
             cada documento: la suma debe ser el importe del pago.
           </p>
           @for (d of documentos(); track d.id) {
@@ -227,7 +228,7 @@ export class PagoProveedorFormulario {
       confirmar(this.superposicion, {
         titulo: 'Pago sin confirmar',
         mensaje:
-          'El pago pudo quedar registrado. Si cierras, revisa la lista de pagos antes de repetirlo. ¿Cerrar de todos modos?',
+          'El pago pudo quedar registrado. Si cierra, revise la lista de pagos antes de repetirlo. ¿Cerrar de todos modos?',
         textoConfirmar: 'Cerrar sin confirmar',
         destructiva: true,
       }),
@@ -237,7 +238,7 @@ export class PagoProveedorFormulario {
         ? true
         : confirmar(this.superposicion, {
             titulo: 'Descartar el pago',
-            mensaje: 'Capturaste datos que no se han guardado. ¿Descartarlos?',
+            mensaje: 'Usted capturó datos que no se han guardado. ¿Descartarlos?',
             textoConfirmar: 'Descartar',
             destructiva: true,
           }),
@@ -303,8 +304,8 @@ export class PagoProveedorFormulario {
     this.error.set(null);
     this.adeudo.set(null);
     const proveedor = this.proveedorId();
-    this.errorProveedor.set(proveedor ? null : 'Elige al proveedor.');
-    this.errorForma.set(this.formaId() ? null : 'Elige la forma de pago.');
+    this.errorProveedor.set(proveedor ? null : 'Elija al proveedor.');
+    this.errorForma.set(this.formaId() ? null : 'Elija la forma de pago.');
     const texto = this.importeTexto();
     const importe = leerImporte(texto);
     this.errorImporte.set(
@@ -312,7 +313,7 @@ export class PagoProveedorFormulario {
         ? null
         : texto.includes(',')
           ? MENSAJE_COMA
-          : 'Escribe el importe en pesos, mayor que cero, con punto decimal.',
+          : 'Escriba el importe en pesos, mayor que cero, con punto decimal.',
     );
     const fecha = this.fechaPago().trim();
     this.errorFecha.set(fecha === '' || aFechaIso(fecha) !== null ? null : MENSAJE_FECHA);
@@ -326,7 +327,7 @@ export class PagoProveedorFormulario {
       if (n === null || n <= 0)
         errores[d.id] = t.includes(',')
           ? MENSAJE_COMA
-          : 'Escribe un importe mayor que cero, con punto decimal.';
+          : 'Escriba un importe mayor que cero, con punto decimal.';
       else if (esMayor(n, d.saldo))
         errores[d.id] = `No puede ser mayor que su saldo (${importeFin(d.saldo)}).`;
       else partes.push({ documentoPorPagarId: d.id, importe: n });
@@ -415,10 +416,10 @@ export class PagoProveedorFormulario {
     if (this.sesion.usuario() !== this.usuario) return;
     this.notificaciones.mostrar(
       destino === 'aplicado'
-        ? 'El pago que cerraste sí quedó registrado.'
+        ? 'El pago que usted cerró sí quedó registrado.'
         : destino === 'no-aplicado'
-          ? 'El pago que cerraste no se registró.'
-          : 'No sabemos si el pago que cerraste quedó registrado: revisa la lista.',
+          ? 'El pago que usted cerró no se registró.'
+          : 'No sabemos si el pago que usted cerró quedó registrado: revise la lista.',
     );
   }
 }

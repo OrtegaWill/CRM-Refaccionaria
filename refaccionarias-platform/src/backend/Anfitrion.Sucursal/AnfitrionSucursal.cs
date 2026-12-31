@@ -42,6 +42,14 @@ public static class AnfitrionSucursal
         // exista la correlación. Y el de la plataforma no depende de los niveles configurados para Microsoft.*.
         constructor.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
         constructor.Logging.AddFilter(RegistroDeAccesoMiddleware.Categoria, LogLevel.Information);
+        // La ficha de descarga del móvil viaja en la ruta: el ámbito RequestPath del canal la lleva en toda línea (IT-1173, NFR-OBS-04).
+        constructor.Services.AddLogging();
+        var fabricaOriginal = constructor.Services.Last(d => d.ServiceType == typeof(ILoggerFactory));
+        constructor.Services.Remove(fabricaOriginal);
+        // Y en Debug o Trace el enrutado y Kestrel la escriben en mensaje, propiedades y excepción (IT-1295).
+        constructor.Services.AddSingleton<ILoggerFactory>(sp => new FabricaDeRegistroSinFicha(new FabricaDeLineasSinFicha(
+            (ILoggerFactory)(fabricaOriginal.ImplementationFactory?.Invoke(sp)
+                ?? ActivatorUtilities.CreateInstance(sp, fabricaOriginal.ImplementationType!)))));
 
         constructor.Services.Configure<OpcionesPlataforma>(constructor.Configuration.GetSection(OpcionesPlataforma.Seccion));
         constructor.Services.AddSingleton<IReloj, RelojSistema>();

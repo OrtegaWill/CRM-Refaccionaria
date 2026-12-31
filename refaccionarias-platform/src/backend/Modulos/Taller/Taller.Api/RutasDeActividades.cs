@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
@@ -20,17 +21,19 @@ internal static class RutasDeActividades
 
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
+        var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
+        var limiteListas = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
         grupo.MapGet("/ordenes/{id:guid}/actividades", ListarAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
         grupo.MapGet("/mis-actividades", MiasAsync).ConPermiso(PermisosDeTaller.ActividadRegistrar);
-        grupo.MapPost("/ordenes/{id:guid}/actividades", CrearAsync).ConPermiso(PermisosDeTaller.ActividadRegistrar).Idempotente();
-        grupo.MapPost($"{Actividad}/iniciar", IniciarAsync).ConPermiso(PermisosDeTaller.ActividadRegistrar).Idempotente();
-        grupo.MapPost($"{Actividad}/pausar", PausarAsync).ConPermiso(PermisosDeTaller.ActividadRegistrar).Idempotente();
-        grupo.MapPost($"{Actividad}/terminar", TerminarAsync).ConPermiso(PermisosDeTaller.ActividadRegistrar).Idempotente();
-        grupo.MapPost($"{Actividad}/cancelar", CancelarAsync).ConPermiso(PermisosDeTaller.ActividadRegistrar).Idempotente();
-        grupo.MapPost($"{Actividad}/tramos/{{tramoId:guid}}/corregir", CorregirAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente();
-        grupo.MapPost("/ordenes/{id:guid}/incidencias", IncidenciaAsync).ConPermiso(PermisosDeTaller.ActividadRegistrar).Idempotente();
-        grupo.MapPost("/ordenes/{id:guid}/terminar-trabajo", TerminarTrabajoAsync).ConPermiso(PermisosDeTaller.ActividadRegistrar).Idempotente();
-        grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/cancelar", CancelarLineaAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
+        grupo.MapPost("/ordenes/{id:guid}/actividades", CrearAsync).ConPermiso(PermisosDeTaller.ActividadRegistrar).Idempotente().WithMetadata(limite);
+        grupo.MapPost($"{Actividad}/iniciar", IniciarAsync).ConPermiso(PermisosDeTaller.ActividadRegistrar).Idempotente().WithMetadata(limite);
+        grupo.MapPost($"{Actividad}/pausar", PausarAsync).ConPermiso(PermisosDeTaller.ActividadRegistrar).Idempotente().WithMetadata(limite);
+        grupo.MapPost($"{Actividad}/terminar", TerminarAsync).ConPermiso(PermisosDeTaller.ActividadRegistrar).Idempotente().WithMetadata(limite);
+        grupo.MapPost($"{Actividad}/cancelar", CancelarAsync).ConPermiso(PermisosDeTaller.ActividadRegistrar).Idempotente().WithMetadata(limite);
+        grupo.MapPost($"{Actividad}/tramos/{{tramoId:guid}}/corregir", CorregirAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/ordenes/{id:guid}/incidencias", IncidenciaAsync).ConPermiso(PermisosDeTaller.ActividadRegistrar).Idempotente().WithMetadata(limiteListas);
+        grupo.MapPost("/ordenes/{id:guid}/terminar-trabajo", TerminarTrabajoAsync).ConPermiso(PermisosDeTaller.ActividadRegistrar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/cancelar", CancelarLineaAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente().WithMetadata(limite);
     }
 
     private static async Task<IResult> ListarAsync(Guid id, HttpContext http, RegistrarActividades caso, CancellationToken ct)

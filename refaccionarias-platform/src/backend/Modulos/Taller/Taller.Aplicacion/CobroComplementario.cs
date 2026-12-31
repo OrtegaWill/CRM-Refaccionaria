@@ -227,7 +227,7 @@ public sealed partial class CierreTecnico
             Utiles.Origen(actor, ahora).Con(("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
 
         var cobradas = pedidas.Select(x => new LineaComplementariaDto(x.LineaId!.Value, x.Cantidad!.Value)).ToList();
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar(
             "cobro_complementario",
             new ContextoDeCambio(

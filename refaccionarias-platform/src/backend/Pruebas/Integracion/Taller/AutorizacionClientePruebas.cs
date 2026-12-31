@@ -186,6 +186,38 @@ public sealed class AutorizacionClientePruebas(MySqlDesechable mysql) : PruebaDe
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task AC_TAL_04_la_autorizacion_parcial_guarda_quien_autorizo_el_medio_la_hora_quien_registro_y_la_version_vista()
+    {
+        var x = await MarcoAsync();
+        using var e = x.E;
+        var primera = await e.ProductoAsync(x.T, "TAL-EVI-REF", 1234.57m, existencia: 5m);
+        var segunda = await e.ProductoAsync(x.T, "TAL-EVI-MO", 251.37m, tipo: "servicio");
+        var tercera = await e.ProductoAsync(x.T, "TAL-EVI-OTRA", 87.43m, existencia: 5m);
+        var v1 = await EnviarAsync(x, ("refaccion", primera, 2m), ("manoObra", segunda, 1m), ("refaccion", tercera, 3m));
+        var v2 = await EnviarAsync(x); // la versión 2 copia las tres líneas
+        Assert.Equal((2, 3), (v2.Version, v2.Lineas.Length));
+        Assert.NotEqual(v1.Huella, v2.Huella);
+
+        // El envío fue a las 12:00 UTC del reloj de la prueba; la respuesta del cliente llega 17 minutos después.
+        e.Reloj.Avanzar(TimeSpan.FromMinutes(17));
+        var r = await AutorizarAsync(x, v2, "parcial", [v2.Lineas[0], v2.Lineas[1]], [v2.Lineas[2]]);
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+
+        Assert.Equal(1, await e.ContarAsync("tal_autorizacion"));
+        Assert.Equal("Chofer Ficticio", await e.ConsultarEscalarAsync<string>("SELECT autorizo_nombre FROM tal_autorizacion"));
+        Assert.Equal("telefono", await e.ConsultarEscalarAsync<string>("SELECT medio FROM tal_autorizacion"));
+        Assert.Equal(new DateTime(2026, 11, 30, 12, 17, 0), await e.ConsultarEscalarAsync<DateTime>("SELECT autorizada_en FROM tal_autorizacion"));
+        Assert.Equal(1, await e.ContarAsync("tal_autorizacion", "registro_id = (SELECT id FROM core_usuario WHERE nombre_acceso = 'jefe')"));
+        Assert.Equal(1, await e.ContarAsync("tal_autorizacion", $"presupuesto_id = (SELECT id FROM tal_presupuesto WHERE version_numero = 2) AND presupuesto_huella = '{v2.Huella}'"));
+
+        Assert.Equal(3, await e.ContarAsync("tal_autorizacion_linea"));
+        foreach (var (linea, decision, cantidad) in new[] { (v2.Lineas[0], "autorizada", 2), (v2.Lineas[1], "autorizada", 1), (v2.Lineas[2], "rechazada", 0) })
+        {
+            Assert.Equal(1, await e.ContarAsync("tal_autorizacion_linea", $"orden_linea_id = UUID_TO_BIN('{linea}') AND decision = '{decision}' AND cantidad_autorizada = {cantidad}"));
+        }
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task AC_TAL_05_existencia_insuficiente_reserva_parcial_y_deja_la_orden_en_espera_con_evidencia_valida_y_sin_vencer()
     {
         var x = await MarcoAsync();

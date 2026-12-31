@@ -1,3 +1,4 @@
+using Plataforma.Anfitrion.Sucursal.Web;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
 
@@ -7,7 +8,8 @@ namespace Plataforma.Anfitrion.Sucursal.Canal;
 /// Canal de peticiones (arquitectura-core §3, SPEC-CORE-001 §6, punto 2). Toda petición pasa por aquí antes de llegar a una ruta, y
 /// el acceso que cada ruta declaró al mapearse (<c>.ConPermiso</c>, <c>.ConSesion</c> o <c>.SinSesion</c>) se evalúa en cada una:
 /// <list type="number">
-/// <item>Dispositivo: el token de la terminal debe ser de una terminal activa. Si no, 403.</item>
+/// <item>Dispositivo: con certificado de cliente en la conexión, su huella debe ser la de un equipo activo; sin él, el token de la
+/// terminal (<c>X-Dispositivo</c>) debe ser de una terminal activa. Si no, 403 (ADR-018).</item>
 /// <item>Sesión: el token de acceso debe ser válido. Si no, 401. El contexto de la operación se llena con la empresa y la sucursal
 /// de la sesión, nunca con lo que envía el cliente (BR-CORE-002).</item>
 /// <item>La terminal debe ser la de la sesión y estar en su sucursal. Si no, 403. Si lo es, queda anotada su actividad.</item>
@@ -74,7 +76,7 @@ public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
         var cancelacion = contexto.RequestAborted;
 
         // 1. Dispositivo.
-        var (dispositivo, motivo, esDeDesarrollo) = await VerificarDispositivoAsync(servicios, contexto.Request.Headers[EncabezadoDispositivo].ToString(), cancelacion);
+        var (dispositivo, motivo, esDeDesarrollo) = await VerificarDispositivoAsync(servicios, contexto, cancelacion);
         if (dispositivo is null)
         {
             return await RechazarAsync(contexto, StatusCodes.Status403Forbidden, RespuestaDeError.TipoAcceso, ErroresDeCanal.DispositivoNoAutorizado(), motivo);
@@ -139,13 +141,32 @@ public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
         HttpMethods.IsGet(contexto.Request.Method) && endpoint.Metadata.GetMetadata<MetadatoLecturaHistorica>() is not null;
 
     /// <summary>
-    /// La terminal activa que reconoce el primer verificador que la conoce; nula si falta, no se conoce o no está activa. Si se conoce y
-    /// no está activa, el motivo (<c>suspendida</c>, <c>revocada</c> o <c>no-reconocida</c>) viaja en el 403 (SPEC-SYN-001 §5). Aquí no se
-    /// registra actividad.
+    /// La terminal activa de la petición; nula si falta, no se conoce o no está activa. Si se conoce y no está activa, el motivo
+    /// (<c>suspendida</c>, <c>revocada</c> o <c>no-reconocida</c>) viaja en el 403 (SPEC-SYN-001 §5). Aquí no se registra actividad.
+    /// <list type="bullet">
+    /// <item>Con certificado en la conexión TLS solo cuenta su huella (ADR-018, decisión 5): <c>X-Dispositivo</c> se ignora, y un
+    /// certificado no registrado da <c>no-reconocida</c> aunque el encabezado traiga una PC activa del método anterior (DEC-315, P2).</item>
+    /// <item>Sin certificado, el método anterior: el primer verificador que reconoce <c>X-Dispositivo</c>.</item>
+    /// </list>
+    /// El estado se consulta en cada petición, sin caché ni el estado de la sesión.
     /// </summary>
     private static async Task<(DispositivoVerificado? Dispositivo, string? Motivo, bool EsDeDesarrollo)> VerificarDispositivoAsync(
-        IServiceProvider servicios, string token, CancellationToken cancelacion)
+        IServiceProvider servicios, HttpContext contexto, CancellationToken cancelacion)
     {
+        if (HuellaDeLaConexion.Leer(contexto) is { } huella)
+        {
+            if (servicios.GetService<IVerificadorDeEquipoPorCertificado>() is not { } porCertificado)
+            {
+                return (null, MotivosDeDispositivo.NoReconocida, false);
+            }
+
+            var equipo = await porCertificado.VerificarAsync(huella, cancelacion);
+            return equipo.Dispositivo is { Estado: EstadoDeDispositivo.Activo } activo
+                ? (activo, null, false)
+                : (null, equipo.Motivo ?? MotivosDeDispositivo.NoReconocida, false);
+        }
+
+        var token = contexto.Request.Headers[EncabezadoDispositivo].ToString();
         if (string.IsNullOrWhiteSpace(token))
         {
             return (null, null, false);

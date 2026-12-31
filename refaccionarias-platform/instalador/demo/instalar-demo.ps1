@@ -97,6 +97,8 @@ Write-Host ''
 Write-Host '== Contraseñas temporales (se muestran UNA sola vez; no se guardan en ningún archivo)'
 # El preparador usa la configuración del servicio instalado (como comando.ps1): su entorno, sin abrir red.
 $entorno = (Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\$NombreServicio" -Name Environment).Environment
+# IT-591: las variables del adaptador de CFDI Express (Fiscal-Demo) no pasan al preparador, que las rechaza (R6); en Linux tampoco le llegan.
+$entorno = @($entorno | Where-Object { -not $_.StartsWith('Plataforma__Fiscal__CfdiExpress__', [StringComparison]::Ordinal) })
 foreach ($linea in $entorno) { $i = $linea.IndexOf('='); [Environment]::SetEnvironmentVariable($linea.Substring(0, $i), $linea.Substring($i + 1), 'Process') }
 Push-Location (Join-Path $Carpeta 'servidor')
 $ErrorActionPreference = 'Continue'

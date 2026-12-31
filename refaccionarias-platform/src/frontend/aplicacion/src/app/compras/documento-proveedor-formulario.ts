@@ -73,7 +73,7 @@ const aImporte = (texto: string): number | null =>
     >
       @if (!puedeCapturar()) {
         <ui-aviso tono="advertencia" data-sin-permiso>
-          Para registrar un documento del proveedor necesitas el permiso correspondiente.
+          Para registrar un documento del proveedor necesita el permiso correspondiente.
         </ui-aviso>
       } @else {
         @if (error(); as e) {
@@ -92,7 +92,7 @@ const aImporte = (texto: string): number | null =>
             titulo="No sabemos si el documento quedó registrado"
             data-por-confirmar
           >
-            No se recibió respuesta. No lo captures de nuevo: reintenta con los mismos datos.
+            No se recibió respuesta. No lo capture de nuevo: reintente con los mismos datos.
             <button
               uiBoton
               type="button"
@@ -144,7 +144,7 @@ const aImporte = (texto: string): number | null =>
           [deshabilitado]="bloqueado()"
         />
         <ui-campo
-          etiqueta="Impuestos (escribe 0 si no hay)"
+          etiqueta="Impuestos (escriba 0 si no hay)"
           [(valor)]="impuestosTexto"
           [error]="errorImpuestos()"
           [deshabilitado]="bloqueado()"
@@ -160,7 +160,7 @@ const aImporte = (texto: string): number | null =>
             {{ tipo() === 'factura' ? 'Recepciones sin documento' : 'Devoluciones del proveedor' }}
           </h3>
           @if (!proveedorId()) {
-            <p class="ayuda" data-elige-proveedor>Elige el proveedor para ver sus orígenes.</p>
+            <p class="ayuda" data-elige-proveedor>Elija el proveedor para ver sus orígenes.</p>
           } @else if (cargandoOrigenes()) {
             <p role="status" data-cargando-origenes>Leyendo…</p>
           } @else if (fallaOrigenes(); as f) {
@@ -240,7 +240,7 @@ export class DocumentoProveedorFormulario {
       confirmar(this.superposicion, {
         titulo: 'Documento sin confirmar',
         mensaje:
-          'El documento pudo quedar registrado. Si cierras, revisa la lista antes de capturarlo otra vez.',
+          'El documento pudo quedar registrado. Si cierra, revise la lista antes de capturarlo otra vez.',
         textoConfirmar: 'Cerrar sin confirmar',
       }),
     sinRespuesta: () => this.envio.porConfirmar(),
@@ -426,18 +426,18 @@ export class DocumentoProveedorFormulario {
     const vence = this.vence().trim();
     const subtotal = this.subtotal();
     const impuestos = this.impuestos();
-    if (!proveedor) this.errorProveedor.set('Elige el proveedor.');
-    if (!folio) this.errorFolio.set('Escribe el folio del documento del proveedor.');
-    if (!esFecha(fecha)) this.errorFecha.set('Escribe la fecha como AAAA-MM-DD.');
+    if (!proveedor) this.errorProveedor.set('Elija el proveedor.');
+    if (!folio) this.errorFolio.set('Escriba el folio del documento del proveedor.');
+    if (!esFecha(fecha)) this.errorFecha.set('Escriba la fecha como AAAA-MM-DD.');
     if (tipo === 'factura' && !esFecha(vence))
-      this.errorVence.set('Escribe el vencimiento como AAAA-MM-DD.');
+      this.errorVence.set('Escriba el vencimiento como AAAA-MM-DD.');
     if (subtotal === null)
-      this.errorSubtotal.set('Escribe el subtotal con punto decimal y a lo más dos decimales.');
+      this.errorSubtotal.set('Escriba el subtotal con punto decimal y a lo más dos decimales.');
     if (impuestos === null)
-      this.errorImpuestos.set('Escribe los impuestos con punto decimal (0 si no hay).');
+      this.errorImpuestos.set('Escriba los impuestos con punto decimal (0 si no hay).');
     if (this.elegidos().size === 0)
       this.errorOrigenes.set(
-        tipo === 'factura' ? 'Elige al menos una recepción.' : 'Elige al menos una devolución.',
+        tipo === 'factura' ? 'Elija al menos una recepción.' : 'Elija al menos una devolución.',
       );
     if (
       !proveedor ||
@@ -477,7 +477,7 @@ export class DocumentoProveedorFormulario {
     // Cerrado en vuelo: la lista ya se releyó; aquí no se toca nada ni se avisa sobre otra sesión.
     if (this.operacion.soltada() || this.ref.cerrada) {
       if (this.operacion.soltada() && e.destino === 'aplicado')
-        this.notificaciones.mostrar('El documento que cerraste sí quedó registrado.');
+        this.notificaciones.mostrar('El documento que usted cerró sí quedó registrado.');
       return;
     }
     if (e.destino === 'por-confirmar') return;

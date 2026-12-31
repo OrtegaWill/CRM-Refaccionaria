@@ -359,6 +359,7 @@ public sealed class AplicacionDeCotizacionesYAnticiposEnElCentralPruebas(MySqlDe
         await VaciarCotizacionesAsync(e);
 
         var autorizacion = Guid.CreateVersion7();
+        var autorizador = Guid.Parse((await LeerAsync(e, "SELECT BIN_TO_UUID(id) FROM core_usuario LIMIT 1"))[0]);
         await AplicadoAsync(e, Con(creada, x =>
         {
             x["subtotal"] = 2000.11m;
@@ -373,7 +374,7 @@ public sealed class AplicacionDeCotizacionesYAnticiposEnElCentralPruebas(MySqlDe
             {
                 ["accion"] = "ven.descuento.autorizar",
                 ["autorizacionId"] = autorizacion.ToString(),
-                ["autorizadorId"] = autorizacion.ToString(),
+                ["autorizadorId"] = autorizador.ToString(),
                 ["heredada"] = false,
             });
         }));

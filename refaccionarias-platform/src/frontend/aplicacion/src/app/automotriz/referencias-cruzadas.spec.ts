@@ -43,7 +43,7 @@ describe('Referencias cruzadas (IT-032; SPEC-AUT-001 §5.1, BR-AUT-004)', () => 
 
   it('sin permiso lo dice y no pide nada', async () => {
     const m = await montar(['cat.producto.consultar']);
-    expect(m.el.textContent).toContain('No tienes permiso para administrar referencias cruzadas');
+    expect(m.el.textContent).toContain('No tiene permiso para administrar referencias cruzadas');
     m.ctl.expectNone((r) => r.url.startsWith(AUT));
   });
 

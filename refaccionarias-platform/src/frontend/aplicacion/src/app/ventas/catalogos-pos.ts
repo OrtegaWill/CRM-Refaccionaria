@@ -3,9 +3,9 @@ import { PosServicio } from '@nucleo/pos';
 import type { ErrorDeApi, FormaDePago, MotivoDeCaja } from '@nucleo/pos';
 
 export const MENSAJE_SIN_FORMAS_DE_PAGO =
-  'Todavía no hay formas de pago configuradas. Pide al administrador que las dé de alta en Administración, Catálogos, Formas de pago. Sin ellas no se puede cobrar.';
+  'Todavía no hay formas de pago configuradas. Pida al administrador que las dé de alta en Administración, Catálogos, Formas de pago. Sin ellas no se puede cobrar.';
 export const MENSAJE_SIN_MOTIVOS_DE_CAJA =
-  'Todavía no hay motivos de movimiento de caja configurados. Pide al administrador que los dé de alta en Administración, Catálogos, Motivos.';
+  'Todavía no hay motivos de movimiento de caja configurados. Pida al administrador que los dé de alta en Administración, Catálogos, Motivos.';
 
 /**
  * Formas de pago del catálogo de CORE (IT-033, criterio 7). Los valores son del negocio (SPEC-VEN-001, duda 9): ninguno se

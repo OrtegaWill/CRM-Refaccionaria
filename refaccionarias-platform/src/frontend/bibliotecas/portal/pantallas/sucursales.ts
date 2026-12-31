@@ -77,7 +77,7 @@ const ESTADOS: Readonly<Record<string, string>> = {
           <p>
             Código de enlace de {{ c.sucursal }} ({{
               c.enlace.modo === 'adoptar' ? 'adoptar la sucursal que ya opera' : 'sucursal nueva'
-            }}). Entrégalo al instalador ahora; al salir de esta pantalla ya no se podrá ver.
+            }}). Entréguelo al instalador ahora; al salir de esta pantalla ya no se podrá ver.
           </p>
           <p class="secreto" data-codigo>{{ c.enlace.codigo }}</p>
           <p>Vence {{ fecha(c.enlace.venceEn) }}.</p>
@@ -145,7 +145,7 @@ const ESTADOS: Readonly<Record<string, string>> = {
                 [attr.aria-describedby]="err('empresaId') ? 'portal-empresa-error' : null"
                 (change)="empresaId.set($any($event.target).value)"
               >
-                <option value="" [selected]="!empresaId()">Elige una empresa</option>
+                <option value="" [selected]="!empresaId()">Elija una empresa</option>
                 @for (e of empresas(); track e.id) {
                   <option [value]="e.id" [selected]="e.id === empresaId()">
                     {{ e.razonSocial }}
@@ -184,7 +184,7 @@ const ESTADOS: Readonly<Record<string, string>> = {
           <button uiBoton accion type="button" (click)="cargar()">Reintentar</button>
         </ui-estado-vacio>
       } @else if (sucursales().length === 0) {
-        <ui-estado-vacio titulo="No hay sucursales a tu alcance">
+        <ui-estado-vacio titulo="No hay sucursales a su alcance">
           <button uiBoton accion type="button" (click)="cargar()">Actualizar</button>
         </ui-estado-vacio>
       } @else {
@@ -356,10 +356,10 @@ export class SucursalesDelPortal {
     const nombre = this.nombre().trim();
     const zona = this.zonaHoraria().trim() || null;
     const faltan: Record<string, string> = {};
-    if (nueva && !this.empresaId()) faltan['empresaId'] = 'Elige la empresa de la sucursal.';
+    if (nueva && !this.empresaId()) faltan['empresaId'] = 'Elija la empresa de la sucursal.';
     if (nueva && !this.codigoSucursal().trim())
-      faltan['codigo'] = 'Escribe el código de la sucursal.';
-    if (!nombre) faltan['nombre'] = 'Escribe el nombre de la sucursal.';
+      faltan['codigo'] = 'Escriba el código de la sucursal.';
+    if (!nombre) faltan['nombre'] = 'Escriba el nombre de la sucursal.';
     this.errores.set(faltan);
     this.errorForm.set(null);
     if (Object.keys(faltan).length) {

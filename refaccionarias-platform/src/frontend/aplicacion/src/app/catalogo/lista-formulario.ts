@@ -70,7 +70,7 @@ export interface DatosDeFormularioDeLista {
             La empresa eligió que los precios {{ propuesta ? 'incluyen' : 'no incluyen' }} impuesto;
             se propone ese valor.
           } @else {
-            Si no lo cambias, la lista toma el valor que la empresa eligió en su primera
+            Si no lo cambia, la lista toma el valor que la empresa eligió en su primera
             configuración.
           }
         </p>
@@ -137,9 +137,9 @@ export class ListaFormulario {
     evento.preventDefault();
     if (this.ocupado()) return;
     this.error.set(null);
-    this.errorClave.set(this.l || this.clave().trim() ? null : 'Escribe la clave.');
-    this.errorNombre.set(this.nombre().trim() ? null : 'Escribe el nombre.');
-    this.errorMoneda.set(this.monedaId() ? null : 'Elige la moneda.');
+    this.errorClave.set(this.l || this.clave().trim() ? null : 'Escriba la clave.');
+    this.errorNombre.set(this.nombre().trim() ? null : 'Escriba el nombre.');
+    this.errorMoneda.set(this.monedaId() ? null : 'Elija la moneda.');
     if (this.errorClave() || this.errorNombre() || this.errorMoneda()) return;
     this.ocupado.set(true);
     let r;

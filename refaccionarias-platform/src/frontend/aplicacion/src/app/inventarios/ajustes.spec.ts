@@ -134,9 +134,9 @@ describe('Ajustes y mermas (IT-030; SPEC-INV-002 §5.1, FR-INV-010)', () => {
     (panel().querySelector('button[type="submit"]') as HTMLButtonElement).click();
     await m.esperar();
     const t = panel().textContent ?? '';
-    expect(t).toContain('Elige el almacén');
-    expect(t).toContain('Elige un motivo');
-    expect(t).toContain('Agrega al menos una línea');
+    expect(t).toContain('Elija el almacén');
+    expect(t).toContain('Elija un motivo');
+    expect(t).toContain('Agregue al menos una línea');
     m.ctl.expectNone(`${INV}/ajustes`);
   });
 
@@ -287,7 +287,7 @@ describe('Ajustes y mermas (IT-030; SPEC-INV-002 §5.1, FR-INV-010)', () => {
     limpiar();
     TestBed.resetTestingModule();
     const c = await montar(['inv.existencia.consultar']);
-    expect(c.el.textContent).toContain('No tienes permiso');
+    expect(c.el.textContent).toContain('No tiene permiso');
     c.ctl.expectNone((r) => r.url.startsWith(`${INV}/ajustes`));
   });
 

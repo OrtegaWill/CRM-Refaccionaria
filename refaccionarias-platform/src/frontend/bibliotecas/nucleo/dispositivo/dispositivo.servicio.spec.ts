@@ -362,6 +362,44 @@ describe('DispositivoServicio (IT-017, SPEC-SYN-001 §5 y §6)', () => {
     expect(servicio.estado()).toBe('activada');
   });
 
+  describe('retirarIdentidadAnterior (IT-850, criterio 8)', () => {
+    async function conIdentidad() {
+      const c = preparar();
+      c.almacen.valor = {
+        dispositivoId: 'pc-1',
+        par: await generarPar(),
+        sucursal: { id: 's1', codigo: 'MAT', nombre: 'Matriz' },
+        tipo: 'caja',
+      };
+      await c.servicio.cargar();
+      return c;
+    }
+
+    it('borra la llave del método anterior sin pedir la activación y deja de dar el id de la PC', async () => {
+      const { servicio, almacen } = await conIdentidad();
+      expect(await servicio.retirarIdentidadAnterior()).toBe(true);
+      expect(almacen.valor).toBeNull();
+      expect(servicio.dispositivoId()).toBeNull();
+      expect(servicio.requiereActivacion()).toBe(false);
+      expect(await servicio.probarPosesion()).toEqual({ ok: false, fallo: 'terminal' });
+    });
+
+    it('si no se pudo borrar, no finge nada: la identidad sigue y al cargar otra vez se lee', async () => {
+      const { servicio, almacen } = await conIdentidad();
+      const borrar = almacen.borrar;
+      almacen.borrar = async () => {
+        throw new Error('no se pudo');
+      };
+      expect(await servicio.retirarIdentidadAnterior()).toBe(false);
+      expect(servicio.dispositivoId()).toBe('pc-1');
+      almacen.borrar = borrar;
+      await servicio.cargar();
+      expect(servicio.dispositivoId()).toBe('pc-1');
+      expect(await servicio.retirarIdentidadAnterior()).toBe(true);
+      expect(almacen.valor).toBeNull();
+    });
+  });
+
   describe('describirEquipo', () => {
     it('reconoce navegador y sistema de los más comunes', () => {
       expect(

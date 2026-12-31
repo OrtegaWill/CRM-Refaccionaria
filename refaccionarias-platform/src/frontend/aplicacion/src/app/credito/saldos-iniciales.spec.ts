@@ -109,7 +109,7 @@ describe('Saldos iniciales de cartera (IT-225; SPEC-FIN-001 §14)', () => {
       'fin.abono.registrar',
       'fin.saldo_inicial.autorizar_reversa',
     ]);
-    expect(m.el.textContent).toContain('No tienes permiso para cargar saldos iniciales');
+    expect(m.el.textContent).toContain('No tiene permiso para cargar saldos iniciales');
     expect(el(m, '[data-archivo]')).toBeNull();
     expect(el(m, '[data-plantilla]')).toBeNull();
     m.ctl.expectNone((r) => r.url.startsWith(SI));
@@ -321,7 +321,7 @@ describe('Saldos iniciales de cartera (IT-225; SPEC-FIN-001 §14)', () => {
       { status: 422, statusText: 'x' },
     );
     await asentar(m.f);
-    expect(el(m, '[data-error]').textContent).toContain('Simula otra vez');
+    expect(el(m, '[data-error]').textContent).toContain('Simule otra vez');
     expect(el(m, '[data-aplicar]')).toBeNull();
   });
 

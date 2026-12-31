@@ -150,7 +150,7 @@ describe('Proveedor de timbrado (IT-433; SPEC-FIS-002 §5.2)', () => {
   it('AC-FIS-433-4: el prefijo debe ser del ambiente; vacío o equivocado no se envía y no repite la llave', async () => {
     const m = await montar(SIN_LLAVES);
     await enviar(m);
-    expect(m.el.textContent).toContain('Escribe la llave de API.');
+    expect(m.el.textContent).toContain('Escriba la llave de API.');
     escribirLlave(m, LLAVE_PRODUCCION);
     await enviar(m);
     expect(m.el.textContent).toContain('empieza con sk_test_');

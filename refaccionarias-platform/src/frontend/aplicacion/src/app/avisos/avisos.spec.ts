@@ -84,7 +84,7 @@ describe('Bandeja de avisos (IT-428; SPEC-CORE-003 §6)', () => {
     ctl.expectOne((q) => q.url === LISTA).flush({ datos: [], pagina: 1, tamano: 20, total: 0 });
     await tick();
     f.detectChanges();
-    expect(capa().querySelector('[data-vacio]')?.textContent).toContain('No tienes avisos');
+    expect(capa().querySelector('[data-vacio]')?.textContent).toContain('No tiene avisos');
   });
 
   it('marcar leído: POST con Idempotency-Key, el aviso queda leído y el contador se relee', async () => {
@@ -164,7 +164,7 @@ describe('Bandeja de avisos (IT-428; SPEC-CORE-003 §6)', () => {
       .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
     await tick();
     f.detectChanges();
-    expect(c.querySelector('[data-error]')?.textContent).toContain('No existe o no tienes acceso');
+    expect(c.querySelector('[data-error]')?.textContent).toContain('No existe o no tiene acceso');
     ctl.expectOne((q) => q.url === LISTA).flush({ datos: [], pagina: 1, tamano: 20, total: 0 });
   });
 

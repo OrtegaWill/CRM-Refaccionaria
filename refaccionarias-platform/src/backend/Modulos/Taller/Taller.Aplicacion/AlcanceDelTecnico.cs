@@ -33,7 +33,7 @@ public sealed class AlcanceDelTecnico(ComandosSql sql, IContextoOperacion contex
         }
 
         return await sql.ContarAsync(
-            $"SELECT COUNT(*) FROM tal_orden o WHERE o.id = @o AND o.id IN ({OrdenesAsignadas})", cancelacion,
+            $"SELECT COUNT(*) FROM tal_orden o WHERE o.id = @o AND o.empresa_id = @alc_e AND o.sucursal_id = @alc_s AND o.id IN ({OrdenesAsignadas})", cancelacion,
             ("@o", ordenId), ("@alc_u", sesion.UsuarioId), ("@alc_e", sesion.EmpresaId), ("@alc_s", sesion.SucursalId)) > 0;
     }
 

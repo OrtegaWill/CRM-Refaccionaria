@@ -133,7 +133,7 @@ describe('Precios de sucursal (IT-600; SPEC-CAT-002 §5, §7 a §9)', () => {
 
   it('sin lista ni concepto no consulta y lo dice', async () => {
     const m = await montar();
-    expect(m.el.textContent).toContain('Elige una lista o un concepto');
+    expect(m.el.textContent).toContain('Elija una lista o un concepto');
     m.ctl.expectNone((r) => r.url === PS);
   });
 
@@ -230,7 +230,7 @@ describe('Precios de sucursal (IT-600; SPEC-CAT-002 §5, §7 a §9)', () => {
     await asentar(m.f);
     await guardar(m);
     expect(panel().textContent).toContain('punto decimal');
-    expect(panel().textContent).toContain('Escribe el motivo');
+    expect(panel().textContent).toContain('Escriba el motivo');
     m.ctl.expectNone(PS);
   });
 

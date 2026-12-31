@@ -18,7 +18,7 @@ import type { FaseDeOperacion } from './operacion';
           [titulo]="'No sabemos si la ' + que() + ' quedó registrada'"
           data-por-confirmar
         >
-          No se recibió respuesta. No lo vuelvas a capturar: reintenta con los mismos datos o
+          No se recibió respuesta. No lo vuelva a capturar: reintente con los mismos datos o
           consulta si ya está registrada. Mientras no se confirme no se puede hacer otra cosa.
           <span class="acciones-aviso">
             @if (puedeRepetir()) {
@@ -61,7 +61,7 @@ import type { FaseDeOperacion } from './operacion';
           [titulo]="'La ' + que() + ' no quedó registrada'"
           data-no-registrada
         >
-          El servidor confirmó que no la recibió. Puedes repetirla con los mismos datos o cancelarla
+          El servidor confirmó que no la recibió. Puede repetirla con los mismos datos o cancelarla
           para volver a capturar.
           <span class="acciones-aviso">
             @if (puedeRepetir()) {
@@ -104,7 +104,7 @@ export class AvisoOperacion {
   readonly puedeRepetir = input(true);
   /** Lo que se explica cuando otra pestaña tiene algo en curso: cada módulo dice qué se duplicaría. */
   readonly textoOtraPestana = input(
-    'Termina o resuelve eso allá antes de capturar algo nuevo de esta compra: si no, la mercancía podría recibirse dos veces.',
+    'Termine o resuelva eso allá antes de capturar algo nuevo de esta compra: si no, la mercancía podría recibirse dos veces.',
   );
   readonly reintentar = output<void>();
   readonly consultar = output<void>();

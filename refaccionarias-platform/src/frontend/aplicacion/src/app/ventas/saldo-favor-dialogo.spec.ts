@@ -101,7 +101,7 @@ describe('IT-328 T3: diálogo de saldo a favor', () => {
       expect(confirmacion()?.textContent).toContain(
         'No se sabe si el saldo a favor quedó aplicado',
       );
-      expect(confirmacion()?.textContent).toContain('revisa');
+      expect(confirmacion()?.textContent).toContain('revise');
       await enConfirmacion('Cancelar');
       expect(confirmacion()).toBeNull();
       expect(m.cierres).toEqual([]);
@@ -150,7 +150,7 @@ describe('IT-328 T3: diálogo de saldo a favor', () => {
     expect(m.cierres).toEqual([false]);
   });
 
-  it('resuelta la aplicación (422), se cierra sin preguntar', async () => {
+  it('rechazada la aplicación (422): el dinero no se aplicó, así que cerrar pregunta antes de descartar el importe (IT-1055)', async () => {
     const { m, q } = await enviado();
     q.flush({ codigo: 'ven.documento.sin_saldo' }, { status: 422, statusText: 'x' });
     await esperar();
@@ -159,8 +159,123 @@ describe('IT-328 T3: diálogo de saldo a favor', () => {
     await esperar();
     m.cancelar().click();
     await esperar();
+    expect(confirmacion()?.textContent).toContain('Captura sin guardar');
+    expect(confirmacion()?.textContent).not.toContain('No se sabe');
+    await enConfirmacion('Salir y descartar');
+    expect(m.cierres).toEqual([false]);
+  });
+
+  it('rechazo sin relectura (422): Esc con el importe aún escrito pregunta y «Cancelar» lo conserva (IT-1055)', async () => {
+    const { m, q } = await enviado();
+    q.flush({ codigo: 'ven.aplicacion.importe_no_valido' }, { status: 422, statusText: 'x' });
+    await esperar();
+    capa()
+      .querySelector('.ui-dialogo')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await esperar();
+    expect(confirmacion()?.textContent).toContain('Captura sin guardar');
+    await enConfirmacion('Cancelar');
+    expect(m.cierres).toEqual([]);
+    expect(m.campo().value).toBe('80');
+  });
+
+  it('ya registrada (422): el dinero sí se aplicó y cerrar no pregunta (IT-1055)', async () => {
+    const { m, q } = await enviado();
+    q.flush({ codigo: 'ven.aplicacion.ya_registrada' }, { status: 422, statusText: 'x' });
+    await esperar();
+    m.ctl.match(`${VEN}/documentos/doc-1`).forEach((r) => r.flush(DOC));
+    m.ctl.match((r) => r.url.endsWith('/fin/saldos-favor'));
+    await esperar();
+    m.cancelar().click();
+    await esperar();
     expect(confirmacion()).toBeNull();
     expect(m.cierres).toEqual([false]);
+  });
+
+  describe('IT-1055: Esc con un importe escrito y aún no enviado pregunta antes de descartarlo', () => {
+    const esc = () =>
+      capa()
+        .querySelector('.ui-dialogo')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    it('Esc, la X y «Cancelar» preguntan «Captura sin guardar» y «Cancelar» de la pregunta conserva el importe', async () => {
+      const m = await abrir();
+      escribir(m.campo(), '80');
+      await esperar();
+      const caminos = [
+        esc,
+        () => (capa().querySelector('button[aria-label="Cerrar"]') as HTMLButtonElement).click(),
+        () => m.cancelar().click(),
+      ];
+      for (const camino of caminos) {
+        camino();
+        await esperar();
+        expect(confirmacion()?.textContent).toContain('Captura sin guardar');
+        expect(confirmacion()?.textContent).not.toContain('No se sabe');
+        await enConfirmacion('Cancelar');
+        expect(confirmacion()).toBeNull();
+        expect(m.cierres).toEqual([]);
+        expect(m.campo().value).toBe('80');
+      }
+      m.ctl.expectNone(APLICAR);
+    });
+
+    it('confirmar «Salir y descartar» cierra sin aplicar nada', async () => {
+      const m = await abrir();
+      escribir(m.campo(), '80');
+      await esperar();
+      m.cancelar().click();
+      await esperar();
+      await enConfirmacion('Salir y descartar');
+      expect(confirmacion()).toBeNull();
+      expect(m.cierres).toEqual([false]);
+      m.ctl.expectNone(APLICAR);
+    });
+
+    it('sin importe escrito, Esc cierra sin preguntar', async () => {
+      const m = await abrir();
+      escribir(m.campo(), '   ');
+      await esperar();
+      esc();
+      await esperar();
+      expect(confirmacion()).toBeNull();
+      expect(m.cierres).toHaveLength(1);
+      m.ctl.expectNone(APLICAR);
+    });
+
+    it('con la respuesta perdida sale solo la pregunta de la aplicación sin saber, nunca las dos', async () => {
+      const { m, q } = await enviado();
+      q.flush({}, { status: 503, statusText: 'x' });
+      await esperar();
+      esc();
+      await esperar();
+      expect(confirmacion()?.textContent).toContain(
+        'No se sabe si el saldo a favor quedó aplicado',
+      );
+      expect(confirmacion()?.textContent).not.toContain('Captura sin guardar');
+      await enConfirmacion('Cerrar sin saberlo');
+      expect(confirmacion()).toBeNull();
+      expect(m.cierres).toHaveLength(1);
+    });
+
+    it('ya aplicado, Esc cierra sin preguntar aunque el importe siga escrito', async () => {
+      const { m, q } = await enviado();
+      q.flush({
+        documentoId: 'doc-1',
+        folio: 'A-000777',
+        aplicado: 80,
+        saldoPorPagar: 420,
+        saldoFavorRestante: 40,
+        pagado: false,
+        version: 5,
+      });
+      await esperar();
+      expect(capa().querySelector('[data-aplicado]')).not.toBeNull();
+      esc();
+      await esperar();
+      expect(confirmacion()).toBeNull();
+      expect(m.cierres).toHaveLength(1);
+    });
   });
 
   it('al abrir, si el saldo a favor no se pudo leer no se aplica a ciegas: se vuelve a leer', async () => {

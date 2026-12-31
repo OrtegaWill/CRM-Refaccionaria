@@ -30,7 +30,7 @@ import { enfocarPrimerError } from './foco';
       <section class="tarjeta" aria-labelledby="portal-invitada" data-invitacion-unica>
         <h1 id="portal-invitada">Invitación creada</h1>
         <ui-aviso tono="advertencia" titulo="Se muestra una sola vez">
-          Entrega este código a la persona invitada por un medio seguro. Al salir de esta pantalla
+          Entregue este código a la persona invitada por un medio seguro. Al salir de esta pantalla
           ya no se podrá ver.
         </ui-aviso>
         <p class="secreto" data-codigo>{{ i.codigo }}</p>
@@ -72,7 +72,7 @@ export class InvitarAlPortal {
     if (this.enviando()) return;
     const correo = this.correo().trim();
     this.error.set(null);
-    this.errorCorreo.set(correo ? null : 'Escribe el correo de la persona que invitas.');
+    this.errorCorreo.set(correo ? null : 'Escriba el correo de la persona que invita.');
     if (!correo) {
       enfocarPrimerError(this.anfitrion);
       return;

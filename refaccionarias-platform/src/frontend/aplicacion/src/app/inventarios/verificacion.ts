@@ -126,7 +126,7 @@ function comparacion(m: Medida, c: CifrasDeVerificacion): string {
       />
       @if (envio.porConfirmar()) {
         <ui-aviso tono="advertencia" data-sin-respuesta>
-          No hubo respuesta: no sabemos si el recálculo quedó aplicado. Reintenta el mismo envío; no
+          No hubo respuesta: no sabemos si el recálculo quedó aplicado. Reintente el mismo envío; no
           se aplica dos veces.
         </ui-aviso>
       }
@@ -182,7 +182,7 @@ export class ConfirmacionDeRecalculo {
       confirmar(this.superposicion, {
         titulo: 'Recálculo sin confirmar',
         mensaje:
-          'El recálculo pudo quedar aplicado. Si cierras, revisa la lista de diferencias antes de repetirlo.',
+          'El recálculo pudo quedar aplicado. Si cierra, revise la lista de diferencias antes de repetirlo.',
         textoConfirmar: 'Cerrar sin confirmar',
       }),
     sinRespuesta: () => this.envio.porConfirmar(),
@@ -213,7 +213,7 @@ export class ConfirmacionDeRecalculo {
     const motivo = this.motivo().trim();
     if (!reintento) {
       const falta = !motivo
-        ? 'Escribe el motivo.'
+        ? 'Escriba el motivo.'
         : motivo.length > MOTIVO_MAXIMO
           ? `El motivo admite hasta ${MOTIVO_MAXIMO} caracteres.`
           : null;
@@ -244,10 +244,10 @@ export class ConfirmacionDeRecalculo {
     if (this.sesion.usuario() !== this.usuario) return;
     this.notificaciones.mostrar(
       destino === 'aplicado'
-        ? 'El recálculo que cerraste sí quedó aplicado.'
+        ? 'El recálculo que usted cerró sí quedó aplicado.'
         : destino === 'no-aplicado'
-          ? 'El recálculo que cerraste no se aplicó.'
-          : 'No sabemos si el recálculo que cerraste quedó aplicado: revisa la lista.',
+          ? 'El recálculo que usted cerró no se aplicó.'
+          : 'No sabemos si el recálculo que usted cerró quedó aplicado: revise la lista.',
     );
   }
 }
@@ -271,14 +271,14 @@ export class ConfirmacionDeRecalculo {
         }
       </header>
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para consultar las existencias">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para consultar las existencias">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
         <p role="status" class="ayuda">{{ progreso() }}</p>
         @if (envio.porConfirmar()) {
           <ui-aviso tono="advertencia" data-sin-respuesta>
-            No hubo respuesta: no sabemos si la verificación se hizo. Reinténtala; no se duplica.
+            No hubo respuesta: no sabemos si la verificación se hizo. Reinténtela; no se duplica.
           </ui-aviso>
         }
         @if (errorDeAccion(); as e) {
@@ -321,8 +321,8 @@ export class ConfirmacionDeRecalculo {
             </p>
             @if (v.diferencias > c.datos.length) {
               <ui-aviso tono="informacion" data-recortada>
-                Se muestran {{ c.datos.length }} de {{ v.diferencias }} diferencias. Recalcula estas
-                y verifica otra vez para ver las demás.
+                Se muestran {{ c.datos.length }} de {{ v.diferencias }} diferencias. Recalcule estas
+                y verifique otra vez para ver las demás.
               </ui-aviso>
             }
             @if (v.diferencias === 0) {
@@ -399,7 +399,7 @@ export class ConfirmacionDeRecalculo {
               </div>
               @if (puedeRecalcular() && persistentes().length) {
                 @if (faltaMarcar()) {
-                  <p class="ayuda" role="alert" data-falta-marcar>Marca al menos una línea.</p>
+                  <p class="ayuda" role="alert" data-falta-marcar>Marque al menos una línea.</p>
                 }
                 <div class="acciones">
                   <button

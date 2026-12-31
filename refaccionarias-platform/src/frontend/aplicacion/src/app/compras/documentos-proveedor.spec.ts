@@ -130,7 +130,7 @@ describe('Documentos del proveedor: lista (IT-470; SPEC-COM-002 §5.4, US-COM-01
 
   it('sin ningún permiso no pide nada y lo dice', async () => {
     const m = await montar(['cat.costo.consultar']);
-    expect(m.el.textContent).toContain('No tienes permiso para ver los documentos del proveedor');
+    expect(m.el.textContent).toContain('No tiene permiso para ver los documentos del proveedor');
     m.ctl.expectNone((r) => r.url.startsWith(URL));
   });
 
@@ -257,13 +257,13 @@ describe('Documentos del proveedor: alta (IT-470; AC-V1B-09, AC-V1B-10, RP-COM-0
     await m.esperar();
     const t = panel().textContent ?? '';
     for (const x of [
-      'Elige el proveedor',
-      'Escribe el folio',
-      'Escribe la fecha',
-      'Escribe el vencimiento',
-      'Escribe el subtotal',
-      'Escribe los impuestos',
-      'Elige al menos una recepción',
+      'Elija el proveedor',
+      'Escriba el folio',
+      'Escriba la fecha',
+      'Escriba el vencimiento',
+      'Escriba el subtotal',
+      'Escriba los impuestos',
+      'Elija al menos una recepción',
     ])
       expect(t).toContain(x);
     m.ctl.expectNone(URL);
@@ -563,7 +563,7 @@ describe('Documentos del proveedor: detalle y cancelación (IT-470; RP-COM-06)',
     expect(panel().querySelector('[data-sin-motivos]')).not.toBeNull();
     pulsar(panel().querySelector('[data-confirmar]'));
     await m.esperar();
-    expect(panel().textContent).toContain('Elige el motivo');
+    expect(panel().textContent).toContain('Elija el motivo');
     m.ctl.expectNone(`${URL}/dp-1/cancelar`);
   });
 

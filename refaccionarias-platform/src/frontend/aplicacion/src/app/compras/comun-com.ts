@@ -30,4 +30,4 @@ export const TIPO_DE_MOTIVO_DEVOLUCION = 'devolucionProveedor';
 export const TIPO_DE_MOTIVO_CORRECCION = 'correccionRecepcion';
 
 export const MENSAJE_SIN_MOTIVOS =
-  'Todavía no hay motivos configurados para esto. Pide al administrador que los dé de alta en Administración, Catálogos, Motivos.';
+  'Todavía no hay motivos configurados para esto. Pida al administrador que los dé de alta en Administración, Catálogos, Motivos.';

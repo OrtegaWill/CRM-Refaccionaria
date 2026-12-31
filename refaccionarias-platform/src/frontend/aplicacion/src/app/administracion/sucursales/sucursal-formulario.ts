@@ -95,10 +95,10 @@ export class SucursalFormulario {
     if (this.ocupado() || this.deBaja()) return;
     this.error.set(null);
     this.errorZona.set(null);
-    this.errorNombre.set(this.nombre().trim() ? null : 'Escribe el nombre de la sucursal.');
+    this.errorNombre.set(this.nombre().trim() ? null : 'Escriba el nombre de la sucursal.');
     const actual = this.sucursal();
     this.errorCodigo.set(
-      actual || this.codigo().trim() ? null : 'Escribe el código de la sucursal.',
+      actual || this.codigo().trim() ? null : 'Escriba el código de la sucursal.',
     );
     if (this.errorNombre() || this.errorCodigo()) return;
     this.ocupado.set(true);
@@ -155,7 +155,7 @@ export class SucursalFormulario {
     } else {
       this.error.set(
         r.ok
-          ? { clase: 'no-existe', mensaje: 'No existe o no tienes acceso.', recargar: false }
+          ? { clase: 'no-existe', mensaje: 'No existe o no tiene acceso.', recargar: false }
           : r.error,
       );
     }
@@ -170,7 +170,7 @@ export class SucursalFormulario {
     > = {
       suspender: {
         titulo: 'Suspender sucursal',
-        mensaje: `${s.nombre} dejará de aceptar operaciones nuevas, pero conserva su historia. Puedes reactivarla después.`,
+        mensaje: `${s.nombre} dejará de aceptar operaciones nuevas, pero conserva su historia. Puede reactivarla después.`,
         boton: 'Suspender',
         exito: 'Sucursal suspendida',
       },

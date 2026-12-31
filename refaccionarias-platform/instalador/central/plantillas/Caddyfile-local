@@ -1,0 +1,12 @@
+# Caddy del servidor central en red local (SPEC-INS-002, enmienda DEC-342). Lo llena instalar.sh; no se edita a mano.
+# Solo el 443: sin puerto 80 ni redirección, y sin certificados automáticos (el certificado va por archivo, de la autoridad propia del central).
+{
+	admin off
+	auto_https disable_redirects
+}
+
+@DIRECCIONES@ {
+	tls @CERTIFICADO@ @LLAVE@
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy 127.0.0.1:@PUERTO@
+}

@@ -113,7 +113,7 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
 
         @if (porConfirmar()) {
           <ui-aviso tono="advertencia" data-por-confirmar>
-            No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo. Mientras no
+            No sabemos si se guardó. Reintente: se vuelve a enviar exactamente lo mismo. Mientras no
             se confirme no se puede autorizar, enviar, recibir ni cerrar.
             <button
               uiBoton
@@ -137,7 +137,7 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
             <ui-campo
               #campoCodigo
               etiqueta="Código de barras o código"
-              marcador="Escanea o escribe y pulsa Enter: suma una pieza recibida"
+              marcador="Escanee o escriba y pulse Enter: suma una pieza recibida"
               [(valor)]="codigo"
               [error]="errorCodigo()"
               [deshabilitado]="ocupado() || porConfirmar()"
@@ -159,7 +159,7 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
                       Ese código no está en este traspaso. No se sumó nada.
                     }
                     @case ('error') {
-                      {{ l.error?.mensaje }} No se sumó; reintenta o descarta.
+                      {{ l.error?.mensaje }} No se sumó; reintente o descarte.
                     }
                   }
                   @if (l.estado !== 'esperando') {
@@ -198,13 +198,6 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
               <th scope="col" class="cifra">Recibida</th>
               <th scope="col" class="cifra">Dañada</th>
               <th scope="col" class="cifra">Diferencia</th>
-              @if (modo() === 'enviar') {
-                <th scope="col" class="cifra">Enviar ahora</th>
-              }
-              @if (modo() === 'recibir') {
-                <th scope="col" class="cifra">Recibida ahora</th>
-                <th scope="col" class="cifra">Dañada ahora</th>
-              }
             </tr>
           </thead>
           <tbody>
@@ -216,47 +209,59 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
                 <td class="cifra">{{ cant(l.cantidadRecibida) }}</td>
                 <td class="cifra">{{ cant(l.cantidadDanada) }}</td>
                 <td class="cifra">{{ cant(l.diferencia) }}</td>
-                @if (modo() === 'enviar') {
-                  <td class="cifra">
-                    <input
-                      class="entrada-cantidad"
-                      type="text"
-                      inputmode="decimal"
-                      data-enviar-linea
-                      (keydown.enter)="seleccionarTexto($event)"
-                      [attr.aria-label]="'Cantidad a enviar de ' + l.nombre"
-                      [value]="envio()[l.id] ?? ''"
-                      (input)="poner(envio, l.id, $any($event.target).value)"
-                    />
-                  </td>
-                }
-                @if (modo() === 'recibir') {
-                  <td class="cifra">
-                    <input
-                      class="entrada-cantidad"
-                      type="text"
-                      inputmode="decimal"
-                      data-recibida-linea
-                      (keydown.enter)="volverALectura($event)"
-                      [attr.aria-label]="'Cantidad recibida ahora de ' + l.nombre"
-                      [value]="recibida()[l.id] ?? ''"
-                      (input)="poner(recibida, l.id, $any($event.target).value)"
-                    />
-                  </td>
-                  <td class="cifra">
-                    <input
-                      class="entrada-cantidad"
-                      type="text"
-                      inputmode="decimal"
-                      data-danada-linea
-                      (keydown.enter)="volverALectura($event)"
-                      [attr.aria-label]="'Cantidad dañada ahora de ' + l.nombre"
-                      [value]="danada()[l.id] ?? ''"
-                      (input)="poner(danada, l.id, $any($event.target).value)"
-                    />
-                  </td>
-                }
               </tr>
+              <!-- La captura va en un renglón propio: con dos columnas más la tabla no cabía en el panel a 1280 × 720 (IT-1229). -->
+              @if (modo() === 'enviar') {
+                <tr class="captura" data-captura-linea>
+                  <td colspan="6">
+                    <span class="campo-captura">
+                      <span aria-hidden="true">Enviar ahora</span>
+                      <input
+                        class="entrada-cantidad"
+                        type="text"
+                        inputmode="decimal"
+                        data-enviar-linea
+                        (keydown.enter)="seleccionarTexto($event)"
+                        [attr.aria-label]="'Cantidad a enviar de ' + l.nombre"
+                        [value]="envio()[l.id] ?? ''"
+                        (input)="poner(envio, l.id, $any($event.target).value)"
+                      />
+                    </span>
+                  </td>
+                </tr>
+              }
+              @if (modo() === 'recibir') {
+                <tr class="captura" data-captura-linea>
+                  <td colspan="6">
+                    <span class="campo-captura">
+                      <span aria-hidden="true">Recibida ahora</span>
+                      <input
+                        class="entrada-cantidad"
+                        type="text"
+                        inputmode="decimal"
+                        data-recibida-linea
+                        (keydown.enter)="volverALectura($event)"
+                        [attr.aria-label]="'Cantidad recibida ahora de ' + l.nombre"
+                        [value]="recibida()[l.id] ?? ''"
+                        (input)="poner(recibida, l.id, $any($event.target).value)"
+                      />
+                    </span>
+                    <span class="campo-captura">
+                      <span aria-hidden="true">Dañada ahora</span>
+                      <input
+                        class="entrada-cantidad"
+                        type="text"
+                        inputmode="decimal"
+                        data-danada-linea
+                        (keydown.enter)="volverALectura($event)"
+                        [attr.aria-label]="'Cantidad dañada ahora de ' + l.nombre"
+                        [value]="danada()[l.id] ?? ''"
+                        (input)="poner(danada, l.id, $any($event.target).value)"
+                      />
+                    </span>
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>
@@ -361,6 +366,38 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
     </div>
   `,
   styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  styles: [
+    `
+      .captura td {
+        border-top: 0;
+        padding-top: 0;
+      }
+      .campo-captura {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin-right: var(--space-4);
+        color: var(--text-2);
+        font: var(--text-small);
+      }
+      .entrada-cantidad {
+        width: calc(var(--space-12) * 2);
+        min-height: var(--control-sm);
+        padding: var(--space-1) var(--space-2);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        color: var(--text);
+        font: var(--text-body);
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+      .entrada-cantidad:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 1px;
+      }
+    `,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TraspasoDetalle {
@@ -508,7 +545,7 @@ export class TraspasoDetalle {
       this.error.set(
         conMensajeDeConflicto(
           r.error,
-          'Otra persona cambió este traspaso mientras trabajabas. Ya se volvió a leer: revisa lo que ves y lo que capturaste, y confirma de nuevo.',
+          'Otra persona cambió este traspaso mientras usted trabajaba. Ya se volvió a leer: revise lo que ve y lo que usted capturó, y confirme de nuevo.',
         ),
       );
       return;
@@ -575,14 +612,14 @@ export class TraspasoDetalle {
         this.errorModo.set(
           n === null && (this.envio()[l.id] ?? '').includes(',')
             ? errorDeCantidad(this.envio()[l.id], '')
-            : `Revisa la cantidad de ${l.nombre}: no puede ser mayor que la solicitada (${cantidad(l.cantidadSolicitada)}).`,
+            : `Revise la cantidad de ${l.nombre}: no puede ser mayor que la solicitada (${cantidad(l.cantidadSolicitada)}).`,
         );
         return;
       }
       if (esMayor(n, 0)) lineas.push({ lineaId: l.id, cantidad: n });
     }
     if (lineas.length === 0) {
-      this.errorModo.set('Escribe al menos una cantidad a enviar.');
+      this.errorModo.set('Escriba al menos una cantidad a enviar.');
       return;
     }
     const todoSolicitado =
@@ -648,7 +685,7 @@ export class TraspasoDetalle {
     const texto = textoDelCampo(this.campoCodigo(), this.codigo()).trim();
     this.aviso.set(null);
     if (!texto) {
-      this.errorCodigo.set('Escanea o escribe un código.');
+      this.errorCodigo.set('Escanee o escriba un código.');
       return;
     }
     this.errorCodigo.set(null);
@@ -703,7 +740,7 @@ export class TraspasoDetalle {
       const dt = this.danada()[l.id]?.trim();
       if ((rt && r === null) || (dt && d === null)) {
         this.errorModo.set(
-          errorDeCantidad(`${rt ?? ''}${dt ?? ''}`, `Revisa las cantidades de ${l.nombre}.`),
+          errorDeCantidad(`${rt ?? ''}${dt ?? ''}`, `Revise las cantidades de ${l.nombre}.`),
         );
         return;
       }
@@ -718,7 +755,7 @@ export class TraspasoDetalle {
       lineas.push({ lineaId: l.id, cantidadRecibida: r ?? 0, ...(d ? { cantidadDanada: d } : {}) });
     }
     if (lineas.length === 0) {
-      this.errorModo.set('Captura al menos una pieza recibida o dañada.');
+      this.errorModo.set('Capture al menos una pieza recibida o dañada.');
       return;
     }
     const cuerpo = { lineas, version: t.version };

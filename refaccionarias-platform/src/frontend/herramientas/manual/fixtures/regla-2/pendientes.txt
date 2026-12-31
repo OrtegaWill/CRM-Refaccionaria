@@ -1,0 +1,4 @@
+# Lista de pendientes del caso «pendientes» (IT-1303).
+
+./imagenes/02-turno-abierto.png
+imagenes/02-turno-abierto.png

@@ -49,10 +49,10 @@ export class CambioContrasena implements AfterViewInit {
     evento.preventDefault();
     if (this.enviando()) return;
     this.error.set(null);
-    this.errorActual.set(this.actual() ? null : 'Escribe tu contraseña actual.');
+    this.errorActual.set(this.actual() ? null : 'Escriba su contraseña actual.');
     // El largo es una guía (DEC-085: de 4 a 8); el servidor sigue siendo la autoridad y su 422 se muestra por regla.
     this.errorNueva.set(
-      this.nueva() ? errorDeLargoDeContrasena(this.nueva()) : 'Escribe la contraseña nueva.',
+      this.nueva() ? errorDeLargoDeContrasena(this.nueva()) : 'Escriba la contraseña nueva.',
     );
     this.errorRepetida.set(
       this.repetida() === this.nueva() ? null : 'Las dos contraseñas deben ser iguales.',

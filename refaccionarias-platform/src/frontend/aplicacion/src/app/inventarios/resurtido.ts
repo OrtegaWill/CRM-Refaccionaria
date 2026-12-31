@@ -37,10 +37,10 @@ const sinDefinir = (n: number | null) => (n === null ? 'Sin definir' : cantidad(
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para consultar el resurtido"
+      tituloSinPermiso="No tiene permiso para consultar el resurtido"
       [revision]="almacen() ?? ''"
       tituloVacio="Ningún producto necesita resurtido"
-      descripcionVacio="Aparecen los productos con disponible menor o igual a su punto de reorden; define los puntos en Mínimos y máximos."
+      descripcionVacio="Aparecen los productos con disponible menor o igual a su punto de reorden; defina los puntos en Mínimos y máximos."
       elementos="productos"
     >
       <div filtros class="herramientas">

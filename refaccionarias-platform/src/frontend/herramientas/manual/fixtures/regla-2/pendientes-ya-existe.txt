@@ -1,0 +1,3 @@
+# Lista con una imagen que ya llegó (IT-1303).
+imagenes/02-turno-abierto.png
+imagenes/01-turno-sin-abrir.png

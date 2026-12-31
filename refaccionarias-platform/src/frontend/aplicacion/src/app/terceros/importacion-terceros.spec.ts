@@ -284,7 +284,7 @@ describe('Importación de clientes y proveedores (IT-203; SPEC-TER-001 §14)', (
       .expectOne(I)
       .flush({ codigo: 'ter.importacion.simulacion_obsoleta' }, { status: 422, statusText: 'x' });
     await asentar(m.f);
-    expect(q(m, '[data-error]')?.textContent).toContain('Simula de nuevo');
+    expect(q(m, '[data-error]')?.textContent).toContain('Simule de nuevo');
     expect(deshabilitado(m, '[data-aplicar]')).toBe(true);
   });
 

@@ -83,8 +83,8 @@ describe('Clasificaciones de clientes y tipos de unidad (IT-029 C1; SPEC-TER-001
     await asentar(m.f);
     boton(panel(), 'Crear tipo de unidad')?.click();
     await asentar(m.f);
-    expect(panel().textContent).toContain('Escribe la clave');
-    expect(panel().textContent).toContain('Elige si se mide');
+    expect(panel().textContent).toContain('Escriba la clave');
+    expect(panel().textContent).toContain('Elija si se mide');
     m.ctl.expectNone(TI);
     escribir(campoPorEtiqueta(panel(), 'Clave'), 'REM');
     escribir(campoPorEtiqueta(panel(), 'Nombre'), 'Remolque de prueba');

@@ -1,0 +1,53 @@
+<main class="pantalla">
+  <section class="tarjeta" aria-labelledby="titulo-autorizar">
+    <h1 id="titulo-autorizar" class="titulo" tabindex="-1" #titulo>Autorizar equipo</h1>
+
+    @if (equipo.tipo === 'pc') {
+      <ui-aviso tono="informacion" data-en-pc>{{ textoPc }}</ui-aviso>
+    } @else if (equipo.otroNavegador && equipo.plataforma === 'ios') {
+      <ui-aviso tono="advertencia" data-otro-navegador>{{ textoSafari }}</ui-aviso>
+    } @else if (equipo.otroNavegador) {
+      <ui-aviso tono="advertencia" data-otro-navegador>{{ textoChrome }}</ui-aviso>
+      <output class="texto direccion" data-direccion>{{ direccion }}</output>
+      <button uiBoton type="button" variante="primario" tamano="tactil" (click)="copiarDireccion()">
+        Copiar dirección
+      </button>
+      @if (avisoCopia(); as texto) {
+        <p class="texto" role="status" data-copia>{{ texto }}</p>
+      }
+    } @else if (entrega(); as e) {
+      <ui-aviso tono="advertencia" titulo="Anótela ahora">{{ textoUnaVez }}</ui-aviso>
+      <p class="texto">{{ textoInstalar }}</p>
+      <output class="secreto" data-contrasena aria-label="Contraseña del archivo">{{
+        e.contrasena
+      }}</output>
+      @if (descargado()) {
+        <p class="texto" role="status" data-descargado>El archivo ya se pidió.</p>
+      } @else {
+        <a class="descarga" [href]="e.descarga" (click)="alDescargar()"> Descargar archivo </a>
+      }
+      <button uiBoton type="button" tamano="tactil" data-cerrar (click)="cerrar()">
+        Ya la anoté, cerrar
+      </button>
+    } @else {
+      <form class="formulario" novalidate (submit)="enviar($event)">
+        @if (terminado()) {
+          <ui-aviso tono="informacion" data-terminado>{{ textoInstalar }}</ui-aviso>
+        }
+        @if (error(); as texto) {
+          <ui-aviso tono="peligro" data-error>{{ texto }}</ui-aviso>
+        }
+        <ui-campo
+          #campoCodigo
+          etiqueta="Código de activación"
+          [(valor)]="codigo"
+          [error]="errorCodigo()"
+          marcador="00000000"
+        />
+        <button uiBoton type="submit" variante="primario" tamano="tactil" [disabled]="enviando()">
+          {{ enviando() ? 'Autorizando…' : 'Autorizar este equipo' }}
+        </button>
+      </form>
+    }
+  </section>
+</main>

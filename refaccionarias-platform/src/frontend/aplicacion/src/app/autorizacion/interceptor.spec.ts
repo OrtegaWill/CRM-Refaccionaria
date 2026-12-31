@@ -110,7 +110,7 @@ describe('Interceptor del 428 (IT-020, criterio 2; SPEC-CORE-002 §5.1, §6.1)',
     expect(e.status).toBe(428);
     expect(avisos).toHaveLength(1);
     expect(avisos[0]).toBe(
-      'La solicitud quedó pendiente. Cuando otra persona la autorice, vuelve a guardar con los mismos datos y la operación termina.',
+      'La solicitud quedó pendiente. Cuando otra persona la autorice, vuelva a guardar con los mismos datos y la operación termina.',
     );
   });
 

@@ -26,7 +26,7 @@ import { PERMISOS_FIN } from './permisos';
         <h2 id="titulo-linea-credito">Crédito de clientes</h2>
       </header>
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para administrar el crédito">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para administrar el crédito">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -34,7 +34,7 @@ import { PERMISOS_FIN } from './permisos';
           combo
           etiqueta="Cliente"
           rol="cliente"
-          marcador="Busca y elige un cliente"
+          marcador="Busque y elija un cliente"
           [(valor)]="clienteId"
           (elegido)="alElegir($event)"
         />

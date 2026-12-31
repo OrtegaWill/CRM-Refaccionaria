@@ -30,7 +30,7 @@ import { enfocarPrimerError } from './foco';
       <section class="tarjeta" aria-labelledby="portal-invitacion-lista" data-secreto-unico>
         <h1 id="portal-invitacion-lista">Cuenta creada</h1>
         <ui-aviso tono="advertencia" titulo="Se muestra una sola vez">
-          Agrega este secreto a tu aplicación de códigos ahora. Al salir de esta pantalla ya no se
+          Agregue este secreto a su aplicación de códigos ahora. Al salir de esta pantalla ya no se
           podrá ver.
         </ui-aviso>
         <p>Correo: {{ a.correo }}</p>
@@ -95,9 +95,9 @@ export class AceptarInvitacion {
     evento.preventDefault();
     if (this.enviando()) return;
     this.error.set(null);
-    this.errorCodigo.set(this.codigo().trim() ? null : 'Escribe o pega el código de invitación.');
-    this.errorNombre.set(this.nombre().trim() ? null : 'Escribe tu nombre.');
-    this.errorContrasena.set(this.contrasena() ? null : 'Escribe una contraseña.');
+    this.errorCodigo.set(this.codigo().trim() ? null : 'Escriba o pegue el código de invitación.');
+    this.errorNombre.set(this.nombre().trim() ? null : 'Escriba su nombre.');
+    this.errorContrasena.set(this.contrasena() ? null : 'Escriba una contraseña.');
     if (this.errorCodigo() || this.errorNombre() || this.errorContrasena()) {
       enfocarPrimerError(this.anfitrion);
       return;

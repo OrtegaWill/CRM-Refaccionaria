@@ -9,10 +9,10 @@
     <div class="tarjeta" data-confirmar-activar>
       <h2 id="titulo-reactivar" class="titulo">¿Activar esta PC de nuevo?</h2>
       <p id="texto-reactivar" class="texto">
-        Se borrará la identidad de esta computadora en este navegador y tendrás que activarla con un
+        Se borrará la identidad de esta computadora en este navegador y tendrá que activarla con un
         código nuevo del administrador, como otra PC.
         @if (hayCaptura()) {
-          <strong>Lo que tienes capturado sin guardar se perderá.</strong>
+          <strong>Lo que tiene capturado sin guardar se perderá.</strong>
         } @else {
           No hay nada capturado sin guardar.
         }
@@ -40,14 +40,16 @@
     <div class="tarjeta">
       <h2 id="titulo-terminal" class="titulo">Esta PC no está autorizada</h2>
       <p id="texto-terminal" class="texto">{{ mensaje }}</p>
-      @if (suspendida()) {
+      @if (avisoDeEquipo(); as a) {
+        <ui-aviso [tono]="a.tono" data-aviso-equipo>{{ a.texto }}</ui-aviso>
+      } @else if (suspendida()) {
         <p class="texto" data-ayuda-suspendida>
-          Esta PC está suspendida. Pide al administrador que la reactive: no hace falta activarla
+          Esta PC está suspendida. Pida al administrador que la reactive: no hace falta activarla
           otra vez.
         </p>
       } @else if (puedeActivarDeNuevo()) {
         <p class="texto" data-ayuda-revocada>
-          Esta PC ya no está autorizada en el sistema. Puedes activarla de nuevo con un código nuevo
+          Esta PC ya no está autorizada en el sistema. Puede activarla de nuevo con un código nuevo
           del administrador.
         </p>
       }

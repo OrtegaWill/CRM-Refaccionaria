@@ -83,8 +83,10 @@ export async function sinDesbordeHorizontal(p, donde) {
     [...document.querySelectorAll('[role=dialog], [role=dialog] *')]
       .filter((e) => {
         const o = getComputedStyle(e).overflowX;
+        // Diseño 2026-12: `.tabla-desplazable` es un marco que se desplaza de lado a propósito (IT-1229); no es un panel que se salga.
         return (
           (o === 'auto' || o === 'scroll') &&
+          !e.classList.contains('tabla-desplazable') &&
           (e.scrollWidth > e.clientWidth + 1 || e.scrollLeft > 0)
         );
       })

@@ -234,6 +234,18 @@ describe('IT-639: el día «hasta» entra en el estado de cuenta (SPEC-FIN-001 �
     );
   });
 
+  it('IT-1276: si no se pudo imprimir, lo dice en usted', async () => {
+    const m = await consultarCon('2026-11-01', '2026-11-30');
+    m.ctl.expectOne((r) => r.url === URL).flush(ESTADO);
+    await m.esperar();
+    vi.spyOn(TestBed.inject(ImpresionServicio), 'imprimir').mockReturnValue(false);
+    boton(m.el, 'Imprimir')?.click();
+    await m.esperar();
+    expect(m.el.querySelector('[data-error-impresion]')?.textContent?.trim()).toBe(
+      'No se pudo imprimir. El estado de cuenta sigue aquí: vuelva a intentarlo.',
+    );
+  });
+
   it('solo «hasta»: se manda solo ese filtro y el 31 de diciembre pasa al 1 de enero', async () => {
     const m = await consultarCon('', '2026-12-31');
     const q = m.ctl.match((r) => r.url === URL);
@@ -259,5 +271,75 @@ describe('IT-639: el día «hasta» entra en el estado de cuenta (SPEC-FIN-001 �
     boton(m.el, 'Consultar')?.click();
     await m.esperar();
     m.ctl.expectOne((r) => r.url === URL).flush(ESTADO);
+  });
+});
+
+describe('IT-1246: el descuento por liquidación en el estado de cuenta (SPEC-FIN-001 §15.6)', () => {
+  /** El cargo, el abono en dinero y el descuento que lo liquidó, con el folio del abono en `referencia`. */
+  const CON_DESCUENTO = {
+    ...ESTADO,
+    movimientos: [
+      ...ESTADO.movimientos,
+      {
+        fecha: FECHA,
+        tipo: 'abono',
+        documento: { id: 'dc-1', folio: 'A-000101' },
+        referencia: 'AB-0007',
+        cargo: 0,
+        abono: 437.5,
+        saldo: 62.5,
+      },
+      {
+        fecha: FECHA,
+        tipo: 'descuento',
+        documento: { id: 'dc-1', folio: 'A-000101' },
+        referencia: 'AB-0007',
+        cargo: 0,
+        abono: 62.5,
+        saldo: 0,
+      },
+    ],
+    saldoFinal: 0,
+    documentosAbiertos: [],
+  };
+
+  it('aceptación 8, impresión: «Descuento por liquidación» en la columna de abonos', () => {
+    const html = htmlDeEstadoDeCuenta(CON_DESCUENTO as never);
+    expect(html).toContain(
+      '<td>Descuento por liquidación</td><td>A-000101</td><td class="c"></td><td class="c">$62.50</td><td class="c">$0.00</td>',
+    );
+    expect(html).toContain(
+      '<td>Abono</td><td>A-000101</td><td class="c"></td><td class="c">$437.50</td>',
+    );
+  });
+
+  it('aceptación 8, pantalla: «Descuento por liquidación» en la columna de abonos', async () => {
+    const ctl = configurar();
+    await conSesion(ctl, permisos('fin.abono.registrar'));
+    const f = TestBed.createComponent(EstadoDeCuenta);
+    const esperar = () => asentar(f);
+    f.detectChanges();
+    await esperar();
+    const el = f.nativeElement as HTMLElement;
+    (await terceroBuscado(el, 'Cliente', esperar, ctl)).flush(pagina([CLIENTE], 20));
+    await esperar();
+    await elegirOpcion(esperar, el, 'Cliente', 'Cliente de prueba');
+    boton(el, 'Consultar')?.click();
+    await esperar();
+    ctl.expectOne((r) => r.url === `${FIN}/por-cobrar/estado-cuenta/t-1`).flush(CON_DESCUENTO);
+    await esperar();
+    const filas = [...el.querySelectorAll('[data-movimiento]')].map((x) =>
+      [...x.querySelectorAll('td')].map((t) => t.textContent?.trim()),
+    );
+    expect(filas[2].slice(1)).toEqual([
+      'Descuento por liquidación',
+      'A-000101',
+      'AB-0007',
+      '',
+      '$62.50',
+      '$0.00',
+    ]);
+    expect(filas[1][1]).toBe('Abono');
+    limpiar();
   });
 });

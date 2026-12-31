@@ -103,7 +103,7 @@ public sealed partial class SurtirRefacciones(
                 Utiles.Origen(actor, ahora).Con(("@l", l.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@o", ordenId), ("@n", nota)));
         }
 
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar("surtido_solicitado", Contexto(actor, ahora, new { lineas = elegidas.Select(l => l.Id), nota = nota is not null }, nota));
         var surtido = await espera.SurtidoAsync(ordenId, lineas, ct);
         await EscrituraDePresupuesto.CerrarAsync(sql, registro, actor, orden, dominio, ahora, ct);
@@ -238,8 +238,8 @@ public sealed partial class SurtirRefacciones(
         await InsertarAsync(actor, ahora, entregaId, ordenId, lineaId, Refacciones.Entrega, cantidad, linea.AlmacenId, tecnicoId, movimientoId, costo, null, null, null, false, nota, ct);
         var cambiadas = await sql.EjecutarAsync(
             $"UPDATE tal_orden_linea SET cantidad_consumida = cantidad_consumida + @q, {Utiles.AsignacionDeCambio} "
-            + "WHERE id = @l AND estado = 'autorizada' AND cantidad_consumida + cantidad_no_requerida + @q <= cantidad_autorizada AND empresa_id = @e AND sucursal_id = @s", ct,
-            Utiles.Origen(actor, ahora).Con(("@q", cantidad), ("@l", lineaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+            + "WHERE id = @l AND orden_id = @o AND estado = 'autorizada' AND cantidad_consumida + cantidad_no_requerida + @q <= cantidad_autorizada AND empresa_id = @e AND sucursal_id = @s", ct,
+            Utiles.Origen(actor, ahora).Con(("@q", cantidad), ("@l", lineaId), ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
         if (cambiadas == 0)
         {
             return Resultado.Fallo<MovimientoDeRefaccionRespuesta>(ErroresTaller.Excede(Pendiente(linea)));
@@ -364,8 +364,8 @@ public sealed partial class SurtirRefacciones(
             reponer, nota, ct);
         var cambiadas = await sql.EjecutarAsync(
             $"UPDATE tal_orden_linea SET cantidad_consumida = cantidad_consumida - @q, cantidad_no_requerida = cantidad_no_requerida + @nr, {Utiles.AsignacionDeCambio} "
-            + "WHERE id = @l AND cantidad_consumida >= @q AND empresa_id = @e AND sucursal_id = @s", ct,
-            Utiles.Origen(actor, ahora).Con(("@q", cantidad), ("@nr", reponer ? 0m : cantidad), ("@l", lineaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+            + "WHERE id = @l AND orden_id = @o AND cantidad_consumida >= @q AND empresa_id = @e AND sucursal_id = @s", ct,
+            Utiles.Origen(actor, ahora).Con(("@q", cantidad), ("@nr", reponer ? 0m : cantidad), ("@l", lineaId), ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
         if (cambiadas == 0)
         {
             return Resultado.Fallo<MovimientoDeRefaccionRespuesta>(ErroresTaller.DevolucionMayor(Math.Min(devolvible, linea.Consumida)));
@@ -464,9 +464,9 @@ public sealed partial class SurtirRefacciones(
         var cancela = Refacciones.SeCancelaAlAjustar(linea.Autorizada, linea.Consumida, noRequerida);
         var cambiadas = await sql.EjecutarAsync(
             $"UPDATE tal_orden_linea SET cantidad_no_requerida = @nr, no_requerida_motivo = @m, estado = @estado, motivo_cancelacion = @mc, {Utiles.AsignacionDeCambio} "
-            + "WHERE id = @l AND estado = 'autorizada' AND cantidad_consumida + @nr <= cantidad_autorizada AND empresa_id = @e AND sucursal_id = @s", ct,
+            + "WHERE id = @l AND orden_id = @o AND estado = 'autorizada' AND cantidad_consumida + @nr <= cantidad_autorizada AND empresa_id = @e AND sucursal_id = @s", ct,
             Utiles.Origen(actor, ahora).Con(
-                ("@nr", noRequerida), ("@m", motivo), ("@estado", cancela ? LineasDeOrden.Cancelada : AutorizacionesDelCliente.Autorizada), ("@mc", cancela ? motivo : null), ("@l", lineaId),
+                ("@nr", noRequerida), ("@m", motivo), ("@estado", cancela ? LineasDeOrden.Cancelada : AutorizacionesDelCliente.Autorizada), ("@mc", cancela ? motivo : null), ("@l", lineaId), ("@o", ordenId),
                 ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
         if (cambiadas == 0)
         {
@@ -494,7 +494,7 @@ public sealed partial class SurtirRefacciones(
             }
         }
 
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar("requerido_ajustado", Contexto(actor, ahora, new { lineaId, anterior = linea.NoRequerida, nueva = noRequerida, cancelada = cancela }, motivo));
         var surtido = await espera.RevisarAsync(actor, ordenId, dominio, ahora, ct);
         await EscrituraDePresupuesto.CerrarAsync(sql, registro, actor, orden, dominio, ahora, ct);
@@ -769,7 +769,7 @@ public sealed partial class SurtirRefacciones(
         Actor actor, FilaDeOrden orden, Guid lineaId, Guid registroId, Guid? movimientoId, DateTimeOffset ahora, string accion, object detalle, string? nota, string evento, string accionDeBitacora,
         CancellationToken ct)
     {
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar(accion, Contexto(actor, ahora, detalle, nota));
         var surtido = await espera.RevisarAsync(actor, orden.Id, dominio, ahora, ct);
         await EscrituraDePresupuesto.CerrarAsync(sql, registro, actor, orden, dominio, ahora, ct);

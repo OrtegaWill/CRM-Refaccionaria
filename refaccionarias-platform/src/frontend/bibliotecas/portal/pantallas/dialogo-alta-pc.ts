@@ -159,7 +159,7 @@ type Conexion = 'consultando' | 'conectada' | 'sinConexion' | 'desconocida';
                 [attr.aria-describedby]="errorTipo() ? 'alta-pc-error-tipo' : null"
                 (change)="elegirTipo($event)"
               >
-                <option value="" [selected]="!tipo()">Elige el tipo</option>
+                <option value="" [selected]="!tipo()">Elija el tipo</option>
                 @for (t of tipos; track t[0]) {
                   <option [value]="t[0]" [selected]="t[0] === tipo()">{{ t[1] }}</option>
                 }

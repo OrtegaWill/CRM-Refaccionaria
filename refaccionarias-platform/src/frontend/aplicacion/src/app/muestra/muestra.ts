@@ -188,7 +188,7 @@ export class Muestra {
   protected abrirConfirmacion(): void {
     this.superposicion
       .abrirDialogo<string>(this.contenidoConfirmacion(), {
-        titulo: '¿Confirmas esta acción?',
+        titulo: '¿Confirma esta acción?',
         rol: 'alertdialog',
       })
       .cerrado.subscribe((r) => this.resultado.set(r ?? 'cerrado sin resultado'));

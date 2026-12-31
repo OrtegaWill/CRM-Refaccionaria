@@ -311,7 +311,9 @@ Con internet caído, la sucursal muestra lo último que recibió **con su fecha*
 1. El guion de restauración sube la **época** en uno. Una época marca «desde aquí el servidor empezó de nuevo».
 2. Al llamar al central, la época nueva cierra la anterior. El servidor viejo, si alguien lo enciende, recibe 409 `syn.lote.epoca` y no puede mezclar sus datos.
 3. El central devuelve **lo que la sucursal perdió**: los eventos posteriores al respaldo. La sucursal los aplica con los mismos aplicadores del central y recupera sus ventas, pagos, existencias y folios. La pérdida real baja de un día a lo que no alcanzó a enviarse.
-4. Sin internet, abre con **salto de folios** para no repetir los ya impresos, y recupera después. El salto deja un hueco autorizado y registrado (duda N5).
+4. Sin internet, abre con **salto de folios** para no repetir los ya impresos, y recupera después. El salto deja un hueco registrado y **autorizado antes de hacerse** (BR-CORE-004, DEC-346): el comando propone los folios por saltar, una persona de la sucursal con `syn.salto_folios.solicitar` pide la firma, otra con `syn.salto_folios.firmar` la da, y el comando solo salta exactamente lo firmado. Sin firma no se aplica nada. No hay firma posterior ni desde el central.
+
+**Límite conocido (DEC-348):** la venta no se bloquea entre la restauración y el salto. En ese lapso los folios nuevos pueden repetir los ya impresos, y una operación recuperada cuyo folio ya tomó una venta nueva queda en revisión. Se mitiga con un aviso en la pantalla «Saltos de folios» y con la bitácora del salto.
 
 **En el central.** Al restaurar, `recibidoHasta` regresa a un número menor. Las sucursales reenvían desde ahí, porque la purga respetó `purgable_hasta`.
 
@@ -320,6 +322,8 @@ Con internet caído, la sucursal muestra lo último que recibió **con su fecha*
 ### 8.10 Conciliación diaria
 
 Cada noche la sucursal envía los totales del día local cerrado: número e importe de ventas, cancelaciones y devoluciones; pagos por forma; movimientos por tipo; y existencia total por almacén. El central los compara con lo aplicado. Una diferencia sin eventos pendientes es una alerta. Es la prueba continua de «cero perdidas, cero duplicadas» (NFR-SIN-02).
+
+**Cómo se apaga (SC-039):** la alerta de conciliación se apaga sola cuando todos los días conciliados de la sucursal cuadran, también el que falló; que cuadre solo el siguiente no basta. El día en alerta se repite una vez cada 24 horas. Apagarla deja un renglón de bitácora. Las demás alertas no las tapa ni las apaga la conciliación.
 
 ## 9. Conflictos, versiones y excepciones
 
@@ -361,7 +365,7 @@ Identificadores globales, eventos completos, clave pública de las PCs en el cen
 ## 10. Seguridad
 
 - **Identidad del servidor:** par de claves ECDSA P-256 generado en la sucursal al enlazar. La clave privada se guarda como los demás secretos del instalador (SPEC-INS-001 §6). El central solo guarda la pública. Robar la base del central no permite suplantar a una sucursal.
-- **TLS obligatorio** y con certificado público válido. La sucursal rechaza un certificado inválido: no hay opción para ignorarlo.
+- **TLS obligatorio** y con certificado válido: público, según el sistema operativo; o, con un central en red local, emitido por la autoridad que se guardó con `confiar-central`, que entonces es la única que cuenta (DEC-342). Un archivo de autoridad dañado detiene el enlace. La sucursal rechaza un certificado inválido: no hay opción para ignorarlo.
 - **La contraseña de mostrador no sale de la sucursal.** Es de 4 a 8 caracteres (DEC-085): quien robara sus resúmenes del central las adivinaría en minutos. El central distribuye a la persona, su estado y sus roles. En cada sucursal un administrador le genera su contraseña temporal. El portal usa otra credencial (SPEC-SYN-003).
 - **Órdenes permitidas:** lista cerrada (suspender o revocar una PC, reenviar un registro, pedir línea base, cambiar la dirección del central, subir diagnóstico sin datos personales; en V2, `suspenderVenta` de ADR-015, SC-036, y `reanudarVenta`, que la levanta al cerrar la conciliación, DEC-278; y `reactivarPc`, DEC-280; y, para administrar las PCs desde el portal, `altaPc`, `renombrarPc` y `reasignarPc`, DEC-281 y DEC-283). No existe una orden que ejecute texto, SQL o archivos: ninguna lleva texto libre más allá de `nombre`.
 - **Órdenes de PC (SPEC-SYN-003 §6).**
@@ -522,10 +526,12 @@ Los cuerpos de INV y TER se completan **sin subir la versión del evento**: nadi
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto (Ortega) | 2026-12-02 | Aprobada, DEC-140 |
+| Dueño del producto (Ortega) | 2026-12-29 | Enmienda DEC-342 (§10, certificado de un central en red local) |
+| Dueño del producto (Ortega) | 2026-12-30 | Enmienda DEC-346 y DEC-348 (§8.9, firma previa del salto de folios y límite conocido; SC-040) |
 | Coordinador (delegación DEC-265) | 2026-12-15 | Enmienda DEC-282/DEC-284 (por delegación DEC-265) y DEC-280/DEC-281/DEC-283 (órdenes de PC) |
 
 
-**Enmienda DEC-308 (2026-12-23, Ortega):** tras restaurar, cada serie de folios avanza al máximo recuperado más 100 (configurable); los saltados se registran como «no usados por restauración»; el salto corre solo y el gerente lo autoriza con registro (el central si no hay gerente).
+**Enmienda DEC-308 (2026-12-23, Ortega):** tras restaurar, cada serie de folios avanza al máximo recuperado más 100 (configurable); los saltados se registran como «no usados por restauración»; el salto corre solo y el gerente lo autoriza con registro (el central si no hay gerente). **Precisada por DEC-346 (2026-12-30, SC-040):** el salto ya no corre solo ni lo firma el central; la firma es previa y la da una persona de la sucursal distinta de quien la solicita, aunque la empresa permita la autoautorización.
 
 
 **Enmienda DEC-310 (2026-12-23, Ortega):** la restauración de la sucursal excluye el módulo fiscal (datos del receptor, certificados y documentos fiscales) hasta que el contador valide su tratamiento; los certificados nunca se copian ni reasignan en una restauración.

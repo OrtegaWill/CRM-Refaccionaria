@@ -15,6 +15,9 @@ on:
       - 'refaccionarias-platform/instalador/comun/**'
       - 'refaccionarias-platform/instalador/linux/lib/**'
       - 'refaccionarias-platform/instalador/pruebas/probar-*central*.sh'
+      - 'refaccionarias-platform/instalador/pruebas/probar-red-local-extremo.sh'   # IT-1267
+      - 'refaccionarias-platform/instalador/pruebas/humo-central.sh'
+      - 'refaccionarias-platform/instalador/linux/confiar-central.sh'
       - 'refaccionarias-platform/src/backend/**'
       - 'refaccionarias-platform/src/frontend/**'
       - 'refaccionarias-platform/database/migrations/**'
@@ -34,7 +37,7 @@ on:
 # Un rojo en la corrida diaria bloquea nuevas fusiones hasta atenderlo (lo revisa el coordinador en el control horario).
 # Modo ligero en borrador (IT-886, aprobado por Ortega): en un PR en borrador el paquete se arma igual, pero solo corre un guion de
 # humo (probar-central-linux.sh, la instalación base) en ubuntu-latest. La matriz completa (todos los probar-central-*.sh en
-# ubuntu-latest y ubuntu-22.04) corre al marcar el PR listo (ready_for_review), en cada push a un PR listo, en push a main, a mano y a
+# ubuntu-latest, ubuntu-22.04 y ubuntu-24.04, IT-1258) corre al marcar el PR listo (ready_for_review), en cada push a un PR listo, en push a main, a mano y a
 # diario. Por qué: un borrador cambia muchas veces y la matriz entera tarda y gasta minutos; el humo basta para avisar pronto.
 # DEC-109 se mantiene: los PR se fusionan listos, y un PR listo siempre corre la matriz completa. El job de humo lleva otro nombre
 # («Humo del central (borrador)»), así que no cubre los checks «Central en Linux: …» de la matriz completa.
@@ -43,9 +46,11 @@ on:
 permissions:
   contents: read
 
+# IT-1249: un push a main no cancela la corrida en curso (queda una sola pendiente); la programada y la manual, que
+# comparten grupo, sí la cancelan.
 concurrency:
   group: instalador-central-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 env:
   DOTNET_NOLOGO: true
@@ -75,7 +80,7 @@ jobs:
           CABEZA: ${{ github.head_ref }}
           BASE: ${{ github.base_ref }}
           BORRADOR: ${{ github.event.pull_request.draft }}
-          PATRON: '^(refaccionarias-platform/instalador/(central|comun|linux/lib)/|refaccionarias-platform/instalador/pruebas/probar-[^/]*central[^/]*\.sh$|refaccionarias-platform/database/migrations/|\.github/workflows/instalador-central\.yml$)'
+          PATRON: '^(refaccionarias-platform/instalador/(central|comun|linux/lib)/|refaccionarias-platform/instalador/pruebas/probar-[^/]*central[^/]*\.sh$|refaccionarias-platform/instalador/(linux/confiar-central|pruebas/(probar-red-local-extremo|humo-central))\.sh$|refaccionarias-platform/database/migrations/|\.github/workflows/instalador-central\.yml$)'
         run: |
           if [ "$EVENTO" = pull_request ] && [ "$BORRADOR" = true ]; then
             echo "PR en borrador: modo ligero, solo el guion de humo en ubuntu-latest (IT-886)."; echo completo=false >> "$GITHUB_OUTPUT"
@@ -110,12 +115,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Bash (sintaxis y shellcheck)
         run: |
-          mapfile -d '' guiones < <(find "$INSTALADOR/central" -name '*.sh' -print0; find "$INSTALADOR/pruebas" -name 'probar-*central*.sh' -print0)
+          mapfile -d '' guiones < <(find "$INSTALADOR/central" -name '*.sh' -print0; find "$INSTALADOR/pruebas" -name 'probar-*central*.sh' -print0; printf '%s\0' "$INSTALADOR/pruebas/probar-red-local-extremo.sh" "$INSTALADOR/pruebas/humo-central.sh" "$INSTALADOR/linux/confiar-central.sh")
           [ "${#guiones[@]}" -gt 0 ] || { echo "No hay guiones del central" >&2; exit 1; }
           for g in "${guiones[@]}"; do bash -n "$g"; done
           shellcheck --severity=warning --exclude=SC1091,SC2034,SC2086,SC2155 "${guiones[@]}"
       - name: Empaquetador con servidor y portal falsos (IT-714, CA-6)
         run: timeout 300 "$INSTALADOR/pruebas/probar-empaquetar-central.sh"
+      - name: Humo del central con curl simulado (IT-1267, CA-18)
+        run: timeout 300 "$INSTALADOR/pruebas/probar-humo-central.sh"
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: ${{ env.PLATAFORMA }}/src/backend/global.json
@@ -161,8 +168,82 @@ jobs:
           [ -n "$lista" ] || lista='[]'
           echo "guiones=$lista" >> "$GITHUB_OUTPUT"
 
+  # IT-1267: el paquete de la sucursal para las pruebas de punta a punta (solo Linux: el central es Linux).
+  paquete-sucursal:
+    name: "Paquete de la sucursal (Linux) para las pruebas de punta a punta"
+    needs: filtro
+    if: ${{ needs.filtro.outputs.correr == 'true' && needs.filtro.outputs.completo == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ${{ env.PLATAFORMA }}/src/backend/global.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ${{ env.PLATAFORMA }}/src/frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: ${{ env.PLATAFORMA }}/src/frontend/package-lock.json
+      - name: Aplicación web
+        working-directory: ${{ env.PLATAFORMA }}/src/frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Paquete de Linux de la sucursal
+        run: |
+          mkdir -p "$RUNNER_TEMP/paquetes-sucursal"
+          "$INSTALADOR/comun/empaquetar.sh" --rid linux-x64 --version "0.0.0-ci.${{ github.run_number }}" --salida "$RUNNER_TEMP/paquetes-sucursal" \
+            --web "$PLATAFORMA/src/frontend/dist/aplicacion/browser"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paquete-sucursal
+          path: ${{ runner.temp }}/paquetes-sucursal/*
+          retention-days: 3
+
+  # IT-1267 (CA-25 a CA-28): central y sucursal de verdad, en contenedores con systemd, en cada combinación de red local y público.
+  # Solo con el PR listo o en main (en borrador no, IT-886).
+  extremo:
+    name: "Extremo a extremo: ${{ matrix.nombre }}"
+    needs: [filtro, paquete, paquete-sucursal]
+    if: ${{ needs.filtro.outputs.correr == 'true' && needs.filtro.outputs.completo == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nombre: "A (una red)", args: "--combinacion A" }
+          - { nombre: "B1 (dos redes y router)", args: "--combinacion B1" }
+          - { nombre: "B1 por IP", args: "--combinacion B1 --por-ip" }
+          - { nombre: "B2 (NAT y filtro por origen)", args: "--combinacion B2" }
+          - { nombre: "C1 (público con raíz de prueba)", args: "--combinacion C1" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquete-central
+          path: ${{ runner.temp }}/paquetes
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquete-sucursal
+          path: ${{ runner.temp }}/paquetes-sucursal
+      - name: Prueba de punta a punta
+        env:
+          ARGS: ${{ matrix.args }}
+        run: |
+          set -o pipefail
+          central="$(ls "$RUNNER_TEMP"/paquetes/plataforma-central-*-linux-x64.tar.gz)"
+          sucursal="$(ls "$RUNNER_TEMP"/paquetes-sucursal/plataforma-*-linux-x64.tar.gz)"
+          # shellcheck disable=SC2086
+          timeout 2400 "$INSTALADOR/pruebas/probar-red-local-extremo.sh" $ARGS --paquete-central "$central" --paquete-sucursal "$sucursal" 2>&1 | tee "$RUNNER_TEMP/salida-extremo.txt"
+          n="$(grep -c '^PASA ' "$RUNNER_TEMP/salida-extremo.txt" || true)"
+          [ "${n:-0}" -gt 0 ] || { echo "::error::Terminó sin ninguna aserción PASA (IT-886)."; exit 1; }
+          if grep -q '^Solo sintaxis' "$RUNNER_TEMP/salida-extremo.txt"; then echo "::error::Se detuvo en solo sintaxis (IT-886)."; exit 1; fi
+          echo "$ARGS: $n aserciones PASA."
+
   probar:
-    name: "${{ needs.filtro.outputs.completo == 'true' && 'Central en Linux' || 'Humo del central (borrador)' }}: ${{ matrix.guion }}${{ matrix.so == 'ubuntu-22.04' && ' (Ubuntu 22.04)' || '' }}"
+    name: "${{ needs.filtro.outputs.completo == 'true' && 'Central en Linux' || 'Humo del central (borrador)' }}: ${{ matrix.guion }}${{ matrix.so == 'ubuntu-22.04' && ' (Ubuntu 22.04)' || matrix.so == 'ubuntu-24.04' && ' (Ubuntu 24.04)' || '' }}"
     needs: [filtro, paquete]
     if: ${{ needs.paquete.outputs.guiones != '[]' && needs.paquete.outputs.guiones != '' }}
     runs-on: ${{ matrix.so }}
@@ -173,9 +254,16 @@ jobs:
         guion: ${{ fromJSON(needs.paquete.outputs.guiones) }}
         # El VPS del central es Ubuntu 22.04 (DEC-290); la CI también prueba en esa versión, además de la última.
         # IT-886: en borrador solo ubuntu-latest.
-        so: ${{ fromJSON(needs.filtro.outputs.completo == 'true' && '["ubuntu-latest","ubuntu-22.04"]' || '["ubuntu-latest"]') }}
+        so: ${{ fromJSON(needs.filtro.outputs.completo == 'true' && '["ubuntu-latest","ubuntu-22.04","ubuntu-24.04"]' || '["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Versión de Ubuntu del ejecutor (IT-1258)
+        env:
+          SO: ${{ matrix.so }}
+        run: |
+          . /etc/os-release
+          echo "UBUNTU_VERSION_ID=$VERSION_ID"; getconf GNU_LIBC_VERSION; mysql --version || true
+          [ "$SO" != ubuntu-24.04 ] || [ "$VERSION_ID" = 24.04 ] || { echo "::error::Se pidió $SO y el ejecutor es $VERSION_ID"; exit 1; }
       # IT-759: hasta 3 intentos con espera; el digest se sigue verificando (digest-mismatch: error por defecto) en cada uno.
       - id: descarga1
         continue-on-error: true

@@ -51,7 +51,7 @@ describe('Inicio de sesión (IT-012, criterios 3 y 10)', () => {
     await enviar()();
     ctl.expectNone(`${API}/core/sesiones`);
     const errores = Array.from(el.querySelectorAll('.error')).map((e) => e.textContent);
-    expect(errores).toEqual(['Escribe tu usuario.', 'Escribe tu contraseña.']);
+    expect(errores).toEqual(['Escriba su usuario.', 'Escriba su contraseña.']);
   });
 
   const causas = [

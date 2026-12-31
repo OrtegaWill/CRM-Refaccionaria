@@ -58,20 +58,20 @@ type RespuestaDeApertura = Awaited<ReturnType<InventariosServicio['cargarApertur
       @if (sinPermiso()) {
         <ui-estado-vacio
           variante="error"
-          titulo="No tienes permiso para cargar la existencia inicial"
+          titulo="No tiene permiso para cargar la existencia inicial"
         >
           <p>Se necesita registrar movimientos y consultar costos.</p>
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
         <p class="texto" data-ayuda>
-          Elige el almacén y el archivo de la plantilla, o captura las líneas a mano, y simula la
-          carga: no se cambia nada hasta que aplicas. Solo entra a productos sin movimientos en ese
+          Elija el almacén y el archivo de la plantilla, o capture las líneas a mano, y simule la
+          carga: no se cambia nada hasta que aplique. Solo entra a productos sin movimientos en ese
           almacén.
         </p>
         @if (porConfirmar()) {
           <ui-aviso tono="advertencia" data-por-confirmar>
-            No sabemos si se aplicó. Reintenta: se vuelve a enviar exactamente lo mismo.
+            No sabemos si se aplicó. Reintente: se vuelve a enviar exactamente lo mismo.
             <button
               uiBoton
               type="button"
@@ -105,7 +105,7 @@ type RespuestaDeApertura = Awaited<ReturnType<InventariosServicio['cargarApertur
           <p class="texto" data-como-guardar>
             Solo se acepta un archivo <strong>.csv</strong> (UTF-8 o Windows-1252, hasta 5,000
             filas). En Excel: Archivo, Guardar como, «CSV UTF-8 (delimitado por comas)». No lo
-            guardes como libro de Excel (.xlsx).
+            guarde como libro de Excel (.xlsx).
           </p>
           <table class="tabla-simple" aria-label="Columnas de la plantilla" data-columnas>
             <thead>
@@ -179,7 +179,7 @@ type RespuestaDeApertura = Awaited<ReturnType<InventariosServicio['cargarApertur
           </div>
           @if (archivo() && !puedeAplicar()) {
             <p class="ayuda" data-ayuda-simulacion>
-              Para aplicar, primero simula este archivo y este almacén sin errores.
+              Para aplicar, primero simule este archivo y este almacén sin errores.
             </p>
           }
         </div>
@@ -355,7 +355,7 @@ export class Apertura {
     const a = this.archivo();
     const almacen = this.almacen();
     if (!a || this.bloqueado()) return;
-    this.errorAlmacen.set(almacen ? null : 'Elige el almacén.');
+    this.errorAlmacen.set(almacen ? null : 'Elija el almacén.');
     if (!almacen) return;
     // La simulación previa es obligatoria: sin ella con este mismo archivo y almacén no se aplica nada.
     if (!simular && !this.puedeAplicar()) return;

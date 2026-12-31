@@ -1,0 +1,81 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Seguimiento
+Por seguir
+Mis tareas
+Oportunidades
+Embudo
+Equipo
+Más opciones
+Equipo
+Nueva tarea
+Abiertas
+Cerradas
+Todas
+Vencidas
+Hoy
+Por vencer
+Todas las abiertas
+Responsable
+Sin responsable activo
+Ver 50 filas
+FECHA
+ASUNTO
+CLIENTE
+RESPONSABLE
+RELACIONADO
+SITUACIÓN
+28/12/2026
+Llamar para confirmar pedido
+Carga Pesada Los Altos de Jalpa S.A. de C.V.
+Tomás Espinoza Lara
+Vencida
+30/12/2026
+Confirmar si autorizan la cotización
+Autotransportes Lomaverde S.A. de C.V.
+Tomás Espinoza Lara
+S1C-000004
+Para hoy
+30/12/2026
+Enviar precios de aceite por cubeta
+Autotransportes Lomaverde S.A. de C.V.
+Tomás Espinoza Lara
+Para hoy
+31/12/2026
+Visitar el patio para revisar las unidades
+Transportes Refrigerados del Bajío Norte S.A. de C.V.
+Tomás Espinoza Lara
+Por vencer
+04/01/2027
+Revisar el límite de crédito de la flotilla
+Autotransportes Lomaverde S.A. de C.V.
+Laura Méndez Ortiz
+A tiempo
+05/01/2027
+Llevar el catálogo de balatas
+Servicio Mecánico Hermanos Treviño
+Tomás Espinoza Lara
+A tiempo
+Página 1 de 1 · 6 tareas
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos

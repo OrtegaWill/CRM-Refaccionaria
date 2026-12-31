@@ -133,7 +133,7 @@ function aFila(e: EstadoInformado): Fila {
           <button uiBoton accion type="button" (click)="consultarDeNuevo()">Reintentar</button>
         </ui-estado-vacio>
       } @else if (filas().length === 0) {
-        <ui-estado-vacio titulo="No hay sucursales a tu alcance">
+        <ui-estado-vacio titulo="No hay sucursales a su alcance">
           <button uiBoton accion type="button" (click)="consultarDeNuevo()">
             Consultar de nuevo
           </button>

@@ -1,0 +1,32 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+mecanico1
+Inicio
+Existen­cias
+Catálogo
+Taller
+Taller
+Órdenes
+Mis trabajos
+Mis trabajos
+Actualizar
+Trabajo comenzado.
+Orden S1S-000003 · ECO-501
+En curso
+
+Camión de reparto blanco con caja seca
+
+Cambio de balatas traseras y ajuste de frenos
+
+Orden: En proceso · estimado 90 min
+
+Tiempo trabajado: 0:00:01
+
+Terminar
+Pausar
+Pedir refacciones
+Reportar incidencia
+Reportar trabajo adicional
+Ctrl K Comandos

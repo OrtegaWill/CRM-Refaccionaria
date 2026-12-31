@@ -82,7 +82,12 @@ public static class AnfitrionCentral
         constructor.Services.TryAddSingleton<IReloj, RelojSistema>();
         constructor.Services.TryAddSingleton<IGeneradorIdentificador, GeneradorIdentificador>();
         constructor.Services.AgregarConexionDeOperacion();
-        constructor.Services.AddRequestDecompression();
+        // SPEC-SYN-002 §14: en las peticiones solo se admite gzip (IT-1259).
+        constructor.Services.AddRequestDecompression(o =>
+        {
+            _ = o.DecompressionProviders.Remove("br");
+            _ = o.DecompressionProviders.Remove("deflate");
+        });
         constructor.Services.AddResponseCompression(o =>
         {
             o.EnableForHttps = true;
@@ -279,7 +284,7 @@ public sealed class MigracionesDelCentral(IConfiguration configuracion, IReloj r
         var cadenaMigrar = configuracion[ComandosDelCentral.CadenaMigrar];
         var conDosCuentas = !string.IsNullOrWhiteSpace(cadenaMigrar);
         var reintentos = new ReintentosDeConexion(5, ReintentosDeConexion.EsperaPorOmision);
-        var ejecutor = new EjecutorMigraciones(conDosCuentas ? cadenaMigrar! : cadena, Path.GetFullPath(ruta, entorno.ContentRootPath), reloj, reintentos);
+        var ejecutor = new EjecutorMigraciones(conDosCuentas ? cadenaMigrar! : cadena, Path.GetFullPath(ruta, entorno.ContentRootPath), reloj, reintentos, modoCentral: true);
         if (string.Equals(configuracion["Plataforma:Migraciones:EjecutarAlArrancar"], "false", StringComparison.OrdinalIgnoreCase))
         {
             await ejecutor.VerificarAsync(AnfitrionCentral.DelProducto, cancellationToken);

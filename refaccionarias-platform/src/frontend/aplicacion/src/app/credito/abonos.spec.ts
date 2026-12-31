@@ -1,5 +1,6 @@
 import { usarPestana } from '@nucleo/comun/diario-de-envios';
 import { anotarCobro } from '@nucleo/pos';
+import { MENSAJES_FIN } from '@nucleo/finanzas';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
@@ -25,7 +26,7 @@ import { pagina, permisos } from '../../pruebas/ter-cat';
 import { POS, configurarVen, responderFormas } from '../../pruebas/ven';
 import { ImpresionServicio } from '../ventas/impresion';
 import { Abonos } from './abonos';
-import { ABONO, CLIENTE, DOC_1, DOC_2, FIN } from './datos-de-prueba';
+import { ABONO, ABONO_CON_DESCUENTO, CLIENTE, DOC_1, DOC_2, FIN } from './datos-de-prueba';
 import { entradaDeReversa } from './reversa-abono';
 
 /**
@@ -284,7 +285,7 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
     limpiar();
     TestBed.resetTestingModule();
     const b = await montar(['pos.cobro.registrar']);
-    expect(b.el.textContent).toContain('No tienes permiso para ver abonos');
+    expect(b.el.textContent).toContain('No tiene permiso para ver abonos');
   });
 
   it('AC-FIN-03: el abono entra por POST /pos/cobros con fin.abono, sin aplicaciones: por antigüedad, y nada va a /fin/abonos', async () => {
@@ -382,7 +383,7 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
       await m.esperar();
     };
     await cobrarSolo();
-    expect(panel().textContent).toContain('Escribe el importe del abono');
+    expect(panel().textContent).toContain('Escriba el importe del abono');
     escribir(campoPorEtiqueta(panel(), 'Importe del abono'), '1,5');
     await cobrarSolo();
     expect(panel().textContent).toContain('punto decimal');
@@ -641,7 +642,7 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
       (capa().querySelector('[data-imprimir-ticket]') as HTMLButtonElement).click();
       await m.esperar();
       const aviso = capa().querySelector('[data-falla-impresion]')?.textContent ?? '';
-      expect(aviso).toContain('reimprime desde Abonos');
+      expect(aviso).toContain('reimprima desde Abonos');
       expect(aviso).not.toMatch(/venta/i);
     });
 
@@ -916,7 +917,7 @@ describe('Reversa de un abono (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003; SPEC-VEN-
       .flush({ codigo: 'fin.abono.saldo_favor_usado' }, { status: 422, statusText: 'x' });
     await m.esperar();
     expect(panel().querySelector('[data-error]')?.textContent).toContain(
-      'Deshaz primero esa aplicación',
+      'Deshaga primero esa aplicación',
     );
     expect(panel().querySelector('[data-por-confirmar]')).toBeNull();
   });
@@ -990,14 +991,62 @@ describe('Abono sin marca de pestaña (IT-109)', () => {
       const m = await montar();
       (m.el.querySelector('[data-nuevo]') as HTMLButtonElement).click();
       await m.esperar();
-      expect(panel().querySelector('[data-aviso]')?.textContent).toContain('Libera espacio');
+      expect(panel().querySelector('[data-aviso]')?.textContent).toContain('Libere espacio');
       expect((panel().querySelector('[data-cobrar]') as HTMLButtonElement).disabled).toBe(true);
       (panel().querySelector('[data-cancelar]') as HTMLButtonElement).click();
-      await esperarMs(300);
+      await vi.waitFor(() => expect(document.querySelector('app-abono-formulario')).toBeNull());
       await m.esperar();
-      expect(document.querySelector('app-abono-formulario')).toBeNull();
     } finally {
       usarPestana(anterior);
     }
+  });
+});
+
+describe('Lista de abonos con descuento por liquidación (IT-1246; SPEC-FIN-001 §15.6)', () => {
+  let restaurar: () => void;
+  beforeEach(() => {
+    localStorage.clear();
+    restaurar = simularMedidasDeTabla();
+  });
+  afterEach(() => {
+    limpiar();
+    restaurar();
+    localStorage.clear();
+  });
+
+  it('«Descontado» va aparte de «Importe», que es solo el dinero; sin descuento queda vacío', async () => {
+    const ctl = configurarVen([], { banderas: { venPos: true } } as never);
+    await conSesion(ctl, permisos(...TODOS));
+    const f = TestBed.createComponent(Abonos);
+    f.detectChanges();
+    ctl.expectOne(LISTA).flush(pagina([ABONO_CON_DESCUENTO, ABONO]));
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    const encabezados = [...el.querySelectorAll('[role="columnheader"], th')].map((x) =>
+      x.textContent?.trim(),
+    );
+    expect(encabezados).toContain('Descontado');
+    const filas = [...el.querySelectorAll('[role="row"]')]
+      .map((x) => (x.textContent ?? '').replace(/\s+/g, ' '))
+      .filter((t) => t.includes('AB-000'));
+    const conDescuento = filas.find((t) => t.includes('AB-0007'))!;
+    expect(conDescuento).toContain('$700.00');
+    expect(conDescuento).toContain('$100.00');
+    expect(conDescuento).not.toContain('$800.00');
+    const sinDescuento = filas.find((t) => t.includes('AB-0001'))!;
+    expect(sinDescuento).toContain('$600.00');
+    expect(sinDescuento).not.toContain('$100.00');
+    expect(await violacionesAxe(el)).toEqual([]);
+  });
+});
+
+describe('Textos de FIN en usted (IT-1288)', () => {
+  it('los mensajes de crédito y abonos hablan de usted', () => {
+    expect(MENSAJES_FIN['fin.credito.motivo_requerido']).toBe(
+      'Para cancelar el crédito escriba el motivo.',
+    );
+    expect(MENSAJES_FIN['fin.abono.sin_adeudo']).toContain(
+      'Para abonar elija que lo que sobre quede como saldo a favor.',
+    );
   });
 });

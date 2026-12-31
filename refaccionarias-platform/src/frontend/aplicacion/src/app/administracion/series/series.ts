@@ -52,7 +52,7 @@ import { DatosDeSerie, SerieFormulario } from './serie-formulario';
       </header>
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para administrar series">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para administrar series">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -73,7 +73,7 @@ import { DatosDeSerie, SerieFormulario } from './serie-formulario';
             [claveFila]="claveFila"
             [cargando]="cargando()"
             tituloVacio="Todavía no hay series"
-            descripcionVacio="Crea la primera para que los documentos reciban folio."
+            descripcionVacio="Cree la primera para que los documentos reciban folio."
             varianteVacio="sin-datos"
             accionVacio="Nueva serie"
             (accionVacioElegida)="abrir(null)"

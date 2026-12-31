@@ -59,7 +59,7 @@ import { DatosDeFormularioDeLista, ListaFormulario } from './lista-formulario';
       @if (sinPermiso()) {
         <ui-estado-vacio
           variante="error"
-          titulo="No tienes permiso para consultar las listas de precios"
+          titulo="No tiene permiso para consultar las listas de precios"
         >
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
@@ -82,7 +82,7 @@ import { DatosDeFormularioDeLista, ListaFormulario } from './lista-formulario';
               [claveFila]="claveFila"
               [cargando]="cargando()"
               tituloVacio="Todavía no hay listas de precios"
-              descripcionVacio="Qué listas existen lo define el negocio: crea la primera cuando lo sepas."
+              descripcionVacio="Qué listas existen lo define el negocio: cree la primera cuando lo sepa."
               varianteVacio="sin-datos"
               accionVacio="Nueva lista"
               (accionVacioElegida)="abrir(null)"

@@ -60,6 +60,7 @@ public sealed class LineaBaseDeFiscalPruebas(MySqlDesechable mysql) : PruebaDeIn
     /// <summary>Las ventas que amparan los comprobantes: en el central ya llegaron con la línea base de VEN (va antes que FIS).</summary>
     private static List<string> Ventas() =>
     [
+        $"INSERT INTO ter_tercero (id, empresa_id, tipo_persona, nombre, nombre_busqueda, creado_en) VALUES ({Id(X)}, {Id(E1)}, 'fisica', 'Cliente ficticio', 'cliente ficticio', {C})",
         .. new[] { (0x801, S1, 1), (0x802, S2, 2) }.Select(d =>
             "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, vendedor_id, moneda, precios_con_impuesto, subtotal, "
             + "descuento_total, impuestos, total, importe_pagado, importe_devuelto, saldo_por_pagar, fecha_local, huella, creado_en, creado_por) VALUES "

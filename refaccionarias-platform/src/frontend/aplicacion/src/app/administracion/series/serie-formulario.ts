@@ -116,7 +116,7 @@ export class SerieFormulario {
     this.error.set(null);
     const actual = this.actual();
     this.errorTipo.set(
-      actual || this.tipoDocumento().trim() ? null : 'Escribe el tipo de documento.',
+      actual || this.tipoDocumento().trim() ? null : 'Escriba el tipo de documento.',
     );
     const sig = validarSiguiente(this.siguiente(), actual ? actual.siguiente : null);
     this.errorSiguiente.set('error' in sig ? sig.error : null);
@@ -190,7 +190,7 @@ export class SerieFormulario {
     } else {
       this.error.set(
         r.ok
-          ? { clase: 'no-existe', mensaje: 'No existe o no tienes acceso.', recargar: false }
+          ? { clase: 'no-existe', mensaje: 'No existe o no tiene acceso.', recargar: false }
           : r.error,
       );
     }

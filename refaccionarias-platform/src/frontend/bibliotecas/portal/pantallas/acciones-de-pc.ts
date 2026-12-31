@@ -208,7 +208,7 @@ const ENFOCABLES =
             @case ('reactivar') {
               <h2 id="acciones-pc-titulo">¿Reactivar la PC {{ pc().nombre }}?</h2>
               <p>
-                La PC vuelve a operar en cuanto la sucursal se conecte. Se te pedirá repetir el
+                La PC vuelve a operar en cuanto la sucursal se conecte. Se le pedirá repetir el
                 segundo factor.
               </p>
               <div class="acciones">

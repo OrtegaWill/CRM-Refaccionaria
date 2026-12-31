@@ -148,12 +148,12 @@ describe('Existencia en otras sucursales (IT-465; SPEC-INV-003 §5.3, AC-INV-14,
     (m.el.querySelector('[data-consultar]') as HTMLButtonElement).click();
     await m.esperar();
     m.ctl.expectNone(URL);
-    expect(m.el.textContent).toContain('Elige el producto');
+    expect(m.el.textContent).toContain('Elija el producto');
   });
 
   it('sin permiso de existencias o de catálogo lo dice', async () => {
     const s = await montar(['cat.producto.consultar']);
-    expect(s.el.textContent).toContain('No tienes permiso para consultar las existencias');
+    expect(s.el.textContent).toContain('No tiene permiso para consultar las existencias');
   });
 
   it('sin permiso de catálogo avisa y no ofrece buscar', async () => {

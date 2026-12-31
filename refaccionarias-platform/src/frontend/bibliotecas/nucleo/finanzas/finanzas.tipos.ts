@@ -102,7 +102,8 @@ export interface MovimientoDeCuenta {
   /** Solo llega en lo que viene de un saldo inicial (§14.4). */
   readonly origen?: 'saldoInicial';
   readonly fecha: string;
-  readonly tipo: TipoDeMovimiento;
+  /** `descuento`: el descuento por liquidación (SPEC-FIN-001 §15.6), en la columna `abono`; no es dinero. */
+  readonly tipo: TipoDeMovimiento | 'descuento';
   readonly documento: { readonly id: string; readonly folio: string };
   readonly referencia?: string | null;
   readonly cargo: number;
@@ -143,11 +144,36 @@ export interface EstadoDeCuenta {
 
 export type Excedente = 'saldoFavor' | 'cambio';
 
+/** El tipo del descuento por liquidación (SPEC-FIN-001 §15.2, R-DL-2). */
+export type TipoDeDescuento = 'porcentaje' | 'monto';
+
+/** El descuento que se pide al liquidar (§15.3): `valor` es el porcentaje o el importe, con dos decimales como máximo. */
+export interface DescuentoSolicitado {
+  readonly tipo: TipoDeDescuento;
+  readonly valor: number;
+}
+
+/** El descuento por liquidación que se otorgó (§15.6): `importe` es lo descontado; no es dinero cobrado. */
+export interface DescuentoDeAbono {
+  readonly tipo: TipoDeDescuento;
+  readonly valor: number;
+  readonly importe: number;
+  readonly saldoTotal: number;
+  readonly autorizacionId?: string;
+}
+
+/**
+ * Lo que un abono dejó en un documento. En `GET /fin/abonos` es una fila del libro con su `tipo` (`abono` es dinero,
+ * `descuento` el descuento por liquidación: un documento liquidado con descuento sale dos veces). En la respuesta 201
+ * es una por documento: `importe` es el dinero y `descuento` lo descontado (0 si no hubo).
+ */
 export interface AplicacionDeAbono {
   readonly documentoPorCobrarId: string;
   readonly folio?: string;
   readonly importe: number;
   readonly saldoDespues?: number;
+  readonly tipo?: 'abono' | 'descuento';
+  readonly descuento?: number;
 }
 
 export interface AplicacionSolicitada {
@@ -175,6 +201,8 @@ export interface Abono {
   readonly creadoEn: string;
   /** La versión que exige la reversa (SPEC-FIN-001 §5.1, IT-285). El servidor la entrega siempre, en la lista y en la ficha. */
   readonly version: number;
+  /** Solo si se liquidó con descuento (§15.6). `importe` del abono sigue siendo solo el dinero. */
+  readonly descuento?: DescuentoDeAbono | null;
 }
 
 export interface ConsultaDeAbonos {
@@ -197,6 +225,9 @@ export interface PagoDeAbono {
 /**
  * `POST /pos/cobros` con `documentoTipo: "fin.abono"`. `documentoId` es el `abonoId`. Sin `aplicaciones`, el servidor aplica por
  * antigüedad; con ellas, exactamente lo indicado. El sobrante sin `excedente` es 422 `fin.abono.excede_adeudo`.
+ * Con `descuento` (SPEC-FIN-001 §15.3) se liquida todo: sin `aplicaciones`, todos los documentos abiertos; con ellas, cada
+ * `importe` es el saldo completo. Los pagos suman lo que queda por cobrar. `autorizacionId` (al nivel del cobro) lo agrega
+ * el interceptor del 428 al reenviar.
  */
 export interface CobroDeAbonoPeticion {
   readonly documentoTipo: 'fin.abono';
@@ -207,7 +238,9 @@ export interface CobroDeAbonoPeticion {
     readonly aplicaciones?: readonly AplicacionSolicitada[];
     readonly excedente?: Excedente;
     readonly observaciones?: string;
+    readonly descuento?: DescuentoSolicitado;
   };
+  readonly autorizacionId?: string;
 }
 
 export interface AbonoRegistrado {
@@ -233,6 +266,7 @@ export interface AbonoRegistrado {
     readonly aplicaciones: readonly AplicacionDeAbono[];
     readonly saldoFavor?: { readonly id: string; readonly importe: number } | null;
     readonly saldoRestanteDelCliente: number;
+    readonly descuento?: DescuentoDeAbono | null;
   };
 }
 
@@ -331,6 +365,12 @@ export interface DatosDeExcedeAdeudo {
 export interface DatosDeExcedeSaldo {
   readonly documentoPorCobrarId?: string;
   readonly saldo?: number;
+}
+/** `fin.abono.descuento_no_liquida` (§15.8): lo que calculó el servidor con los saldos bloqueados. */
+export interface DatosDeDescuentoNoLiquida {
+  readonly saldoTotal?: number;
+  readonly descuento?: number;
+  readonly aCobrar?: number;
 }
 
 // ---- saldos a favor de proveedor (IT-631; SPEC-FIN-002 §5.2, contrato de `SaldosFavorProveedor.cs`) ----

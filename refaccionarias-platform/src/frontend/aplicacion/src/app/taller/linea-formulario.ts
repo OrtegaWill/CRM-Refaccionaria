@@ -12,9 +12,17 @@ import { CatalogoServicio, type Concepto, type TipoDeConcepto } from '@nucleo/ca
 import { leerDecimal } from '@nucleo/comun/decimal';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { MENSAJE_COMA, leerPorcentaje, leerPrecio } from '@nucleo/comun/importe';
+import { InventariosServicio, type Almacen } from '@nucleo/inventarios';
+import { moduloAdmitido, tienePermiso } from '@nucleo/sesion/permisos';
+import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { Aviso, Boton, Campo } from '@ui';
 import { OpcionSegmentada, Segmentado } from '@ui/pesados';
+import { PERMISOS_INV } from '../inventarios/permisos';
+import { ActividadesServicio } from './actividades.servicio';
+import type { Tecnico } from './actividades.tipos';
+import { BusquedaPorVehiculo, type ParteElegida } from './busqueda-por-vehiculo';
 import { GRAVEDAD_TEXTO } from './etiquetas';
+import { PERMISOS_TAL } from './permisos';
 import type { DatosDeLinea, Hallazgo, LineaDeOrden, TipoDeLinea } from './presupuesto.tipos';
 
 export const LARGO_DE_DESCRIPCION_DE_LINEA = 200;
@@ -31,12 +39,13 @@ const DE_CATALOGO: Readonly<Record<TipoDeLinea, TipoDeConcepto>> = {
 
 /**
  * Captura de una línea del borrador (SPEC-TAL-002 §6.1 punto 4, «Líneas»): concepto del catálogo por búsqueda, o mano de
- * obra libre con descripción y precio. No calcula importes: entrega la línea y el servidor recalcula todo (L27). Al
- * editar, conserva lo que esta captura no muestra (almacén y técnico), porque el servidor reemplaza la línea completa.
+ * obra libre con descripción y precio. No calcula importes: entrega la línea y el servidor recalcula todo (L27).
+ * Técnico y almacén (IT-1121) se eligen solo con el permiso de leer su lista; sin él, o si la lectura falla, se reenvía
+ * lo que la línea ya tenía, porque el servidor reemplaza la línea completa. Sin elegir, el almacén lo pone el servidor.
  */
 @Component({
   selector: 'app-taller-linea-formulario',
-  imports: [Aviso, Boton, Campo, Segmentado],
+  imports: [Aviso, Boton, BusquedaPorVehiculo, Campo, Segmentado],
   template: `
     <form class="paso tarjeta" data-formulario-linea (submit)="enviar($event)" novalidate>
       <h3>{{ linea() ? 'Editar la línea ' + linea()!.numero : 'Agregar línea' }}</h3>
@@ -77,6 +86,12 @@ const DE_CATALOGO: Readonly<Record<TipoDeLinea, TipoDeConcepto>> = {
             />
           </div>
           <button uiBoton type="button" data-buscar-boton (click)="buscar()">Buscar</button>
+          @if (tipo() === 'refaccion' && unidadId()) {
+            <app-taller-busqueda-por-vehiculo
+              [unidadId]="unidadId()!"
+              (elegido)="elegirDeVehiculo($event)"
+            />
+          }
           @if (errorBusqueda(); as e) {
             <ui-aviso tono="peligro">{{ e }}</ui-aviso>
           }
@@ -129,6 +144,59 @@ const DE_CATALOGO: Readonly<Record<TipoDeLinea, TipoDeConcepto>> = {
           [error]="errorDe('descuentoManual', errorDescuento())"
         />
       }
+      @if (tecnicos(); as ts) {
+        <div class="campo-nativo">
+          <label for="tecnico-linea">Técnico (opcional)</label>
+          <select
+            id="tecnico-linea"
+            data-tecnico
+            [attr.aria-invalid]="errores()['tecnicoId'] ? 'true' : null"
+            [attr.aria-describedby]="errores()['tecnicoId'] ? 'error-tecnico-linea' : null"
+            (change)="tecnicoId.set($any($event.target).value)"
+          >
+            <option value="" [selected]="!tecnicoId()">Sin técnico</option>
+            @if (tecnicoFueraDeLista()) {
+              <option [value]="tecnicoId()" selected>Técnico actual (ya no está activo)</option>
+            }
+            @for (t of ts; track t.id) {
+              <option [value]="t.id" [selected]="t.id === tecnicoId()">
+                {{ t.usuario.nombre }}
+              </option>
+            }
+          </select>
+          @if (errores()['tecnicoId']; as e) {
+            <p id="error-tecnico-linea" class="error-campo" role="alert">{{ e }}</p>
+          }
+        </div>
+      }
+      @if (almacenesVisibles(); as opciones) {
+        <div class="campo-nativo">
+          <label for="almacen-linea">Almacén</label>
+          <select
+            id="almacen-linea"
+            data-almacen
+            [attr.aria-invalid]="errores()['almacenId'] ? 'true' : null"
+            [attr.aria-describedby]="errores()['almacenId'] ? 'error-almacen-linea' : null"
+            (change)="almacenId.set($any($event.target).value)"
+          >
+            <option value="" [selected]="!almacenId()">Almacén por omisión</option>
+            @if (almacenFueraDeLista()) {
+              <option [value]="almacenId()" selected>Almacén actual (ya no está activo)</option>
+            }
+            @for (a of opciones; track a.id) {
+              <option [value]="a.id" [selected]="a.id === almacenId()">
+                {{ a.clave }} · {{ a.nombre }}
+              </option>
+            }
+          </select>
+          @if (errores()['almacenId']; as e) {
+            <p id="error-almacen-linea" class="error-campo" role="alert">{{ e }}</p>
+          }
+        </div>
+      }
+      @if (errorListas(); as e) {
+        <ui-aviso tono="peligro">{{ e }}</ui-aviso>
+      }
       @if (hallazgos().length) {
         <div class="campo-nativo">
           <label for="hallazgo-linea">Hallazgo que atiende (opcional)</label>
@@ -170,12 +238,17 @@ export class LineaFormulario implements OnInit {
   readonly linea = input<LineaDeOrden | null>(null);
   readonly hallazgos = input<readonly Hallazgo[]>([]);
   readonly ocupado = input(false);
+  /** La unidad de la orden: con ella (y AUT) se ofrece «Buscar por vehículo». */
+  readonly unidadId = input<string | null>(null);
   /** Errores por campo que mandó el servidor en `detalle`. */
   readonly errores = input<Readonly<Record<string, string>>>({});
   readonly guardar = output<Omit<DatosDeLinea, 'version'>>();
   readonly cancelar = output<void>();
 
   private readonly catalogo = inject(CatalogoServicio);
+  private readonly actividades = inject(ActividadesServicio);
+  private readonly inventarios = inject(InventariosServicio);
+  private readonly sesion = inject(SesionServicio);
 
   protected readonly tipos = TIPOS;
   protected readonly tipo = signal<TipoDeLinea>('refaccion');
@@ -191,6 +264,25 @@ export class LineaFormulario implements OnInit {
   protected readonly minutos = signal('');
   protected readonly hallazgoId = signal('');
   protected readonly intentado = signal(false);
+  protected readonly tecnicoId = signal('');
+  protected readonly almacenId = signal('');
+  protected readonly tecnicos = signal<readonly Tecnico[] | null>(null);
+  private readonly almacenes = signal<readonly Almacen[] | null>(null);
+  protected readonly errorListas = signal<string | null>(null);
+  /** El concepto elegido lleva existencias; en una línea ya guardada se sabe porque tiene almacén. */
+  private readonly conExistencias = signal(false);
+  /** Nulo: no hay selector (sin permiso, sin lista, o no es una refacción con existencias). */
+  protected readonly almacenesVisibles = computed(() =>
+    this.tipo() === 'refaccion' && this.concepto() && this.conExistencias()
+      ? this.almacenes()
+      : null,
+  );
+  protected readonly tecnicoFueraDeLista = computed(
+    () => !!this.tecnicoId() && !this.tecnicos()?.some((t) => t.id === this.tecnicoId()),
+  );
+  protected readonly almacenFueraDeLista = computed(
+    () => !!this.almacenId() && !this.almacenes()?.some((a) => a.id === this.almacenId()),
+  );
   private readonly idNuevo = uuidV7();
   private consulta = 0;
 
@@ -229,8 +321,13 @@ export class LineaFormulario implements OnInit {
   });
 
   ngOnInit(): void {
+    if (this.puedeVerTecnicos()) void this.leerTecnicos();
+    if (this.puedeVerAlmacenes()) void this.leerAlmacenes();
     const l = this.linea();
     if (!l) return;
+    this.tecnicoId.set(l.tecnicoId ?? '');
+    this.almacenId.set(l.almacenId ?? '');
+    this.conExistencias.set(!!l.almacenId);
     this.tipo.set(l.tipo);
     this.libre.set(l.libre);
     if (!l.libre) this.concepto.set({ id: l.conceptoId, codigo: l.codigo, nombre: l.descripcion });
@@ -240,6 +337,29 @@ export class LineaFormulario implements OnInit {
     this.descuento.set(l.descuentoManual ? String(l.descuentoManual) : '');
     this.minutos.set(l.tiempoEstimadoMin == null ? '' : String(l.tiempoEstimadoMin));
     this.hallazgoId.set(l.hallazgoId ?? '');
+  }
+
+  private puedeVerTecnicos(): boolean {
+    return tienePermiso(this.sesion.permisos(), PERMISOS_TAL.configurar);
+  }
+
+  private puedeVerAlmacenes(): boolean {
+    return (
+      moduloAdmitido(this.sesion.modulosDeLaPc(), 'inv') &&
+      tienePermiso(this.sesion.permisos(), PERMISOS_INV.consultar)
+    );
+  }
+
+  private async leerTecnicos(): Promise<void> {
+    const r = await this.actividades.tecnicos(true);
+    if (r.ok) this.tecnicos.set(r.valor.datos);
+    else this.errorListas.set(r.error.mensaje);
+  }
+
+  private async leerAlmacenes(): Promise<void> {
+    const r = await this.inventarios.listarAlmacenes({ pagina: 1, tamano: 200, activo: true });
+    if (r.ok) this.almacenes.set(r.valor.datos);
+    else this.errorListas.set(r.error.mensaje);
   }
 
   /** El error del cliente solo se enseña tras intentar guardar; el del servidor, siempre. */
@@ -282,8 +402,23 @@ export class LineaFormulario implements OnInit {
 
   protected elegir(c: Concepto): void {
     this.concepto.set({ id: c.id, codigo: c.codigo, nombre: c.nombre });
+    this.conExistencias.set(c.manejaExistencias);
     this.resultados.set(null);
     if (this.tipo() === 'manoObra' && !this.descripcion().trim()) this.descripcion.set(c.nombre);
+  }
+
+  protected elegirDeVehiculo(p: ParteElegida): void {
+    this.concepto.set(p);
+    this.conExistencias.set(false);
+    this.resultados.set(null);
+    if (this.puedeVerAlmacenes()) void this.leerExistenciasDe(p.id);
+  }
+
+  /** AUT no dice si la parte maneja existencias: lo dice CAT. */
+  private async leerExistenciasDe(conceptoId: string): Promise<void> {
+    const r = await this.catalogo.obtenerConcepto(conceptoId);
+    if (r.ok && this.concepto()?.id === conceptoId)
+      this.conExistencias.set(r.valor.manejaExistencias);
   }
 
   protected enviar(evento: Event): void {
@@ -308,6 +443,14 @@ export class LineaFormulario implements OnInit {
         : null;
     const descripcion = manoObra ? this.descripcion().trim() : '';
     const minutos = manoObra ? this.minutos().trim() : '';
+    // Con selector manda lo elegido (vacío: el del servidor). Sin él, lo que la línea ya tenía, solo si el almacén
+    // todavía aplica (refacción con existencias); si no, no se reenvía.
+    const aplicaAlmacen = this.tipo() === 'refaccion' && !!concepto && this.conExistencias();
+    const almacenId = this.almacenesVisibles()
+      ? this.almacenId()
+      : aplicaAlmacen
+        ? l?.almacenId
+        : undefined;
     this.guardar.emit({
       lineaId: l?.id ?? this.idNuevo,
       tipo: this.tipo(),
@@ -318,8 +461,8 @@ export class LineaFormulario implements OnInit {
       ...(descuento !== null ? { descuentoManual: descuento } : {}),
       ...(minutos ? { tiempoEstimadoMin: Number(minutos) } : {}),
       ...(this.hallazgoId() ? { hallazgoId: this.hallazgoId() } : {}),
-      ...(l?.almacenId ? { almacenId: l.almacenId } : {}),
-      ...(l?.tecnicoId ? { tecnicoId: l.tecnicoId } : {}),
+      ...(almacenId ? { almacenId } : {}),
+      ...(this.tecnicoId() ? { tecnicoId: this.tecnicoId() } : {}),
     });
   }
 }

@@ -1,5 +1,5 @@
 <div class="paleta">
-  <label class="solo-lector" [attr.for]="idEntrada">Escribe el nombre de un comando</label>
+  <label class="solo-lector" [attr.for]="idEntrada">Escriba el nombre de un comando</label>
   <input
     class="entrada"
     type="text"
@@ -7,7 +7,7 @@
     autocomplete="off"
     aria-expanded="true"
     aria-autocomplete="list"
-    placeholder="Escribe un comando…"
+    placeholder="Escriba un comando…"
     [id]="idEntrada"
     [attr.aria-controls]="idLista"
     [attr.aria-activedescendant]="resultados().length > 0 ? idOpcion(activo()) : null"

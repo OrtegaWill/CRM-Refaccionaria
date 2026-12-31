@@ -127,7 +127,7 @@ describe('Licencia (IT-630; SPEC-SYN-004 §7 a §11)', () => {
   it('sin core.parametro.editar no pide la licencia', async () => {
     const { ctl, el } = await montar(['core.modulo.habilitar'], null);
     ctl.expectNone(RUTA);
-    expect(el.textContent).toContain('No tienes permiso');
+    expect(el.textContent).toContain('No tiene permiso');
     expect(el.querySelector('[data-archivo]')).toBeNull();
   });
 
@@ -222,6 +222,62 @@ describe('Licencia (IT-630; SPEC-SYN-004 §7 a §11)', () => {
     expect(repetida.request.body).toBe(ARCHIVO);
     repetida.flush(licencia({ numero: 8 }));
     await asentar(m.f);
+    expect(texto(m.el, '[data-numero]')).toBe('8');
+  });
+
+  // IT-1059 (DEC-330 punto 6): en la propuesta la acción segura es la predeterminada y Esc la descarta.
+  async function conPropuesta() {
+    const m = await montar();
+    await elegir(m);
+    m.ctl.expectOne(COMPROBAR).flush(comprobacion);
+    for (let i = 0; i < 2; i++) await asentar(m.f);
+    return m;
+  }
+
+  it('L1: al aparecer la propuesta el foco queda en «Cancelar», no en «Confirmar e instalar»', async () => {
+    const m = await conPropuesta();
+    expect(document.activeElement).toBe(boton(m.el, 'Cancelar'));
+    expect(document.activeElement).not.toBe(boton(m.el, 'Confirmar e instalar'));
+  });
+
+  it('L2: Enter sobre «Cancelar» (el enfocado) descarta la propuesta y no instala', async () => {
+    const m = await conPropuesta();
+    // jsdom no simula Enter sobre un botón nativo: equivale a su clic.
+    (document.activeElement as HTMLButtonElement).click();
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-propuesta]')).toBeNull();
+    m.ctl.expectNone((r) => r.method === 'POST' && r.url === RUTA);
+  });
+
+  it('L3: Esc con la propuesta a la vista la descarta sin instalar y el foco vuelve al archivo', async () => {
+    const m = await conPropuesta();
+    (document.activeElement as HTMLElement).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    for (let i = 0; i < 2; i++) await asentar(m.f);
+    expect(m.el.querySelector('[data-propuesta]')).toBeNull();
+    m.ctl.expectNone((r) => r.method === 'POST' && r.url === RUTA);
+    expect(document.activeElement).toBe(m.el.querySelector('[data-archivo]'));
+  });
+
+  it('L3: Esc con el foco en «Confirmar e instalar» también descarta, sin instalar', async () => {
+    const m = await conPropuesta();
+    boton(m.el, 'Confirmar e instalar')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+    for (let i = 0; i < 2; i++) await asentar(m.f);
+    expect(m.el.querySelector('[data-propuesta]')).toBeNull();
+    m.ctl.expectNone((r) => r.method === 'POST' && r.url === RUTA);
+  });
+
+  it('L4: «Confirmar e instalar» sigue instalando con un solo POST', async () => {
+    const m = await conPropuesta();
+    await confirmarInstalacion(m);
+    const i = m.ctl.expectOne(RUTA);
+    expect(i.request.method).toBe('POST');
+    i.flush(licencia({ numero: 8, avisos: [] }));
+    await asentar(m.f);
+    m.ctl.expectNone(RUTA);
     expect(texto(m.el, '[data-numero]')).toBe('8');
   });
 });

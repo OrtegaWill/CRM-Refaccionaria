@@ -22,6 +22,8 @@ namespace Plataforma.Anfitrion.Sucursal.Comandos;
 /// <item><c>primera-configuracion --organizacion &lt;n&gt; --empresa &lt;razón social&gt; --rfc &lt;r&gt; --sucursal-codigo &lt;c&gt; --sucursal-nombre &lt;n&gt; --zona &lt;IANA&gt;
 /// --admin-nombre-acceso &lt;u&gt; --admin-nombre &lt;n&gt; [--moneda &lt;ISO&gt;] [--precios-con-impuesto &lt;true|false&gt;]</c>: crea la organización, la empresa, la sucursal y
 /// el primer administrador, sin repetir lo que ya existe; muestra la contraseña temporal una sola vez, en la consola.</item>
+/// <item><c>aplicar-recuperacion [--confirmar-salto-de-folios --operador &lt;nombre&gt; --motivo &lt;texto&gt;]</c> (IT-912, Q-131): aplica lo recuperado del central. Sin la opción no
+/// salta folios: si hiciera falta, sale con 3. Con ella solo salta exactamente lo que otra persona firmó en la sucursal (BR-CORE-004, DEC-346).</item>
 /// <item><c>verificar-datos</c>: tras migrar o restaurar, comprueba saldos, folios y referencias huérfanas de cada módulo que ofrece verificación; solo lee. Sale con 0 si pasa y 1 si falla.</item>
 /// <item><c>registrar-respaldo --resultado correcto|fallido --inicio &lt;ISO 8601&gt; --fin &lt;ISO 8601&gt; [--detalle &lt;texto&gt;]</c>: guarda la ejecución de la tarea <c>respaldo</c>
 /// que corrió el guion de respaldo fuera del servidor (SPEC-CORE-002 §8, DEC-121); no abre HTTP.</item>
@@ -32,6 +34,8 @@ namespace Plataforma.Anfitrion.Sucursal.Comandos;
 /// de la instalación y escribe <c>tipo=…</c> y <c>catalogos=…</c>; un valor inválido sale con 2 sin escribir. Un <c>cargar-catalogos-fiscales</c> correcto pasa «pendientes» a «cargados».</item>
 /// <item><c>subir-linea-base</c> | <c>abandonar-linea-base</c> (IT-727b, DEC-265): con un enlace «adoptar», sube la historia previa como línea base (reanudable; sale con 0 solo si el central la aceptó,
 /// y entonces el envío empieza en corte + 1) o abandona la preparada. Mientras no se acepta, el envío sigue retenido.</item>
+/// <item><c>conciliar-base [--cadena-conexion &lt;c&gt;] [--desde &lt;f&gt; --hasta &lt;f&gt;] [--sucursal &lt;código&gt;] [--contra &lt;archivo&gt;]</c> (IT-836, SPEC-SYN-002 §8.10): calcula sobre otra base (una restaurada)
+/// los totales de la conciliación diaria y los emite en JSON; con <c>--contra</c> los compara con los de otra corrida y sale con 1 si difieren. Solo lee la base alterna; su cadena nunca se imprime.</item>
 /// </list>
 /// Códigos de salida: 0 correcto; 1 la regla lo rechazó; 2 uso incorrecto; 3 pide confirmación (<c>--confirmar</c>); 4 ya estaba configurado (no se cambió nada).
 /// </summary>
@@ -48,8 +52,12 @@ public static class ComandosDelServidor
     public const string MarcaInstalacion = "marca-instalacion";
     public const string NuevaEpoca = "nueva-epoca";
     public const string RecuperarDelCentral = "recuperar-del-central";
+    public const string AplicarRecuperacion = "aplicar-recuperacion";
     public const string SubirLaLineaBase = "subir-linea-base";
     public const string AbandonarLaLineaBase = "abandonar-linea-base";
+    public const string ConciliarLaBase = "conciliar-base";
+
+    private const string OpcionDeConfirmarSalto = "--confirmar-salto-de-folios";
 
     public const int Correcto = 0;
     public const int Rechazado = 1;
@@ -63,7 +71,7 @@ public static class ComandosDelServidor
     public static bool EsComando(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
-        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales or VerificarLosDatos or EnlazarCentral or MarcaInstalacion or NuevaEpoca or RecuperarDelCentral or SubirLaLineaBase or AbandonarLaLineaBase;
+        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales or VerificarLosDatos or EnlazarCentral or MarcaInstalacion or NuevaEpoca or RecuperarDelCentral or AplicarRecuperacion or SubirLaLineaBase or AbandonarLaLineaBase or ConciliarLaBase;
     }
 
     /// <param name="args">El comando y sus opciones.</param>
@@ -71,15 +79,23 @@ public static class ComandosDelServidor
     /// <param name="errores">Donde se escriben los errores.</param>
     /// <param name="configurar">Ajuste de la configuración antes de construir el anfitrión (las pruebas la dan en memoria).</param>
     /// <param name="cancelacion">Cancelación del comando.</param>
-    public static async Task<int> EjecutarAsync(
+    public static Task<int> EjecutarAsync(
         string[] args, TextWriter salida, TextWriter errores, Action<WebApplicationBuilder>? configurar = null, CancellationToken cancelacion = default)
+    {
+        var ejecutar = () => DespacharAsync(args, salida, errores, configurar, cancelacion);
+        // IT-836: de conciliar-base no sale ninguna excepción; su mensaje o su pila pueden traer (parte de) la cadena.
+        return args is [ConciliarLaBase, ..] ? ConciliarBase.SinRevelarAsync(errores, ejecutar) : ejecutar();
+    }
+
+    private static async Task<int> DespacharAsync(
+        string[] args, TextWriter salida, TextWriter errores, Action<WebApplicationBuilder>? configurar, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(salida);
         ArgumentNullException.ThrowIfNull(errores);
         if (!EsComando(args))
         {
-            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ", " + CargarCatalogosFiscales + ", " + VerificarLosDatos + ", " + EnlazarCentral + ", " + NuevaEpoca + ", " + RecuperarDelCentral + ", " + SubirLaLineaBase + ", " + AbandonarLaLineaBase + ".");
+            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ", " + CargarCatalogosFiscales + ", " + VerificarLosDatos + ", " + EnlazarCentral + ", " + NuevaEpoca + ", " + RecuperarDelCentral + ", " + AplicarRecuperacion + ", " + SubirLaLineaBase + ", " + AbandonarLaLineaBase + ", " + ConciliarLaBase + ".");
             return UsoIncorrecto;
         }
 
@@ -90,6 +106,8 @@ public static class ComandosDelServidor
         // marca-instalacion lleva su subcomando (leer | fijar) como primer argumento sin nombre.
         var subcomando = comando == MarcaInstalacion && args.Length > 1 && !args[1].StartsWith("--", StringComparison.Ordinal) ? args[1] : null;
         var opciones = LeerOpciones(args.AsSpan(comando == CargarCatalogosFiscales ? args.Length : subcomando is null ? 1 : 2), out var errorDeUso);
+        // IT-836: ese error repite el argumento, que en conciliar-base puede ser la cadena sin el nombre de su opción.
+        errorDeUso = comando == ConciliarLaBase && errorDeUso is not null ? ConciliarBase.ArgumentosNoValidos : errorDeUso;
         if (comando == CargarCatalogosFiscales && string.IsNullOrWhiteSpace(zip))
         {
             errorDeUso = "Falta la ruta del ZIP, y no admite otros argumentos que --reactivar después de ella.";
@@ -106,7 +124,9 @@ public static class ComandosDelServidor
                 CargarCatalogosFiscales => null,
                 MarcaInstalacion => ValidarMarca(subcomando, opciones),
                 EnlazarCentral => Falta(opciones, "--url") ?? Falta(opciones, "--codigo") ?? Desconocidas(opciones, ["--url", "--codigo"]),
+                AplicarRecuperacion => ValidarAplicacionDeRecuperacion(opciones),
                 RecuperarDelCentral or SubirLaLineaBase or AbandonarLaLineaBase => Desconocidas(opciones, []),
+                ConciliarLaBase => ConciliarBase.Validar(opciones),
                 NuevaEpoca => Desconocidas(opciones, ["--epoca"]) ?? (opciones.TryGetValue("--epoca", out var epoca) && !EpocaValida(epoca) ? "La época debe ser un número entero mayor que 1." : null),
                 _ => ValidarDesbloqueo(opciones),
             };
@@ -124,6 +144,12 @@ public static class ComandosDelServidor
         constructor.Configuration["Logging:LogLevel:Default"] = "Warning";
         constructor.Configuration[$"Logging:LogLevel:{CategoriaDeRegistro}"] = "Information";
         configurar?.Invoke(constructor);
+        if (comando == ConciliarLaBase)
+        {
+            // Todo el proceso lee la base alterna (IT-836); la de la sucursal no se abre. La cadena no se registra ni se imprime.
+            constructor.Configuration[ClavesConfiguracion.CadenaConexion] = ConciliarBase.CadenaAlterna(opciones);
+        }
+
         // Un comando no carga catálogos por su cuenta al arrancar: chocaría con la carga que se le pide, o la cortaría al terminar.
         constructor.Configuration["Plataforma:Fiscal:CatalogosZip"] = string.Empty;
         if (comando == Migrar)
@@ -150,7 +176,7 @@ public static class ComandosDelServidor
             // Solo las verificaciones y migraciones de la plataforma; no se inicia el servidor HTTP.
             // Para verificar datos solo corre la comprobación de la configuración: las demás tareas de arranque escriben (permisos, migraciones, colas).
             foreach (var servicio in anfitrion.Services.GetServices<IHostedService>().Where(s => s.GetType().Namespace?.StartsWith("Plataforma.", StringComparison.Ordinal) == true
-                && (comando != VerificarLosDatos || s is VerificadorArranque)))
+                && (comando is not (VerificarLosDatos or ConciliarLaBase) || s is VerificadorArranque)))
             {
                 await servicio.StartAsync(cancelacion);
             }
@@ -170,6 +196,11 @@ public static class ComandosDelServidor
             await errores.WriteLineAsync("El servidor no está bien configurado: " + string.Join(" | ", ex.Problemas));
             return Rechazado;
         }
+        catch (Exception ex) when (comando == AplicarRecuperacion && ex is not OperationCanceledException)
+        {
+            // Falló al arrancar: la corrida no había empezado, con la opción o sin ella.
+            return await RecuperacionInterrumpidaAsync(ex, "Esta corrida no llegó a aplicar nada", errores);
+        }
 
         await using var alcance = anfitrion.Services.CreateAsyncScope();
         var registro = alcance.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(CategoriaDeRegistro);
@@ -183,6 +214,8 @@ public static class ComandosDelServidor
                 var codigo = await VerificarDatos.EjecutarAsync(alcance.ServiceProvider, salida, cancelacion);
                 registro.LogInformation("Comando {Comando}: terminó con código {Codigo}", VerificarLosDatos, codigo);
                 return codigo;
+            case ConciliarLaBase:
+                return await ConciliarBase.EjecutarAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
             case RegistrarRespaldo:
                 return await EjecutarRespaldoAsync(alcance.ServiceProvider, opciones, salida, registro, cancelacion);
             case CargarCatalogosFiscales:
@@ -197,6 +230,8 @@ public static class ComandosDelServidor
                 return await EjecutarNuevaEpocaAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
             case RecuperarDelCentral:
                 return await EjecutarRecuperacionAsync(alcance.ServiceProvider, salida, errores, registro, cancelacion);
+            case AplicarRecuperacion:
+                return await EjecutarAplicacionDeRecuperacionAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
             case SubirLaLineaBase:
                 return await EjecutarSubidaDeLineaBaseAsync(alcance.ServiceProvider, salida, errores, registro, cancelacion);
             case AbandonarLaLineaBase:
@@ -580,6 +615,106 @@ public static class ComandosDelServidor
         }
     }
 
+    /// <summary>
+    /// <c>aplicar-recuperacion</c> (SPEC-SYN-002 §8.9 y DEC-304; IT-912, R6): aplica en orden lo que <c>recuperar-del-central</c> guardó, una operación por transacción y sin
+    /// enviar nada al central. Sale con 0 si todo quedó aplicado (o no había nada), con 1 si algún sobre quedó en revisión o detenido detrás de uno y con 3 si habría que
+    /// saltar folios y falta <c>--confirmar-salto-de-folios</c> (Q-131) o la firma previa de ese salto (BR-CORE-004, IT-1324); en ese caso deja el salto propuesto. Los mensajes llevan solo cuentas, series, folios, tipos de evento y códigos de motivo: ni cadena
+    /// de conexión, ni pila, ni texto de excepciones.
+    /// </summary>
+    private static async Task<int> EjecutarAplicacionDeRecuperacionAsync(
+        IServiceProvider servicios, Dictionary<string, string?> opciones, TextWriter salida, TextWriter errores, ILogger registro, CancellationToken cancelacion)
+    {
+        var confirmacion = opciones.ContainsKey(OpcionDeConfirmarSalto) ? new ConfirmacionDeSalto(opciones["--operador"]!.Trim(), opciones["--motivo"]!.Trim()) : null;
+        ResultadoDeAplicacionDeRecuperacion r;
+        try
+        {
+            r = await servicios.GetRequiredService<AplicacionDeLaRecuperacion>().EjecutarAsync(confirmacion, cancelacion);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return await RecuperacionInterrumpidaAsync(ex, "La corrida va en una sola transacción: no quedó nada aplicado", errores);
+        }
+
+        // Aviso, no error: no cambia el código de salida.
+        foreach (var n in r.NoRestaurados)
+        {
+            var razon = n.Razon switch
+            {
+                AplicacionDeLaRecuperacion.RazonFiscal => "lo fiscal está fuera de la restauración, DEC-310",
+                AplicacionDeLaRecuperacion.RazonInformativo => "evento informativo, DEC-299",
+                AplicacionDeLaRecuperacion.RazonPc => "registro de PCs de la sucursal",
+                AplicacionDeLaRecuperacion.RazonSaltoDeFolios => "firma del salto de folios",
+                _ => "evento del núcleo",
+            };
+            await salida.WriteLineAsync($"AVISO: no restaurados a propósito: {n.Cuantos} sobres {n.Tipo} ({razon}).");
+        }
+
+        switch (r.Fin)
+        {
+            case FinDeAplicacionDeRecuperacion.SinEnlace:
+                await salida.WriteLineAsync("Sin enlace con el central: no hay nada que aplicar. No se cambió nada.");
+                return Correcto;
+            case FinDeAplicacionDeRecuperacion.Limpia:
+                registro.LogInformation("Comando {Comando}: {Aplicados} sobres aplicados, {Folios} folios saltados", AplicarRecuperacion, r.Aplicados, r.FoliosSaltados);
+                await salida.WriteLineAsync($"Recuperación aplicada: {r.Aplicados} sobres; folios saltados por la restauración: {r.FoliosSaltados}.");
+                return Correcto;
+            case FinDeAplicacionDeRecuperacion.Ocupada:
+                registro.LogWarning("Comando {Comando}: otra aplicación de la recuperación está en curso", AplicarRecuperacion);
+                await errores.WriteLineAsync("Otra aplicación de la recuperación está en curso en este servidor. No se cambió nada; repita el comando al terminar.");
+                return Rechazado;
+            case FinDeAplicacionDeRecuperacion.FaltaConfirmarElSalto:
+                registro.LogWarning("Comando {Comando}: falta la firma o la confirmación del salto de folios; no se aplicó nada", AplicarRecuperacion);
+                var pendientes = string.Join("; ", r.SaltosPendientes.Select(s => string.Create(CultureInfo.InvariantCulture, $"{s.TipoDocumento} del {s.Desde} al {s.Hasta}")));
+                var falta = r.SaltoYaFirmado
+                    ? "El salto ya está firmado y falta aplicarlo."
+                    : "Falta la firma del salto de folios: Administración → Saltos de folios. Firmado,";
+                await errores.WriteLineAsync(
+                    $"La recuperación tiene que saltar folios (DEC-308): {pendientes}. No se aplicó nada. {falta} "
+                    + $"{(r.SaltoYaFirmado ? "Repita" : "repita")} el comando con {OpcionDeConfirmarSalto} --operador <nombre> --motivo <texto>. "
+                    + "La venta no se detiene: hasta aplicarlo, los folios nuevos pueden repetir los ya impresos.");
+                return NecesitaConfirmacion;
+            default:
+                registro.LogWarning("Comando {Comando}: {Aplicados} aplicados, {Revision} en revisión, {Detenidos} detenidos", AplicarRecuperacion, r.Aplicados, r.EnRevision.Count, r.Detenidos);
+                await errores.WriteLineAsync(
+                    $"La recuperación no quedó completa: {r.Aplicados} sobres aplicados, {r.EnRevision.Count} en revisión, {r.Detenidos} detenidos detrás de uno en revisión. "
+                    + "Lo aplicado se queda; los sobres en revisión se reintentan al repetir el comando.");
+                foreach (var s in r.EnRevision)
+                {
+                    await errores.WriteLineAsync($"  En revisión: {s.Tipo} (época {s.Epoca}, secuencia {s.Secuencia}): {s.Motivo}.");
+                }
+
+                return Rechazado;
+        }
+    }
+
+    /// <summary>Una falla que cortó <c>aplicar-recuperacion</c> (la base caída, un bloqueo que no cedió): solo el tipo de la excepción, nunca su texto ni la pila.</summary>
+    private static async Task<int> RecuperacionInterrumpidaAsync(Exception ex, string loQueQuedo, TextWriter errores)
+    {
+        await errores.WriteLineAsync($"La aplicación de la recuperación se interrumpió ({ex.GetType().Name}). {loQueQuedo}; repita el comando.");
+        return Rechazado;
+    }
+
+    /// <summary>Confirmar el salto exige operador y motivo; sin confirmarlo no se admiten, para que nadie crea que lo confirmó.</summary>
+    private static string? ValidarAplicacionDeRecuperacion(Dictionary<string, string?> opciones)
+    {
+        var desconocida = Desconocidas(opciones, [OpcionDeConfirmarSalto, "--operador", "--motivo"]);
+        if (desconocida is not null)
+        {
+            return desconocida;
+        }
+
+        if (!opciones.TryGetValue(OpcionDeConfirmarSalto, out var valor))
+        {
+            return opciones.Count == 0 ? null : $"--operador y --motivo solo van con {OpcionDeConfirmarSalto}.";
+        }
+
+        return valor is not null ? $"{OpcionDeConfirmarSalto} no lleva valor." : Falta(opciones, "--operador") ?? Falta(opciones, "--motivo")
+            ?? Excede(opciones, "--operador", ConfirmacionDeSalto.TopeDelOperador) ?? Excede(opciones, "--motivo", ConfirmacionDeSalto.TopeDelMotivo);
+    }
+
+    private static string? Excede(Dictionary<string, string?> opciones, string nombre, int tope) =>
+        opciones[nombre]!.Trim().Length is var largo && largo > tope ? string.Create(CultureInfo.InvariantCulture, $"{nombre} admite hasta {tope} caracteres y trae {largo}.") : null;
+
     private static bool EpocaValida(string? texto) =>
         int.TryParse(texto, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 1;
 
@@ -603,8 +738,10 @@ public static class ComandosDelServidor
         EnlazarCentral => "Uso: enlazar-central --url <https://central> --codigo <código de enlace>",
         NuevaEpoca => "Uso: nueva-epoca [--epoca <número>]",
         RecuperarDelCentral => "Uso: recuperar-del-central",
+        AplicarRecuperacion => "Uso: aplicar-recuperacion [--confirmar-salto-de-folios --operador <nombre> --motivo <texto>] (el salto exige antes la firma de otra persona en Administración → Saltos de folios)",
         SubirLaLineaBase => "Uso: subir-linea-base",
         AbandonarLaLineaBase => "Uso: abandonar-linea-base",
+        ConciliarLaBase => ConciliarBase.Uso,
         CargarCatalogosFiscales => "Uso: cargar-catalogos-fiscales <zip> [--reactivar]",
         MarcaInstalacion => "Uso: marca-instalacion leer | marca-instalacion fijar [--tipo <productiva|demo>] [--catalogos <no_solicitados|cargados|pendientes>]",
         RegistrarRespaldo => "Uso: registrar-respaldo --resultado <correcto|fallido> --inicio <ISO 8601> --fin <ISO 8601> [--detalle <texto>]",
@@ -633,7 +770,7 @@ public static class ComandosDelServidor
             {
                 opciones[actual[..igual]] = actual[(igual + 1)..];
             }
-            else if (actual == "--confirmar")
+            else if (actual is "--confirmar" or OpcionDeConfirmarSalto)
             {
                 opciones[actual] = null;
             }

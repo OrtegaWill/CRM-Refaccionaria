@@ -37,7 +37,7 @@ import { PERMISOS_TAL } from './permisos';
         }
       </header>
       @if (sinPermiso()) {
-        <ui-aviso tono="peligro" data-sin-permiso>No tienes permiso para ver las órdenes.</ui-aviso>
+        <ui-aviso tono="peligro" data-sin-permiso>No tiene permiso para ver las órdenes.</ui-aviso>
       } @else {
         <div class="herramientas">
           <ui-busqueda

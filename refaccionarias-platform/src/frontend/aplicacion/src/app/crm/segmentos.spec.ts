@@ -59,7 +59,7 @@ describe('Segmentos (US-CRM-012; SPEC-CRM-002 §6 punto 6)', () => {
   it('sin permiso de administrar: no hay lista, ni botón de alta, y no se pide nada', async () => {
     const m = await montar(permisosCrm('crm.actividad.registrar'));
     await m.esperar();
-    expect(m.el.textContent).toContain('No tienes permiso para ver los segmentos');
+    expect(m.el.textContent).toContain('No tiene permiso para ver los segmentos');
     expect(m.el.querySelector('[data-nuevo]')).toBeNull();
     m.ctl.verify();
   });

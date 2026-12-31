@@ -1,6 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -64,7 +67,7 @@ function errorDeCarga(e: ErrorDeApi): ErrorDeCarga {
       </header>
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para ver la licencia">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para ver la licencia">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -159,6 +162,7 @@ function errorDeCarga(e: ErrorDeApi): ErrorDeCarga {
             </ui-aviso>
           }
           @if (propuesta(); as p) {
+            <!-- IT-1059 (DEC-330 punto 6): la acción segura es la predeterminada; Esc en sus botones la descarta. -->
             <section class="propuesta" data-propuesta aria-labelledby="titulo-propuesta">
               <h4 id="titulo-propuesta">Licencia número {{ p.comprobacion.numero }}</h4>
               <p class="texto" role="status">Comprobada: todavía no está instalada.</p>
@@ -177,21 +181,24 @@ function errorDeCarga(e: ErrorDeApi): ErrorDeCarga {
                 <button
                   uiBoton
                   type="button"
-                  variante="primario"
-                  data-instalar
+                  variante="fantasma"
+                  data-cancelar-propuesta
                   [disabled]="ocupado()"
-                  (click)="instalar()"
+                  (click)="cancelar()"
+                  (keydown.escape)="descartarConEsc($event)"
                 >
-                  Confirmar e instalar
+                  Cancelar
                 </button>
                 <button
                   uiBoton
                   type="button"
-                  variante="fantasma"
+                  variante="primario"
+                  data-instalar
                   [disabled]="ocupado()"
-                  (click)="cancelar()"
+                  (click)="instalar()"
+                  (keydown.escape)="descartarConEsc($event)"
                 >
-                  Cancelar
+                  Confirmar e instalar
                 </button>
               </div>
             </section>
@@ -232,6 +239,8 @@ export class Licencia {
   private readonly router = inject(Router);
   private readonly sesion = inject(SesionServicio);
   private readonly notificaciones = inject(NotificacionServicio);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly inyector = inject(Injector);
   private vuelta = 0;
 
   private readonly puedeVer = computed(() =>
@@ -304,8 +313,11 @@ export class Licencia {
     }
     const r = await this.api.comprobarLicencia(archivo);
     this.ocupado.set(false);
-    if (r.ok) this.propuesta.set({ archivo, comprobacion: r.valor });
-    else this.falla.set(errorDeCarga(r.error));
+    if (r.ok) {
+      this.propuesta.set({ archivo, comprobacion: r.valor });
+      // Al aparecer la propuesta el foco va a «Cancelar»: un Enter distraído no instala.
+      this.enfocar('[data-cancelar-propuesta]');
+    } else this.falla.set(errorDeCarga(r.error));
   }
 
   protected async instalar(): Promise<void> {
@@ -320,7 +332,7 @@ export class Licencia {
       if (r.error.clase === 'sin-red' || r.error.clase === 'servidor') {
         this.falla.set({
           mensaje: 'No se supo si la licencia quedó instalada.',
-          explicacion: 'Vuelve a confirmar: instalar el mismo archivo otra vez no cambia nada.',
+          explicacion: 'Vuelva a confirmar: instalar el mismo archivo otra vez no cambia nada.',
         });
       } else {
         this.propuesta.set(null);
@@ -340,6 +352,20 @@ export class Licencia {
   protected cancelar(): void {
     this.propuesta.set(null);
     this.falla.set(null);
+  }
+
+  /** Esc con la propuesta a la vista la descarta, sin instalar, y el foco vuelve al campo del archivo. */
+  protected descartarConEsc(evento: Event): void {
+    if (this.ocupado()) return;
+    evento.preventDefault();
+    this.cancelar();
+    this.enfocar('[data-archivo]');
+  }
+
+  private enfocar(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
+      injector: this.inyector,
+    });
   }
 
   protected irAlInicio(): void {

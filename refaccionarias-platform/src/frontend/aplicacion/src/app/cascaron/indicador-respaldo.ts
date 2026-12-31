@@ -53,7 +53,7 @@ export function presentarRespaldo(e: EstadoDeRespaldo | null): Presentacion {
       : e.resultado === 'sin-respaldo'
         ? 'Sin respaldo'
         : 'Respaldo atrasado';
-  return { tono: 'peligro', texto, detalle: ultimo + disco + ' Avisa al administrador.' };
+  return { tono: 'peligro', texto, detalle: ultimo + disco + ' Avise al administrador.' };
 }
 
 /** Aviso de tareas programadas que siguen fallando; `null` si no hay ninguna (CP-CORE-56). */
@@ -69,7 +69,7 @@ export function presentarTareas(e: EstadoDeRespaldo | null): PresentacionDeTarea
   return {
     tono: 'peligro',
     texto: fallas.length === 1 ? '1 tarea con falla' : `${fallas.length} tareas con falla`,
-    detalle: `${renglones.join(' ')} Avisa al administrador.`,
+    detalle: `${renglones.join(' ')} Avise al administrador.`,
     renglones,
   };
 }
@@ -122,7 +122,7 @@ export function presentarCertificado(e: EstadoDeRespaldo | null): Presentacion |
                   <li>{{ r }}</li>
                 }
               </ul>
-              <p>Avisa al administrador.</p>
+              <p>Avise al administrador.</p>
             </div>
           </details>
         }

@@ -72,7 +72,7 @@ const PLURAL: Readonly<Record<VistaTer, string>> = {
         }
       </header>
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para consultar clientes">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para consultar clientes">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -167,8 +167,8 @@ export class ClasificacionesTer {
   protected readonly plural = computed(() => PLURAL[this.vista()]);
   protected readonly descripcionVacia = computed(() =>
     this.vista() === 'tipos'
-      ? 'Sin un tipo de unidad no se puede registrar ninguna unidad. Crea el primero.'
-      : 'Los valores reales son del negocio: crea la primera cuando la tengas.',
+      ? 'Sin un tipo de unidad no se puede registrar ninguna unidad. Cree el primero.'
+      : 'Los valores reales son del negocio: cree la primera cuando la tenga.',
   );
   protected readonly puedeVer = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_TER.consultar),

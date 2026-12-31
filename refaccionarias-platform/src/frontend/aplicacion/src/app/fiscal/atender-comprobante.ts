@@ -70,7 +70,7 @@ const RESULTADOS: readonly { readonly clave: Resultado; readonly texto: string }
         }
         @case ('resolver') {
           <p class="texto">
-            Úsalo solo después de comprobar en el portal del proveedor o del SAT. Si se declara que
+            Úselo solo después de comprobar en el portal del proveedor o del SAT. Si se declara que
             no se timbró y sí existe, podría timbrarse dos veces.
           </p>
           <fieldset class="seccion" data-resultados [disabled]="bloqueado()">
@@ -114,7 +114,7 @@ const RESULTADOS: readonly { readonly clave: Resultado; readonly texto: string }
       }
       @if (bloqueado()) {
         <ui-aviso tono="advertencia" titulo="No llegó la respuesta del servidor" data-sin-respuesta>
-          No se sabe si la solicitud quedó registrada. Repite el mismo envío; no se aplica dos
+          No se sabe si la solicitud quedó registrada. Repita el mismo envío; no se aplica dos
           veces.
         </ui-aviso>
         <div class="acciones">
@@ -220,9 +220,9 @@ export class AtenderComprobante {
     }
     const resultado = this.resultado();
     const uuid = this.uuid().trim();
-    if (modo === 'resolver' && !resultado) this.errorDeResultado.set('Elige qué se comprobó.');
+    if (modo === 'resolver' && !resultado) this.errorDeResultado.set('Elija qué se comprobó.');
     if (modo === 'resolver' && resultado === 'timbrado' && !FOLIO_FISCAL.test(uuid)) {
-      this.errorDeUuid.set('Captura el folio fiscal completo, de 36 caracteres.');
+      this.errorDeUuid.set('Capture el folio fiscal completo, de 36 caracteres.');
     }
     if (this.errorDeNota() || this.errorDeResultado() || this.errorDeUuid()) return;
     let llamada: (clave: string) => Promise<ResultadoApi<Comprobante>>;
@@ -271,7 +271,7 @@ export class AtenderComprobante {
     if (e.clase === 'version') {
       this.error.set({
         ...e,
-        mensaje: 'El comprobante cambió. Se volvió a leer: revísalo y envía de nuevo.',
+        mensaje: 'El comprobante cambió. Se volvió a leer: revíselo y envíe de nuevo.',
       });
       this.releer.emit();
       return;

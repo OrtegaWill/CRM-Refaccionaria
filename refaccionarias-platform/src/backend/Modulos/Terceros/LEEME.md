@@ -49,6 +49,11 @@ El tercero (`FOR UPDATE`) con la `version` esperada, y después sus hijos. Sin o
 - Las opciones se leen al usarse, no en `RegistrarServicios`.
 - Un bloqueo mutuo o espera agotada deja la carga `fallida` con un detalle propio; el reintento, o el reenvío con el mismo `id` y archivo por quien la envió, reabre ese registro. Cualquier otro uso del `id` es «Ya se usó».
 
+## Búsqueda y duplicados con volumen (IT-1079, SPEC-TER-001 §5.1, §6.1 y §14.9)
+- `q` de la lista: los teléfonos van como `t.id IN (SELECT c.tercero_id FROM ter_contacto c WHERE c.empresa_id = @e …)`, que MySQL materializa una vez. No volver al `EXISTS` correlacionado: era cerca de 60 % de la consulta (200,000 terceros: 660 a 690 ms contra 260 a 280 ms sin él).
+- Duplicados por nombre: todos los candidatos, por lotes de 5,000 con cursor `(longitud_busqueda, id)`. Sin tope.
+- Volumen: `PLATAFORMA_VOLUMEN_TER=1` (`VolumenDeBusquedaDeTercerosPruebas`; 50,000 bloquea a 1 s, 200,000 solo anota) y en `volumen.yml`. Equivalencia y aislamiento: `BusquedaDeTercerosPruebas`.
+
 ## Trampas
 - Toda sentencia por identificador lleva además `empresa_id`, aunque antes haya una lectura filtrada (IT-227).
 - «Público en general» nace perezosamente (listar o `PublicoEnGeneralAsync`) con origen, bitácora y `ter.tercero.creado` (IT-157). Sin sesión no hay sucursal: queda sin evento.

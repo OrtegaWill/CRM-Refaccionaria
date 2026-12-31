@@ -71,7 +71,7 @@ SERVICIO="$SERVICIO_OPCION"
 
 deshacer() {  # solo lo que esta corrida creó: la carpeta estaba vacía o no existía, y las unidades y usuarios no existían
   local u n
-  for u in "$SERVICIO-respaldo.timer" "$SERVICIO-alerta-certificado.timer" "$SERVICIO-respaldo.service" "$SERVICIO-alerta-certificado.service" \
+  for u in "$SERVICIO-respaldo.timer" "$SERVICIO-alerta-certificado.timer" "$SERVICIO-renovar-certificado.timer" "$SERVICIO-respaldo.service" "$SERVICIO-alerta-certificado.service" "$SERVICIO-renovar-certificado.service" \
            "$SERVICIO-caddy.service" "$SERVICIO.service" "$SERVICIO-mysql.service"; do
     systemctl disable --now "$u" > /dev/null 2>&1 || true
     rm -f "/etc/systemd/system/$u"
@@ -114,6 +114,13 @@ PARAMS_RESP="$C/configuracion/parametros-instalacion.env"
 [ "$(guardado "$PARAMS_RESP" ROL)" = central ] && [ -e "$C/configuracion/primer-operador.hecho" ] \
   || niega "El respaldo no es de un central instalado (le falta ROL=central o configuracion/primer-operador.hecho)."
 [ -f "$C/VERSION" ] || niega "El respaldo no trae VERSION."
+# IT-1266 (CA-23): un central en red local se restaura con SU autoridad (misma huella); sin la llave en el respaldo se niega, antes de tocar nada.
+if [ "$(guardado "$PARAMS_RESP" RED)" = local ]; then
+  [ -s "$C/secretos/autoridad/autoridad-central.llave" ] && [ -s "$C/pki/autoridad-central.crt" ] \
+    || niega "El respaldo es de un central en red local pero no trae la llave de su autoridad (secretos/autoridad/autoridad-central.llave): restaurarlo crearía otra autoridad y habría que repetir confiar-central en todas las sucursales. Use un respaldo hecho con esta versión o reinstale el central."
+  [ "$(openssl x509 -in "$C/pki/autoridad-central.crt" -noout -pubkey 2> /dev/null | sha256sum)" = "$(openssl pkey -in "$C/secretos/autoridad/autoridad-central.llave" -pubout 2> /dev/null | sha256sum)" ] \
+    || niega "La llave de la autoridad del respaldo no corresponde a su certificado (pki/autoridad-central.crt)."
+fi
 VERSION_RESP="$(tr -d '[:space:]' < "$C/VERSION")"; VERSION_PAQUETE="$(tr -d '[:space:]' < "$PAQUETE/VERSION")"
 ! version_menor "$VERSION_PAQUETE" "$VERSION_RESP" || niega "El paquete ($VERSION_PAQUETE) es más viejo que el respaldo ($VERSION_RESP): use el paquete de esa versión o uno posterior."
 [ -n "$SERVICIO" ] || SERVICIO="$(guardado "$PARAMS_RESP" SERVICIO)"
@@ -123,7 +130,7 @@ if [ -e "$CARPETA" ]; then
   [ -d "$CARPETA" ] && [ -z "$(find "$CARPETA" -mindepth 1 -print -quit)" ] || niega "'$CARPETA' ya tiene contenido: se restaura solo en un equipo limpio (carpeta vacía o inexistente)."
 fi
 for u in "$SERVICIO.service" "$SERVICIO-caddy.service" "$SERVICIO-mysql.service" "$SERVICIO-respaldo.service" "$SERVICIO-respaldo.timer" \
-         "$SERVICIO-alerta-certificado.service" "$SERVICIO-alerta-certificado.timer"; do
+         "$SERVICIO-alerta-certificado.service" "$SERVICIO-alerta-certificado.timer" "$SERVICIO-renovar-certificado.service" "$SERVICIO-renovar-certificado.timer"; do
   if [ -e "/etc/systemd/system/$u" ] || [ -e "/lib/systemd/system/$u" ]; then niega "Ya existe la unidad $u: se restaura solo en un equipo limpio."; fi
 done
 case "$CLAVE_FIRMA" in
@@ -148,6 +155,12 @@ chown root:root "$CARPETA" "$CARPETA/configuracion" "$CARPETA/secretos" "$CARPET
 for f in mysql-aplicacion.clave mysql-migracion.clave mysql-administrador.clave; do
   [ ! -s "$C/secretos/$f" ] || install -m 600 -o root -g root "$C/secretos/$f" "$CARPETA/secretos/$f"
 done
+if [ -s "$C/secretos/autoridad/autoridad-central.llave" ]; then   # IT-1266: la autoridad vuelve con su llave; instalar.sh la reconoce y solo emite otro certificado
+  install -d -m 700 -o root -g root "$CARPETA/secretos/autoridad"
+  ( umask 077; cp -R --no-preserve=mode,ownership "$C/secretos/autoridad/." "$CARPETA/secretos/autoridad/" )
+  find "$CARPETA/secretos/autoridad" -type d -exec chmod 700 {} +; find "$CARPETA/secretos/autoridad" -type f -exec chmod 600 {} +
+  chown -R root:root "$CARPETA/secretos/autoridad"
+fi
 cp -R --no-preserve=mode,ownership "$C/pki/." "$CARPETA/pki/"; find "$CARPETA/pki" -type f -exec chmod 644 {} +
 ( umask 077; printf '%s' "$CLAVE" > "$CARPETA/secretos/respaldo.clave" ); chown root:root "$CARPETA/secretos/respaldo.clave"; chmod 600 "$CARPETA/secretos/respaldo.clave"
 # instalar.sh exige un operador en una instalación nueva; estos valores no se usan nunca, porque primer-operador.hecho viene en el respaldo.

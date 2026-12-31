@@ -1,0 +1,82 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+cajero2
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Catálogo
+Clientes
+Crédito
+Taller
+Reportes
+Ventas
+Documentos
+Devoluciones
+Más opciones
+Documentos de venta
+Pendientes de cobro
+0
+documentos
+Folio
+Todos
+Confirmados
+Cancelados
+Desde (AAAA-MM-DD)
+Hasta (AAAA-MM-DD)
+Hoy
+Ayer
+Esta semana
+Este mes
+Solo pendientes de cobro
+Ver 50 filas
+FOLIO
+CLIENTE
+VENDEDOR
+TOTAL
+POR COBRAR
+ESTADO
+FECHA
+ACCIONES
+S1V-000015
+Constructora Peñasco Alto S.A. de C.V.
+Miguel Ángel Torres Vega
+$3,165.00
+$0.00
+Confirmado
+2026-12-30 01:23
+Ver
+Página 1 de 1 · 1 documentos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Documento S1V-000015
+
+Confirmado
+
+Folio
+S1V-000015
+Cliente
+Constructora Peñasco Alto S.A. de C.V.
+Vendedor
+Miguel Ángel Torres Vega
+Fecha
+2026-12-30 01:23
+LÍNEAS DEL DOCUMENTO
+PRODUCTO	CANTIDAD	DESCUENTO	IMPORTE
+TVN-1113 Terminal de dirección rosca derecha 1 1/4 in Torvanta	2 PZA		$2,200.00
+DNR-1134 Tubo flexible de escape 5 in x 12 in Duranorte	1 PZA		$965.00
+Subtotal
+$2,728.45
+Impuestos
+$436.55
+Total
+$3,165.00
+Reimprimir comprobante
+Devolver
+Cancelar la venta

@@ -29,7 +29,7 @@ import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui'
       <div class="formulario" data-reservada>
         <p class="texto" data-resumen>
           Otra persona debe autorizar esta operación. La solicitud queda en su bandeja; cuando la
-          autorice, vuelve a guardar con los mismos datos y la operación termina.
+          autorice, vuelva a guardar con los mismos datos y la operación termina.
         </p>
         <div class="acciones">
           <button
@@ -55,7 +55,7 @@ import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui'
     } @else {
       <form class="formulario" novalidate autocomplete="off" (submit)="autorizar($event)">
         <p class="texto" data-resumen>
-          Esta acción sale de tu política y necesita la autorización de una persona con permiso y
+          Esta acción sale de su política y necesita la autorización de una persona con permiso y
           con un límite suficiente.
         </p>
         <dl class="datos" data-solicitud>
@@ -74,7 +74,7 @@ import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui'
             <dd data-valor>{{ valor(solicitud.valorSolicitado ?? 0) }}</dd>
           </div>
           <div>
-            <dt>Tu límite</dt>
+            <dt>Su límite</dt>
             <dd data-limite>{{ valor(solicitud.limiteUsuario ?? 0) }}</dd>
           </div>
         </dl>
@@ -87,7 +87,7 @@ import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui'
           <fieldset class="autorizador">
             <legend>Autorizar aquí</legend>
             <p class="texto">
-              El autorizador escribe su acceso y su contraseña en esta terminal. Tu sesión no se
+              El autorizador escribe su acceso y su contraseña en esta terminal. Su sesión no se
               cierra.
             </p>
             <ui-campo
@@ -113,8 +113,8 @@ import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui'
 
         @if (!terminada()) {
           <p class="texto" data-ayuda-espera>
-            Si eliges «Esperar a otra persona», la solicitud queda en su bandeja. Cuando la
-            autorice, vuelve a guardar con los mismos datos y la operación termina.
+            Si elige «Esperar a otra persona», la solicitud queda en su bandeja. Cuando la autorice,
+            vuelva a guardar con los mismos datos y la operación termina.
           </p>
         }
 
@@ -218,10 +218,10 @@ export class DialogoDeAutorizacion implements OnDestroy {
     const acceso = this.acceso().trim();
     const contrasena = this.contrasena();
     const motivo = this.motivo().trim();
-    this.errorAcceso.set(acceso ? null : 'Escribe el acceso del autorizador.');
-    this.errorContrasena.set(contrasena ? null : 'Escribe la contraseña del autorizador.');
+    this.errorAcceso.set(acceso ? null : 'Escriba el acceso del autorizador.');
+    this.errorContrasena.set(contrasena ? null : 'Escriba la contraseña del autorizador.');
     this.errorMotivo.set(
-      this.solicitud.motivoRequerido && !motivo ? 'Escribe el motivo de la autorización.' : null,
+      this.solicitud.motivoRequerido && !motivo ? 'Escriba el motivo de la autorización.' : null,
     );
     if (this.errorAcceso() || this.errorContrasena() || this.errorMotivo()) return;
 

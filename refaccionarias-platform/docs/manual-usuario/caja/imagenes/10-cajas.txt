@@ -1,0 +1,53 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Caja
+Mi turno
+Pendientes de cobro
+Turnos
+Cajas
+Cajas
+Nueva caja
+Ver 50 filas
+CLAVE
+NOMBRE
+PC ASIGNADA
+ESTADO
+ACCIONES
+C1
+Caja uno
+Sin asignar
+Activa
+Editar
+C2
+Caja dos
+Sin asignar
+Activa
+Editar
+C3
+Caja tres
+Sin asignar
+Inactiva
+Editar
+Página 1 de 1 · 3 cajas
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos

@@ -26,6 +26,29 @@ sql_cadena() {
 
 es_ip() { [[ "$1" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || [[ "$1" == *:* ]]; }
 
+# IT-1269: MySQL pide libaio.so.1 y, desde Ubuntu 24.04, el paquete libaio1t64 solo trae libaio.so.1t64. Crea ese enlace si falta; nunca cambia
+# un libaio.so.1 que ya exista (ni un enlace colgando). Siempre devuelve 0: si no se pudo, la revisión con ldd de instalar_mysql_local lo dice.
+enlazar_libaio() {  # [carpeta de bibliotecas]
+  local d="${1:-/usr/lib/x86_64-linux-gnu}"
+  [ -e "$d/libaio.so.1t64" ] || return 0
+  if [ -e "$d/libaio.so.1" ] || [ -L "$d/libaio.so.1" ]; then return 0; fi
+  if ln -s libaio.so.1t64 "$d/libaio.so.1" 2> /dev/null; then info "Se creó el enlace $d/libaio.so.1 -> libaio.so.1t64, que MySQL necesita."
+  else info "No se pudo crear el enlace $d/libaio.so.1 -> libaio.so.1t64."; fi
+  return 0
+}
+
+# IT-1278: bibliotecas que el sistema no tiene para los programas de MySQL que el instalador ejecuta (el servidor y el cliente: sin las del cliente
+# falla «No se pudo proteger la cuenta administradora» en vez de decir qué falta). Imprime los nombres que ldd da como «not found», sin repetir y
+# en orden, separados por un espacio; no imprime nada si no falta ninguna. Siempre devuelve 0; no instala nada.
+bibliotecas_faltantes() {  # carpeta de MySQL (la que tiene bin/)
+  local d="$1" p
+  for p in mysqld mysql mysqldump; do
+    [ -f "$d/bin/$p" ] || continue
+    ldd "$d/bin/$p" 2> /dev/null | awk '/not found/ {print $1}'
+  done | LC_ALL=C sort -u | tr '\n' ' ' | sed 's/ *$//'
+  return 0
+}
+
 # Huella del contenido de una carpeta de paquete: misma regla que comun/huella.sh.
 calcular_huella() {
   ( cd "$1" && find . -type f ! -name HUELLA ! -name MANIFIESTO.sha256 -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1 )
@@ -140,8 +163,106 @@ base_vacia() {
   [ "$n" -eq 0 ]
 }
 # vaciar_base CNF MYSQL BASE: deja la base recién creada y sin nada.
+# Límite residual aceptado (IT-1304): entre la segunda lectura de migrar_primera_instalacion y este DROP DATABASE queda una ventana de milisegundos; un DROP no
+# cabe en una transacción ni se puede condicionar en MySQL. Se reduce al mínimo (las dos lecturas van juntas, justo antes) pero no se elimina.
 vaciar_base() {
   "$2" --defaults-extra-file="$1" -e "DROP DATABASE IF EXISTS \`$3\`; CREATE DATABASE \`$3\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" > /dev/null 2>&1
+}
+# ---- Instalación inicial incompleta (IT-1279). Una migración inicial puede fallar a medias (p. ej. el tiempo de un disco lento): el DDL de MySQL no se
+# deshace y el reintento chocaría con «Table … already exists». El instalador deja una MARCA (un archivo con «anfitrión:puerto:base») cuando va a migrar una
+# base que estaba VACÍA y la quita solo cuando todas las migraciones terminaron. REGLA: ante la duda, NO se borra. La base se recrea solo si lo que tiene lo
+# creó ESTA misma corrida (marca puesta aquí, base vacía al empezar); una marca de una corrida anterior solo sirve si la base sigue vacía, y si no, se aborta.
+marca_incompleta_hay() {  # ARCHIVO IDENTIDAD: 0 si la marca existe y es de ese anfitrión, puerto y base
+  [ -f "$1" ] && [ "$(cat "$1" 2> /dev/null)" = "$2" ]
+}
+marca_incompleta_poner() { ( umask 077; printf '%s' "$2" > "$1" ); }  # ARCHIVO IDENTIDAD
+marca_incompleta_quitar() { rm -f "$1"; }
+# migrar_primera_instalacion MARCA IDENTIDAD CNF MYSQL BASE COMANDO [ARGUMENTOS…]: corre el comando de migrar y devuelve su código (2: no se pudo comprobar la
+# base; 3: no se pudo recrear; 4: la marca es de una corrida anterior y la base ya no está vacía: no se borra nada).
+#  · base vacía → pone la marca; termina bien → la quita; falla y la marca se puso en ESTA corrida → recrea la base vacía (la marca sigue para el reintento);
+#  · marca de una corrida anterior (IDENTIDAD igual): si la base está vacía sigue; si tiene algo (una carga a mano, una corrida cortada) → ABORTA sin borrar;
+#  · base con datos, marca de otro anfitrión/puerto/base, o cargada de un respaldo (BASE_CARGADA=1) → no marca y no borra jamás.
+migrar_primera_instalacion() {
+  local marca="$1" ident="$2" cnf="$3" my="$4" base="$5" rc=0 propia=0
+  shift 5
+  if [ "${BASE_CARGADA:-0}" = 1 ]; then
+    marca_incompleta_quitar "$marca"
+  else
+    base_vacia "$cnf" "$my" "$base" || rc=$?
+    case "$rc" in
+      0) marca_incompleta_poner "$marca" "$ident"; propia=1 ;;
+      1) if marca_incompleta_hay "$marca" "$ident"; then
+           info "ERROR: la base '$base' quedó de una instalación inicial anterior que no terminó, pero ya tiene tablas (una corrida cortada o datos cargados a mano). No se borró nada. Si no tiene nada que conservar, bórrela (DROP DATABASE) y repita el instalador."
+           return 4
+         fi ;;
+      *) info "No se pudo comprobar si la base '$base' está vacía; no se migró nada."; return 2 ;;
+    esac
+  fi
+  rc=0
+  "$@" || rc=$?
+  if [ "$rc" -eq 0 ]; then marca_incompleta_quitar "$marca"; return 0; fi
+  if [ "$propia" = 1 ]; then
+    # IT-1304: entre la falla y el DROP otro proceso pudo llenar la base. Se vuelve a comprobar justo antes de borrar; ante la duda NO se borra.
+    local antes despues motivo=""
+    if ! antes="$(base_instantanea "$cnf" "$my" "$base")"; then motivo="no se pudo leer lo que hay en la base"
+    elif ! datos_solo_de_migraciones "$antes"; then motivo="tiene filas que no son de las migraciones (datos cargados por otro medio)"
+    else
+      base_antes_de_borrar
+      if ! despues="$(base_instantanea "$cnf" "$my" "$base")"; then motivo="no se pudo volver a leer la base antes de borrarla"
+      elif [ "$antes" != "$despues" ]; then motivo="cambió entre la falla y el borrado (alguien la está usando)"
+      fi
+    fi
+    if [ -n "$motivo" ]; then
+      info "ERROR: la instalación inicial falló, pero NO se recreó la base '$base': $motivo. No se borró nada. Si no tiene nada que conservar, bórrela (DROP DATABASE) y repita el instalador."
+      return 4
+    fi
+    vaciar_base "$cnf" "$my" "$base" && info "La instalación inicial quedó incompleta: la base '$base' se recreó vacía; al repetir el instalador empieza limpia." \
+      || { info "No se pudo recrear la base '$base' tras el fallo; bórrela y repita."; return 3; }
+  fi
+  return "$rc"
+}
+# texto_migracion_fallida CODIGO: el texto con el que el instalador termina cuando migrar_primera_instalacion devolvió CODIGO (IT-1304: no decir «se recreó
+# vacía» cuando no se borró nada). 4 = no se borró; 3 = no se pudo recrear; 2 = no se pudo comprobar; otro = la migración falló y la base se recreó vacía.
+texto_migracion_fallida() {
+  case "$1" in
+    4) printf '%s' "Las migraciones fallaron (o la base ya tenía algo) y NO se borró nada: la base conserva lo que tenía. Lea el mensaje de arriba, conserve o bórrela a mano (DROP DATABASE) y repita el instalador.";;
+    3) printf '%s' "Las migraciones fallaron y no se pudo recrear la base vacía: bórrela a mano (DROP DATABASE) y repita el instalador.";;
+    2) printf '%s' "No se pudo comprobar la base: no se migró nada ni se borró nada. Corrija el acceso a MySQL y repita el instalador.";;
+    *) printf '%s' "Las migraciones fallaron. La base era nueva y se recreó vacía: corrija la causa (si fue lentitud del disco, ver el mensaje de arriba) y repita el instalador.";;
+  esac
+}
+# base_antes_de_borrar: punto de enganche que no hace nada; las pruebas lo redefinen para simular una carga ajena entre la falla y el borrado (IT-1304).
+base_antes_de_borrar() { :; }
+# base_instantanea CNF MYSQL BASE: imprime «objetos N» (rutinas, eventos, disparadores y vistas) y una línea «tabla filas» por tabla (conteo exacto, en orden).
+# Falla (1) si algo no se pudo leer: quien la use no debe borrar.
+base_instantanea() {
+  local cnf="$1" my="$2" base="$3" objetos tablas t n out
+  objetos="$("$my" --defaults-extra-file="$cnf" -N -e "SELECT (SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema='$base') + (SELECT COUNT(*) FROM information_schema.events WHERE event_schema='$base') + (SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema='$base') + (SELECT COUNT(*) FROM information_schema.views WHERE table_schema='$base')" 2> /dev/null)" || return 1
+  [[ "$objetos" =~ ^[0-9]+$ ]] || return 1
+  tablas="$("$my" --defaults-extra-file="$cnf" -N -e "SELECT table_name FROM information_schema.tables WHERE table_schema='$base' AND table_type='BASE TABLE' ORDER BY table_name" 2> /dev/null)" || return 1
+  out="objetos $objetos"$'\n'
+  while IFS= read -r t; do
+    [ -n "$t" ] || continue
+    n="$("$my" --defaults-extra-file="$cnf" -N -e "SELECT COUNT(*) FROM \`$base\`.\`${t//\`/\`\`}\`" 2> /dev/null)" || return 1
+    [[ "$n" =~ ^[0-9]+$ ]] || return 1
+    out+="$t $n"$'\n'
+  done <<< "$tablas"
+  printf '%s' "$out"
+}
+# datos_solo_de_migraciones INSTANTANEA: 0 si toda tabla con filas es una tabla de control («<módulo>_migracion») o es de un módulo que ya tiene filas en su
+# tabla de control (las migraciones siembran permisos, roles y parámetros); 1 si hay filas de otro origen o algo ilegible (ante la duda, no se borra).
+datos_solo_de_migraciones() {
+  local -A filas=(); local linea t n m
+  while read -r t n; do [ "$t" = objetos ] || filas["$t"]="$n"; done <<< "$1"
+  [ "$(awk '$1 == "objetos" {print $2}' <<< "$1")" = 0 ] || return 1
+  for t in "${!filas[@]}"; do
+    n="${filas[$t]}"
+    [ "$n" -gt 0 ] || continue
+    [[ "$t" == *_migracion ]] && continue
+    m="${t%%_*}_migracion"
+    [ "${filas[$m]:-0}" -gt 0 ] || return 1
+  done
+  return 0
 }
 # cargar_en_base_vacia CNF MYSQL BASE ARCHIVO.sql.gz: comprueba que la base está vacía ANTES de tocarla (1: tiene algo; 2: no se pudo comprobar; en ambos
 # casos no se toca) y solo entonces marca BASE_CARGADA=1 (el instalador la vaciará si algo falla después) y carga el volcado.
@@ -384,8 +505,9 @@ restriccion_openssl() {
   printf '%s\n' "$texto"
 }
 
-# IT-589 (DEC-269, DEC-270): banderas.json junto a index.html. Solo la instalación marcada demo lo tiene (enciende taller y facturación en pantalla;
-# los permisos los sigue aplicando el servidor). Cualquier otra marca, también vacía o ilegible, lo quita.
+# IT-589 (DEC-269, DEC-270): banderas.json junto a index.html. Solo la instalación marcada demo lo tiene; los permisos los sigue aplicando el servidor.
+# Cualquier otra marca, también vacía o ilegible, lo quita. Taller va encendido en lo compilado (DEC-336): el archivo de la demo solo hace falta para
+# facturación (fis); se conserva taller en true por redundancia.
 banderas_demo() {  # carpeta-de-la-instalación tipo-de-la-marca
   local archivo="$1/wwwroot/banderas.json"
   if [ "$2" != demo ]; then rm -f "$archivo"; return 0; fi
@@ -408,4 +530,48 @@ fiscal_demo() {  # archivo-del-complemento tipo-de-la-marca. Devuelve 0 si cambi
   fi
   [ -f "$archivo" ] && [ "$(cat "$archivo")" = "$FISCAL_DEMO_CONTENIDO" ] && return 1
   mkdir -p "$(dirname "$archivo")" && printf '%s\n' "$FISCAL_DEMO_CONTENIDO" > "$archivo" && chmod 644 "$archivo"
+}
+
+# DEC-314, ADR-018 decisión 9: emisión del certificado del servidor. La usan el instalador y la tarea diaria de renovación, para que no haya
+# dos copias que diverjan. Emite con la autoridad local de la instalación un certificado nuevo (730 días de omisión) para los nombres de
+# SAN_TEXTO ("DNS:a,DNS:b,IP:x,", el formato de pki/servidor.san). Escribe servidor.pfx, servidor.crt y servidor.san con un temporal en la
+# misma carpeta y un renombrado encima: quien los lea (el servicio web) nunca ve un archivo a medias, y si algo falla no se toca ninguno.
+# Primero se renombra el .pfx y al final el .crt: si algo se corta entre los dos, el .crt sigue viejo y la tarea lo vuelve a intentar.
+# Uso: emitir_certificado_servidor_comun PKI SEC CA_CRT SAN_TEXTO CN CLAVE_PFX GRUPO_DEL_SERVICIO [DIAS]
+emitir_certificado_servidor_comun() {
+  local pki="$1" sec="$2" ca_crt="$3" san_texto="$4" cn="$5" pfx_clave="$6" grupo="$7" dias="${8:-730}"
+  local cfg="$pki/.servidor.cnf" alt="" nd=1 ni=1 e fin_ca resta
+  local -a elementos
+  # Un certificado no puede durar más que su autoridad: con una autoridad que vence antes de los $dias días, se acota y se avisa.
+  fin_ca="$(date -u -d "$(openssl x509 -in "$ca_crt" -noout -enddate | cut -d= -f2)" +%s)" || return 1
+  resta=$(( (fin_ca - $(date -u +%s)) / 86400 - 1 ))
+  if [ "$resta" -lt 1 ]; then printf 'ERROR: la autoridad local ya venció o vence en menos de un día; no se puede emitir el certificado del servidor.\n' >&2; return 1; fi
+  if [ "$resta" -lt "$dias" ]; then
+    printf 'AVISO: la autoridad local vence antes de %s días; el certificado del servidor se emite por %s días (hasta la vigencia de la autoridad). Renueve la autoridad con --renovar-autoridad cuando pueda repetir confiar-pc en cada PC.\n' "$dias" "$resta" >&2
+    registrar "AVISO: certificado del servidor acotado a $resta días por la vigencia de la autoridad"
+    dias="$resta"
+  fi
+  IFS=',' read -ra elementos <<< "$san_texto"
+  for e in "${elementos[@]}"; do
+    case "$e" in
+      DNS:?*) alt="${alt}DNS.$nd = ${e#DNS:}"$'\n'; nd=$((nd+1));;
+      IP:?*) alt="${alt}IP.$ni = ${e#IP:}"$'\n'; ni=$((ni+1));;
+    esac
+  done
+  # Los temporales con llave o contraseña se borran al salir de este bloque aunque openssl falle a la mitad.
+  ( trap 'rm -f "$pki/.pfx.clave" "$pki/.servidor.key" "$pki/.servidor.csr" "$cfg" "$pki/.servidor.crt.nuevo" "$pki/.servidor.pfx.nuevo" "$pki/.servidor.san.nuevo"' EXIT
+    umask 077
+    printf '[req]\ndistinguished_name=dn\nprompt=no\n[dn]\nCN=%s\n[ext]\nbasicConstraints=critical,CA:false\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\nsubjectAltName=@alt\n[alt]\n%s' "$cn" "$alt" > "$cfg" || exit 1
+    openssl genrsa -out "$pki/.servidor.key" 2048 2> /dev/null || exit 1
+    openssl req -new -key "$pki/.servidor.key" -out "$pki/.servidor.csr" -config "$cfg" || exit 1
+    openssl x509 -req -in "$pki/.servidor.csr" -CA "$ca_crt" -CAkey "$sec/autoridad-local.key" -CAcreateserial -CAserial "$sec/autoridad-local.srl" \
+      -out "$pki/.servidor.crt.nuevo" -days "$dias" -sha256 -extfile "$cfg" -extensions ext 2> /dev/null || exit 1
+    printf '%s' "$pfx_clave" > "$pki/.pfx.clave" || exit 1
+    openssl pkcs12 -export -inkey "$pki/.servidor.key" -in "$pki/.servidor.crt.nuevo" -certfile "$ca_crt" -out "$pki/.servidor.pfx.nuevo" -passout "file:$pki/.pfx.clave" || exit 1
+    printf '%s\n' "$san_texto" > "$pki/.servidor.san.nuevo" || exit 1
+    chown root:"$grupo" "$pki/.servidor.pfx.nuevo" || exit 1; chmod 640 "$pki/.servidor.pfx.nuevo" || exit 1
+    chmod 644 "$pki/.servidor.crt.nuevo" "$pki/.servidor.san.nuevo" || exit 1
+    mv -f "$pki/.servidor.pfx.nuevo" "$pki/servidor.pfx" || exit 1
+    mv -f "$pki/.servidor.crt.nuevo" "$pki/servidor.crt" || exit 1
+    mv -f "$pki/.servidor.san.nuevo" "$pki/servidor.san" || exit 1 ) || return 1
 }

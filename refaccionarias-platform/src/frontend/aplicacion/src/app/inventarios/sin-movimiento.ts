@@ -36,10 +36,10 @@ import { SelectorAlmacen } from './selector-almacen';
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para consultar esta información"
+      tituloSinPermiso="No tiene permiso para consultar esta información"
       [revision]="revision()"
       [habilitada]="diasAplicados() !== null"
-      mensajeSinFiltro="Los días sin movimiento los define el negocio: escribe cuántos y pulsa «Consultar». No hay un valor por omisión."
+      mensajeSinFiltro="Los días sin movimiento los define el negocio: escriba cuántos y pulse «Consultar». No hay un valor por omisión."
       tituloVacio="Ningún producto con existencia lleva tantos días sin movimiento"
       elementos="productos"
     >
@@ -143,7 +143,7 @@ export class SinMovimiento {
     const t = this.dias().trim();
     const n = /^\d+$/.test(t) ? Number(t) : NaN;
     if (!(n > 0)) {
-      this.errorDias.set('Escribe un número de días mayor que cero.');
+      this.errorDias.set('Escriba un número de días mayor que cero.');
       this.diasAplicados.set(null);
       return;
     }

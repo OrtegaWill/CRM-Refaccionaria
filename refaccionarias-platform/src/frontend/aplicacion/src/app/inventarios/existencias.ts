@@ -41,12 +41,12 @@ import { SelectorAlmacen } from './selector-almacen';
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para consultar las existencias"
+      tituloSinPermiso="No tiene permiso para consultar las existencias"
       [revision]="revision()"
       [tituloVacio]="hayFiltro() ? 'Ningún producto coincide' : 'Todavía no hay existencias'"
       [descripcionVacio]="
         hayFiltro()
-          ? 'Cambia la búsqueda o el almacén.'
+          ? 'Cambie la búsqueda o el almacén.'
           : 'Las existencias nacen con la existencia inicial, una compra o un ajuste.'
       "
       varianteVacio="sin-datos"

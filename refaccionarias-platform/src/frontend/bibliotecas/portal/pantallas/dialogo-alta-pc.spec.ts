@@ -131,7 +131,7 @@ describe('Portal: alta de PC y diálogo del código (IT-697; SPEC-SYN-003 §6 y 
     await m.enviar();
     m.ctl.expectNone(ALTA);
     expect(m.q('[data-error-nombre]')?.textContent).toContain('de 1 a 100 caracteres');
-    expect(m.q('[data-error-tipo]')?.textContent).toContain('Elige el tipo de la PC.');
+    expect(m.q('[data-error-tipo]')?.textContent).toContain('Elija el tipo de la PC.');
 
     m.llenar('  Caja tres  ', 'caja');
     await m.enviar();
@@ -240,7 +240,7 @@ describe('Portal: alta de PC y diálogo del código (IT-697; SPEC-SYN-003 §6 y 
       { status: 422, statusText: 'x' },
     );
     await m.listo();
-    expect(m.q('[data-error-tipo]')?.textContent).toContain('Elige un tipo de PC de la lista.');
+    expect(m.q('[data-error-tipo]')?.textContent).toContain('Elija un tipo de PC de la lista.');
     expect(document.activeElement).toBe(m.q('[data-tipo]'));
 
     await m.tecla('[data-dialogo-alta]', 'Escape');
@@ -307,7 +307,7 @@ describe('Portal: alta de PC y diálogo del código (IT-697; SPEC-SYN-003 §6 y 
     await m.listo();
     expect(m.q('[data-cuenta]')).toBeNull();
     expect(m.q('[data-vencido]')?.textContent).toContain(
-      'El código ya venció. Genera otro código.',
+      'El código ya venció. Genere otro código.',
     );
     m.q('[data-cerrar]')!.click();
     await m.listo();

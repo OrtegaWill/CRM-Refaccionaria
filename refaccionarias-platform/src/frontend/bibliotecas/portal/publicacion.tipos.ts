@@ -48,20 +48,20 @@ export const LARGO_MAXIMO_DE_NOTA = 500;
 
 export const MENSAJES_PUBLICACION: Readonly<Record<string, string>> = {
   [CODIGO_BORRADOR_CAMBIO]:
-    'El borrador cambió mientras lo revisabas; vuelve a ver las diferencias.',
+    'El borrador cambió mientras usted lo revisaba; vuelva a ver las diferencias.',
   [CODIGO_NO_PUBLICABLE]: 'Faltan datos para publicar.',
   [CODIGO_SIN_CLAVE_DE_FIRMA]:
-    'El central no tiene clave para firmar versiones. Avisa al administrador.',
-  [CODIGO_SYN_DATOS_INVALIDOS]: 'Revisa los datos.',
-  'core.permiso.denegado': 'No tienes permiso para publicar versiones. Pídelo al administrador.',
-  'core.no_existe': 'Ya no existe o no está a tu alcance.',
+    'El central no tiene clave para firmar versiones. Avise al administrador.',
+  [CODIGO_SYN_DATOS_INVALIDOS]: 'Revise los datos.',
+  'core.permiso.denegado': 'No tiene permiso para publicar versiones. Pídalo al administrador.',
+  'core.no_existe': 'Ya no existe o no está a su alcance.',
 };
 
 export const MENSAJE_PUBLICAR_CANCELADO = 'No se publicó: no se repitió el segundo factor.';
 export const MENSAJE_RESTAURAR_CANCELADO = 'No se restauró: no se repitió el segundo factor.';
 export const MENSAJE_SIN_RESPUESTA =
-  'No hubo respuesta: puede que sí haya quedado. Repite el mismo envío; si ya estaba, se te dirá.';
-export const MENSAJE_NOTA_VACIA = 'Escribe una nota: es obligatoria.';
+  'No hubo respuesta: puede que sí haya quedado. Repita el mismo envío; si ya estaba, se le dirá.';
+export const MENSAJE_NOTA_VACIA = 'Escriba una nota: es obligatoria.';
 export const MENSAJE_NOTA_LARGA = `La nota tiene más de ${LARGO_MAXIMO_DE_NOTA} caracteres.`;
 export const MENSAJE_SIN_HUELLA = 'Para publicar hace falta ver primero qué cambia en el borrador.';
 export const MENSAJE_CON_FALTANTES = 'No se puede publicar mientras falten datos.';

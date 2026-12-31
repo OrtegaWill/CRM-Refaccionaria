@@ -1,6 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { CapturaServicio, DispositivoServicio, SesionServicio } from '@nucleo';
+import { EquipoServicio } from '@nucleo/dispositivo/equipo.servicio';
+import {
+  MENSAJE_EQUIPO_NO_RECONOCIDO,
+  MENSAJE_EQUIPO_REVOCADO,
+  MENSAJE_EQUIPO_SUSPENDIDO,
+} from '@nucleo/dispositivo/syn.mensajes';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -12,6 +18,7 @@ import {
   conSesionConPc,
   identidadDePrueba,
   limpiar,
+  respuestaDeInicio,
 } from '../../pruebas/aplicacion';
 import { TerminalNoAutorizada } from './terminal-no-autorizada';
 
@@ -158,5 +165,69 @@ describe('Terminal no autorizada: «Activar de nuevo» (IT-017, alcance 3; DEC-0
     TestBed.resetTestingModule();
     const b = await conRechazo('suspendida');
     expect(await violacionesAxe(b.el)).toEqual([]);
+  });
+});
+
+describe('Terminal no autorizada con el equipo autorizado por su certificado (IT-850, criterio 10)', () => {
+  afterEach(() => {
+    limpiar();
+    vi.unstubAllGlobals();
+  });
+
+  async function conEquipoRechazado(motivo: Motivo) {
+    const { ctl } = await configurarConPc(null);
+    const c = TestBed.inject(EquipoServicio).consultar();
+    ctl.expectOne(`${API}/syn/equipo`).flush({
+      autorizado: true,
+      dispositivoId: 'eq-1',
+      nombre: 'Caja 1',
+      tipo: 'caja',
+      sucursal: { id: 'suc-1', codigo: 'MAT', nombre: 'Matriz' },
+    });
+    await c;
+    const captura = TestBed.inject(CapturaServicio);
+    const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
+    ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+    await p;
+    ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos: [] });
+    TestBed.inject(HttpClient)
+      .get(`${API}/core/avisos`)
+      .subscribe({ error: () => undefined });
+    ctl
+      .expectOne(`${API}/core/avisos`)
+      .flush(
+        { codigo: 'core.sesion.dispositivo_no_autorizado', motivo },
+        { status: 403, statusText: 'Forbidden' },
+      );
+    const f = TestBed.createComponent(TerminalNoAutorizada);
+    await asentar(f);
+    return { f, el: f.nativeElement as HTMLElement, captura };
+  }
+
+  const textos = [
+    ['suspendida', MENSAJE_EQUIPO_SUSPENDIDO],
+    ['revocada', MENSAJE_EQUIPO_REVOCADO],
+    ['no-reconocida', MENSAJE_EQUIPO_NO_RECONOCIDO],
+  ] as const;
+  for (const [motivo, texto] of textos) {
+    it(`${motivo}: muestra su texto y no ofrece «Activar de nuevo»`, async () => {
+      const { el } = await conEquipoRechazado(motivo);
+      expect(el.querySelector('[data-aviso-equipo]')?.textContent?.trim()).toBe(texto);
+      expect(boton(el, 'Activar de nuevo')).toBeNull();
+      expect(el.querySelector('[data-ayuda-revocada]')).toBeNull();
+      expect(el.querySelector('[data-ayuda-suspendida]')).toBeNull();
+      expect(boton(el, 'Cerrar sesión')).not.toBeNull();
+    });
+  }
+
+  it('DEC-090: lo capturado se conserva y la sesión queda en terminal-no-autorizada', async () => {
+    const { el } = await conEquipoRechazado('revocada');
+    expect(TestBed.inject(SesionServicio).estado()).toBe('terminal-no-autorizada');
+    expect(el.querySelector('[data-confirmar-activar]')).toBeNull();
+  });
+
+  it('axe: sin violaciones con el texto de revocado', async () => {
+    const { el } = await conEquipoRechazado('revocada');
+    expect(await violacionesAxe(el)).toEqual([]);
   });
 });

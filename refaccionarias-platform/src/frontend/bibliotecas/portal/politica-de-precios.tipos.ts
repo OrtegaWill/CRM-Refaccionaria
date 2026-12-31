@@ -125,16 +125,16 @@ export const MOTIVOS_FUERA_DE_POLITICA: Readonly<Record<string, string>> = {
   fueraDeRango: 'Fuera del rango de la política',
 };
 export const MENSAJE_POLITICA_SOLO_LECTURA =
-  'No tienes permiso para cambiar la política de precios: la vista queda en solo lectura.';
+  'No tiene permiso para cambiar la política de precios: la vista queda en solo lectura.';
 export const MENSAJE_POLITICA_SIN_CONFIRMAR =
-  'No se confirmó si la política quedó guardada. Revisa la lista antes de repetir el cambio.';
+  'No se confirmó si la política quedó guardada. Revise la lista antes de repetir el cambio.';
 export const MENSAJE_POLITICA_SIN_CAMBIOS = 'No hay cambios que guardar.';
 export const MENSAJE_POLITICA_GUARDADA = 'La política quedó guardada en el borrador.';
-export const MENSAJE_ELIGE_SUCURSAL = 'Elige la sucursal.';
-export const MENSAJE_ELIGE_LISTA = 'Elige la lista.';
-export const MENSAJE_PORCENTAJE_OBLIGATORIO = 'Escribe el porcentaje: no hay valor por omisión.';
+export const MENSAJE_ELIGE_SUCURSAL = 'Elija la sucursal.';
+export const MENSAJE_ELIGE_LISTA = 'Elija la lista.';
+export const MENSAJE_PORCENTAJE_OBLIGATORIO = 'Escriba el porcentaje: no hay valor por omisión.';
 export const MENSAJE_PORCENTAJE_FORMATO =
-  'Escribe un porcentaje con punto decimal y hasta cuatro decimales (puede ser negativo).';
+  'Escriba un porcentaje con punto decimal y hasta cuatro decimales (puede ser negativo).';
 export const MENSAJE_MINIMO_BAJO = 'La variación mínima no baja de -100 %.';
 export const MENSAJE_MINIMO_MAYOR = 'La variación mínima no puede pasar de la máxima.';
-export const MENSAJE_FECHA_FORMATO = 'Usa AAAA-MM-DD o AAAA-MM-DD HH:mm.';
+export const MENSAJE_FECHA_FORMATO = 'Use AAAA-MM-DD o AAAA-MM-DD HH:mm.';

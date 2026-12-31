@@ -57,12 +57,12 @@ Los roles de origen (Cajero, Vendedor, etc.) **no se editan**: se **copia** el r
 3. **Administración → Usuarios → Nuevo usuario** (atajo **Alt N**). Capture **Nombre** (`Cajero de Prueba`) y **Nombre de acceso** (`cajero1`). Pulse **Crear usuario**.
 4. Aparece «Contraseña temporal de cajero1». Es **la única vez que se muestra**: pulse **Copiar** o anótela, y luego **Listo**.
 5. En la lista de usuarios abra al usuario nuevo (botón **Abrir a …**). En **Asignaciones de rol** elija en **Rol** la copia (`Cajero de prueba`), en **Alcance de la asignación** elija **Toda la empresa** y pulse **Agregar asignación**.
-6. Primer acceso de cada usuario: al entrar con la contraseña temporal, la aplicación pide «Cambia tu contraseña». La nueva lleva **de 4 a 8 caracteres**, sin el nombre de acceso y que no sea una contraseña común. Ejemplo de prueba: `Tienda26`. Si la rechaza, pruebe otra. Anótela.
+6. Primer acceso de cada usuario: al entrar con la contraseña temporal, la aplicación pide «Cambie su contraseña». La nueva lleva **de 4 a 8 caracteres**, sin el nombre de acceso y que no sea una contraseña común. Ejemplo de prueba: `Tienda26`. Si la rechaza, pruebe otra. Anótela.
 
 **Debe ver al terminar:** los cinco usuarios en la lista, cada uno con una asignación a «Toda la empresa».
 
 **Si no sale.**
-- «No tienes permiso…»: está entrando con otro usuario; vuelva a `admin`.
+- «No tiene permiso…»: está entrando con otro usuario; vuelva a `admin`.
 - No aparece la copia en el selector **Rol**: cierre el panel y vuelva a abrir al usuario.
 - Perdió la contraseña temporal: en el usuario, pulse **Restablecer contraseña** (genera otra).
 
@@ -82,9 +82,9 @@ Pulse **Crear almacén**. **Debe ver** el almacén en la lista, estado activo.
 
 **No hay que crearlas**: la instalación trae tres formas de prueba, que son las que se usan en esta guía:
 
-- `Efectivo (valor de prueba)`
-- `Tarjeta (valor de prueba)` (pide el folio de aprobación de la terminal)
-- `Transferencia (valor de prueba)`
+- `Efectivo`
+- `Tarjeta` (pide el folio de aprobación de la terminal)
+- `Transferencia`
 
 Para verlas: **Administración → Catálogos**, catálogo **Formas de pago**. Ahí mismo, con **Nuevo elemento**, se crean otras: se elige el **Tipo de forma de pago** (efectivo, electrónico u otro) y se marca si **pide el folio de aprobación de la terminal**. Una forma que ya se usó conserva sus restricciones. **No cree una segunda forma de tipo efectivo:** el fondo de caja se espera en una sola (la primera por clave) y el corte no cuadraría como en esta guía.
 
@@ -117,7 +117,7 @@ Todo en **Catálogo**. Orden:
 
 1. **Clasificaciones →** en el selector de arriba elija **Unidades de medida** **→ Nueva unidad de medida.** Clave `PZA`, Nombre `Pieza`.
 2. **Impuestos → Nuevo impuesto.** Clave `IVA16`, Nombre `IVA 16 %`, Tasa (%) `16`. **Crear impuesto**.
-3. **Listas de precios → Nueva lista.** Clave `MOSTRADOR`, Nombre `Lista de mostrador`, Moneda `Peso mexicano (valor de prueba)`, marque **El precio incluye impuesto**. **Crear lista**.
+3. **Listas de precios → Nueva lista.** Clave `MOSTRADOR`, Nombre `Lista de mostrador`, Moneda `Peso mexicano`, marque **El precio incluye impuesto**. **Crear lista**.
 4. **Conceptos → Nuevo concepto** (atajo **Alt N**), uno por producto:
 
    | Código interno | Nombre | Costo de referencia |
@@ -178,7 +178,7 @@ Si un aviso emergente de la esquina inferior derecha tapa **Simular** o **Aplica
 
 **Verifique.** **Existencias → Existencias**: `BAL-001` 50, `BAL-EQ1` 20.
 
-**Si no sale.** «El archivo no es válido. Usa la plantilla.»: revise que la primera línea sea idéntica y que no haya espacios; si Excel lo guardó con `;` en lugar de `,`, vuelva a hacerlo con el Bloc de notas.
+**Si no sale.** «El archivo no es válido. Use la plantilla.»: revise que la primera línea sea idéntica y que no haya espacios; si Excel lo guardó con `;` en lugar de `,`, vuelva a hacerlo con el Bloc de notas.
 
 ### 2.8 Catálogo automotriz (solo para la prueba de búsqueda por vehículo)
 
@@ -274,7 +274,7 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
 - **Dónde:** **Caja → Mi turno.**
 - **Captura:** en **Caja** elija `C1 · Caja uno`; **Fondo inicial** `500.00`; pulse **Abrir turno**.
 - **Debe ver:** insignia «Turno abierto», `C1 · Caja uno`, **Fondo inicial** $500.00, y «No hay movimientos en este turno».
-- **Si no sale:** «Todavía no hay cajas configuradas…» → falta crear la caja (2.4). «No tienes permiso para abrir ni cerrar un turno» → no es el Cajero.
+- **Si no sale:** «Todavía no hay cajas configuradas…» → falta crear la caja (2.4). «No tiene permiso para abrir ni cerrar un turno» → no es el Cajero.
 
 ### Paso 2. Venta de contado
 
@@ -287,7 +287,7 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
   4. **Enter**.
 - **Debe ver:** «Cobro registrado», el **Folio** (anótelo: lo llamaremos `FOLIO-A`) y **Cambio $68.00**. Pulse **Nueva venta**.
 - **Si no sale:**
-  - «No tienes un turno abierto. Ábrelo en Caja para poder cobrar.» → haga el paso 1.
+  - «No tiene un turno abierto. Ábralo en Caja para poder cobrar.» → haga el paso 1.
   - «No hay almacén de venta configurado…» o «…lista de precios…» → faltan los parámetros de 2.4.
   - «No se recibió respuesta…»: se cortó la conexión. Use **Reintentar** (repite el mismo cobro, no lo duplica).
 
@@ -297,7 +297,7 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
 - **Dónde:** **Venta.**
 - **Captura:**
   1. **F2**, `BAL-001`, **Enter**; **Cantidad** `3`, **Tab**. **Total $348.00.**
-  2. Antes de elegir cliente, el botón **Vender a crédito** está apagado y el texto dice «Para vender a crédito elige un cliente (F3). Al público en general no se le da crédito.»
+  2. Antes de elegir cliente, el botón **Vender a crédito** está apagado y el texto dice «Para vender a crédito elija un cliente (F3). Al público en general no se le da crédito.»
   3. **F3**; en **Buscar cliente** escriba `Transportes`; pulse **Elegir a Transportes Ficticios SA**.
   4. Pulse **Vender a crédito** (**Alt+C**).
 - **Debe ver:** «Venta a crédito: folio …» (anótelo: `FOLIO-B`). **No** se abre el cobro: no entra dinero a la caja.
@@ -351,7 +351,7 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
 - **Dónde:** **Compras → Compras → Registrar compra.**
 - **Captura:** **Proveedor** busque `Refacciones` y elija `Refacciones Ficticias SA`; **Documento del proveedor (factura o remisión)** `F-2001`; **Producto** busque `BAL-001`; **Cantidad** `10`; **Costo unitario sin IVA** `47.31`; **Agregar producto**; en **Qué hacer al registrar** deje **Solo registrar la compra**; **Registrar compra**.
 - **Debe ver:** la compra en la lista con **total $473.10** (10 × 47.31). Pulse **Ver compra …** para abrirla y anote su folio.
-- **Si no sale:** «Para capturar una compra necesitas el permiso de consultar costos…» → no está con el Comprador.
+- **Si no sale:** «Para capturar una compra necesita el permiso de consultar costos…» → no está con el Comprador.
 
 **6b. Primera recepción: 6 buenas y 1 dañada.**
 
@@ -373,13 +373,13 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
 
 - **Quién:** Cajero.
 - **Dónde:** **Venta.**
-- **Captura:** **F2**, `BAL-EQ1`, **Enter** (Total $98.00). **F9**. En **Efectivo** borre el importe (déjelo vacío); en **Tarjeta (valor de prueba)** escriba `98.00` y en **Folio de aprobación (Tarjeta…)** `A-1001`. **Cobrar**. Anote el folio (`FOLIO-E`).
+- **Captura:** **F2**, `BAL-EQ1`, **Enter** (Total $98.00). **F9**. En **Efectivo** borre el importe (déjelo vacío); en **Tarjeta** escriba `98.00` y en **Folio de aprobación (Tarjeta…)** `A-1001`. **Cobrar**. Anote el folio (`FOLIO-E`).
 
 **7b. Cancelarla.**
 
 - **Quién:** Cajero; autoriza el Gerente.
 - **Dónde:** **Ventas → Documentos.**
-- **Captura:** en **Folio** escriba `FOLIO-E`; **Ver documento `FOLIO-E`** → **Cancelar la venta**. En el panel: **Motivo de la cancelación** `Error de captura`; **Referencia del reembolso con Tarjeta (valor de prueba)** `REF-001`; **Cancelar la venta**. El Gerente autoriza en la ventana (acceso, contraseña, motivo `Error de captura, se cancela`).
+- **Captura:** en **Folio** escriba `FOLIO-E`; **Ver documento `FOLIO-E`** → **Cancelar la venta**. En el panel: **Motivo de la cancelación** `Error de captura`; **Referencia del reembolso con Tarjeta** `REF-001`; **Cancelar la venta**. El Gerente autoriza en la ventana (acceso, contraseña, motivo `Error de captura, se cancela`).
 - **Debe ver:** «Venta cancelada», con el reembolso de **$98.00** a la tarjeta. La existencia de `BAL-EQ1` vuelve a 20.
 - **Si no sale:** la cancelación solo se acepta el mismo día de la venta.
 
@@ -427,14 +427,14 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
 
 - **Quién:** Cajero.
 - **Dónde:** **Caja → Mi turno → Arqueo.**
-- **Captura:** **Contado en Efectivo (valor de prueba)** `819.40`; deje las demás formas vacías (cuentan como cero); **Registrar arqueo**.
+- **Captura:** **Contado en Efectivo** `819.40`; deje las demás formas vacías (cuentan como cero); **Registrar arqueo**.
 - **Debe ver:** «Arqueo registrado.» y **ninguna** cifra de lo esperado: el arqueo es a ciegas.
 
 **10b. Cerrar el turno con 1.00 de diferencia.**
 
 - **Quién:** Cajero; autoriza el Gerente.
 - **Dónde:** **Caja → Mi turno → Cerrar turno (corte).**
-- **Captura:** **Contado en Efectivo (valor de prueba)** `819.40` (1.00 menos de lo que debe haber); **Cerrar turno**.
+- **Captura:** **Contado en Efectivo** `819.40` (1.00 menos de lo que debe haber); **Cerrar turno**.
 - **Debe ver:** «Otra persona debe autorizar este corte…». Pulse **Esperar a otra persona**. El Cajero **todavía no ve** cuánto debía haber.
 - **Qué sigue:**
   1. **Cerrar sesión.** Entra el **Gerente**: **Administración → Autorizaciones**. Pulse **Abrir la solicitud de Cajero de Prueba**, revise el dato de la **Diferencia**, y pulse **Aprobar** (si pide motivo: `Faltante de monedas, revisado en caja`).
@@ -443,9 +443,9 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
 
   | Forma de pago | Esperado | Contado | Diferencia |
   |---|---|---|---|
-  | Efectivo (valor de prueba) | $820.40 | $819.40 | **−$1.00** |
-  | Tarjeta (valor de prueba) | $0.00 | $0.00 | $0.00 |
-  | Transferencia (valor de prueba) | $0.00 | $0.00 | $0.00 |
+  | Efectivo | $820.40 | $819.40 | **−$1.00** |
+  | Tarjeta | $0.00 | $0.00 | $0.00 |
+  | Transferencia | $0.00 | $0.00 | $0.00 |
 
   Pulse **Listo**.
 - **Para probar un corte limpio** (opcional): abra otro turno con fondo `100.00`, sin vender, y ciérrelo contando `100.00`: diferencia `$0.00` y no pide autorización.
@@ -531,7 +531,7 @@ Marque cada casilla solo si **vio** el resultado. Lo que el sistema debe **imped
 
 ### 4.2 Lo que el sistema debe impedir
 
-- [ ] **Vender sin existencia.** Cajero: **Venta**, `FIL-001`, **Cobrar** (F9). Sale «No hay existencia suficiente. Decide qué hacer con cada producto.» Si elige «Vender sin existencia (pide autorización)» el sistema responde «No hay existencia suficiente y la sucursal no permite vender sin existencia. Vende lo disponible o quita la línea.» Solo se puede quitar la línea o vender 0.
+- [ ] **Vender sin existencia.** Cajero: **Venta**, `FIL-001`, **Cobrar** (F9). Sale «No hay existencia suficiente. Decida qué hacer con cada producto.» y solo ofrece «Vender solo lo disponible» y «Quitar de la venta»: con la venta en negativo apagada (así viene) no aparece «Vender sin existencia». Solo se puede quitar la línea o vender 0.
 - [ ] **Descuento sin permiso.** Cajero: ponga `BAL-001` en el ticket, **Descuento o precio**, `10`, **Aplicar**: el renglón dice «Pide autorización». Al cobrar pide la autorización de otra persona; si se **Cancela**, la venta no se hace con descuento. (Ningún rol de origen da descuento sin autorización.)
 - [ ] **Cajero no ve costos.** Con `cajero1` en el menú **no** aparece la sección Compras; en **Existencias** no están **Valuación** ni **Existencia inicial**; en **Catálogo** no está **Margen mínimo**; los productos no muestran costo.
 - [ ] **Almacenista no ve costos.** En la compra, sin columnas **Costo** ni **Importe**, y no tiene **Historial de costos**.
@@ -542,7 +542,7 @@ Marque cada casilla solo si **vio** el resultado. Lo que el sistema debe **imped
 - [ ] **Recibir de más sin autorización.** La segunda recepción no se confirma sin el Gerente.
 - [ ] **Cancelar o devolver sin autorización.** No se completa hasta que otra persona autoriza.
 - [ ] **Autorizar lo propio.** Quien contó el inventario no puede autorizar sus propias diferencias.
-- [ ] **Cobrar sin turno.** Antes del paso 1, con `cajero1` sin turno abierto, ponga un producto en el ticket y pulse **F9**: dice «No tienes un turno abierto. Ábrelo en Caja para poder cobrar.»
+- [ ] **Cobrar sin turno.** Antes del paso 1, con `cajero1` sin turno abierto, ponga un producto en el ticket y pulse **F9**: dice «No tiene un turno abierto. Ábralo en Caja para poder cobrar.»
 - [ ] **Una pantalla sin permiso.** Con `cajero1` el menú no muestra **Administración**.
 
 ---
@@ -574,7 +574,7 @@ Solo los que existen hoy en la aplicación. En algunas laptops las teclas **F** 
 - **Facturación.** Las pantallas están construidas (facturar, facturas, factura global, cola, cancelar y sustituir, descartar y verificar), pero con la bandera `fis` **apagada**: en el paquete instalado no aparecen y las ventas no se timbran. Se prueban aparte, solo desde el código fuente y contra un simulador, con la [guía de facturación](guia-prueba-facturacion.md). Los catálogos del SAT no se cargan desde pantalla: el instalador los carga si el paquete los trae, y el administrador del servidor puede cargar uno con el comando `cargar-catalogos-fiscales <zip>` (con `--reactivar` vuelve a una versión reemplazada). Quien prueba la tienda no necesita ese comando.
 - **Reportes.** Sí están en el menú (paso 11). Esta guía no revisa cada reporte uno por uno ni la exportación a todos los formatos.
 - **Seguimiento de clientes (CRM).** Encendido en esta versión: la sección **Seguimiento** está en el menú, con las tareas y las interacciones de cada cliente, **Mis pendientes** en el inicio, una pestaña en la ficha del cliente y el registro de seguimiento desde las cotizaciones. Lo que ve cada usuario depende de sus permisos. Esta guía no tiene un paso propio para CRM: si lo prueba, anótelo con el formato de la sección 7. No hay recordatorios automáticos.
-- **Taller.** En la instalación normal está apagado: la sección Taller, si aparece en el menú, dice «Esta pantalla llega en una entrega posterior». Se prueba en la instalación de demostración (sección 9).
+- **Taller.** Por DEC-336 va encendido en toda instalación, a partir del instalador que incluya IT-1123. En un paquete anterior sigue apagado y la sección Taller, si aparece en el menú, dice «Esta pantalla llega en una entrega posterior». Se prueba en la instalación normal; la demostración lo trae con datos ya cargados (sección 9).
 - Otras ausencias: sucursales conectadas entre sí (no hay central instalado; ver sección 10), tienda en línea, IA por foto o voz, nómina, contabilidad completa.
 - **Respaldo.** El indicador «Sin respaldo» en rojo es normal en una prueba (el respaldo programado se configura aparte).
 
@@ -596,7 +596,7 @@ Cuanto más exacto, más rápido se arregla. Anote **en el momento**, no de memo
 
 **Nunca** anote contraseñas, datos de personas reales ni de clientes reales.
 
-**Aclaración útil:** si una pantalla pide una autorización o dice «No tienes permiso…», **no es una falla**, es la regla; anótelo solo si no coincide con esta guía.
+**Aclaración útil:** si una pantalla pide una autorización o dice «No tiene permiso…», **no es una falla**, es la regla; anótelo solo si no coincide con esta guía.
 
 ---
 
@@ -615,10 +615,11 @@ Ya integrado: PR 105 (rama `iter/tanda-e1c-2026-12-04`), PR 107 (`iter/tanda-e1d
 
 ---
 
-## 9. Taller (solo en la instalación de demostración)
+## 9. Taller (DEC-336: encendido en toda instalación)
 
-En la instalación de las secciones 1 a 3 el taller está apagado. Para probarlo se instala la **demostración** (modo 3) en
-un equipo o carpeta aparte, con la [guía de instalación de la demostración](Demo-BD/guia-instalacion-demo.md), y se
+A partir del instalador que incluya IT-1123, el taller está encendido en la instalación de las secciones 1 a 3 y se prueba ahí;
+la `fis` sigue apagada. Con un paquete anterior (por ejemplo el 2026.12.13.1) el taller sigue apagado y solo se prueba en la
+**demostración**. La demostración (modo 3) trae además datos del taller ya cargados: se instala en un equipo o carpeta aparte, con la [guía de instalación de la demostración](Demo-BD/guia-instalacion-demo.md), y se
 sigue el [guion de demostración del taller](aceptacion/guion-demo-e2.md). Sus usuarios están en [usuarios y accesos](Demo-BD/usuarios-y-accesos.md); las contraseñas
 temporales salen al instalar y se muestran una sola vez.
 

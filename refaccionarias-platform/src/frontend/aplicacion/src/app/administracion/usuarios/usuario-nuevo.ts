@@ -49,7 +49,7 @@ export function guardarCierreConEnvio<R>(
 const PREGUNTA_ALTA_EN_VUELO = {
   titulo: 'Alta sin respuesta',
   mensaje:
-    'El usuario puede quedar creado. Si cierras ahora, su contraseña temporal no se mostrará y habrá que restablecerla desde su ficha. Antes de crearlo otra vez, vuelve a abrir la lista y revisa. ¿Cerrar de todos modos?',
+    'El usuario puede quedar creado. Si cierra ahora, su contraseña temporal no se mostrará y habrá que restablecerla desde su ficha. Antes de crearlo otra vez, vuelva a abrir la lista y revise. ¿Cerrar de todos modos?',
   textoConfirmar: 'Cerrar sin confirmar',
   destructiva: true,
 } as const;
@@ -86,7 +86,7 @@ export interface UsuarioNuevoResultado {
         <p class="texto">Tendrá que cambiarla la primera vez que entre.</p>
       } @else {
         <p class="texto">
-          El servidor genera una contraseña temporal y te la muestra una sola vez al terminar.
+          El servidor genera una contraseña temporal y se la muestra una sola vez al terminar.
         </p>
       }
       <div class="acciones">
@@ -131,10 +131,10 @@ export class UsuarioNuevo {
     evento.preventDefault();
     if (this.enviando()) return;
     this.error.set(null);
-    this.errorNombre.set(this.nombre().trim() ? null : 'Escribe el nombre de la persona.');
-    this.errorAcceso.set(this.nombreAcceso().trim() ? null : 'Escribe el nombre de acceso.');
+    this.errorNombre.set(this.nombre().trim() ? null : 'Escriba el nombre de la persona.');
+    this.errorAcceso.set(this.nombreAcceso().trim() ? null : 'Escriba el nombre de acceso.');
     this.errorContrasena.set(
-      !this.capturaContrasena || this.contrasena() ? null : 'Escribe la contraseña inicial.',
+      !this.capturaContrasena || this.contrasena() ? null : 'Escriba la contraseña inicial.',
     );
     if (this.errorNombre() || this.errorAcceso() || this.errorContrasena()) return;
 
@@ -151,7 +151,7 @@ export class UsuarioNuevo {
     if (this.soltado()) {
       this.notificaciones.mostrar(
         r.ok
-          ? `El usuario ${cuerpo.nombreAcceso} sí quedó creado. Para darle una contraseña, restablécela desde su ficha.`
+          ? `El usuario ${cuerpo.nombreAcceso} sí quedó creado. Para darle una contraseña, restablézcala desde su ficha.`
           : `No hay confirmación de que se creara el usuario ${cuerpo.nombreAcceso}: ${r.error.mensaje}`,
       );
       return;

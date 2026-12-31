@@ -106,9 +106,9 @@ export class ContactoFormulario {
     evento.preventDefault();
     if (this.ocupado()) return;
     this.error.set(null);
-    this.errorNombre.set(this.nombre().trim() ? null : 'Escribe el nombre.');
+    this.errorNombre.set(this.nombre().trim() ? null : 'Escriba el nombre.');
     this.errorMedio.set(
-      this.telefono().trim() || this.correo().trim() ? null : 'Escribe un teléfono o un correo.',
+      this.telefono().trim() || this.correo().trim() ? null : 'Escriba un teléfono o un correo.',
     );
     if (this.errorNombre() || this.errorMedio()) return;
     const cuerpo: DatosDeContacto = {

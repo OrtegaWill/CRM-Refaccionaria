@@ -190,7 +190,7 @@ public sealed class ModulosDeNegocioPruebas
         "tal.orden.cancelacion.autorizar", "tal.consumo_no_cobrado.autorizar",
     })]
     [InlineData("pos", new[] { "pos.turno.abrir", "pos.cobro.registrar", "pos.movimiento.registrar", "pos.movimiento.autorizar_retiro", "pos.corte.realizar", "pos.corte.autorizar_diferencia", "pos.turno.reabrir" })]
-    [InlineData("fin", new[] { "fin.credito.administrar", "fin.credito.autorizar_excedente", "fin.abono.registrar", "fin.abono.autorizar_reversa", "fin.saldo_inicial.cargar", "fin.saldo_inicial.autorizar_reversa", "fin.cxp.administrar", "fin.cxp.autorizar_reversa", "fin.cxp.consultar" })]
+    [InlineData("fin", new[] { "fin.credito.administrar", "fin.credito.autorizar_excedente", "fin.abono.registrar", "fin.abono.autorizar_reversa", "fin.abono.autorizar_descuento", "fin.saldo_inicial.cargar", "fin.saldo_inicial.autorizar_reversa", "fin.cxp.administrar", "fin.cxp.autorizar_reversa", "fin.cxp.consultar" })]
     [InlineData("com", new[] { "com.compra.registrar", "com.recepcion.registrar", "com.recepcion.autorizar", "com.devolucion.registrar", "com.requisicion.registrar", "com.documento_proveedor.registrar", "com.documento_proveedor.autorizar_diferencia", "com.compra.autorizar" })]
     [InlineData("ven", new[]
     {

@@ -183,7 +183,7 @@ describe('Cotizaciones de proveedor (IT-402; SPEC-COM-002 §5.2, FR-COM-007, US-
 
   it('sin cat.costo.consultar no pide nada, no ofrece el alta y lo dice', async () => {
     const m = await montar(['com.compra.registrar']);
-    expect(m.el.textContent).toContain('No tienes permiso para ver cotizaciones de proveedor');
+    expect(m.el.textContent).toContain('No tiene permiso para ver cotizaciones de proveedor');
     expect(boton(m.el, 'Registrar cotización')).toBeNull();
     m.ctl.expectNone((r) => r.url.startsWith(URL));
   });
@@ -218,10 +218,10 @@ describe('Cotizaciones de proveedor (IT-402; SPEC-COM-002 §5.2, FR-COM-007, US-
     (panel().querySelector('[data-registrar]') as HTMLButtonElement).click();
     await m.esperar();
     const t = panel().textContent ?? '';
-    expect(t).toContain('Elige el proveedor');
+    expect(t).toContain('Elija el proveedor');
     expect(t).toContain('AAAA-MM-DD');
     expect(t).toContain('número entero de días');
-    expect(t).toContain('Agrega al menos un producto');
+    expect(t).toContain('Agregue al menos un producto');
     m.ctl.expectNone(URL);
   });
 

@@ -124,7 +124,7 @@ public sealed class ControlDeCalidad(
         var ronda = (ultima?.Ronda ?? 0) + 1;
         await InsertarAsync(actor, ahora, controlId, ordenId, ronda, listaId, resultado, motivo, observaciones, independiente, respondidos, pruebas, retrabajos, ct);
 
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         var detalle = JsonSerializer.Serialize(new { controlId, ronda, retrabajos = retrabajos.Select(r => r.ActividadId) });
         var renglon = new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, motivo, detalle);
         if (resultado == Calidad.NoPasa)

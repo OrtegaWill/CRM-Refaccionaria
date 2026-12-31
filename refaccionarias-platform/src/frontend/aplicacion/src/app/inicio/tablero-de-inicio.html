@@ -37,7 +37,7 @@
     </div>
   } @else if (!cargando()) {
     <p class="nada" data-sin-atencion>Nada pide atención por ahora.</p>
-  } @else {
+  } @else if (revisando()) {
     <p class="nada" aria-live="polite">Revisando…</p>
   }
 </section>

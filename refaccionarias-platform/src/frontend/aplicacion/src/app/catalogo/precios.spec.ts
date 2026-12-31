@@ -125,7 +125,7 @@ describe('Precios (IT-024; SPEC-CAT-001 §5.1 y §6.1)', () => {
 
   it('sin lista ni concepto no consulta (el contrato exige uno) y lo dice', async () => {
     const m = await montar();
-    expect(m.el.textContent).toContain('Elige una lista o un concepto');
+    expect(m.el.textContent).toContain('Elija una lista o un concepto');
     m.ctl.expectNone((r) => r.url === P);
   });
 
@@ -201,7 +201,7 @@ describe('Precios (IT-024; SPEC-CAT-001 §5.1 y §6.1)', () => {
     await abrirNuevo(m);
     boton(panel(), 'Guardar precio')?.click();
     await asentar(m.f);
-    expect(panel().textContent).toContain('Elige el concepto');
+    expect(panel().textContent).toContain('Elija el concepto');
     expect(panel().textContent).toContain('hasta dos decimales');
     m.ctl.expectNone(P);
     escribir(campoPorEtiqueta(panel(), 'Importe'), '100.456');

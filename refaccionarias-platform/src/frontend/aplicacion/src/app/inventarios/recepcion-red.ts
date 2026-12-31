@@ -45,10 +45,10 @@ const ESTADOS: OpcionSelector[] = [
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para recibir traspasos"
+      tituloSinPermiso="No tiene permiso para recibir traspasos"
       [revision]="revision()"
       tituloVacio="No hay traspasos por recibir con ese filtro"
-      descripcionVacio="Aquí aparecen los envíos que otras sucursales te mandan, en cuanto llegan a esta sucursal."
+      descripcionVacio="Aquí aparecen los envíos que otras sucursales le mandan, en cuanto llegan a esta sucursal."
       elementos="traspasos"
       (activar)="ver($event)"
     >

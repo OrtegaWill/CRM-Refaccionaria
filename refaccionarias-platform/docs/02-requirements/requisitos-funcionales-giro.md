@@ -24,6 +24,8 @@ Objetivo: convertir documentos de venta en comprobantes fiscales válidos (CFDI 
 | FR-FIS-012 | Factura consolidada | Facturar en un comprobante varios consumos de un cliente de flotilla | ACT-09 | — | V2 | 003, FR-VEN-017 | CAP-086 | CONFIRMADO | — |
 | FR-FIS-013 | Emisor | Configurar por empresa los datos del emisor, certificados, series fiscales y credenciales del PAC, guardados como secretos | ACT-02 | BR-CORE-010, BR-FIS-005 | E1 | FR-CORE-002 | D-07 | CONFIRMADO | — |
 
+*Nota a FR-FIS-004 (2026-12-30):* sin cambio de comportamiento; la elegibilidad del descuento por liquidación de crédito (SPEC-FIN-001 §15) depende de este estado: una venta ya facturada, individualmente o en una factura global timbrada, o con solicitud pendiente, no recibe descuento (DEC-349, IT-1348, contrato C7). La facturación sigue siendo por documento; no se introduce facturación parcial.
+
 ## 2. AUT — Extensión automotriz
 
 Objetivo: encontrar la parte correcta para un vehículo concreto. Agrega datos y búsquedas sobre CAT y TER; no los modifica.

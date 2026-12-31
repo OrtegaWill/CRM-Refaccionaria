@@ -87,13 +87,13 @@ describe('Alta de tercero sobre una ficha existente (IT-366; DEC-219 H-28 A)', (
     const rol = m.ctl.expectOne(`${LISTA}/t-1/roles`);
     expect(rol.request.body).toEqual({ rol: 'cliente', version: 3 });
     expect(panel().querySelector('[data-roles-sin-permiso]')?.textContent).toContain(
-      'Al usar una ficha existente no se agregará el rol prospecto: no tienes permiso.',
+      'Al usar una ficha existente no se agregará el rol prospecto: no tiene permiso.',
     );
     rol.flush({ ...PROVEEDOR, roles: ['cliente', 'proveedor'], version: 4 });
     await asentar(m.f);
     m.ctl.expectNone(`${LISTA}/t-1/roles`);
     expect(TestBed.inject(NotificacionServicio).actual()?.texto).toBe(
-      'Tercero abierto sin el rol prospecto: no tienes permiso para agregarlo.',
+      'Tercero abierto sin el rol prospecto: no tiene permiso para agregarlo.',
     );
     expect(m.navegar).toHaveBeenCalledWith(['/clientes/terceros', 't-1']);
   });

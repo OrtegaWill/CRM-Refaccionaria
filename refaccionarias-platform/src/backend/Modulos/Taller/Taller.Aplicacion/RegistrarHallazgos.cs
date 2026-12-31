@@ -89,7 +89,8 @@ public sealed class RegistrarHallazgos(IContextoOperacion contexto, IConexionOpe
         }
 
         var ahora = Utiles.Truncar(reloj.Ahora);
-        var numero = (int)await sql.ContarAsync("SELECT COALESCE(MAX(numero), 0) + 1 FROM tal_hallazgo WHERE orden_id = @o", ct, ("@o", ordenId));
+        var numero = (int)await sql.ContarAsync(
+            "SELECT COALESCE(MAX(numero), 0) + 1 FROM tal_hallazgo WHERE orden_id = @o AND empresa_id = @e AND sucursal_id = @s", ct, ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
         try
         {
             _ = await sql.EjecutarAsync(
@@ -241,7 +242,7 @@ public sealed class RegistrarHallazgos(IContextoOperacion contexto, IConexionOpe
         _ = await sql.EjecutarAsync(
             $"UPDATE tal_orden SET {Utiles.AsignacionDeCambio} WHERE id = @i AND empresa_id = @e AND sucursal_id = @s", ct,
             Utiles.Origen(actor, ahora).Con(("@i", orden.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
-        var ultimo = (int)await sql.ContarAsync("SELECT COALESCE(MAX(numero), 0) FROM tal_orden_evento WHERE orden_id = @o", ct, ("@o", orden.Id));
+        var ultimo = await registro.UltimoNumeroDeEventoAsync(actor, orden.Id, ct);
         var dominio = Orden.Rehidratar(orden.Estado, orden.EstadoDesde.UtcDateTime, ultimo);
         dominio.Registrar(accion, new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, nota, JsonSerializer.Serialize(new { hallazgoId })));
         await registro.RenglonesAsync(actor, orden.Id, dominio, ct);

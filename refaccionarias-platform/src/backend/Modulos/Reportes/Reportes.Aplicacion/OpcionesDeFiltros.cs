@@ -3,6 +3,7 @@ using Plataforma.Caja.Contratos;
 using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
+using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Inventarios.Contratos;
@@ -367,7 +368,7 @@ public sealed class ConsultarOpcionesDeReporte(
         var ordenadas = filtradas.OrderBy(o => o.Nombre, StringComparer.CurrentCultureIgnoreCase).ThenBy(o => o.Id, StringComparer.Ordinal).ToList();
         return Resultado.Correcto<object>(new
         {
-            datos = ordenadas.Skip((pagina - 1) * tamano).Take(tamano).Select(o => new { id = o.Id, nombre = o.Nombre }),
+            datos = ordenadas.Skip(new ParametrosDePagina(Math.Max(pagina, 1), tamano).Saltar).Take(tamano).Select(o => new { id = o.Id, nombre = o.Nombre }),
             pagina,
             tamano,
             total = ordenadas.Count,

@@ -66,7 +66,7 @@ Verifican `04-architecture/arquitectura-seguridad.md` y los requisitos NFR-SEG, 
 | PS-36 | Búsqueda de secretos en el repositorio y en los artefactos | Cero hallazgos | NFR-SEG-05 |
 | PS-37 | Certificados y credenciales del emisor | No se devuelven por ninguna ruta; cifrados en reposo | BR-CORE-010 |
 | PS-38 | Respaldo externo | Cifrado; no restaurable sin la llave | NFR-PRO-03 |
-| PS-39 | Fotografías y firmas con un usuario sin permiso sobre la orden o con una dirección directa del archivo | 404 | NFR-PRO-04 |
+| PS-39 | Fotografías y firmas con una dirección directa del archivo de una orden ajena o no asignada al usuario; sin el código de permiso de la entidad responde 403 (DEC-331, D-1) | 404 con orden ajena o no asignada (sin enumerar); 403 sin permiso | NFR-PRO-04 |
 | PS-40 | Datos de prueba | Sin datos personales ni fiscales reales | NFR-SEG-07 |
 
 ## 6. Entrada y aplicación web
@@ -90,7 +90,7 @@ Verifican `04-architecture/arquitectura-seguridad.md` y los requisitos NFR-SEG, 
 | PS-50 | Análisis estático del código | Sin hallazgos altos o críticos | NFR-SEG-08 |
 | PS-51 | Instalación por defecto | Sin cuentas ni contraseñas por defecto; el asistente obliga a crear el administrador | NFR-SEG-01 |
 | PS-52 | Cuenta de base de datos de la aplicación | Privilegios mínimos; sin permiso de cambio ni borrado sobre las tablas de solo inserción | `modelo-fisico.md` §6 |
-| PS-53 | Puertos de la sucursal expuestos a internet | Ninguno | `arquitectura-general.md` §4 |
+| PS-53 | Puertos de la sucursal expuestos a internet | Ninguno. En una sucursal en servidor público (DEC-342): el 443 solo contesta a las IP o rangos permitidos y en el 80 no contestan ni la aplicación ni la API (SPEC-INS-001, CA-32) | `arquitectura-general.md` §4 |
 
 ## 8. Central y varias organizaciones (V1)
 

@@ -13,13 +13,13 @@ import {
 import { exportarPublica, firmarDesafio, generarPar } from './claves';
 
 export const MENSAJE_ACTIVACION_NO_VALIDA =
-  'El código no es válido: puede estar mal escrito, vencido, usado o con demasiados intentos. Pide un código nuevo al administrador.';
+  'El código no es válido: puede estar mal escrito, vencido, usado o con demasiados intentos. Pida un código nuevo al administrador.';
 export const MENSAJE_SIN_CONTEXTO_SEGURO =
-  'Esta computadora debe abrir la aplicación por la dirección segura del servidor (https://). Pide al administrador esa dirección; desde esta dirección no se puede activar.';
+  'Esta computadora debe abrir la aplicación por la dirección segura del servidor (https://). Pida al administrador esa dirección; desde esta dirección no se puede activar.';
 export const MENSAJE_SIN_ALMACEN =
-  'Este navegador no permite guardar la identidad de la computadora (por ejemplo, en una ventana privada). Abre la aplicación en una ventana normal e inténtalo de nuevo.';
+  'Este navegador no permite guardar la identidad de la computadora (por ejemplo, en una ventana privada). Abra la aplicación en una ventana normal e inténtelo de nuevo.';
 export const MENSAJE_ACTIVADA_SIN_GUARDAR =
-  'El servidor aceptó el código, pero este navegador no pudo guardar la identidad. Pide al administrador un código nuevo y activa de nuevo en una ventana normal.';
+  'El servidor aceptó el código, pero este navegador no pudo guardar la identidad. Pida al administrador un código nuevo y active de nuevo en una ventana normal.';
 
 /** Descripción de la PC que viaja en la activación (SPEC-SYN-001 §5). */
 export interface DescripcionDePc {
@@ -243,6 +243,23 @@ export class DispositivoServicio {
     } catch {
       return { ok: false, fallo: 'servidor' };
     }
+  }
+
+  /**
+   * IT-850: el servidor ya reconoce este equipo por la huella de su certificado, así que la llave del método anterior
+   * sobra. La borra de IndexedDB sin pasar a `sin-identidad` (un equipo autorizado no debe ver «Activar esta
+   * computadora»). Si el borrado falla no finge nada: la identidad sigue y se intenta otra vez en el siguiente arranque.
+   * Con la identidad retirada, `dispositivoId()` es nulo y el interceptor deja de mandar `X-Dispositivo`.
+   */
+  async retirarIdentidadAnterior(): Promise<boolean> {
+    try {
+      await this.almacen.borrar();
+    } catch {
+      return false;
+    }
+    this.par = null;
+    this._identidad.set(null);
+    return true;
   }
 
   /** Borra la identidad local (solo tras confirmar «Activar de nuevo»): la aplicación vuelve a pedir activación. */

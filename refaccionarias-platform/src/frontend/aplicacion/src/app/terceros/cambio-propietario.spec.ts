@@ -138,7 +138,7 @@ describe('Cambio de propietario (IT-633; SPEC-TER-001 §6.4, BR-TER-004, US-TER-
     await abrir(m);
     await pulsar(m, panel(), 'Cambiar propietario');
     expect(dialogo()).toBeNull();
-    expect(panel().textContent).toContain('Elige al cliente nuevo');
+    expect(panel().textContent).toContain('Elija al cliente nuevo');
   });
 
   it('una respuesta perdida se reintenta con la misma clave y el mismo cuerpo', async () => {

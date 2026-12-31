@@ -383,7 +383,7 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
         Assert.Equal((100m, 100m, 1m), (c.Cuerpo.GetProperty("documento").GetProperty("total").GetDecimal(), c.Cuerpo.GetProperty("documento").GetProperty("lineas")[0].GetProperty("precioAplicado").GetDecimal(),
             c.Cuerpo.GetProperty("documento").GetProperty("lineas")[0].GetProperty("cantidad").GetDecimal()));
         var pago = c.Cuerpo.GetProperty("pagos")[0];
-        Assert.Equal(("efectivo", "Efectivo (valor de prueba)", 120m, 20m), (pago.GetProperty("formaPagoId").GetString(), pago.GetProperty("descripcion").GetString(), pago.GetProperty("importe").GetDecimal(), pago.GetProperty("cambio").GetDecimal()));
+        Assert.Equal(("efectivo", "Efectivo", 120m, 20m), (pago.GetProperty("formaPagoId").GetString(), pago.GetProperty("descripcion").GetString(), pago.GetProperty("importe").GetDecimal(), pago.GetProperty("cambio").GetDecimal()));
         Assert.Equal("C1", c.Cuerpo.GetProperty("caja").GetProperty("clave").GetString());
         Assert.DoesNotContain("costo", c.Texto, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(0, await e.ContarAsync("core_bitacora", "accion = 'pos.comprobante.reimpreso'"));
@@ -413,7 +413,7 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
         var cambio = await e.ReemplazarAsync($"/api/v1/cat/conceptos/{muelle}", m.T.Admin, new { nombre = "Muelle renombrado", codigo = "MUE-3H", version = concepto.Cuerpo.GetProperty("version").GetInt32() });
         Assert.True(cambio.Estado == HttpStatusCode.OK, cambio.Texto);
 
-        var venta = await e.ObtenerAsync($"/api/v1/ven/documentos/{documento}", m.T.Admin);
+        var venta = await e.ObtenerAsync($"/api/v1/ven/documentos/{documento}", m.Cajero);
         Assert.True(venta.Estado == HttpStatusCode.OK, venta.Texto);
         Assert.Equal("Muelle delantero 3 hojas", venta.Cuerpo.GetProperty("lineas")[0].GetProperty("descripcion").GetString());
         var reimpresion = await e.ObtenerAsync($"/api/v1/pos/comprobantes/{documento}?copia=true", m.Cajero);
@@ -452,10 +452,14 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
         {
             var id = EscenarioVentas.NuevoId();
             ajenos.Add(id);
+            var cliente = EscenarioVentas.NuevoId();
+            await e.EjecutarAsync(
+                "INSERT INTO ter_tercero (id, empresa_id, tipo_persona, nombre, estado, nombre_busqueda, creado_en) "
+                + $"VALUES (UUID_TO_BIN('{cliente}'), UUID_TO_BIN('{empresa}'), 'fisica', 'Cliente ajeno', 'activo', 'cliente ajeno', UTC_TIMESTAMP(3))");
             await e.EjecutarAsync(
                 "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, vendedor_id, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, "
                 + "saldo_por_pagar, fecha_local, huella, creado_en) "
-                + $"SELECT UUID_TO_BIN('{id}'), UUID_TO_BIN('{empresa}'), UUID_TO_BIN('{sucursal}'), 'XXV-', 1, 'XXV-000001', UUID_TO_BIN(UUID()), 'Cliente ajeno', id, 'USD', 1, 100, 0, 0, 100, 100, '2026-11-30', REPEAT('a', 64), UTC_TIMESTAMP(3) "
+                + $"SELECT UUID_TO_BIN('{id}'), UUID_TO_BIN('{empresa}'), UUID_TO_BIN('{sucursal}'), 'XXV-', 1, 'XXV-000001', UUID_TO_BIN('{cliente}'), 'Cliente ajeno', id, 'USD', 1, 100, 0, 0, 100, 100, '2026-11-30', REPEAT('a', 64), UTC_TIMESTAMP(3) "
                 + "FROM core_usuario LIMIT 1");
         }
 

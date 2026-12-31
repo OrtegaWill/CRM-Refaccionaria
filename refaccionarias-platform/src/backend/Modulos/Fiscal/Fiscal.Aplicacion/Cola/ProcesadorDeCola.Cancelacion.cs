@@ -115,6 +115,8 @@ public sealed partial class ProcesadorDeCola
         var tomada = await operacion.EjecutarAsync(
             async ct =>
             {
+                // IT-1208: el comprobante primero y después su entrada (el orden de anotar, descartar y verificar); sin esto la bitácora lo pedía con la entrada ya bloqueada.
+                await BloquearComprobanteAsync(e, ct);
                 var filas = await sql.EjecutarAsync(
                     "UPDATE fis_cola SET estado = 'enviando', enviado_en = @ahora, intentos = intentos + 1, actualizado_en = @ahora, version = version + 1 " +
                     "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado = 'pendiente'",

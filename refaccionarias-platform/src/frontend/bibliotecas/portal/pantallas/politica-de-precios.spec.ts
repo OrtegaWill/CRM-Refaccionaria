@@ -424,7 +424,7 @@ describe('Portal: política de precios (IT-708; SPEC-CAT-002 §5 y §6; SPEC-SYN
     m.responder(m.unaLista(), error(403, 'core.permiso.denegado'));
     await m.listo();
     expect(m.q('[data-vacio]')).toBeNull();
-    expect(m.raiz().textContent).toContain('No tienes permiso para ver esta lista');
+    expect(m.raiz().textContent).toContain('No tiene permiso para ver esta lista');
   });
 
   it('Escape cierra el formulario y el foco vuelve a «Cambiar»; las flechas cambian de pestaña', async () => {
@@ -521,7 +521,7 @@ describe('Portal: política de precios (IT-708; SPEC-CAT-002 §5 y §6; SPEC-SYN
       error(403, 'core.permiso.denegado'),
     );
     await m.listo();
-    expect(m.raiz().textContent).toContain('No tienes permiso para ver esta lista');
+    expect(m.raiz().textContent).toContain('No tiene permiso para ver esta lista');
     expect(m.raiz().textContent).not.toContain('no tiene precios propios');
   });
 

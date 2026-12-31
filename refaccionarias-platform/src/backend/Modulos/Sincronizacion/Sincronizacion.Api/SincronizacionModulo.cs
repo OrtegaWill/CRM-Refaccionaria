@@ -27,10 +27,16 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<RegistrarDispositivo>();
         servicios.AddScoped<ConsultasDeDispositivos>();
         servicios.AddScoped<GenerarCodigo>();
+        servicios.AddScoped<AnularCodigoDeDispositivo>();
+        servicios.AddScoped<EditarDispositivo>();
         servicios.AddScoped<SuspenderDispositivo>();
         servicios.AddScoped<ReactivarDispositivo>();
         servicios.AddScoped<RevocarDispositivo>();
         servicios.AddScoped<ActivarDispositivo>();
+        servicios.AddScoped<ActivarEquipo>();
+        servicios.AddScoped<ActivarMovil>();
+        servicios.AddSingleton<IEntregaUnica, EntregaUnicaEnMemoria>(); // Una por proceso: el archivo del móvil vive solo en su memoria (IT-854).
+        servicios.AddScoped<ConsultarEquipo>();
         servicios.AddScoped<EmitirDesafio>();
         servicios.AddScoped<GenerarCodigoDeLaPrimeraPc>();
 
@@ -44,7 +50,13 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<EnlazarSucursal>();
 
         // Envío, recepción y latido (SYN-02, IT-411): la recepción y el latido del central los usa Anfitrion.Central; el envío corre en la sucursal.
-        servicios.AddOptions<OpcionesDelEnlace>().Bind(configuracion.GetSection(OpcionesDelEnlace.Seccion));
+        // BytesPorLote no puede pasar del tope fijo de la ruta de eventos: se valida al arrancar, en el central y en la sucursal (IT-1251).
+        servicios.AddOptions<OpcionesDelEnlace>()
+            .Bind(configuracion.GetSection(OpcionesDelEnlace.Seccion))
+            .Validate(
+                o => o.BytesPorLote <= RutasDelEnlace.LimiteDeLote,
+                $"{OpcionesDelEnlace.Seccion}:{nameof(OpcionesDelEnlace.BytesPorLote)} no puede ser mayor que {RutasDelEnlace.LimiteDeLote} bytes, el tope del lote de eventos.")
+            .ValidateOnStart();
         servicios.AddScoped<RecibirEventos>();
         servicios.AddScoped<RecibirLatido>();
         servicios.AddSingleton<TopeDeLlamadasDelEnlace>();
@@ -67,6 +79,7 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<TomarLineaBase>();
         servicios.AddScoped<SubirLineaBase>();
         servicios.AddScoped<AbandonarLineaBase>();
+        servicios.AddSingleton<IntentosDeConciliacion>(); // Último intento de cada día, en memoria (IT-1351).
         servicios.AddScoped<ConciliarDelDia>();
         servicios.AddScoped<LineaBaseEnElCentral>();
         servicios.AddScoped<RecibirConciliacion>();
@@ -95,6 +108,8 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<IOrdenDelCentral, ReactivarPcPorOrden>(); // IT-691 (DEC-280).
         servicios.AddScoped<IOrdenDelCentral, AltaDePcPorOrden>(); // IT-693: alta y «otro código» desde el portal.
         servicios.AddScoped<IOrdenDelCentral, RenombrarPcPorOrden>(); // IT-692.
+        servicios.AddScoped<IOrdenDelCentral, MoverPcPorOrden>(); // IT-858: reasignar de sucursal, origen.
+        servicios.AddScoped<IOrdenDelCentral, RecibirPcPorOrden>(); // IT-858: reasignar de sucursal, destino.
         servicios.AddScoped<NombresDePc>(); // IT-691: comprobación previa de nombre en el central (renombrar y alta).
 
         // Modo emergencia A (IT-597, SPEC-SYN-005): el central abre y consulta; la sucursal ejecuta suspenderVenta y la guardia de VEN y POS la consulta.
@@ -111,6 +126,7 @@ public sealed class SincronizacionModulo : IModulo
         // Modo emergencia B (IT-609): las PCs llegan al central (evento y línea base); el central emite el desafío de emergencia e implementa la identidad
         // de la PC y la emergencia abierta que pide CORE para la sesión de emergencia.
         servicios.AddScoped<IAplicadorDeEvento, AplicadorDePcs>();
+        servicios.AddScoped<IAplicadorDeEvento, AplicadorDeSaltosDeFolios>(); // IT-1324: el central conoce los eventos del salto de folios.
         servicios.AddScoped<ReenviarPcs>(); // IT-647: reenvío único de las PCs de una sucursal ya enlazada.
         servicios.AddScoped<IExportadorDeLineaBase, ExportadorDeLineaBaseDePcs>();
         servicios.AddScoped<IIdentidadDeEmergencia, IdentidadDeEmergenciaEnSyn>();
@@ -154,5 +170,6 @@ public sealed class SincronizacionModulo : IModulo
         RutasDeDispositivos.Mapear(grupo);
         RutasDeActivacion.Mapear(grupo);
         RutasDeVersionesDeLaSucursal.Mapear(grupo);
+        RutasDeSaltosDeFolios.Mapear(grupo);
     }
 }

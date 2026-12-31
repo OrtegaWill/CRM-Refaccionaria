@@ -210,11 +210,11 @@ describe('Anticipos: recuperar tras recargar (IT-101; SPEC-VEN-003 §5.1)', () =
     cortar(m.ctl.expectOne(ANTICIPO));
     await vueltas(m.f);
     expect(texto(m.f)).toContain('Un anticipo anterior sin confirmar');
-    expect(texto(m.f)).toContain('No vuelvas a recibir ese anticipo');
+    expect(texto(m.f)).toContain('No vuelva a recibir ese anticipo');
     expect(texto(m.f)).not.toContain('venta');
     (m.f.nativeElement.querySelector('[data-recibir]') as HTMLButtonElement).click();
     await vueltas(m.f);
-    expect(texto(m.f)).toContain('No recibas otro');
+    expect(texto(m.f)).toContain('No reciba otro');
     expect(document.querySelector('app-anticipo-recibir')).toBeNull();
     m.ctl.expectNone(`${POS}/cobros`);
     m.ctl.match(() => true);
@@ -240,7 +240,7 @@ describe('Anticipos: recuperar tras recargar (IT-101; SPEC-VEN-003 §5.1)', () =
       ctl.expectNone(ANTICIPO);
       (f.nativeElement.querySelector('[data-recibir]') as HTMLButtonElement).click();
       await vueltas(f);
-      expect(texto(f)).toContain('No recibas otro');
+      expect(texto(f)).toContain('No reciba otro');
       expect(document.querySelector('app-anticipo-recibir')).toBeNull();
       ctl.expectNone(`${POS}/cobros`);
       expect(localStorage.getItem('pos.diario-de-cobros')).toContain('otra-viva');
@@ -493,7 +493,7 @@ describe('Anticipos sin marca de pestaña (IT-109)', () => {
       f.detectChanges();
       await asentar(f);
       const el = f.nativeElement as HTMLElement;
-      expect(el.querySelector('[data-aviso-anticipo]')?.textContent).toContain('Libera espacio');
+      expect(el.querySelector('[data-aviso-anticipo]')?.textContent).toContain('Libere espacio');
       (el.querySelector('[data-recibir]') as HTMLButtonElement).click();
       await asentar(f);
       expect(document.querySelector('app-anticipo-recibir')).toBeNull();

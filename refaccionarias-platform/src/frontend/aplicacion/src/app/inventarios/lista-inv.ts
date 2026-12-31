@@ -125,11 +125,11 @@ export class ListaInv<T> {
     >();
   readonly puedeVer = input(true);
   readonly sinPermiso = input(false);
-  readonly tituloSinPermiso = input('No tienes permiso para consultar esta información');
+  readonly tituloSinPermiso = input('No tiene permiso para consultar esta información');
   /** Cambia cuando cambian los filtros: vuelve a la página 1. */
   readonly revision = input<unknown>(0);
   readonly habilitada = input(true);
-  readonly mensajeSinFiltro = input('Completa los filtros para consultar.');
+  readonly mensajeSinFiltro = input('Complete los filtros para consultar.');
   readonly tituloVacio = input('No hay nada que mostrar');
   readonly descripcionVacio = input<string | null>(null);
   readonly varianteVacio = input<'sin-datos' | 'sin-resultados'>('sin-datos');

@@ -92,6 +92,37 @@ try {
     }
     Afirmar ($primera -eq $true -and $segunda -eq $false) 'H4: solo la primera escritura cuenta como cambio de configuración'
     Afirmar ($script:listas -eq 1 -and $script:protegida) 'H4: repetir protege la clave del servicio aunque el valor ya coincida'
+
+    # ------------------------------------------------------------ IT-1179: al cambiar de puerto se quitan las reglas anteriores (cortafuegos simulado)
+    function Get-NetFirewallRule { [CmdletBinding()] param([string]$DisplayName) $script:reglas | Where-Object { $_ -like $DisplayName } | ForEach-Object { [pscustomobject]@{ DisplayName = $_ } } }
+    function Remove-NetFirewallRule { [CmdletBinding()] param([Parameter(ValueFromPipeline = $true)]$Regla)
+        process { if ($script:quitarFalla) { throw 'Acceso denegado' }; $script:reglas = @($script:reglas | Where-Object { $_ -ne $Regla.DisplayName }) } }
+    # Antes de llamar nada: sin los sustitutos se tocaría el cortafuegos real.
+    foreach ($n in 'Get-NetFirewallRule', 'Remove-NetFirewallRule') { Afirmar ((Get-Command $n).CommandType -eq 'Function') "IT-1179: $n está sustituido; no se toca el cortafuegos real" }
+    function Info([string]$Texto) { Write-Host $Texto }
+    Invoke-Expression (Tomar 'instalar.ps1' 'Quitar-ReglasAnteriores')
+    $vigente = 'PruebaIT1179 HTTPS 8445'; $script:quitarFalla = $false
+    $script:reglas = @('PruebaIT1179 HTTPS 8443', $vigente)
+    Quitar-ReglasAnteriores 'PruebaIT1179' $vigente
+    Afirmar (($script:reglas -join '|') -ceq $vigente) "IT-1179 C1: de 8443 y 8445 queda solo la vigente ($($script:reglas -join '|'))"
+    $ajenas = @('OtroServicio HTTPS 443', 'PruebaIT1179 HTTPS oficina')
+    $script:reglas = @('PruebaIT1179 HTTPS 8443', $vigente) + $ajenas
+    Quitar-ReglasAnteriores 'PruebaIT1179' $vigente
+    Afirmar (($script:reglas -join '|') -ceq ((@($vigente) + $ajenas) -join '|')) "IT-1179 C2: sobreviven la de otro servicio y la puesta a mano ($($script:reglas -join '|'))"
+    $script:reglas = @($vigente)
+    Quitar-ReglasAnteriores 'PruebaIT1179' $vigente
+    Afirmar (($script:reglas -join '|') -ceq $vigente) 'IT-1179 C3: con solo la vigente no se quita nada'
+    $script:reglas = @('PruebaIT1179 HTTPS 8443', $vigente); $script:quitarFalla = $true
+    $avisos = @(); $lanzo = $false
+    try { $avisos = @(Quitar-ReglasAnteriores 'PruebaIT1179' $vigente 3>&1) } catch { $lanzo = $true }
+    Afirmar (-not $lanzo -and "$avisos" -match 'PruebaIT1179 HTTPS 8443') 'IT-1179 C4: si quitar falla, avisa con el nombre de la regla y sigue'
+    $t = $null; $e = $null
+    $arbol = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path -LiteralPath (Join-Path $Guiones 'instalar.ps1')).Path, [ref]$t, [ref]$e)
+    $usos = @($arbol.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Quitar-ReglasAnteriores' }, $true))
+    $porModo = $arbol.Find({ param($n) $n -is [System.Management.Automation.Language.SwitchStatementAst] -and $n.Condition.Extent.Text -eq '$modo' }, $true)
+    Afirmar ($usos.Count -eq 1 -and $porModo -and $usos[0].Extent.StartOffset -gt $porModo.Extent.EndOffset) 'IT-1179 C5: una sola llamada a Quitar-ReglasAnteriores, después del switch ($modo)'
+    $demo = $arbol.Find({ param($n) $n -is [System.Management.Automation.Language.IfStatementAst] -and $n.Clauses[0].Item1.Extent.Text -like 'Fiscal-Demo *' }, $true)
+    Afirmar ($demo -and $usos.Count -eq 1 -and $usos[0].Extent.StartOffset -gt $demo.Extent.EndOffset) 'IT-1179 C5: la llamada va también después del bloque de Fiscal-Demo (el servicio ya volvió sano)'
 } finally {
     Remove-Item -Recurse -Force -LiteralPath $T -ErrorAction SilentlyContinue
 }

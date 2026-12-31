@@ -32,10 +32,13 @@ case "$1" in
        if [ "${STUB_CADENA_VACIA:-}" = 1 ]; then  # IT-891: ejecuta de verdad la guarda de adentro, con /run/cadena apuntando a un archivo vacío
          for a in "$@"; do case $a in *'[ -s /run/cadena ]'*) bash -c "${a//\/run\/cadena//dev/null}" >"$STUB_OUT" 2>&1; echo $? >"$STUB_OUT.rc" ;; esac; done
        fi
+       if [ -n "${STUB_DOTNET:-}" ]; then  # IT-1175: ejecuta de verdad los pasos de adentro con un «dotnet» de mentira
+         for a in "$@"; do case $a in *'Pruebas/Integracion'*) c=${a#*$'\n'}; rm -rf "$STUB_OUT.trx"; PATH="$STUB_DOTNET:$PATH" STUB_TRXDIR="$STUB_OUT.trx" bash -c "set -u; ${c//\/tmp\/trx/$STUB_OUT.trx}" >"$STUB_OUT" 2>&1; echo $? >"$STUB_OUT.rc" ;; esac; done
+       fi
        echo stubcid ;;
-  logs) [ -z "${STUB_CADENA_VACIA:-}" ] || { cat "$STUB_OUT"; exit 0; }
+  logs) [ -z "${STUB_CADENA_VACIA:-}${STUB_DOTNET:-}" ] || { cat "$STUB_OUT"; exit 0; }
         if [ "$STUB_RC" = 0 ]; then echo "OK build -warnaserror"; else echo "FALLA build -warnaserror"; [ -z "${STUB_LLENO:-}" ] || echo "The table 'indexes' is full"; fi; [ -z "${STUB_ESPERA:-}" ] || sleep 30 ;;
-  wait) [ -z "${STUB_CADENA_VACIA:-}" ] || { cat "$STUB_OUT.rc"; exit 0; }
+  wait) [ -z "${STUB_CADENA_VACIA:-}${STUB_DOTNET:-}" ] || { cat "$STUB_OUT.rc"; exit 0; }
         [ -z "${STUB_ESPERA:-}" ] || sleep 30; echo "${STUB_RC:-0}" ;;
   rm) echo "$*" >>"$STUB_LOG" ;;
 esac
@@ -132,6 +135,24 @@ STUB_RUN_FALLA=1 caso I3-run-falla 5 "no arrancó el contenedor" Caja
 afirma I3-archivo-borrado-si-run-falla bash -c '! ls "$1"/cadena.* >/dev/null 2>&1' _ "$T/tmp"
 # ---- IT-891 punto 1: la cadena no llega al contenedor (archivo vacío adentro) => código 5 con el motivo, no «NO PASA» ni error de conexión ----
 STUB_OUT=$T/dentro STUB_CADENA_VACIA=1 caso V1-cadena-no-llego-al-contenedor 5 "la cadena no llegó al contenedor" Caja
+# ---- IT-1175: si no corre ninguna prueba de integración no hay PASA. Los .trx simulados traen Counters; el texto de consola no cuenta. ----
+mkdir -p "$T/dn"; cat >"$T/dn/dotnet" <<'D'
+#!/usr/bin/env bash
+case "$*" in "test Pruebas/Integracion"*) ;; *) exit 0 ;; esac
+n=0; case "$*" in *"${STUB_CON:-ninguno-empareja}"*) n=3 ;; esac
+while [ $# -gt 0 ]; do case $1 in --logger) l=${2#*LogFileName=} ;; --results-directory) d=$2 ;; esac; shift; done
+echo "No test matches the given testcase filter / Ninguna prueba coincide"
+[ -n "${STUB_SIN_TRX:-}" ] || { mkdir -p "$d"; printf '<ResultSummary>\n  <Counters total="%s" executed="%s" passed="%s" failed="0" />\n</ResultSummary>\n' "$n" "$n" "$n" >"$d/$l"; }
+exit "${STUB_DOTNET_RC:-0}"
+D
+chmod +x "$T/dn/dotnet"; export STUB_OUT=$T/dentro-z
+STUB_DOTNET=$T/dn caso Z1-filtro-sin-coincidencias 1 "usa 'FullyQualifiedName~Clase'" '~Clase'
+STUB_DOTNET=$T/dn STUB_SIN_TRX=1 caso Z2-sin-trx-cuenta-cero 1 "no corrió ninguna prueba" 'FullyQualifiedName~Nada'
+STUB_DOTNET=$T/dn STUB_CON=Clase caso Z3-filtro-con-coincidencias 0 "PASA:" 'FullyQualifiedName~Clase'
+STUB_DOTNET=$T/dn STUB_CON=Integracion.Caja. SEMAFORO_ARCHIVOS=$T/todo caso Z4-basta-un-grupo-con-pruebas 0 "PASA:" ""
+STUB_DOTNET=$T/dn SEMAFORO_ARCHIVOS=$T/todo caso Z5-todos-los-grupos-en-cero 1 "no corrió ninguna prueba" ""
+STUB_DOTNET=$T/dn STUB_DOTNET_RC=1 caso Z6-falla-de-prueba-sigue-siendo-falla 1 "NO PASA: falló" Caja
+unset STUB_OUT
 # ---- IT-891 punto 2: el arranque barre cadena.* de más de 1 hora, deja las recientes y avisa de contenedores semaforo-* ----
 mkdir -p "$T/tmp"; : >"$T/tmp/cadena.vieja"; : >"$T/tmp/cadena.nueva"; python3 -c 'import os,sys,time; t=time.time()-7200; os.utime(sys.argv[1],(t,t)); t=time.time()-1800; os.utime(sys.argv[2],(t,t))' "$T/tmp/cadena.vieja" "$T/tmp/cadena.nueva"
 caso K1-barrido-al-arrancar 0 - Caja

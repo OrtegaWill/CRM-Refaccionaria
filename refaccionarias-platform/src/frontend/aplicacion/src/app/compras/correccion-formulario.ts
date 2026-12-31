@@ -77,7 +77,7 @@ type Resultado = Awaited<ReturnType<ComprasServicio['corregirRecepcion']>>;
                 </li>
               }
             </ul>
-            <span>Libera o reduce esas reservas en Inventarios y vuelve a corregir.</span>
+            <span>Libere o reduzca esas reservas en Inventarios y vuelva a corregir.</span>
           }
         </ui-aviso>
       }
@@ -90,7 +90,7 @@ type Resultado = Awaited<ReturnType<ComprasServicio['corregirRecepcion']>>;
         (cancelar)="op.cancelarEnvio()"
       />
       <p class="ayuda">
-        Solo se corrige hacia menos. Para recibir más, haz una recepción nueva. Se compensa lo
+        Solo se corrige hacia menos. Para recibir más, haga una recepción nueva. Se compensa lo
         capturado de más y queda una recepción correctiva; la original no se edita.
       </p>
       <table class="tabla-simple" aria-label="Líneas de la recepción" data-lineas>
@@ -142,7 +142,7 @@ type Resultado = Awaited<ReturnType<ComprasServicio['corregirRecepcion']>>;
       }
       <ui-selector
         etiqueta="Motivo de la corrección"
-        marcador="Elige un motivo"
+        marcador="Elija un motivo"
         [opciones]="motivos.opciones()"
         [error]="errorMotivo()"
         [deshabilitado]="bloqueado()"
@@ -244,7 +244,7 @@ export class CorreccionFormulario {
     if (this.bloqueado()) return;
     this.error.set(null);
     this.disponible.set(null);
-    this.errorMotivo.set(this.motivoId() ? null : 'Elige el motivo.');
+    this.errorMotivo.set(this.motivoId() ? null : 'Elija el motivo.');
     const lineas: LineaDeCorreccion[] = [];
     for (const l of this.datos.recepcion.lineas) {
       const rt = this.recibida()[l.recepcionLineaId] ?? '';
@@ -253,14 +253,14 @@ export class CorreccionFormulario {
       const d = aCantidad(dt);
       if (r === null || d === null) {
         this.errorLineas.set(
-          errorDeCantidad(`${rt}${dt}`, 'Revisa las cantidades: escríbelas con punto decimal.'),
+          errorDeCantidad(`${rt}${dt}`, 'Revise las cantidades: escríbalas con punto decimal.'),
         );
         return;
       }
       // Solo hacia menos: lo correcto no puede exceder lo capturado.
       if (esMayor(r, l.cantidadRecibida) || esMayor(d, l.cantidadDanada)) {
         this.errorLineas.set(
-          `En ${this.nombre(l.compraLineaId)} lo correcto no puede ser mayor que lo capturado. Para recibir más, haz una recepción nueva.`,
+          `En ${this.nombre(l.compraLineaId)} lo correcto no puede ser mayor que lo capturado. Para recibir más, haga una recepción nueva.`,
         );
         return;
       }
@@ -272,7 +272,7 @@ export class CorreccionFormulario {
         });
     }
     if (lineas.length === 0) {
-      this.errorLineas.set('No cambiaste ninguna cantidad.');
+      this.errorLineas.set('Usted no cambió ninguna cantidad.');
       return;
     }
     this.errorLineas.set(null);
@@ -310,7 +310,7 @@ export class CorreccionFormulario {
     this.error.set(
       conMensajeDeConflicto(
         r.error,
-        'Otra persona corrigió o devolvió esta recepción mientras trabajabas. Cierra este panel y ábrelo de nuevo para ver lo vigente.',
+        'Otra persona corrigió o devolvió esta recepción mientras usted trabajaba. Cierre este panel y ábralo de nuevo para ver lo vigente.',
       ),
     );
     const d = r.error.cuerpo?.['disponible'];

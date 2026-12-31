@@ -38,7 +38,7 @@ function leerEntrada(texto: string): { n: number; error: string | null } {
   if (!t) return { n: 0, error: null };
   const n = aCantidad(t);
   if (n === null || esMenor(n, 0))
-    return { n: 0, error: errorDeCantidad(t, 'Escribe una cantidad válida (cero o más).') };
+    return { n: 0, error: errorDeCantidad(t, 'Escriba una cantidad válida (cero o más).') };
   return { n, error: null };
 }
 
@@ -80,7 +80,7 @@ function leerEntrada(texto: string): { n: number; error: string | null } {
         </dl>
         @if (porConfirmar()) {
           <ui-aviso tono="advertencia" data-por-confirmar>
-            No sabemos si la recepción quedó registrada. Reintenta: se vuelve a enviar exactamente
+            No sabemos si la recepción quedó registrada. Reintente: se vuelve a enviar exactamente
             lo mismo y no se duplica.
             <button
               uiBoton
@@ -206,7 +206,7 @@ export class RecepcionRedDetalle {
       confirmar(this.superposicion, {
         titulo: 'Recepción sin confirmar',
         mensaje:
-          'La recepción pudo quedar registrada. Si cierras, revisa lo recibido en la lista antes de repetirla.',
+          'La recepción pudo quedar registrada. Si cierra, revise lo recibido en la lista antes de repetirla.',
         textoConfirmar: 'Cerrar sin confirmar',
       }),
     sinRespuesta: () => this.congelado.porConfirmar(),
@@ -295,12 +295,12 @@ export class RecepcionRedDetalle {
     if (Object.keys(errores).length > 0) return null;
     if (lineas.length === 0) {
       this.errorLineas.set(
-        'No hay nada que recibir: escribe lo recibido o lo dañado de alguna línea.',
+        'No hay nada que recibir: escriba lo recibido o lo dañado de alguna línea.',
       );
       return null;
     }
     if (!t.almacenDestinoId && !this.almacen()) {
-      this.errorAlmacen.set('Elige el almacén que recibe.');
+      this.errorAlmacen.set('Elija el almacén que recibe.');
       return null;
     }
     return lineas;
@@ -351,7 +351,7 @@ export class RecepcionRedDetalle {
       this.error.set(
         conMensajeDeConflicto(
           r.error,
-          'Otra persona cambió este traspaso mientras trabajabas. Ya se volvió a leer: revisa lo que falta por llegar y confirma de nuevo.',
+          'Otra persona cambió este traspaso mientras usted trabajaba. Ya se volvió a leer: revise lo que falta por llegar y confirme de nuevo.',
         ),
       );
       return;
@@ -369,9 +369,7 @@ export class RecepcionRedDetalle {
     const estado = this.sesion.estado();
     if (estado === 'sin-sesion' || estado === 'terminal-no-autorizada') return;
     if (this.sesion.usuario() !== this.usuario) return;
-    this.notificaciones.mostrar(
-      'La recepción que cerraste pudo quedar registrada: revisa la lista.',
-    );
+    this.notificaciones.mostrar('La recepción que cerró pudo quedar registrada: revise la lista.');
   }
 }
 

@@ -166,7 +166,7 @@ describe('Reingreso de pieza (IT-602; SPEC-TAL-004 §6.1 punto 9)', () => {
     );
     await asentar(m.f);
     const aviso = m.el.querySelector('[data-error-reingreso]')!.textContent!;
-    expect(aviso).toContain('Primero registra la devolución en ventas.');
+    expect(aviso).toContain('Primero registre la devolución en ventas.');
     expect(aviso).not.toContain('Texto distinto del servidor.');
     expect(aviso).toContain('0.25');
   });

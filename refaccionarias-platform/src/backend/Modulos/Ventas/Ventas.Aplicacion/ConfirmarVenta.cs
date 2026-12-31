@@ -161,7 +161,8 @@ public sealed class ConfirmarVenta(
         var conFaltante = venta.Lineas.Where(l => l.MueveInventario && l.Faltante > 0).ToList();
         if (conFaltante.Where(l => !l.Solicitud.AutorizaNegativo).ToList() is { Count: > 0 } sinDecidir)
         {
-            return Resultado.Fallo<VentaConfirmada>(await ConExistenciaEnRedAsync(ErroresVentas.Faltantes(LineasConFaltante(sinDecidir)), sinDecidir, cancelacion));
+            var faltante = ErroresVentas.Faltantes(LineasConFaltante(sinDecidir), await NegativoPermitidoAsync(cancelacion));
+            return Resultado.Fallo<VentaConfirmada>(await ConExistenciaEnRedAsync(faltante, sinDecidir, cancelacion));
         }
 
         if (conFaltante.Count > 0 && !await NegativoPermitidoAsync(cancelacion))
@@ -650,7 +651,9 @@ public sealed class ConfirmarVenta(
 
         var faltan = otraVez.Valor.Lineas.Where(l => l.MueveInventario && l.Faltante > 0).ToList();
         var sinDecidir = faltan.Where(l => !l.Solicitud.AutorizaNegativo).ToList();
-        return sinDecidir.Count > 0 ? ErroresVentas.Faltantes(LineasConFaltante(sinDecidir)) : ErroresVentas.NegativoNoPermitido(LineasConFaltante(faltan));
+        return sinDecidir.Count > 0
+            ? ErroresVentas.Faltantes(LineasConFaltante(sinDecidir), await NegativoPermitidoAsync(cancelacion))
+            : ErroresVentas.NegativoNoPermitido(LineasConFaltante(faltan));
     }
 
     /// <summary>
@@ -676,7 +679,7 @@ public sealed class ConfirmarVenta(
         }
 
         var sinDecidir = otraVez.Valor.Lineas.Where(l => l.MueveInventario && l.Faltante > 0 && !l.Solicitud.AutorizaNegativo).ToList();
-        return sinDecidir.Count > 0 ? ErroresVentas.Faltantes(LineasConFaltante(sinDecidir)) : null;
+        return sinDecidir.Count > 0 ? ErroresVentas.Faltantes(LineasConFaltante(sinDecidir), await NegativoPermitidoAsync(cancelacion)) : null;
     }
 
     internal async Task InsertarLineasAsync(

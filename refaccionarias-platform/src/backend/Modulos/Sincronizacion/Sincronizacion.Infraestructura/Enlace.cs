@@ -1,28 +1,124 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Plataforma.Sincronizacion.Aplicacion;
 
 namespace Plataforma.Sincronizacion.Infraestructura;
 
-/// <summary>El manejador HTTP con el que la sucursal habla al central. En producción valida el certificado como el sistema; no se configura.</summary>
+/// <summary>El manejador HTTP con el que la sucursal habla al central. En producción valida el certificado; no hay ajuste que lo desactive.</summary>
 public interface IManejadorDelCentral
 {
     HttpMessageHandler Manejador { get; }
 }
 
 /// <summary>
-/// El manejador de producción: valida el certificado del central como el sistema operativo (SPEC-SYN-002 §10). No expone ni acepta ningún
-/// ajuste de validación: no hay forma de ignorar un certificado inválido.
+/// El manejador de producción (SPEC-SYN-002 §10, DEC-342). Sin el archivo de <see cref="Clave"/> valida el certificado del central como el
+/// sistema operativo. Con el archivo, que guarda <c>confiar-central</c>, solo cuentan sus autoridades (una, o dos durante la rotación). Si el
+/// archivo no se puede leer o trae algo que no es una autoridad, toda llamada falla y se registra: nunca vuelve al almacén del sistema.
+/// No expone ni acepta ningún ajuste que ignore un certificado inválido. El archivo se lee una vez: <c>confiar-central</c> reinicia el servicio.
 /// </summary>
 internal sealed class ManejadorDelCentral : IManejadorDelCentral, IDisposable
 {
-    private readonly SocketsHttpHandler _manejador = new() { AutomaticDecompression = DecompressionMethods.GZip };
+    public const string Clave = "Plataforma:Sincronizacion:AutoridadDelCentral";
+
+    private const int MaximoDeAutoridades = 2;
+    private const string UsoDeServidor = "1.3.6.1.5.5.7.3.1";
+
+    private readonly HttpMessageHandler _manejador;
+
+    public ManejadorDelCentral(IConfiguration configuracion, ILogger<ManejadorDelCentral> registro)
+    {
+        ArgumentNullException.ThrowIfNull(configuracion);
+        var ruta = configuracion[Clave];
+        try
+        {
+            var autoridades = string.IsNullOrWhiteSpace(ruta) ? null : LeerAutoridades(ruta);
+            var manejador = new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.GZip };
+            if (autoridades is not null)
+            {
+                manejador.SslOptions.CertificateChainPolicy = PoliticaSoloCon(autoridades);
+            }
+
+            _manejador = manejador;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException or FormatException or ArgumentException or NotSupportedException)
+        {
+            _manejador = new ManejadorDetenido(ruta!, ex, registro);
+        }
+    }
 
     public HttpMessageHandler Manejador => _manejador;
 
     public void Dispose() => _manejador.Dispose();
+
+    /// <summary>Las autoridades del archivo, o nulo si no existe. Cualquier otra cosa (sin permiso, vacío, dañado, con algo más) lanza.</summary>
+    private static X509Certificate2Collection? LeerAutoridades(string ruta)
+    {
+        string texto;
+        try
+        {
+            // No se pregunta con File.Exists: respondería «no» también cuando falta permiso, y se volvería al almacén del sistema.
+            texto = File.ReadAllText(ruta);
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return null;
+        }
+
+        var autoridades = new X509Certificate2Collection();
+        var resto = texto.AsSpan();
+        while (!resto.Trim().IsEmpty)
+        {
+            if (!PemEncoding.TryFind(resto, out var pem) || !resto[..pem.Location.Start].Trim().IsEmpty || !resto[pem.Label].SequenceEqual("CERTIFICATE"))
+            {
+                throw new FormatException("El archivo trae algo que no es un certificado en formato PEM.");
+            }
+
+            var autoridad = X509CertificateLoader.LoadCertificate(Convert.FromBase64String(resto[pem.Base64Data].ToString()));
+            if (!autoridad.Extensions.OfType<X509BasicConstraintsExtension>().Any(e => e.CertificateAuthority))
+            {
+                throw new FormatException("El archivo trae un certificado que no es una autoridad.");
+            }
+
+            _ = autoridades.Add(autoridad);
+            resto = resto[pem.Location.End..];
+        }
+
+        return autoridades.Count is > 0 and <= MaximoDeAutoridades
+            ? autoridades
+            : throw new FormatException($"El archivo debe traer una o dos autoridades y trae {autoridades.Count}.");
+    }
+
+    /// <summary>Solo esas raíces, sin las del sistema. Sin revocación, porque la autoridad del central no la publica, y sin bajar nada de internet.</summary>
+    private static X509ChainPolicy PoliticaSoloCon(X509Certificate2Collection autoridades)
+    {
+        var politica = new X509ChainPolicy
+        {
+            TrustMode = X509ChainTrustMode.CustomRootTrust,
+            RevocationMode = X509RevocationMode.NoCheck,
+            DisableCertificateDownloads = true,
+        };
+        _ = politica.ApplicationPolicy.Add(new Oid(UsoDeServidor));
+        politica.CustomTrustStore.AddRange(autoridades);
+        return politica;
+    }
+
+    /// <summary>Lo que queda con el archivo dañado: no abre ninguna conexión, y cada intento falla como «central no disponible» y se registra.</summary>
+    private sealed class ManejadorDetenido(string ruta, Exception causa, ILogger registro) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            registro.LogError(
+                causa,
+                "El enlace con el central está detenido: el archivo de su autoridad ({Ruta}) no se puede usar. Corríjalo con confiar-central y reinicie el servicio.",
+                ruta);
+            throw new HttpRequestException("El archivo de la autoridad del central no se puede usar.", causa);
+        }
+    }
 }
 
 /// <summary>Cliente del enlace: rechaza cualquier dirección que no sea HTTPS antes de llamar, y lee la respuesta del alta.</summary>

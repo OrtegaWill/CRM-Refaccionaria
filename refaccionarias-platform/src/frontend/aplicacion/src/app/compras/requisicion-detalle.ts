@@ -112,7 +112,7 @@ type Respuesta = ResultadoApi<Requisicion>;
           <h3>{{ a === 'cancelar' ? 'Cancelar la requisición' : 'Rechazar la requisición' }}</h3>
           @if (envio.porConfirmar()) {
             <ui-aviso tono="advertencia" titulo="No sabemos si se aplicó" data-por-confirmar>
-              No se recibió respuesta. Reintenta: se repite el mismo envío y no se duplica.
+              No se recibió respuesta. Reintente: se repite el mismo envío y no se duplica.
             </ui-aviso>
           }
           @if (motivos(); as m) {
@@ -123,7 +123,7 @@ type Respuesta = ResultadoApi<Requisicion>;
             }
             <ui-selector
               etiqueta="Motivo"
-              marcador="Elige el motivo"
+              marcador="Elija el motivo"
               [opciones]="m.opciones()"
               [error]="errorMotivo()"
               [deshabilitado]="envio.porConfirmar() || operacion.enVuelo()"
@@ -194,7 +194,7 @@ export class RequisicionDetalle {
       confirmar(this.superposicion, {
         titulo: 'Operación sin confirmar',
         mensaje:
-          'La requisición pudo quedar cancelada o rechazada. Si cierras, revisa la lista antes de repetirlo.',
+          'La requisición pudo quedar cancelada o rechazada. Si cierra, revise la lista antes de repetirlo.',
         textoConfirmar: 'Cerrar sin confirmar',
       }),
     sinRespuesta: () => this.envio.porConfirmar(),
@@ -252,7 +252,7 @@ export class RequisicionDetalle {
     const reintento = this.envio.porConfirmar();
     const motivoId = this.motivoId();
     if (!reintento) {
-      this.errorMotivo.set(motivoId ? null : 'Elige el motivo.');
+      this.errorMotivo.set(motivoId ? null : 'Elija el motivo.');
       if (!motivoId) return;
     }
     this.error.set(null);
@@ -269,8 +269,8 @@ export class RequisicionDetalle {
     if (this.operacion.soltada()) {
       this.notificaciones.mostrar(
         e.destino === 'aplicado'
-          ? 'La operación que cerraste sí quedó aplicada.'
-          : 'Revisa la lista: no sabemos si la operación que cerraste quedó aplicada.',
+          ? 'La operación que usted cerró sí quedó aplicada.'
+          : 'Revise la lista: no sabemos si la operación que usted cerró quedó aplicada.',
       );
       return;
     }
@@ -290,7 +290,7 @@ export class RequisicionDetalle {
       this.accion.set(null);
       await this.leer();
       this.error.set(err);
-      this.aviso.set('Se volvió a leer la requisición: revisa su estado antes de continuar.');
+      this.aviso.set('Se volvió a leer la requisición: revise su estado antes de continuar.');
     }
   }
 }

@@ -106,7 +106,7 @@ describe('Prospectos (IT-432; SPEC-CRM-002 §6.1; US-CRM-010)', () => {
     await asentar(f);
     ctl.expectNone(LISTA);
     expect((f.nativeElement as HTMLElement).textContent).toContain(
-      'No tienes permiso para ver los prospectos',
+      'No tiene permiso para ver los prospectos',
     );
   });
 

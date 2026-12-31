@@ -26,8 +26,8 @@ export interface DatosDeTemporal {
   imports: [Aviso, Boton],
   template: `
     <div class="formulario">
-      <ui-aviso tono="advertencia" titulo="Cópiala ahora">
-        Esta contraseña no se vuelve a mostrar. Entrégala a <strong>{{ datos.acceso }}</strong> en
+      <ui-aviso tono="advertencia" titulo="Cópiela ahora">
+        Esta contraseña no se vuelve a mostrar. Entréguela a <strong>{{ datos.acceso }}</strong> en
         persona: tendrá que cambiarla al entrar.
       </ui-aviso>
       <output class="secreto" data-temporal aria-label="Contraseña temporal">{{
@@ -70,7 +70,7 @@ export class ContrasenaTemporal {
       await navigator.clipboard.writeText(this.contrasena());
       this.notificaciones.mostrar('Contraseña copiada');
     } catch {
-      this.aviso.set('No se pudo copiar de forma automática: selecciónala y cópiala a mano.');
+      this.aviso.set('No se pudo copiar de forma automática: selecciónela y cópiela a mano.');
     }
   }
 }

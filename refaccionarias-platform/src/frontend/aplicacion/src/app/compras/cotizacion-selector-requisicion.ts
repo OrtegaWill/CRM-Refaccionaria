@@ -37,7 +37,7 @@ import type { Requisicion } from './requisicion.servicio';
 })
 export class SelectorRequisicion {
   readonly etiqueta = input('Requisición');
-  readonly marcador = input('Elige la requisición');
+  readonly marcador = input('Elija la requisición');
   readonly valor = model<string | null>(null);
   readonly error = input<string | null>(null);
   readonly deshabilitado = input(false);

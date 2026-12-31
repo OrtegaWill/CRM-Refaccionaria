@@ -124,10 +124,10 @@ export const SECCIONES_DE_VERSION: Readonly<Record<string, string>> = {
 };
 
 export const MENSAJE_VERSIONES_SIN_PERMISO =
-  'No tienes permiso para ver las versiones. Pídelo al administrador.';
-export const MENSAJE_VERSION_NO_EXISTE = 'Ya no existe o no está a tu alcance.';
+  'No tiene permiso para ver las versiones. Pídalo al administrador.';
+export const MENSAJE_VERSION_NO_EXISTE = 'Ya no existe o no está a su alcance.';
 export const MENSAJE_DIFERENCIAS_SIN_PERMISO =
-  'No tienes permiso para ver qué cambia. Pídelo al administrador.';
+  'No tiene permiso para ver qué cambia. Pídalo al administrador.';
 
 export function textoDeEstadoEnSucursal(s: VersionEnSucursal): string {
   switch (s.estado) {

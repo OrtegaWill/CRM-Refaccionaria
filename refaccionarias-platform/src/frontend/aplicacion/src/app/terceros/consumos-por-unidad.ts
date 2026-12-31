@@ -23,7 +23,7 @@ import { PERMISO_CONSUMOS, PERMISOS_TER } from '../ter-cat/permisos';
 /** Cuántas unidades del cliente se ofrecen en el selector; si tiene más, se dice. */
 export const TAMANO_DE_UNIDADES = 50;
 
-const FORMATO_DE_FECHA = 'Escribe la fecha como AAAA-MM-DD.';
+const FORMATO_DE_FECHA = 'Escriba la fecha como AAAA-MM-DD.';
 const HASTA_ANTES_DE_DESDE = 'No puede ser anterior a «Desde».';
 
 const etiquetaDeUnidad = (u: { identificador: string; descripcion?: string | null }): string =>
@@ -49,7 +49,7 @@ import { CampoFecha } from '../administracion/compartido/campo-fecha';
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para consultar las ventas"
+      tituloSinPermiso="No tiene permiso para consultar las ventas"
       [revision]="revision()"
       [habilitada]="habilitada()"
       [mensajeSinFiltro]="faltante()"
@@ -70,7 +70,7 @@ import { CampoFecha } from '../administracion/compartido/campo-fecha';
           />
         } @else {
           <ui-aviso tono="advertencia" data-sin-permiso-clientes>
-            Para elegir un cliente necesitas además el permiso {{ permisoDeClientes }}.
+            Para elegir un cliente necesita además el permiso {{ permisoDeClientes }}.
           </ui-aviso>
         }
         <ui-selector
@@ -86,7 +86,7 @@ import { CampoFecha } from '../administracion/compartido/campo-fecha';
         }
         @if (hayMasUnidades()) {
           <p class="ayuda" data-mas-unidades>
-            No se ofrecen todas las unidades del cliente; para las demás consulta todas.
+            No se ofrecen todas las unidades del cliente; para las demás consulte todas.
           </p>
         }
         <app-campo-fecha
@@ -177,9 +177,9 @@ export class ConsumosPorUnidad {
       this.errorHasta() === null,
   );
   protected readonly faltante = computed(() => {
-    if (this.clienteId() === null) return 'Elige un cliente para consultar sus consumos.';
+    if (this.clienteId() === null) return 'Elija un cliente para consultar sus consumos.';
     if (!esFecha(this.desde()) || !esFecha(this.hasta()))
-      return 'Escribe las fechas «Desde» y «Hasta» como AAAA-MM-DD.';
+      return 'Escriba las fechas «Desde» y «Hasta» como AAAA-MM-DD.';
     return 'La fecha «Hasta» no puede ser anterior a «Desde».';
   });
   protected readonly revision = computed(

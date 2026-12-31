@@ -2,6 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   signal,
@@ -106,7 +109,8 @@ export async function abrirAplicarAnticipo(
   selector: 'app-aplicar-anticipo-dialogo',
   imports: [Aviso, Boton, Campo, Selector],
   template: `
-    <div class="formulario">
+    <!-- IT-1059 (DEC-330 punto 6): Enter aplica solo con el importe capturado y a la vista; Esc cierra sin aplicar. -->
+    <form class="formulario" novalidate (submit)="aplicar($event)">
       @if (error(); as e) {
         <ui-aviso tono="peligro" data-error-anticipo>{{ e.mensaje }}</ui-aviso>
       }
@@ -119,7 +123,7 @@ export async function abrirAplicarAnticipo(
       @switch (op.fase()) {
         @case ('por-confirmar') {
           <ui-aviso tono="advertencia" titulo="No sabemos si se aplicó" data-por-confirmar>
-            No se recibió respuesta. No lo captures de nuevo.
+            No se recibió respuesta. No lo capture de nuevo.
             <button
               uiBoton
               type="button"
@@ -182,7 +186,7 @@ export async function abrirAplicarAnticipo(
         } @else if (conSaldoPorCobrar()) {
           <ui-selector
             etiqueta="Anticipo"
-            marcador="Elige un anticipo"
+            marcador="Elija un anticipo"
             [opciones]="opciones()"
             [deshabilitado]="bloqueado()"
             [valor]="anticipoId()"
@@ -195,16 +199,8 @@ export async function abrirAplicarAnticipo(
             [deshabilitado]="bloqueado()"
             (valorChange)="texto.set($event)"
           />
-          <button
-            uiBoton
-            type="button"
-            data-aplicar
-            [disabled]="bloqueado() || importeValido() === null"
-            (click)="aplicar()"
-          >
-            Aplicar anticipo
-          </button>
         }
+        <!-- Cancelar a la izquierda («Dejar pendiente»), «Cobrar resto» en medio y «Aplicar anticipo» a la derecha. -->
         <div class="acciones">
           <button uiBoton type="button" variante="fantasma" data-dejar (click)="ref.cerrar()">
             {{ conSaldoPorCobrar() ? 'Dejar pendiente de cobro' : 'Listo' }}
@@ -213,7 +209,7 @@ export async function abrirAplicarAnticipo(
             <button
               uiBoton
               type="button"
-              variante="primario"
+              [variante]="capturaVisible() ? 'secundario' : 'primario'"
               data-cobrar-resto
               [disabled]="bloqueado()"
               (click)="ref.cerrar({ cobrar: d.saldoPorPagar })"
@@ -221,11 +217,22 @@ export async function abrirAplicarAnticipo(
               Cobrar {{ importe(d.saldoPorPagar) }}
             </button>
           }
+          @if (capturaVisible()) {
+            <button
+              uiBoton
+              type="submit"
+              variante="primario"
+              data-aplicar
+              [disabled]="bloqueado() || importeValido() === null"
+            >
+              Aplicar anticipo
+            </button>
+          }
         </div>
       } @else if (!error()) {
         <p class="texto" role="status">Leyendo el documento…</p>
       }
-    </div>
+    </form>
   `,
   styleUrls: ['../ter-cat/estilos.css', './estilos.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -236,6 +243,8 @@ export class AplicarAnticipoDialogo {
   private readonly api = inject(AnticiposServicio);
   private readonly ventas = inject(VentasServicio);
   private readonly sesion = inject(SesionServicio);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly inyector = inject(Injector);
 
   protected readonly doc = signal<DocumentoDetalle | null>(null);
   protected readonly anticipos = signal<readonly Anticipo[]>([]);
@@ -282,6 +291,14 @@ export class AplicarAnticipoDialogo {
     const d = this.doc();
     return d !== null && d.estado === 'confirmado' && esMayor(d.saldoPorPagar, 0);
   });
+  /** El selector y el importe están a la vista: hay lectura nueva, anticipos y saldo por cobrar. */
+  protected readonly capturaVisible = computed(
+    () =>
+      !this.leyendo() &&
+      !this.sinLista() &&
+      this.anticipos().length > 0 &&
+      this.conSaldoPorCobrar(),
+  );
   private readonly elegido = computed(
     () => this.anticipos().find((a) => a.id === this.anticipoId()) ?? null,
   );
@@ -299,7 +316,7 @@ export class AplicarAnticipoDialogo {
     if (t.includes(',')) return MENSAJE_COMA;
     const n = leerImporte(t);
     if (n === null || !esMayor(n, 0))
-      return 'Escribe un importe mayor que cero, con punto decimal.';
+      return 'Escriba un importe mayor que cero, con punto decimal.';
     if (esMayor(n, a.saldo)) return 'El anticipo no tiene tanto saldo.';
     if (esMayor(n, d.saldoPorPagar)) return 'No puede ser mayor que lo que falta por cobrar.';
     return null;
@@ -325,12 +342,33 @@ export class AplicarAnticipoDialogo {
     this.texto.set(
       a && d ? String(esMayor(a.saldo, d.saldoPorPagar) ? d.saldoPorPagar : a.saldo) : '',
     );
+    this.enfocar();
   }
 
-  protected async aplicar(): Promise<void> {
+  /**
+   * IT-1059 (DEC-330 punto 6): con un anticipo elegido el cursor queda en el importe, con lo propuesto seleccionado
+   * para que escribir lo reemplace; sin anticipo elegido, en el selector.
+   */
+  private enfocar(): void {
+    afterNextRender(
+      () => {
+        const raiz = this.host.nativeElement;
+        if (this.elegido()) {
+          const campo = raiz.querySelector<HTMLInputElement>('ui-campo input');
+          campo?.focus();
+          campo?.select();
+        } else raiz.querySelector<HTMLElement>('ui-selector [role="combobox"]')?.focus();
+      },
+      { injector: this.inyector },
+    );
+  }
+
+  /** Envío del formulario (Enter o «Aplicar anticipo»): solo con un importe válido, a la vista y sin nada en el aire. */
+  protected async aplicar(evento?: Event): Promise<void> {
+    evento?.preventDefault();
     const a = this.elegido();
     const n = this.importeValido();
-    if (this.bloqueado() || !a || n === null) return;
+    if (!this.capturaVisible() || this.bloqueado() || !a || n === null) return;
     this.error.set(null);
     this.aviso.set(null);
     const cuerpo = {
@@ -365,6 +403,7 @@ export class AplicarAnticipoDialogo {
     if (r.some((x) => x.existe === 'si'))
       this.aviso.set('Una aplicación anterior sí quedó registrada: no se aplicó otra vez.');
     await this.leer();
+    this.enfocar();
   }
 
   /** Dice qué no se pudo leer; `null` si se leyeron el documento y los anticipos. */
@@ -394,7 +433,7 @@ export class AplicarAnticipoDialogo {
   private async leerYAvisar(hecho: string): Promise<void> {
     const falta = await this.leer();
     this.aviso.set(
-      falta ? `${hecho}, pero no se pudo releer ${falta}. No lo apliques de nuevo.` : `${hecho}.`,
+      falta ? `${hecho}, pero no se pudo releer ${falta}. No lo aplique de nuevo.` : `${hecho}.`,
     );
   }
 

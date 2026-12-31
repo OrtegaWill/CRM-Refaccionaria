@@ -32,7 +32,7 @@ import { PERMISOS_VEN } from './permisos';
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para vender"
+      tituloSinPermiso="No tiene permiso para vender"
       tituloVacio="No hay ventas en espera"
       descripcionVacio="Con F8, en la venta de mostrador, se deja una venta en espera."
       elementos="ventas en espera"

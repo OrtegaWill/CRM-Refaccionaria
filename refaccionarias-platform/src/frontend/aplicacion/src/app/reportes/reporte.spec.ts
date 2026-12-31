@@ -346,7 +346,7 @@ describe('Pantalla común de reportes (IT-057, SPEC-REP-001 §6.1)', () => {
     );
     await asentar(f);
     expect(el.querySelector('app-tabla-reporte')).toBeNull();
-    expect(el.querySelector('[data-error]')!.textContent).toContain('Acota el periodo o exporta');
+    expect(el.querySelector('[data-error]')!.textContent).toContain('Acote el periodo o exporte');
     expect(el.querySelector('[data-reintentar]')).not.toBeNull();
     expect((el.querySelector('ui-campo input') as HTMLInputElement).value).toBe('2026-12-01');
   });

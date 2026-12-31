@@ -204,7 +204,7 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
   it('H-46, DEC-226 C1 y C2: la captura pide contar y guardar cada producto de una vez', async () => {
     const m = await montar();
     expect(m.el.querySelector('[data-ayuda-captura]')?.textContent).toContain(
-      'Cuenta cada producto completo y guárdalo de una vez',
+      'Cuente cada producto completo y guárdelo de una vez',
     );
   });
 
@@ -227,8 +227,8 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     const aviso = m.el.querySelector('[data-error-accion]') as HTMLElement;
     expect(aviso.textContent).toContain('El conteo no se cerró');
     expect(aviso.querySelector('[data-recaptura]')?.textContent).toContain('COD-001');
-    expect(aviso.textContent).toContain('escribe la cantidad total contada');
-    expect(aviso.textContent).toContain('cancela el conteo');
+    expect(aviso.textContent).toContain('escriba la cantidad total contada');
+    expect(aviso.textContent).toContain('cancele el conteo');
     expect(m.el.querySelector('[data-captura]')).not.toBeNull();
     expect(document.activeElement).toBe(campoPorEtiqueta(m.el, 'Código de barras'));
     expect((await violacionesAxe(m.el)).length).toBe(0);
@@ -254,7 +254,7 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
   it('un cero contado de verdad se escribe y se envía como 0; una cantidad mal escrita no se acepta', async () => {
     const m = await montar();
     await capturar(m, 'COD-002', 'abc');
-    expect(m.el.textContent).toContain('Escribe una cantidad válida');
+    expect(m.el.textContent).toContain('Escriba una cantidad válida');
     expect(m.el.querySelectorAll('[data-pendiente]').length).toBe(0);
     await capturar(m, 'COD-002', '0');
     boton(m.el, 'Guardar captura')?.click();

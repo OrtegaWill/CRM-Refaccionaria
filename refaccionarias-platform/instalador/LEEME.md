@@ -6,7 +6,7 @@ Qué deja instalado: el servidor .NET (autocontenido), la aplicación web (el se
 
 ## Contenido del paquete
 
-`plataforma-<versión>-linux-x64.tar.gz` y `plataforma-<versión>-win-x64.zip` (con su archivo `.sha256`). Cada uno trae `servidor/`, `wwwroot/` (aplicación web), `migraciones/` (guiones SQL por módulo), los guiones (`instalar`, `desinstalar`, `confiar-pc`, `respaldo`, `restaurar`), `VERSION`, `HUELLA` (suma del contenido: el instalador se niega si el paquete está alterado) y `descargas.txt`. Todo paquete trae además `catalogos/catalogos-sat.zip` (catálogos del SAT, ver abajo). **No lleva secretos**: ninguna contraseña, llave, certificado ni archivo de entorno; el empaquetador se cancela si encuentra uno.
+`plataforma-<versión>-linux-x64.tar.gz` y `plataforma-<versión>-win-x64.zip` (con su archivo `.sha256`). Cada uno trae `servidor/`, `wwwroot/` (aplicación web), `migraciones/` (guiones SQL por módulo), los guiones (`instalar`, `desinstalar`, `confiar-pc`, `confiar-central`, `respaldo`, `restaurar`), `VERSION`, `HUELLA` (suma del contenido: el instalador se niega si el paquete está alterado) y `descargas.txt`. Todo paquete trae además `catalogos/catalogos-sat.zip` (catálogos del SAT, ver abajo). **No lleva secretos**: ninguna contraseña, llave, certificado ni archivo de entorno; el empaquetador se cancela si encuentra uno.
 
 Para armar un paquete (desarrollo o integración continua), desde la raíz del repositorio:
 
@@ -27,9 +27,11 @@ Las instalaciones ya hechas lo reciben al actualizar con el paquete nuevo, o a m
 
 Necesita el SDK de .NET de `global.json` y Node de `.nvmrc` (compila la aplicación web con `npm ci`; con `--web <carpeta>` usa una ya compilada).
 
+Para `--rid win-x64` hace falta además `zip`, y para armar la demo de Windows (`demo/`) también `unzip`. En Windows, Git Bash no trae `zip` (ni, según la versión, `unzip`): instálelos aparte y póngalos en el `PATH`. El servidor de sucursal no los necesita para instalar ni para operar.
+
 ## Requisitos de la máquina
 
-- **Linux:** x86_64 con systemd, `openssl`, `curl`, `tar`, `gzip`, `iproute2` (`ss`) y, para instalar MySQL, las bibliotecas `libaio` y `libnuma` de la distribución. Administrador (`sudo`).
+- **Linux:** x86_64 con systemd, `openssl`, `curl`, `tar`, `gzip`, `iproute2` (`ss`) y, para instalar MySQL, las bibliotecas `libaio`, `libnuma` y `libncurses` de la distribución (`libaio1t64`, `libnuma1` y `libncurses6` en Ubuntu 24.04 o más nuevo; `libaio1`, `libnuma1` y `libncurses6` en Ubuntu 22.04). En 24.04 el instalador crea el enlace `libaio.so.1` → `libaio.so.1t64` si falta, y la desinstalación no lo quita. Administrador (`sudo`).
 - **Windows:** Windows 10 o Windows Server 2016 en adelante, 64 bits; PowerShell 5.1 o 7 abierto «como administrador»; para instalar MySQL, el Visual C++ Redistributable 2015-2022 x64. La carpeta de instalación no puede llevar espacios.
 - Con MySQL **existente**: MySQL **8.4** y su cliente (`mysql` y `mysqldump`); una cuenta administradora, solo la primera vez, que además de crear la base, las cuentas y dar privilegios pueda **leer `mysql.user`** (`SELECT` sobre esa tabla): sin eso el instalador no puede saber si las cuentas ya existen y se detiene sin cambiar nada.
 - Internet solo para bajar MySQL (si se elige instalarlo). Sin internet, baje el archivo de `descargas.txt` en otra máquina y pásalo con `--paquete-mysql` (Linux) o `-PaqueteMysql` (Windows). Su suma SHA-256 se verifica siempre.
@@ -142,6 +144,43 @@ Una PC solo abre la aplicación sin advertencias, y solo puede activarse con su 
 
 Los guiones se niegan si el archivo no es una autoridad, si trae una llave privada o si la huella no coincide. En Linux, además, el archivo debe traer **un solo certificado** en formato PEM, y se instala solo ese certificado, no el archivo recibido. Los nombres e IP de `--direccion` deben ser con los que se abre la aplicación; si cambia la dirección, reinstale con la nueva y se emite otro certificado. Si la autoridad admite la dirección nueva (ver «Autoridad local y sus nombres»), la autoridad no cambia y las PCs no repiten nada. **Firefox** usa su propio almacén: en `about:config` ponga `security.enterprise_roots.enabled` en `true`, o importe la autoridad en Ajustes → Certificados. Las tabletas y teléfonos no se cubren aquí.
 
+## Central en red local: confiar-central
+
+Cuando el central está en la red local (o en una VPN) y su certificado lo firma su propia autoridad, la sucursal tiene que confiar en esa autoridad **solo para el enlace** (SPEC-INS-001 §2, DEC-342). `confiar-central` la guarda en `<carpeta>/pki/autoridad-central.crt` y **no toca el almacén de certificados del sistema** (no lo confunda con `confiar-pc`, que es para las PCs que abren la aplicación). Se corre en el servidor de la sucursal, ya instalado, con `sudo` en Linux o como administrador en Windows:
+
+```bash
+sudo ./confiar-central.sh --archivo autoridad-central.crt --huella AA:BB:… --nombre <nombre-del-central> --ip-central <ip-del-central>
+sudo ./confiar-central.sh --probar --url https://<nombre-del-central>
+sudo ./confiar-central.sh --quitar AA:BB:…
+```
+
+```powershell
+.\confiar-central.ps1 -Archivo .\autoridad-central.crt -Huella "AA:BB:…" -Nombre <nombre-del-central> -IpCentral <ip-del-central>
+.\confiar-central.ps1 -Probar -Url https://<nombre-del-central>
+.\confiar-central.ps1 -Quitar "AA:BB:…"
+```
+
+| Opción (Linux · Windows) | Qué es |
+|---|---|
+| `--archivo` · `-Archivo` | Certificado de la autoridad del central (`autoridad-central.crt`). Puede llegar por cualquier medio |
+| `--huella` · `-Huella` | Huella SHA-256 completa que muestra el central. Es obligatoria y debe llegar por **otro** medio que el archivo (en papel o por teléfono). Se ignoran espacios, dos puntos, mayúsculas y el prefijo `SHA256:` |
+| `--nombre` · `-Nombre` | Nombre del central, el mismo con el que se instaló |
+| `--ip-certificado` · `-IpCertificado` | La IP que el central incluyó con `--ip`, si la incluyó |
+| `--ip-central` · `-IpCentral` | IPv4 por la que **esta** sucursal llega al central (local, de la VPN o del router); es la que se escribe en `hosts` |
+| `--puerto` · `-Puerto` | Puerto por el que se llega (443 por omisión) |
+| `--carpeta` · `-Carpeta` | Carpeta de la instalación (`/opt/plataforma` · `C:\Plataforma` por omisión) |
+| `--probar --url` · `-Probar -Url` | No cambia nada: dice PASA o FALLA en cuatro pasos. Sirve también con un central público |
+| `--quitar H` · `-Quitar H` | Retira la autoridad con esa huella; si no queda ninguna, también la línea de `hosts` |
+
+- **Se niega sin cambiar nada** si la huella no coincide, si el archivo no es una autoridad raíz vigente limitada exactamente al nombre y a la IP dados, o si trae una llave privada.
+- **`hosts`:** solo lo escribe con `--ip-central` y si el nombre no resuelve ya; si resuelve a otra IP, se niega. La línea lleva la marca `# plataforma confiar-central <carpeta>` y, al repetir con otra IP, se corrige.
+- **Reinicia el servicio** de la sucursal si está en marcha (corte de segundos).
+- **`--probar`** comprueba, en orden: (1) el nombre resuelve, (2) el puerto responde, (3) el certificado es válido según la autoridad guardada (o según el sistema, si no hay ninguna) y (4) la salud responde `modo=central`. En Linux necesita `sudo` para ver la autoridad guardada.
+- **Cambio de autoridad del central:** repetir con la nueva la agrega sin quitar la anterior (dos como máximo); cuando el central ya use la nueva, retire la anterior con `--quitar`.
+- **Códigos de salida:** 0 correcto; 1 algo falló: la prueba de salud (la autoridad queda guardada), una escritura o el reinicio del servicio (en `--probar`, algún paso o falta de permisos); 2 uso; 3 se niega sin cambiar nada.
+
+Después, enlace la sucursal con `comando … enlazar-central` (ver «Primera configuración y comandos del servidor»), con el puerto en la URL si no es 443. La autoridad guardada viaja en el respaldo y se restaura con él; **la línea de `hosts` no**, y desinstalar la quita. Tras reinstalar o restaurar, si el nombre del central no resuelve, repita `confiar-central` con `--ip-central` · `-IpCentral`.
+
 ## Autoridad local y sus nombres (DEC-212, N-03)
 
 La autoridad que crea el instalador (`pki/autoridad-local.crt`, 10 años) lleva una **restricción de nombres** crítica: las PCs que confían en ella solo aceptan certificados que emita para
@@ -163,24 +202,31 @@ La lista queda en `pki/autoridad-local.nombres`. Cambiar la IP del servidor dent
 
 | Qué | Vigencia | Quién lo renueva |
 |---|---|---|
-| Certificado del servidor (`pki/servidor.crt` y `servidor.pfx`) | 730 días desde que se emite | El instalador, **solo cuando se vuelve a correr** y faltan menos de 30 días (o ya venció, o cambió la dirección) |
+| Certificado del servidor (`pki/servidor.crt` y `servidor.pfx`) | 730 días desde que se emite | **Una tarea diaria del sistema** (DEC-314, ADR-018 decisión 9), cuando faltan menos de 60 días. El instalador también lo emite si falta, si cambió la dirección o si faltan menos de 30 días |
 | Autoridad local (`pki/autoridad-local.crt`, la que confían las PCs) | 10 años | El instalador no la renueva |
 
-**No hay tarea programada que lo renueve (DEC-212, N-04, opción B).** Cada corrida del instalador termina diciendo «Certificado del servidor vigente hasta el AAAA-MM-DD» y la fecha de la autoridad; el dato de vencimiento ya lo entrega `GET /core/respaldos/estado` (IT-268, en `main`); el aviso dentro de la aplicación antes del vencimiento aún no está construido en `main` (IT-249 es solo el plan de ese trabajo). Si nadie corre el instalador, el certificado vence y las PCs dejan de abrir la aplicación con confianza. Anote la fecha en la agenda del responsable, unos días dentro de los últimos 30.
+**Una tarea diaria (SYSTEM en Windows, root en Linux) emite un certificado nuevo de 730 días cuando al vigente le quedan menos de 60.** Usa la misma autoridad local y los mismos nombres: las PCs no repiten `confiar-pc`. Con 60 días o más no toca nada. No reinicia el servicio: este toma el archivo nuevo por su cuenta (IT-847). Solo la tarea lee la llave de la autoridad; el servicio web nunca. El aviso amarillo a 30 días (DEC-214) solo aparece si la renovación lleva un mes fallando: revise el registro de la tarea. Cada corrida del instalador termina diciendo «Certificado del servidor vigente hasta el AAAA-MM-DD» y la fecha de la autoridad, y `GET /core/respaldos/estado` entrega el vencimiento.
 
-Consultar la fecha de vencimiento en el servidor (cambie la carpeta si no usa la de omisión):
+Ver la última corrida de la tarea (cambie la carpeta y el nombre del servicio si no usa los de omisión; el registro dice la fecha, los días que quedaban y qué hizo):
+
+- **Linux:** `sudo tail -n 5 /opt/plataforma/registro/renovar-certificado.log` y `systemctl status plataforma-renovar-certificado.service` (el temporizador: `systemctl list-timers plataforma-renovar-certificado.timer`).
+- **Windows** (PowerShell como administrador): `Get-Content C:\Plataforma\registro\renovar-certificado.log -Tail 5` y `Get-ScheduledTaskInfo -TaskName plataforma-renovar-certificado` (`LastRunTime` y `LastTaskResult`; 0 es correcto).
+
+Consultar la fecha de vencimiento en el servidor:
 
 - **Linux:** `sudo openssl x509 -in /opt/plataforma/pki/servidor.crt -noout -enddate`
 - **Windows** (PowerShell como administrador): `([Security.Cryptography.X509Certificates.X509Certificate2]::new('C:\Plataforma\pki\servidor.crt')).NotAfter`
 
-Renovar:
+Si la tarea falla (la salida es distinta de 0 y el registro lo dice), el certificado vigente no se toca. Para forzarla: `sudo systemctl start plataforma-renovar-certificado.service` (Linux) o `Start-ScheduledTask -TaskName plataforma-renovar-certificado` (Windows).
+
+**Renovar a mano con el instalador (respaldo si la tarea no pudo):**
 
 1. Hágalo fuera del horario de operación: al emitirse el certificado nuevo el servicio **se reinicia**.
 2. Use el paquete de la **misma versión instalada** (`<carpeta>/VERSION`); conviene guardarlo. Con una versión más nueva también se renueva, pero es una actualización (ver «Reinstalar y actualizar»).
-3. Corra `instalar` desde la carpeta del paquete con los datos de siempre; están en `<carpeta>/configuracion/parametros-instalacion.env`. Dé la **misma** `--direccion` · `-Direccion` y, si no son los de omisión, la misma carpeta, nombre de servicio, base y datos de MySQL. Antes de los 30 días esta corrida no renueva nada.
+3. Corra `instalar` desde la carpeta del paquete con los datos de siempre; están en `<carpeta>/configuracion/parametros-instalacion.env`. Dé la **misma** `--direccion` · `-Direccion` y, si no son los de omisión, la misma carpeta, nombre de servicio, base y datos de MySQL. Con más de 30 días de vigencia esta corrida no renueva el certificado (la tarea sí, desde los 60).
 4. La salida debe decir «Emitiendo el certificado del servidor». Vuelva a consultar la fecha y abra la aplicación desde una PC.
 
-La autoridad no cambia (salvo con `--renovar-autoridad`, ver «Autoridad local y sus nombres»): las PCs no repiten `confiar-pc`. Si el certificado ya venció, el procedimiento es el mismo. No se emite otro código de activación (salvo con `--emitir-codigo` · `-EmitirCodigo`).
+La autoridad no cambia (salvo con `--renovar-autoridad`, ver «Autoridad local y sus nombres»). Si el certificado ya venció, el procedimiento es el mismo. No se emite otro código de activación (salvo con `--emitir-codigo` · `-EmitirCodigo`). Desinstalar quita la tarea; reinstalar no la duplica.
 
 ## Dos cuentas de base de datos (IT-055)
 
@@ -245,6 +291,8 @@ Correr el instalador con **la misma versión** y las mismas opciones no cambia n
 
 Una misma versión con contenido distinto se rechaza: cambie el número de versión. De estos respaldos previos se conservan **los 3 últimos** (DEC-209): al terminar bien una actualización se borran los más viejos, y el recién hecho nunca se borra. Una actualización fallida no borra ninguno. Los volcados `…-antes-de-recuperar.sql.gz` y `…-antes-de-volver-atras.sql.gz` (ver Recuperación) no cuentan ni se borran solos. No sustituyen al respaldo programado de la sección siguiente.
 
+**Sucursal enlazada con un central (IT-836):** central y sucursal se actualizan juntos. Actualice ambos; hasta entonces la conciliación diaria puede alertar, porque una versión manda totales que la otra no calcula. Actualizar no quita de inmediato una alerta ya marcada: la sucursal repite el día en alerta a las 24 horas de su último intento y, cuando todos sus días cuadran, la alerta se apaga sola. Las alertas de identidad y de secuencia no se apagan así.
+
 ## Respaldo programado y restauración (SPEC-INS-001 §2.1, DEC-121)
 
 Un respaldo completo **al día**, a la hora que se elija (02:00 por omisión), conservado **14 días**; nunca se borra el último respaldo correcto. Contenido: la base de datos, los archivos adjuntos (`<carpeta>/archivos`), la configuración y los secretos. Se programa con el instalador (también en una instalación que ya existe: se corre de nuevo con los parámetros nuevos, con la misma versión no cambia nada más):
@@ -280,6 +328,7 @@ La clave también puede ir en un archivo (`--clave-archivo` · `-ClaveArchivo`) 
 **Época de sincronización (SPEC-SYN-002 §8.9; IT-618):** tras cargar la base y migrar, y antes de arrancar el servicio, el instalador corre `comando nueva-epoca` (sin red). Sube la época del enlace con el central, pasa los eventos pendientes del respaldo a la época nueva, renumerados desde 1, y quita el envío detenido; sin enlace no hace nada. El central adopta la época nueva en la primera llamada y desde entonces rechaza (409 `syn.lote.epoca`) al servidor viejo si alguien lo enciende. Si falla, la restauración se detiene sin arrancar el servicio, quita lo que creó y se puede repetir. **Restaurar dos veces el mismo respaldo** repetiría la época: fíjela con `sudo <carpeta>/comando.sh nueva-epoca --epoca N`, con N mayor que la que el central rechazó (`epocaVigente` + 1). **Folios:** el respaldo no tiene lo vendido después de él; hasta que exista la recuperación desde el central (§8.9 puntos 3 y 4) los folios siguientes pueden repetir folios ya impresos: el guion lo avisa.
 
 **Recuperar lo perdido (SPEC-SYN-002 §8.9 punto 3; IT-649):** con red y después de `nueva-epoca`, `sudo <carpeta>/comando.sh recuperar-del-central` envía un latido (el central adopta la época) y baja del central, por páginas, los eventos que el respaldo no tenía. Los guarda en la bandeja de entrada de la sucursal sin aplicarlos (aplicarlos y los folios vienen después) y sin volver a subirlos. Sin enlace o sin época nueva no hace nada (sale con 0). Si la red falla o llega un evento que no es de esta sucursal, sale con 1: lo ya guardado se queda y repetir el comando sigue desde ahí sin duplicar. Hoy no lo corre el guion de restauración: es a mano.
+**Aplicar lo recuperado (IT-912):** `comando.sh aplicar-recuperacion` (Windows: `comando.ps1`) aplica en orden lo que `recuperar-del-central` guardó; cada operación entra completa o no entra; sale con 0 si quedó todo y con 1 si algo quedó en revisión o se interrumpió (repetirlo lo reintenta); avisa, sin contarlo como error, de lo que no se restaura a propósito (lo fiscal, DEC-310; el registro de PCs); avanza las series de folios al máximo recuperado más 100. Si hay que saltar folios, sale con 3 sin aplicar nada y deja el salto propuesto. **El salto se firma antes de hacerse:** una persona entra a Administración → Saltos de folios y pide la firma; otra la da con su contraseña (gerente de sucursal o administrador de empresa; quien pide no firma). Después repita con `--confirmar-salto-de-folios --operador <nombre> --motivo <texto>`, que queda en bitácora (hasta 100 y 500 caracteres); solo se salta exactamente lo firmado y, si el salto cambió, hace falta otra firma. Conviene que quien corre el comando sea quien pidió la firma. Toda la corrida va en una sola transacción, con la opción o sin ella, que retiene los bloqueos de folios y documentos hasta terminar: **córralo sin ventas en curso.** **No escriba datos de clientes** en `--operador` ni en `--motivo`: la bitácora no se borra. **Límite conocido:** la venta no se detiene mientras falta el salto. Hasta aplicarlo, los folios nuevos pueden repetir los ya impresos antes de la restauración, y la operación recuperada con ese folio queda en revisión. Firme y aplique el salto enseguida de restaurar.
 
 Los respaldos de Linux y de Windows no son intercambiables (los secretos de Windows se protegen con DPAPI de cada equipo; dentro del respaldo viajan descifrados y se vuelven a proteger al restaurar).
 
@@ -294,7 +343,7 @@ Los comandos `migrar`, `primera-configuracion`, `codigo-primera-pc`, `desbloquea
 
 ## Desinstalar
 
-`sudo ./desinstalar.sh` · `.\desinstalar.ps1`: quita el servicio, MySQL como servicio (si lo instaló el guion) y la regla del cortafuegos de Windows, y borra el servidor, la aplicación web y las migraciones. **Conserva** la base, los respaldos, las contraseñas y la autoridad local, para poder reinstalar sobre lo mismo. Para borrar todo, incluida la base, hay que pedirlo y confirmarlo: `--borrar-todo --confirmo-borrar-todo` · `-BorrarTodo -ConfirmoBorrarTodo`. Solo se borra una carpeta con las señales de una instalación (`configuracion/parametros-instalacion.env` o `secretos/`): con otra (una `--carpeta` mal escrita) se niega antes de detener o borrar nada (IN-8). En Linux cierra en `ufw`/`firewalld` solo el puerto que el instalador abrió y anotó en `configuracion/cortafuegos.abierto`. No lo cierra si ya estaba abierto antes, si la regla de `ufw` ya no lleva el nombre del servicio o si otra instalación o programa usa ese puerto; sin anotación (instalaciones anteriores o datos incompletos) no toca nada y avisa para cerrarlo a mano. Con un **MySQL existente** (externo), `--borrar-todo` borra solo lo del equipo: **la base y las cuentas `plataforma_app` y `plataforma_mig` siguen en ese MySQL**; si ya no se usan, las borra quien lo administra. Reinstalar sin hacerlo se detiene porque las contraseñas nuevas no coinciden (ver Recuperación).
+`sudo ./desinstalar.sh` · `.\desinstalar.ps1`: quita el servicio, MySQL como servicio (si lo instaló el guion) y la regla del cortafuegos de Windows, y borra el servidor, la aplicación web y las migraciones. **Conserva** la base, los respaldos, las contraseñas y la autoridad local, para poder reinstalar sobre lo mismo. Para borrar todo, incluida la base, hay que pedirlo y confirmarlo: `--borrar-todo --confirmo-borrar-todo` · `-BorrarTodo -ConfirmoBorrarTodo`. Solo se borra una carpeta con las señales de una instalación (`configuracion/parametros-instalacion.env` o `secretos/`): con otra (una `--carpeta` mal escrita) se niega antes de detener o borrar nada (IN-8). También quita de `hosts` (`/etc/hosts` · `%SystemRoot%\System32\drivers\etc\hosts`) la línea que escribió `confiar-central` para **esa carpeta**, con o sin borrado total; las demás líneas, incluida la de otra instalación, quedan como estaban, y si no puede escribir el archivo, avisa y sigue (si la escritura se corta a la mitad, repone `hosts` o deja una copia íntegra y dice dónde). La autoridad del central (`pki/autoridad-central.crt`) se conserva salvo con borrado total. Tras reinstalar sobre lo mismo, si el nombre del central no resuelve, repita `confiar-central` con `--ip-central` · `-IpCentral` (ver «Central en red local: confiar-central»). En Linux cierra en `ufw`/`firewalld` solo el puerto que el instalador abrió y anotó en `configuracion/cortafuegos.abierto`. No lo cierra si ya estaba abierto antes, si la regla de `ufw` ya no lleva el nombre del servicio o si otra instalación o programa usa ese puerto; sin anotación (instalaciones anteriores o datos incompletos) no toca nada y avisa para cerrarlo a mano. Con un **MySQL existente** (externo), `--borrar-todo` borra solo lo del equipo: **la base y las cuentas `plataforma_app` y `plataforma_mig` siguen en ese MySQL**; si ya no se usan, las borra quien lo administra. Reinstalar sin hacerlo se detiene porque las contraseñas nuevas no coinciden (ver Recuperación).
 
 ## Dónde queda cada cosa y cómo se protege
 
@@ -304,6 +353,8 @@ Los comandos `migrar`, `primera-configuracion`, `codigo-primera-pc`, `desbloquea
 | Llave de la autoridad local | `secretos/autoridad-local.key` (600). **No sale del servidor** | `secretos\autoridad-local.pfx` (protegida con su contraseña DPAPI) |
 | Certificado público de la autoridad (lo que va a las PCs) | `pki/autoridad-local.crt`; sus nombres admitidos en `pki/autoridad-local.nombres` | `pki\autoridad-local.crt`; `pki\autoridad-local.nombres` |
 | Carpeta de la instalación (DEC-212, N-02) | `root`; `registro/` 750 y lo sensible como arriba | La raíz **no hereda** los permisos de la unidad: solo SYSTEM y Administradores (control total) y `LocalService` (lectura). Programas, MySQL, base y registro la heredan; `datos` y `archivos` suman escritura de `LocalService`; `secretos` y `respaldos` solo SYSTEM y Administradores |
+| Autoridad del central (solo si se corrió `confiar-central`) | `pki/autoridad-central.crt` (644, `root`) | `pki\autoridad-central.crt` |
+| Línea del central en `hosts`, marcada `# plataforma confiar-central <carpeta>` | `/etc/hosts` | `%SystemRoot%\System32\drivers\etc\hosts` |
 | Certificado del servidor | `pki/servidor.pfx` (640, `root:<servicio>`) | `pki\servidor.pfx` |
 | Configuración del servicio (`Plataforma__…`) | `configuracion/servidor.env`, 600 | valor `Environment` de la clave del servicio en el registro (`HKLM\SYSTEM\CurrentControlSet\Services\<nombre>`), solo SYSTEM y Administradores |
 | Llave privada del enlace con el central (IT-725) | `enlace/enlace-central.key` (600), carpeta `enlace/` 700 del servicio | `enlace\enlace-central.key`; carpeta: SYSTEM y Administradores control total, cuenta del servicio solo lectura |
@@ -320,7 +371,7 @@ En Windows el servicio recibe su configuración del registro, en una clave que n
 
 ## Recuperación
 
-- **Falló la instalación limpia:** el instalador dice la causa. Corríjala y repita el mismo comando (es repetible: reutiliza contraseñas, autoridad y MySQL). Para empezar de cero, `desinstalar --borrar-todo`.
+- **Falló la instalación limpia:** el instalador dice la causa y, si falló la migración, qué pasó con la base. Corrija la causa y repita el mismo comando (reutiliza contraseñas, autoridad y MySQL); para empezar de cero, `desinstalar --borrar-todo`. Repetir no siempre basta: una migración que falla a medias deja tablas y el reintento puede chocar con «already exists». En Windows (IT-1300) el instalador recrea vacía la base solo si la creó él (marca `<carpeta>\instalacion-incompleta`), estaba vacía, la migración terminó con error, nunca vio ocupado el candado de migraciones, pudo volcarla entera a `respaldos\…-antes-de-recrear.sql.gz` y, justo antes de borrar, sigue sin sucursales y sin cambios; el mensaje dice «se recreó vacía» y entonces basta repetir. En cualquier otro caso no la toca («No se tocó la base»): si ya existía antes de instalar, otro proceso la estaba migrando, no se pudo comprobar o volcar, o la corrida se cortó (apagón, Ctrl+C). Si no tiene nada que conservar, borre la base (`DROP DATABASE`) y repita: el instalador la crea de nuevo (con `-Mysql existente` pide la cuenta administradora). Si el mensaje dice que la marca existe y la base ya tiene contenido y quiere conservarla, borre solo el archivo de la marca y repita. Si dice que no pudo escribir la marca, borre la base vacía antes de repetir. En Linux (IT-1279) la base que estaba vacía al empezar se recrea vacía si la migración falla.
 - **La instalación se cortó mientras se preparaba MySQL** (modo `instalar`; IN-4): repita el mismo comando. Mientras existe `<carpeta>/datos/mysql-sin-proteger`, la base de la plataforma aún no se ha creado: el instalador detiene ese MySQL, rehace su carpeta de datos y protege la cuenta administradora. No cree ni borre esa marca a mano. Si la marca existe pero MySQL ya tiene la carpeta de la base de la plataforma (`datos/mysql/<base>`), el instalador no rehace nada y se detiene: la marca no es de fiar; revise a mano antes de quitarla. Si el corte ocurrió con un instalador anterior a esta corrección (sin marca) y la primera instalación nunca terminó («No se pudo conectar a MySQL como administrador»), desinstale borrando todo (ver «Desinstalar») y repita; nunca lo haga sobre una instalación que ya operó.
 - **Falló una actualización y se volvió atrás:** antes de restaurar el respaldo previo, el instalador vuelca la base tal como estaba (lo capturado con la versión nueva entre su arranque y la falla) en `<carpeta>/respaldos/…-antes-de-volver-atras.sql.gz`, anuncia la ruta y no lo borra (IN-6). **Lo capturado en ese volcado se conserva y se recaptura a mano con soporte; no se mezcla automáticamente** con la base restaurada (DEC-214). Vale igual para el volcado `…-antes-de-recuperar.sql.gz`. No lo borre hasta terminar la recaptura.
 - **Falló el volcado al volver atrás o al recuperar** (DEC-214): no se restaura nada, sigue la marca `actualizacion-en-curso` y **el servicio queda detenido y sin arranque automático** (deshabilitado en Linux, en inicio manual en Windows), para que nadie opere sobre una versión sin terminar. El arranque automático se quita antes de volcar, así que un apagón, reinicio o Ctrl+C a medio volcado tampoco la levanta. No lo arranque a mano. Corrija la causa que muestra el instalador (espacio en disco, MySQL en marcha, objeto dañado en la base) y vuelva a correrlo: repite el volcado, devuelve la versión anterior con su base y deja el arranque automático. Si el volcado sigue fallando, pida soporte sin borrar la marca, `previa/` ni `respaldos/`.
@@ -349,6 +400,8 @@ En Windows el servicio recibe su configuración del registro, en una clave que n
 - `pruebas/probar-inicializacion-linux.sh` y `pruebas/probar-inicializacion-windows.ps1` (IN-4) cortan la preparación de MySQL a media inicialización, antes y después de proteger la cuenta administradora, y comprueban que repetir la repara sin tocar una carpeta de datos terminada. Usan un MySQL y unos servicios simulados en una carpeta temporal; no instalan nada. Las corren `probar-linux.sh` y `probar-windows.ps1`.
 - `pruebas/probar-respaldo-linux.sh` y `pruebas/probar-respaldo-windows.ps1` prueban el respaldo programado y la restauración: instalan, agregan el respaldo a una instalación existente, respaldan, comprueban el cifrado, la verificación (respaldo truncado o alterado), el destino en el mismo volumen o no disponible, el disco lleno, la conservación de 14 días y la lista de procesos; borran la instalación y restauran en un equipo limpio comparando los datos fila por fila, los archivos y la autoridad local. Las claves y contraseñas de prueba se generan al correr, nunca son literales.
 - `pruebas/probar-existente-linux.sh` (IT-093 e IT-210) comprueba contra un MySQL de prueba cómo se clasifica la base elegida (SPEC-INS-001 §5.1) y que las negativas no la cambian; que a una cuenta existente no se le cambia la contraseña y que `TERM`, `HUP` e `INT` limpian, que `preparar_base` de `instalar.sh` se niega ante una cuenta ajena sin crear nada y que una señal que llega solo a `restaurar.sh` alcanza al instalador; no necesita instalar nada, solo el cliente `mysql` y la cuenta administradora (ver su encabezado). La corre `probar-respaldo-linux.sh` con MySQL existente.
+- `pruebas/probar-confiar-central-linux.sh` y `pruebas/probar-confiar-central-windows.ps1` (IT-1265) prueban `confiar-central` y la confianza solo del enlace, con autoridades y certificados generados al correr. La de Linux cambia `hosts` y el almacén del sistema (y los deja como estaban); con un paquete, las dos instalan de verdad: úselas solo en una máquina de prueba.
+- `pruebas/probar-desinstalar-hosts-linux.sh` y `pruebas/probar-sust-desinstalar-hosts-windows.ps1` (IT-1296) comprueban que `desinstalar` quita de `hosts` solo su propia línea. Corren una copia del guion con un `hosts` temporal y sustitutos: no tocan el equipo ni necesitan administrador. La de Windows la corre `probar-windows.ps1`.
 - La integración continua (`.github/workflows/instalador.yml`) revisa los guiones, arma los dos paquetes con el servidor real y los prueba: Linux (MySQL instalado por el guion y MySQL existente) siempre; Windows (PowerShell 5.1 y 7) cuando el pull request deja de ser borrador (DEC-109).
 - No se prueba en la integración continua: el reinicio real del equipo (se comprueba que el servicio esté habilitado para arrancar con el sistema y que se reponga solo si el proceso cae), distribuciones distintas de Ubuntu, ni Windows Server.
 
@@ -360,3 +413,25 @@ En Windows el servicio recibe su configuración del registro, en una clave que n
 - Actualización automática desde el central y consola central: fuera de alcance (V1).
 - Archivos adjuntos: el servidor los guarda en `<carpeta>/archivos` (`Plataforma__Archivos__Ruta`, que el instalador fija; por omisión el servidor usaría una carpeta dentro de `servidor/`, que cada actualización reemplaza). Una instalación hecha con una versión anterior al respaldo no tiene adjuntos que mover.
 - El respaldo no prueba el inicio de sesión de punta a punta (exige una PC activada con su par de claves): la restauración comprueba que la tabla de usuarios, con el resumen de contraseña, vuelve idéntica.
+
+## Probar el enlace con un central en red local
+El guion `pruebas/probar-red-local-extremo.sh` (ver `central/LEEME.md`) ejercita `confiar-central.sh` de este paquete contra un central real en contenedores: sin `confiar-central` la sucursal no se enlaza; con la huella correcta, `--probar` pasa y el enlace, los latidos y un evento funcionan.
+
+## Cómo se conecta la sucursal con el central (matriz de redes)
+
+| Caso | Qué pone usted | Qué prueba la integración continua |
+|---|---|---|
+| **A.** Central y sucursal en la misma red | Nombre del central en el DNS o en el equipo de la sucursal (`confiar-central --ip-central`); IP fija o reservada | Una red, de punta a punta |
+| **B1.** Redes distintas con una VPN o un router que enruta | La ruta de ida y de vuelta (o la VPN) y que el 443 del central sea alcanzable | Dos redes y un router; sin la ruta, `confiar-central` falla en el paso 2 |
+| **B2.** Un router que traduce direcciones (DNAT) y filtra por origen | Un reenvío de un puerto del router (p. ej. el 8443) al 443 del central, y el filtro que deja pasar solo a las sucursales | Con el reenvío, funciona; hacia otro servidor, falla en el paso 3; desde un equipo ajeno el puerto no abre |
+| **C1.** Central público con un certificado de una autoridad pública | Dominio, certificado y llave | Con una raíz de prueba en el almacén del sistema |
+| **C2, C3** | — | Todavía no disponible (IT-1268) |
+
+**Probar el filtro (B2).** Desde un equipo que **no** sea una sucursal, abra una conexión al puerto del router (`bash -c '</dev/tcp/<router>/<puerto>'` con `timeout`): no debe abrir.
+
+## Si cambia la IP del central (§4.1)
+- **La sucursal entra por el nombre:** basta que el DNS (o la línea que dejó `confiar-central --ip-central`) apunte a la IP nueva; repita `confiar-central.sh --archivo … --huella … --nombre <nombre> --ip-central <ip-nueva>` y `--probar`. La autoridad no cambia.
+- **La sucursal entra por IP (`--ip`):** la autoridad y el certificado solo admiten la IP con que se instaló y el instalador se niega a repetir con otra. Hay que reinstalar el central con la IP nueva (autoridad nueva), entregar la **huella nueva por otro medio** y repetir `confiar-central` en cada sucursal. **Asigne al central una IP fija o reservada** para no llegar aquí.
+
+## El portal en las PC
+Quien administre desde una PC debe confiar en la autoridad de ese equipo: copie **solo** el certificado público y corra `sudo ./confiar-pc.sh autoridad-central.crt --huella <huella>` (del paquete de la sucursal; siempre con `--huella`, solo en las PC que lo administran). Firefox usa su propio almacén de certificados: impórtela allí aparte.

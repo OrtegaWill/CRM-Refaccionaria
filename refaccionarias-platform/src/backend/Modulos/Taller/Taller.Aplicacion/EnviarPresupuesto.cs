@@ -85,7 +85,7 @@ public sealed class EnviarPresupuesto(
         }
 
         var ahora = Utiles.Truncar(reloj.Ahora);
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         var cambiaEstado = !borrador.EsComplementario && orden.Estado != EstadosDeOrden.Presupuestada;
         if (cambiaEstado)
         {
@@ -229,7 +229,7 @@ public sealed class EnviarPresupuesto(
             autorizaciones = autorizadas.Select(a => new { accion = a.Excepcion.Accion, autorizacionId = a.AutorizacionId }),
         });
         var contextoDeCambio = new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, null, detalleDeRenglon, autorizadas.Count > 0 ? autorizadas[0].AutorizacionId : null);
-        dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         if (cambiaEstado)
         {
             _ = dominio.CambiarEstado(EstadosDeOrden.Presupuestada, "presupuesto_enviado", contextoDeCambio);
@@ -458,7 +458,7 @@ public sealed class EnviarPresupuesto(
                 "UPDATE tal_orden SET complementario_pendiente = 0 WHERE id = @i AND empresa_id = @e AND sucursal_id = @s", ct, ("@i", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
         }
 
-        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(registro, actor, orden, ct);
         dominio.Registrar(
             "presupuesto_descartado",
             new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, motivo, JsonSerializer.Serialize(new { presupuestoId = version.Id, version = version.VersionNumero, lineasCanceladas = canceladas })));

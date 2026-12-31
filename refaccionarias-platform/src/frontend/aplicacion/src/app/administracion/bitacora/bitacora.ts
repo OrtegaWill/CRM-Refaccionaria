@@ -60,7 +60,7 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
       </header>
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para consultar la bitácora">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para consultar la bitácora">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -135,7 +135,7 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
             [claveFila]="claveFila"
             [cargando]="cargando()"
             tituloVacio="No hay registros en ese rango"
-            descripcionVacio="Cambia el rango o los filtros."
+            descripcionVacio="Cambie el rango o los filtros."
             varianteVacio="sin-resultados"
             accionVacio="Consultar de nuevo"
             (accionVacioElegida)="consultar()"
@@ -283,7 +283,7 @@ export class Bitacora {
     this.errorRango.set(null);
     const usuario = this.usuarioId().trim();
     if (usuario && !GUID.test(usuario)) {
-      this.errorUsuario.set('Escribe el identificador completo del usuario');
+      this.errorUsuario.set('Escriba el identificador completo del usuario');
       return;
     }
     this.errorUsuario.set(null);

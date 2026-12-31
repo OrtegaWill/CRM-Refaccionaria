@@ -81,7 +81,7 @@ describe('Terceros (IT-024; SPEC-TER-001 §5.1 y §6.1)', () => {
 
   it('sin ter.tercero.consultar no se consulta nada y se explica', async () => {
     const { el } = await montar([{ permiso: 'ter.tercero.crear', limite: null }]);
-    expect(el.textContent).toContain('No tienes permiso para consultar terceros');
+    expect(el.textContent).toContain('No tiene permiso para consultar terceros');
   });
 
   it('sin ter.tercero.crear no hay botón de alta', async () => {

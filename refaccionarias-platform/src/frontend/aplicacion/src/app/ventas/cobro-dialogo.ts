@@ -127,9 +127,9 @@ export type ResultadoDeCobro = 'nueva';
               titulo="Este navegador no puede guardar el diario de cobros"
               data-sin-diario
             >
-              Sin ese diario no podrás saber, si se pierde la respuesta del servidor, si el cobro
-              quedó registrado: no se puede cobrar hasta que haya espacio. Libera espacio de
-              almacenamiento y comprueba de nuevo.
+              Sin ese diario no podrá saber, si se pierde la respuesta del servidor, si el cobro
+              quedó registrado: no se puede cobrar hasta que haya espacio. Libere espacio de
+              almacenamiento y compruebe de nuevo.
               <button uiBoton type="button" data-comprobar-diario (click)="revisarDiario()">
                 Comprobar de nuevo
               </button>
@@ -291,14 +291,14 @@ export class CobroDialogo {
           : monto === null
             ? texto.includes(',')
               ? MENSAJE_COMA
-              : 'Escribe el importe con punto decimal y dos decimales como máximo.'
+              : 'Escriba el importe con punto decimal y dos decimales como máximo.'
             : monto === 0
               ? 'El importe debe ser mayor que cero.'
               : null;
       const referencia = (this.referencias()[forma.clave] ?? '').trim();
       const errorReferencia =
         monto !== null && monto > 0 && forma.requiereReferencia && referencia === ''
-          ? 'Escribe el folio de aprobación de la terminal.'
+          ? 'Escriba el folio de aprobación de la terminal.'
           : null;
       return {
         forma,
@@ -328,7 +328,7 @@ export class CobroDialogo {
 
   protected readonly errorGeneral = computed(() => {
     if (this.renglones().some((r) => r.errorImporte || r.errorReferencia))
-      return 'Corrige los campos marcados.';
+      return 'Corrija los campos marcados.';
     // Mutación a vigilar (criterio 6): un pago electrónico mayor que el saldo no se acepta y nunca genera cambio.
     if (esMayor(this.noEfectivo(), this.datos.total))
       return 'Un pago con tarjeta, transferencia u otra forma que no es efectivo no puede ser mayor que lo que falta por cobrar.';

@@ -58,13 +58,25 @@ _FUERA_DE_MODULOS = ["Reportes", "Core", "Sincronizacion", "Transversales", "Anf
 _RED = [f"Inventarios.{c}Pruebas." for c in ["CierreRed", "RecepcionRed", "SolicitudesRed", "SolicitudesSinRespuesta",
                                              "SucursalesRed", "TraspasosRed"]]
 
-# Mismo orden y mismos filtros que la matriz anterior de backend.yml, salvo «taller» y «verificacion», sacados de «modulos» (IT-579)
-# (C8 de IT-413 lo comprueba).
+# IT-1127: «sincronizacion» (675 casos) pasaba los 90 minutos y se parte en dos de tamaño parecido por número de casos.
+# «sincronizacion sucursal» corre la raíz de Pruebas/Integracion/Sincronizacion y estas clases de Central (línea base y
+# aplicadores por módulo); «sincronizacion central», el resto de Central. Una prueba nueva cae sola en su carpeta.
+_CENTRAL = "Sincronizacion.Central."
+_CENTRAL_CON_SUCURSAL = [f"{_CENTRAL}{c}Pruebas." for c in [
+    "LineaBase", "LineaBaseAlAdoptar", "LineaBaseCatalogoEInventarios", "LineaBaseDeCaja", "LineaBaseDeCompras",
+    "LineaBaseDeCrm", "LineaBaseDeFinanzas", "LineaBaseDeFiscal", "LineaBaseDeTaller", "LineaBaseDeTerceros",
+    "LineaBaseDeTipoDeUnidad", "LineaBaseDeVentas", "AplicacionDeCaja", "AplicacionDeCompras", "AplicacionDeCrm",
+    "AplicacionDeFinanzas", "AplicacionDeFiscal", "AplicacionDeTaller", "AplicacionDeTerceros"]]
+_SINCRONIZACION = ["sincronizacion sucursal", "sincronizacion central"]
+
+# Mismo orden y mismos filtros que la matriz anterior de backend.yml, salvo «taller» y «verificacion», sacados de «modulos» (IT-579),
+# y «sincronizacion», partido en dos (IT-1127). C8 de IT-413 lo comprueba.
 GRUPOS = [
     ("core a-c", "|".join(f"{I}Core.{c}" for c in "ABC")),
     ("core d-p", "|".join(f"{I}Core.{c}" for c in _CORE_DP)),
     ("core r-z", f"{I}Core.&" + "&".join(f"{NO}Core.{c}" for c in _CORE_AP)),
-    ("sincronizacion", f"{I}Sincronizacion."),
+    ("sincronizacion sucursal", f"{I}Sincronizacion.&{NO}{_CENTRAL}|" + "|".join(f"{I}{c}" for c in _CENTRAL_CON_SUCURSAL)),
+    ("sincronizacion central", f"{I}{_CENTRAL}&" + "&".join(f"{NO}{c}" for c in _CENTRAL_CON_SUCURSAL)),
     ("transversales", f"{I}Transversales.|{I}Anfitrion.|{I}Base."),
     ("migraciones y datos", f"{I}Migraciones.|{I}Datos."),
     ("ventas", f"{I}Ventas."),
@@ -97,7 +109,7 @@ CONTADORES = "|".join(f"FullyQualifiedName~{c}" for c in [
 ])
 
 GRUPO_DE_MODULO = {
-    "Core": TODOS, "Sincronizacion": "sincronizacion", "Ventas": "ventas", "Caja": "caja", "Finanzas": "finanzas",
+    "Core": TODOS, "Sincronizacion": _SINCRONIZACION, "Ventas": "ventas", "Caja": "caja", "Finanzas": "finanzas",
     "Inventarios": ["inventarios", "compras y red"], "Compras": "compras y red", "Reportes": "reportes",
     "Fiscal": "fiscal", "Automotriz": "automotriz y terceros", "Terceros": "automotriz y terceros",
     "Catalogo": "modulos", "Crm": "modulos", "Taller": "taller",
@@ -108,7 +120,7 @@ MODULO_DE_MIGRACION = {
     "fis": "Fiscal", "aut": "Automotriz", "tal": "Taller",
 }
 GRUPO_DE_CARPETA_DE_PRUEBAS = {
-    "Core": ["core a-c", "core d-p", "core r-z"], "Sincronizacion": ["sincronizacion"],
+    "Core": ["core a-c", "core d-p", "core r-z"], "Sincronizacion": _SINCRONIZACION,
     "Transversales": ["transversales"], "Anfitrion": ["transversales"],
     "Migraciones": ["migraciones y datos"], "Datos": ["migraciones y datos"],
     "Ventas": ["ventas"], "Caja": ["caja"], "Finanzas": ["finanzas"], "Inventarios": ["inventarios", "compras y red"],

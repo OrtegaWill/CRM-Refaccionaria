@@ -9,8 +9,10 @@ y la clave de firma de versiones. El central **nunca timbra**: no lleva datos fi
   Si falta uno, el instalador se niega con el código 3 y dice cuál.
 - **El instalador no instala paquetes del sistema.** MySQL (genérico) necesita dos bibliotecas:
   - Ubuntu 22.04: `libaio1` y `libnuma1`.
-  - Ubuntu 24.04 o posterior: `libaio1t64` (con el enlace `libaio.so.1 -> libaio.so.1t64` en `/usr/lib/x86_64-linux-gnu`, que el paquete no crea) y `libnuma1`.
-  - Compruébelo con `ldd <carpeta>/mysql/bin/mysqld`: no debe decir «not found».
+  - Ubuntu 24.04 o posterior: `libaio1t64` y `libnuma1`. El paquete no trae el nombre `libaio.so.1` que pide MySQL: el instalador crea el enlace
+    `libaio.so.1 -> libaio.so.1t64` en `/usr/lib/x86_64-linux-gnu` si no existe. La desinstalación no lo quita.
+  - Compruébelo después de instalar con `ldd <carpeta>/mysql/bin/mysqld`: no debe decir «not found».
+- El nombre (`--dominio`) no distingue mayúsculas: el instalador lo guarda en minúsculas (la sucursal también lo pasa a minúsculas al enlazarse).
 - El DNS del dominio debe apuntar a este equipo y el **puerto 80 debe estar abierto** para que la emisión automática del certificado (ACME) funcione; el 443 sirve el portal.
 - Con un MySQL existente (`--mysql existente`) hace falta el cliente de MySQL 8.4 y un administrador, solo para la primera vez.
 
@@ -40,6 +42,7 @@ sudo ./instalar.sh --dominio <dominio> --correo-certificado <correo> --clave-fir
 ## Actualizar y volver atrás
 
 - Actualizar es correr el `instalar.sh` de un paquete más nuevo con la misma carpeta (lo hace el módulo de actualización del paquete).
+- Actualice el central y las sucursales a la misma versión; hasta entonces la conciliación diaria puede mostrar alerta.
 - Mientras una actualización no termina existe el archivo `actualizacion-en-curso` en la carpeta de instalación: el respaldo no corre y la desinstalación conserva los archivos.
 - Repetir la instalación con el paquete **anterior** se niega con el código 3: volver atrás no es repetir la instalación vieja.
 - Antes de cada actualización se deja un volcado `antes-de-*` de la base; sirve para la recuperación manual.
@@ -104,7 +107,16 @@ sudo PLATAFORMA_CLAVE_RECUPERACION=<clave> ./restaurar.sh --respaldo <archivo> -
 - Un temporizador diario (`<servicio>-alerta-certificado.timer`) lee el certificado que **sirve** Caddy y avisa si vence en **14 días o menos** o si no se puede leer.
 - **V1: el aviso queda solo** en `registro/alertas.log` y en el journal (`journalctl -u <servicio>-alerta-certificado`); la unidad queda fallida (`systemctl --failed`) para que se vea.
   No hay correo ni aviso en el portal.
-- Con ACME, Caddy renueva solo. Con un certificado por archivo, **tras cambiarlo hay que reiniciar la unidad de Caddy** (`systemctl restart <servicio>-caddy`): repetir la instalación copia el archivo pero no recarga Caddy.
+- Con ACME, Caddy renueva solo. Con un certificado por archivo, repetir la instalación con otro certificado o otra llave reinicia Caddy solo (con los mismos no lo reinicia).
+
+## Red local: la autoridad propia del central (IT-1264, IT-1266)
+
+Con `--red local` el central no usa ACME: crea su **autoridad** (vale 10 años y solo para su nombre y, si se dio `--ip`, solo esa IP) y con ella emite el certificado del servidor (**90 días**). `--mostrar-autoridad` muestra su huella; se entrega a cada sucursal por otro medio que el propio central.
+
+- **Renovación automática.** Una tarea diaria (`<servicio>-renovar-certificado.timer`, `Persistent=true`) revisa el certificado; con **menos de 30 días** emite otro de 90 con la misma autoridad, lo comprueba contra ella, cambia los dos archivos y reinicia Caddy (un corte de segundos; las sucursales reintentan solas y no hacen nada). Si falla, el certificado vigente queda como estaba, la unidad queda fallida (`systemctl --failed`) y la línea queda en `registro/alertas.log`. A mano: `sudo <carpeta>/renovar-certificado-central.sh`. En `--red publico` no se instala (Caddy renueva con ACME).
+- **Rotar la autoridad** (dos pasos, para no cortar): 1) `sudo ./instalar.sh --carpeta <carpeta> --preparar-autoridad` crea la **siguiente** y muestra su huella; no cambia lo que se usa. 2) Agréguela en cada sucursal con `confiar-central.sh` (huella por otro medio). 3) `sudo ./instalar.sh --carpeta <carpeta> --activar-autoridad` empieza a usarla (sale con 3 si no se preparó; una sucursal que no la instaló rechaza el certificado). 4) Al final, en cada sucursal `confiar-central.sh --quitar <huella anterior>`. La anterior queda en `pki/autoridad-central-anterior.crt`.
+- **Alerta.** Además de la del certificado (14 días), la alerta diaria avisa cuando a la **autoridad** le quedan **180 días o menos**: hay que rotarla y visitar cada sucursal.
+- **Respaldo y restauración.** El respaldo cifrado incluye `secretos/autoridad/` (la actual y, si las hay, la siguiente y la anterior). **La pérdida de esa llave, o del respaldo y su clave, obliga a reinstalar la confianza en todas las sucursales**; si falta la llave, el respaldo falla. Restaurar conserva la huella de la autoridad, la red y la IP guardadas, y solo emite otro certificado; un respaldo de un central local **sin** la llave se niega (3) antes de tocar nada.
 
 ## Endurecimiento de las unidades (IT-735)
 
@@ -128,3 +140,25 @@ Las tres unidades de larga vida corren con refuerzos de systemd. Se comprueba co
   Guarde la clave aparte del destino del respaldo.
 - **R-6, sin rotación en caliente:** las llaves del portal no se pueden rotar con el servicio en marcha; perder la adicional invalida las contraseñas del portal.
 - **Sin clave de firma el central no publica versiones.** Perderla obliga a reconfigurar todas las sucursales: por eso la custodia de las dos copias cifradas.
+
+## Prueba de punta a punta (IT-1267)
+`pruebas/probar-red-local-extremo.sh --combinacion A|B1|B2|C1 [--por-ip] --paquete-central P --paquete-sucursal P` monta un central y una sucursal reales en contenedores con systemd (Docker; una combinación de red por corrida: A una red, B1 dos redes y un router, B2 con reenvío de puerto y filtro por origen, C1 central público con raíz de prueba). Comprueba, con «falla antes» incluido: instalar los dos, la huella, `confiar-central`, `--probar`, el enlace, dos latidos, un evento, la renovación del certificado y `humo-central.sh`. Los identificadores del central se siembran por SQL (D-1: el portal aún no los crea). La corre la CI (`instalador-central.yml`, trabajo `extremo`, solo con el PR listo). Matriz y guía: `docs/guias/instalacion-central-linux.md`.
+
+## Cómo se conecta la sucursal con el central (matriz de redes)
+
+| Caso | Qué pone usted | Qué prueba la integración continua |
+|---|---|---|
+| **A.** Central y sucursal en la misma red | Nombre del central en el DNS o en el equipo de la sucursal (`confiar-central --ip-central`); IP fija o reservada | Una red, de punta a punta |
+| **B1.** Redes distintas con una VPN o un router que enruta | La ruta de ida y de vuelta (o la VPN) y que el 443 del central sea alcanzable | Dos redes y un router; sin la ruta, `confiar-central` falla en el paso 2 |
+| **B2.** Un router que traduce direcciones (DNAT) y filtra por origen | Un reenvío de un puerto del router (p. ej. el 8443) al 443 del central, y el filtro que deja pasar solo a las sucursales | Con el reenvío, funciona; hacia otro servidor, falla en el paso 3; desde un equipo ajeno el puerto no abre |
+| **C1.** Central público con un certificado de una autoridad pública | Dominio, certificado y llave | Con una raíz de prueba en el almacén del sistema |
+| **C2, C3** | — | Todavía no disponible (IT-1268) |
+
+**Probar el filtro (B2).** Desde un equipo que **no** sea una sucursal, abra una conexión al puerto del router (`bash -c '</dev/tcp/<router>/<puerto>'` con `timeout`): no debe abrir.
+
+## Si cambia la IP del central (§4.1)
+- **La sucursal entra por el nombre:** basta que el DNS (o la línea que dejó `confiar-central --ip-central`) apunte a la IP nueva; repita `confiar-central.sh --archivo … --huella … --nombre <nombre> --ip-central <ip-nueva>` y `--probar`. La autoridad no cambia.
+- **La sucursal entra por IP (`--ip`):** la autoridad y el certificado solo admiten la IP con que se instaló y el instalador se niega a repetir con otra. Hay que reinstalar el central con la IP nueva (autoridad nueva), entregar la **huella nueva por otro medio** y repetir `confiar-central` en cada sucursal. **Asigne al central una IP fija o reservada** para no llegar aquí.
+
+## El portal en las PC
+Quien administre desde una PC debe confiar en la autoridad de ese equipo: copie **solo** el certificado público y corra `sudo ./confiar-pc.sh autoridad-central.crt --huella <huella>` (del paquete de la sucursal; siempre con `--huella`, solo en las PC que lo administran). Firefox usa su propio almacén de certificados: impórtela allí aparte.

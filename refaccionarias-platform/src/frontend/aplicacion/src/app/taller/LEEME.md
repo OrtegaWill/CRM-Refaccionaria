@@ -1,6 +1,6 @@
 # Taller (TAL) — pantallas (IT-389, IT-410, IT-534)
 
-Detrás de la bandera `taller` (**apagada** en `entorno.ts` y `entorno.desarrollo.ts`). Contrato: SPEC-TAL-001 §6.1; servidor
+Detrás de la bandera `taller` (**encendida** en `entorno.ts` y `entorno.desarrollo.ts` desde IT-1123, DEC-336; `banderas.json` puede apagarla). Contrato: SPEC-TAL-001 §6.1; servidor
 (OC-06 a OC-08) ya está en `main`: IT-410 confrontó el contrato supuesto con el real; las pruebas siguen usando peticiones simuladas.
 
 ## Rutas (`/taller`, `SeccionConSubsecciones`)
@@ -31,6 +31,7 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - La lista vigente la decide el servidor (la propia del tipo o la general, activas y de ingreso); la pantalla usa la misma regla y solo los puntos activos (`recepcion-datos.ts`). Sin puntos activos no hay paso ni `listaId`.
 - `fechaPrometida` viaja como instante ISO (mediodía local del día escrito); el servidor no acepta «AAAA-MM-DD» suelto.
 - Título del borrador: 200 caracteres como máximo.
+- Aviso «Falta configurar para operar el taller» (IT-1361, `falta-configurar-taller.ts`): en el tablero, con `tal.orden.consultar_todas` y `core.parametro.editar`, avisa si falta `tal.presupuesto_vigencia_dias` o `tal.concepto_mano_obra_libre` (`valorEfectivo === ''`) y enlaza a Administración > Parámetros. Se revisa con cada lectura del tablero; sin el permiso de parámetros no se pregunta y si la lectura falla no se avisa. No bloquea: el 422 del servidor sigue mandando.
 
 ## Diagnóstico, presupuesto y autorización (IT-534, OC-23; SPEC-TAL-002)
 
@@ -40,7 +41,8 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - Toda escritura usa `EnvioDeOrden`: sin respuesta se congela y se repite igual. Las pestañas visitadas no se desmontan para no perderlo; la ruta confirma antes de salir.
 - En teléfono, presupuesto y autorización son de lectura (`.solo-escritorio`); diagnóstico funciona completo.
 - Trampas: `PUT` de línea reemplaza la línea entera (se reenvían almacén y técnico). Al editar, el descuento a mano se precarga de `descuentoManual` (IT-540), no del descuento aplicado, que puede ser otro mayor.
-- Pendiente: búsqueda por vehículo (AUT), técnico y almacén por línea.
+- Búsqueda por vehículo (IT-1120, `busqueda-por-vehiculo.ts`): «Buscar por vehículo» en refacciones, con `obtenerVehiculoDeUnidad` y `partesDeConfiguracion` de AUT; solo existe con bandera `aut`, módulo `aut` en la PC, `cat.producto.consultar` y `ter.unidad.administrar`, y vehículo en la unidad (404 = sin opción). La compatibilidad por línea (`aplica`/`verificar`/`sin_aplicacion`) se muestra como texto y no impide nada.
+- Técnico y almacén por línea (IT-1121, `linea-formulario.ts`): «Técnico» con `tal.asignacion.administrar` (`GET /tal/tecnicos?activo=true`; el Asesor no lo ve, Q-1121-a) y «Almacén» con `inv.existencia.consultar` y módulo `inv`, solo en refacciones con existencias (por vehículo se pregunta a CAT). Sin elegir, el almacén lo pone el servidor; sin selector se reenvía lo que la línea tenía.
 
 ## Surtido, devolución, refacciones y cancelar (IT-552, OC-24; SPEC-TAL-003 y 004)
 

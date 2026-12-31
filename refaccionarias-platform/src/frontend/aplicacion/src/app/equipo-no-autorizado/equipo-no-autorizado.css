@@ -1,0 +1,35 @@
+.pantalla {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: var(--space-4);
+}
+
+.contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: var(--panel-width);
+}
+
+.titulo {
+  margin: 0;
+  font: var(--text-title);
+}
+
+.acciones {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.compacto {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-4) var(--space-4) 0;
+}
+
+.compacto > ui-aviso {
+  width: 100%;
+  max-width: var(--panel-width);
+}

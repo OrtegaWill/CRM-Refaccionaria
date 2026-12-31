@@ -57,10 +57,10 @@ const ESTADOS: OpcionSelector[] = [
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para ver los conteos"
+      tituloSinPermiso="No tiene permiso para ver los conteos"
       [revision]="revision()"
       tituloVacio="Todavía no hay conteos"
-      descripcionVacio="Abre un conteo para comparar el inventario físico contra el del sistema."
+      descripcionVacio="Abra un conteo para comparar el inventario físico contra el del sistema."
       elementos="conteos"
       (activar)="abrirFicha($event)"
     >

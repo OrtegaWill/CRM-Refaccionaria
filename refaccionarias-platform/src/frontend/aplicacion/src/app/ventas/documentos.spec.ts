@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
-import { SuperposicionServicio } from '@ui';
+import { DATOS_SUPERPOSICION, RefSuperposicion, SuperposicionServicio } from '@ui';
 import type { HttpTestingController } from '@angular/common/http/testing';
 import { anotarOperacionDeDinero } from '@nucleo/ventas';
 import { violacionesAxe } from '@ui/pruebas/axe';
@@ -18,7 +18,7 @@ import {
 } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { POS, VEN, pulsar as teclear } from '../../pruebas/ven';
-import { Documentos } from './documentos';
+import { DocumentoDetalle, Documentos } from './documentos';
 import { EnEspera } from './en-espera';
 import { ReembolsosPorVer } from './reembolsos-por-ver';
 
@@ -116,7 +116,7 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
     expect(m.el.querySelector('ui-campo .error')).toBeNull();
     escribir(desde, '2026-02-31');
     await asentar(m.f);
-    expect(m.el.textContent).toContain('Escribe una fecha real como AAAA-MM-DD');
+    expect(m.el.textContent).toContain('Escriba una fecha real como AAAA-MM-DD');
     escribir(desde, '2026-12-20');
     escribir(hasta, '2026-12-19');
     await asentar(m.f);
@@ -446,8 +446,57 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
     f.detectChanges();
     await asentar(f);
     expect((f.nativeElement as HTMLElement).textContent).toContain(
-      'No tienes permiso para consultar las ventas',
+      'No tiene permiso para consultar las ventas',
     );
+  });
+});
+
+describe('AC-VEN-T10: el detalle de una venta ajena sin permiso (DEC-351)', () => {
+  afterEach(() => limpiar());
+
+  const RUTA = `${VEN}/documentos/doc-1`;
+  const DENEGADO = { codigo: 'core.permiso.denegado' };
+  const PROHIBIDO = { status: 403, statusText: 'Forbidden' };
+  const SIN_PERMISO = 'No tiene permiso para realizar esta acción.';
+
+  async function abrir() {
+    const ctl = configurar([], { banderas: { venPos: true, devoluciones: true } }, [
+      { provide: DATOS_SUPERPOSICION, useValue: { id: 'doc-1' } },
+      { provide: RefSuperposicion, useValue: { cerrar: () => undefined } },
+    ]);
+    await conSesion(
+      ctl,
+      permisos('ven.venta.crear', 'ven.devolucion.registrar', 'ven.venta.cancelar'),
+    );
+    const f = TestBed.createComponent(DocumentoDetalle);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const responder = async (cuerpo: object, estado?: { status: number; statusText: string }) => {
+      ctl.expectOne(RUTA).flush(cuerpo, estado);
+      await asentar(f);
+    };
+    const acciones = () => el.querySelectorAll('[data-devolver], [data-cancelar]').length;
+    const error = () => el.querySelector('[data-error-detalle]')?.textContent ?? '';
+    return { f, el, responder, acciones, error };
+  }
+
+  it('AC-VEN-T10: con 403 al abrir se ve el mensaje de permiso y no hay devolver ni cancelar', async () => {
+    const m = await abrir();
+    await m.responder(DENEGADO, PROHIBIDO);
+    expect(m.error()).toContain(SIN_PERMISO);
+    expect(m.acciones()).toBe(0);
+    expect(m.el.querySelector('[data-folio]')).toBeNull();
+  });
+
+  it('AC-VEN-T10: si al recargar llega 403, se retira la venta ya mostrada y sus acciones', async () => {
+    const m = await abrir();
+    await m.responder(DETALLE);
+    expect(m.acciones()).toBe(2);
+    void (m.f.componentInstance as unknown as { cargar(): Promise<void> }).cargar();
+    await m.responder(DENEGADO, PROHIBIDO);
+    expect(m.error()).toContain(SIN_PERMISO);
+    expect(m.acciones()).toBe(0);
+    expect(m.el.querySelector('[data-folio]')).toBeNull();
   });
 });
 

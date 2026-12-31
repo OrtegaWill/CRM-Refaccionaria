@@ -50,6 +50,8 @@ export interface LineaDeOrden {
     readonly porSurtir: number;
   };
   readonly estado: string;
+  /** Solo la dice el servidor (AUT y vehículo en la unidad); informa, no impide. */
+  readonly compatibilidad?: 'aplica' | 'verificar' | 'sin_aplicacion' | null;
   readonly almacenId: string | null;
   readonly existencia?: { readonly disponible: number };
   readonly precioLista?: number;

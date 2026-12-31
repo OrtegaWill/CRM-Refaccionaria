@@ -135,6 +135,7 @@ describe('DispositivosServicio (IT-017, SPEC-SYN-001 §5)', () => {
     const casos: [string, number, string][] = [
       ['syn.dispositivo.nombre_repetido', 422, MENSAJE_NOMBRE_REPETIDO],
       ['syn.dispositivo.tipo_no_valido', 422, MENSAJE_TIPO_NO_VALIDO],
+      ['syn.dispositivo.tipo_fijo', 422, 'El tipo de una PC ya autorizada no se puede cambiar.'],
       ['syn.dispositivo.transicion_invalida', 409, MENSAJE_TRANSICION_DE_PC],
     ];
     for (const [codigo, status, mensaje] of casos) {

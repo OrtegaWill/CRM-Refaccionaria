@@ -1,0 +1,97 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Administración
+Usuarios
+Autorizaciones
+Bitácora
+Módulos
+Más opciones
+Módulos
+CORE
+core
+Habilitado
+Obligatorio
+Sin dependencias
+SYN
+syn
+Habilitado
+Obligatorio
+Requiere: CORE
+AUT
+aut
+Habilitado
+Requiere: CAT, TER
+Deshabilitar
+CAT
+cat
+Habilitado
+Requiere: CORE
+Deshabilitar
+COM
+com
+Habilitado
+Requiere: TER, INV
+Deshabilitar
+CRM
+crm
+Habilitado
+Requiere: TER
+Deshabilitar
+FIN
+fin
+Habilitado
+Requiere: TER
+Deshabilitar
+FIS
+fis
+Habilitado
+Requiere: VEN
+Deshabilitar
+INV
+inv
+Habilitado
+Requiere: CAT
+Deshabilitar
+POS
+pos
+Habilitado
+Requiere: VEN
+Deshabilitar
+REP
+rep
+Habilitado
+Requiere: CORE
+Deshabilitar
+TAL
+tal
+Habilitado
+Requiere: TER, CAT, VEN
+Deshabilitar
+TER
+ter
+Habilitado
+Requiere: CORE, CAT
+Deshabilitar
+VEN
+ven
+Habilitado
+Requiere: TER, CAT
+Deshabilitar
+Ctrl K Comandos

@@ -104,6 +104,10 @@ export class TableroDeInicio {
   protected readonly saludo = signal(saludo(undefined));
   protected readonly lugar = signal('');
   protected readonly cargando = signal(true);
+  /** IT-1357: detrás del cuadro «Cambie su contraseña» no se pide nada, así que no se dice «Revisando…». */
+  protected readonly revisando = computed(
+    () => this.cargando() && !this.sesion.debeCambiarContrasena(),
+  );
   private readonly indicadoresSueltos = signal<Readonly<Record<string, Indicador>>>({});
   private readonly atencionSuelta = signal<Readonly<Record<string, Atencion>>>({});
 
@@ -190,7 +194,7 @@ export class TableroDeInicio {
     const n = numero(r.valor.totales['documentos']);
     this.indicador({
       id: 'vendido',
-      titulo: todas ? 'Vendido hoy' : 'Tus ventas de hoy',
+      titulo: todas ? 'Vendido hoy' : 'Sus ventas de hoy',
       cifra: formatearImporte(numero(r.valor.totales['ventaNeta']), r.valor.moneda),
       nota: plural(n, 'venta', 'ventas'),
       ruta: '/ventas/documentos',
@@ -261,7 +265,7 @@ export class TableroDeInicio {
       this.atender({
         id: 'entregar',
         titulo: plural(listas, 'unidad lista para entregar', 'unidades listas para entregar'),
-        texto: 'Avisa al cliente para que pase por ella.',
+        texto: 'Avise al cliente para que pase por ella.',
         boton: 'Ver taller',
         ruta,
       });
@@ -291,7 +295,7 @@ export class TableroDeInicio {
       this.atender({
         id: 'agotarse',
         titulo: plural(n, 'producto por agotarse', 'productos por agotarse'),
-        texto: compras ? 'Revisa la sugerencia de compra.' : 'Revisa el reporte para resurtir.',
+        texto: compras ? 'Revise la sugerencia de compra.' : 'Revise el reporte para resurtir.',
         boton: compras ? 'Ver sugerencia' : 'Ver reporte',
         ruta: compras ? '/compras/sugerencia' : '/reportes/por-agotarse',
       });
@@ -308,8 +312,8 @@ export class TableroDeInicio {
     if (t.deDiaAnterior)
       this.atender({
         id: 'turno',
-        titulo: `Tu turno de ${t.caja.nombre} es de otro día`,
-        texto: 'Haz el corte para poder cobrar.',
+        titulo: `Su turno de ${t.caja.nombre} es de otro día`,
+        texto: 'Haga el corte para poder cobrar.',
         boton: 'Ir a Caja',
         ruta: '/caja/turno',
       });
@@ -327,7 +331,7 @@ export class TableroDeInicio {
         'cotización vence hoy o mañana',
         'cotizaciones vencen hoy o mañana',
       ),
-      texto: 'Llama al cliente o conviértelas en venta.',
+      texto: 'Llame al cliente o conviértalas en venta.',
       boton: 'Ver cotizaciones',
       ruta: '/ventas/cotizaciones',
     });

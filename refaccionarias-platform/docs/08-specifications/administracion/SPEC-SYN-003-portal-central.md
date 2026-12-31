@@ -11,7 +11,7 @@
 
 ## 1. Objetivo
 
-Que el dueño vea y administre todas sus sucursales desde cualquier lugar, con datos que dicen qué tan recientes son, y que el proveedor de la plataforma administre a sus clientes. Es **lo único del producto que está en internet**, y se diseña como tal.
+Que el dueño vea y administre todas sus sucursales desde cualquier lugar, con datos que dicen qué tan recientes son, y que el proveedor de la plataforma administre a sus clientes. Es **lo único del producto pensado para atender desde cualquier dirección de internet**, y se diseña como tal aunque el central esté en red local; una sucursal en servidor público también está en internet, pero su aplicación y su API solo atienden a las IP o rangos permitidos (DEC-342).
 
 ## 2. Alcance
 
@@ -178,14 +178,14 @@ Las fórmulas son las de SPEC-REP-001 §5: el portal **no inventa otra definici�
 | **Al día** | Llamó hace poco y no hay atraso | — |
 | **Sin conexión** | No llama desde hace más de `syn.monitoreo.minutos_sin_conexion` | Revisar internet o el servidor. La sucursal puede estar vendiendo con normalidad |
 | **Atrasada** | Llama, pero lo aplicado va detrás de lo generado más de lo permitido | Esperar o revisar la velocidad |
-| **Con error** | Hueco, operación en revisión, versión rechazada, reloj mal o servidor duplicado | Abrir el detalle |
+| **Con error** | Hueco, operación en revisión, versión rechazada, reloj mal, servidor duplicado o alerta de conciliación (SPEC-SYN-002 §8.10, SC-039) | Abrir el detalle |
 | **Actualización necesaria** | Su aplicación ya no alcanza la versión mínima | Actualizar con el instalador |
 
 Se ven además: versión, pendientes, espacio en disco, último respaldo correcto, desfase del reloj, versiones activas y PCs. El aviso fuera del portal (correo u otro canal) es la duda N4.
 
 ## 8. Seguridad
 
-Aquí no hay red local que proteja. Cada punto de esta sección es requisito, no recomendación.
+El portal no se fía de la red: con el central en un servidor público no hay red local que lo proteja y, con el central en red local, esa red no sustituye ningún control (DEC-342). Cada punto de esta sección es requisito, no recomendación.
 
 ### 8.1 Contraseña
 - Distinta de la de mostrador y con sus propias reglas: larga, sin caracteres obligatorios, comparada con una lista local de contraseñas filtradas y sin cambio forzado por calendario. El mínimo es parámetro (valor de prueba: 12). La regla de 4 a 8 de DEC-085 **no aplica** aquí (DEC-086).
@@ -223,8 +223,8 @@ Aquí no hay red local que proteja. Cada punto de esta sección es requisito, no
 - Solo inserta, como `core_bitacora`. La copia diaria sale del servidor: quien entre a él no puede borrar su rastro.
 
 ### 8.7 Servidor
-- Puertos públicos: solo 80 (redirige) y 443. La administración, por SSH con llave y desde orígenes permitidos. **MySQL escucha solo dentro del equipo.**
-- Un proxy inverso termina TLS, con renovación automática del certificado y alerta antes de que venza. La aplicación corre con un usuario sin privilegios y con límites de memoria.
+- Puertos públicos: solo 80 (redirige) y 443. En red local, solo 443 (DEC-342). La administración, por SSH con llave y desde orígenes permitidos. **MySQL escucha solo dentro del equipo.**
+- Un proxy inverso termina TLS, con renovación automática del certificado (en un servidor público la hace el proxy; en red local, una tarea diaria, DEC-342) y alerta antes de que venza. La aplicación corre con un usuario sin privilegios y con límites de memoria.
 - Encabezados estrictos: transporte seguro, política de contenido sin scripts en línea ni de otros dominios, sin incrustar en otros sitios y sin referencias externas.
 - La cuenta de base de datos de la aplicación no puede cambiar el esquema ni borrar en las tablas de solo inserción.
 - Actualizaciones de seguridad del sistema automáticas. Análisis de dependencias en cada integración (ya existe).
@@ -314,6 +314,7 @@ Además: prueba de carga con el volumen de NFR-ESC-02 en varias sucursales, acce
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto (Ortega) | 2026-12-02 | Aprobada, DEC-140 |
+| Dueño del producto (Ortega) | 2026-12-29 | Enmienda DEC-342 (§8.7, puertos en red local) |
 | Coordinador (delegación DEC-265) | 2026-12-15 | Enmienda DEC-282/DEC-284 (por delegación DEC-265) y DEC-280/DEC-281/DEC-283 (PCs desde el portal) |
 
 **Otros datos pendientes (solo Ortega, sin valor inventado):** las llaves de firma de versiones (la privada del central y la pública de confianza de cada sucursal; sin la pública, la sucursal rechaza toda versión) y si la oficina podrá poner precios de sucursal (cambiaría DV2-10).

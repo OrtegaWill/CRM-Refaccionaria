@@ -81,7 +81,7 @@ describe('Clasificaciones (IT-024; SPEC-CAT-001 §5.1)', () => {
     await abrirCategoria(m, 'Nueva categoría');
     boton(panel(), 'Crear categoría')?.click();
     await asentar(m.f);
-    expect(panel().textContent).toContain('Escribe la clave');
+    expect(panel().textContent).toContain('Escriba la clave');
     m.ctl.expectNone(C);
     escribir(campoPorEtiqueta(panel(), 'Clave'), 'C2');
     escribir(campoPorEtiqueta(panel(), 'Nombre'), 'Subcategoría');

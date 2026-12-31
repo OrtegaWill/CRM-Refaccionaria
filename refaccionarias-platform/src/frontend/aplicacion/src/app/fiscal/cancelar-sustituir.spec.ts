@@ -365,7 +365,7 @@ describe('Un consolidado de varias ventas no ofrece «Corregir y sustituir» (IT
     await montar(DOS_VENTAS);
     expect(q('[data-abrir-sustituir]')).toBeNull();
     expect(q('[data-abrir-cancelar]')).not.toBeNull();
-    expect(texto('[data-consolidado-sin-sustituir]')).toContain('cancélalo y vuelve a facturar');
+    expect(texto('[data-consolidado-sin-sustituir]')).toContain('cancélelo y vuelva a facturar');
     expect(await violacionesAxe(capa())).toEqual([]);
   });
 

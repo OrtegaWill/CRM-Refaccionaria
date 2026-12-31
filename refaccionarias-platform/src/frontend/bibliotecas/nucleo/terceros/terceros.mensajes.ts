@@ -1,8 +1,8 @@
 /** Textos de los errores de TER por código (SPEC-TER-001 §5.1). */
 export const MENSAJES_TER: Readonly<Record<string, string>> = {
-  'ter.tercero.posible_duplicado': 'Ya hay una ficha parecida. Revisa las coincidencias.',
+  'ter.tercero.posible_duplicado': 'Ya hay una ficha parecida. Revise las coincidencias.',
   'ter.tercero.identificador_fiscal_repetido':
-    'Ya existe un tercero con ese identificador fiscal. Usa la ficha existente.',
+    'Ya existe un tercero con ese identificador fiscal. Use la ficha existente.',
   'ter.tercero.clasificacion_no_valida': 'La clasificación elegida no existe o está inactiva.',
   'ter.tercero.rol_no_valido': 'Ese rol no es válido para este tercero.',
   'ter.tercero.transicion_invalida':
@@ -13,7 +13,7 @@ export const MENSAJES_TER: Readonly<Record<string, string>> = {
     'El identificador fiscal y el tipo de persona del público en general no se editan.',
   'ter.tercero.publico_general_protegido': 'El público en general no se puede inactivar.',
   'ter.tercero.publico_general_no_bloqueable': 'El público en general no se puede bloquear.',
-  'ter.tercero.motivo_requerido': 'Escribe el motivo.',
+  'ter.tercero.motivo_requerido': 'Escriba el motivo.',
   'ter.contacto.sin_medio': 'El contacto necesita al menos un teléfono o un correo.',
   'ter.direccion.tipo_no_valido': 'El tipo de dirección no es válido.',
   'ter.condicion.rol_no_asignado': 'Ese bloque de condiciones no corresponde a un rol del tercero.',
@@ -33,17 +33,17 @@ export const MENSAJES_TER: Readonly<Record<string, string>> = {
   'ter.unidad.mismo_propietario': 'Ese cliente ya es el propietario.',
   'ter.unidad.en_baja': 'La unidad está dada de baja.',
   'ter.importacion.archivo_no_valido':
-    'El archivo no es válido: revisa que tenga datos, sea CSV y use las columnas de la plantilla.',
+    'El archivo no es válido: revise que tenga datos, sea CSV y use las columnas de la plantilla.',
   'ter.importacion.archivo_demasiado_grande':
-    'El archivo supera el máximo de 50,000 filas o 5 MB. Divídelo en varias cargas.',
+    'El archivo supera el máximo de 50,000 filas o 5 MB. Divídalo en varias cargas.',
   'ter.importacion.simulacion_requerida':
-    'Antes de aplicar hay que simular este archivo. Simula de nuevo.',
+    'Antes de aplicar hay que simular este archivo. Simule de nuevo.',
   'ter.importacion.simulacion_obsoleta':
-    'El archivo ya no es el que se simuló. Simula de nuevo antes de aplicar.',
+    'El archivo ya no es el que se simuló. Simule de nuevo antes de aplicar.',
   'ter.importacion.con_errores': 'El archivo tiene errores: no se aplicó nada.',
-  'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',
+  'core.datos_invalidos': 'Revise los datos: alguno no es válido.',
   'ter.importacion.coincidencia_ambigua':
-    'La fila coincide con más de una ficha o dirección. Corrige el archivo para que identifique una sola.',
+    'La fila coincide con más de una ficha o dirección. Corrija el archivo para que identifique una sola.',
   'ter.importacion.ficha_incompleta':
     'La ficha queda incompleta: falta confirmar el tipo de persona.',
   'ter.importacion.fila_repetida': 'La clave ya viene en otra fila del archivo.',

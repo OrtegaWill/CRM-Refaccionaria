@@ -20,15 +20,18 @@ import { NotificacionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
+  asentar,
   conSesion,
   configurar,
   limpiar,
   respuestaDeInicio,
   responderPermisos,
 } from '../../pruebas/aplicacion';
+import { conBanderas } from '../banderas-instalacion';
 import { Cascaron } from './cascaron';
 import { SECCIONES } from './menu';
 import { routes } from '../app.routes';
+import { Inicio } from '../inicio/inicio';
 
 @Component({ template: '<label for="cap">Observaciones</label><input id="cap" />' })
 class Captura {}
@@ -188,6 +191,8 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       ['core.usuario.administrar', ['Administración']],
       // IT-711: quien solo tiene la versión en espera ve Administración (sin bandera).
       ['syn.version.confirmar', ['Administración']],
+      // IT-1324 (AC-15): quien solo pide la firma del salto de folios ve Administración.
+      ['syn.salto_folios.solicitar', ['Administración']],
     ];
     for (const [nombre, secciones] of correspondencias) {
       it(`el permiso ${nombre} muestra solo ${secciones.join(' y ')}`, async () => {
@@ -205,6 +210,33 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       expect(enlaces(el)).toEqual(['Taller']);
     });
 
+    it('AC-1123-2: compilado encendido y `banderas.json` que apaga `taller`: sin Taller en el menú', async () => {
+      const efectivo = conBanderas(
+        { urlApi: API, tokenTerminal: null, banderas: { taller: true } },
+        { banderas: { taller: false } },
+      );
+      expect(efectivo.banderas?.taller).toBe(false);
+      const { el } = await montar([permiso('tal.orden.crear')], { banderas: efectivo.banderas });
+      expect(enlaces(el)).toEqual([]);
+    });
+
+    it('AC-1123-3: una PC de mostrador no ve Taller aunque el usuario tenga permisos `tal.*`', async () => {
+      const ctl = configurar([{ path: '**', component: Captura }], { banderas: { taller: true } });
+      const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
+      ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+      await p;
+      ctl.expectOne(`${API}/core/sesiones/permisos`).flush({
+        permisos: [permiso('tal.orden.consultar'), permiso('ter.cliente.consultar')],
+        // Los de «mostrador» (DEC-095): sin `tal`.
+        modulosDeLaPc: ['aut', 'cat', 'crm', 'fis', 'inv', 'rep', 'ter', 'ven'],
+      });
+      await Promise.resolve();
+      const f = TestBed.createComponent(Cascaron);
+      f.detectChanges();
+      expect(enlaces(f.nativeElement)).toEqual(['Clientes']);
+      ctl.expectNone((r) => r.url.startsWith(`${API}/tal`));
+    });
+
     it('un permiso que no es de un módulo conocido, o que solo se le parece, no abre nada', async () => {
       const { el } = await montar([permiso('venta.x'), permiso('xcore.y'), permiso('core')]);
       expect(enlaces(el)).toEqual([]);
@@ -215,7 +247,7 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       expect(enlaces(el)).toEqual([]);
       expect(el.querySelectorAll('nav [data-sin-secciones]')).toHaveLength(1);
       expect(vacio(el)?.textContent?.trim()).toBe(
-        'Todavía no hay secciones disponibles para tu usuario',
+        'Todavía no hay secciones disponibles para su usuario',
       );
     });
 
@@ -503,7 +535,7 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       await tick();
       const entrada = dialogo()!.querySelector('input') as HTMLInputElement;
       const etiqueta = dialogo()!.querySelector(`label[for="${entrada.id}"]`);
-      expect(etiqueta?.textContent).toContain('Escribe el nombre de un comando');
+      expect(etiqueta?.textContent).toContain('Escriba el nombre de un comando');
     });
 
     it('axe: el cascarón y la paleta abierta, sin violaciones', async () => {
@@ -650,7 +682,7 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       const sesion = TestBed.inject(SesionServicio);
       expect(sesion.estado()).toBe('reautenticacion');
       const pantalla = el.querySelector('app-pantalla-bloqueo [role="dialog"]')!;
-      expect(pantalla.textContent).toContain('Tu sesión terminó');
+      expect(pantalla.textContent).toContain('Su sesión terminó');
       expect(pantalla.getAttribute('aria-modal')).toBe('true');
       expect(document.activeElement).toBe(pantalla.querySelector('input'));
       for (const zona of ['header', 'nav', 'main', 'footer']) {
@@ -719,7 +751,7 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       sesion.vencer();
       f.detectChanges();
       expect(el.querySelector('app-pantalla-bloqueo')).toBe(antes);
-      expect(antes?.textContent).toContain('Tu sesión terminó');
+      expect(antes?.textContent).toContain('Su sesión terminó');
     });
 
     it('axe: la pantalla de reautenticación, sin violaciones', async () => {
@@ -979,7 +1011,7 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       const { el } = await conCambio();
       const pantalla = el.querySelector('app-cambio-contrasena [role="dialog"]')!;
       expect(pantalla.getAttribute('aria-modal')).toBe('true');
-      expect(pantalla.textContent).toContain('Cambia tu contraseña');
+      expect(pantalla.textContent).toContain('Cambie su contraseña');
       for (const zona of ['header', 'nav', 'main', 'footer']) {
         expect(el.querySelector(zona)?.hasAttribute('inert'), zona).toBe(true);
       }
@@ -998,11 +1030,11 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       enviar(el, '', 'abcd');
       await tick();
       f.detectChanges();
-      expect(texto()).toContain('Escribe tu contraseña actual');
+      expect(texto()).toContain('Escriba su contraseña actual');
       enviar(el, 'provisional', '');
       await tick();
       f.detectChanges();
-      expect(texto()).toContain('Escribe la contraseña nueva');
+      expect(texto()).toContain('Escriba la contraseña nueva');
       enviar(el, 'provisional', 'abcd', 'abce');
       await tick();
       f.detectChanges();
@@ -1019,7 +1051,7 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
     it('la pantalla muestra la guía de la política: de 4 a 8, sin el nombre de acceso y no común', async () => {
       const { el } = await conCambio();
       expect(el.querySelector('app-cambio-contrasena')?.textContent).toMatch(
-        /De 4 a 8 caracteres, sin tu nombre de acceso/,
+        /De 4 a 8 caracteres, sin su nombre de acceso/,
       );
     });
 
@@ -1069,6 +1101,72 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
         .flush({ codigo: 'x' }, { status: 404, statusText: 'x' });
       ctl.expectOne(`${API}/core/instalacion`).flush({ tipo: 'productiva', catalogos: 'cargados' });
       ctl.expectNone(() => true);
+    });
+
+    it('IT-1336, AC-1336-2, 3 y 5: con el cambio pendiente el fondo no dice «Cargando»; al cambiarla, el tablero y «Mis pendientes» cargan sin recargar', async () => {
+      const ctl = configurar([{ path: '', pathMatch: 'full', component: Inicio }], {
+        banderas: { crm: true },
+      });
+      const sesion = TestBed.inject(SesionServicio);
+      const p = sesion.iniciar('ana', 'provisional');
+      ctl
+        .expectOne(`${API}/core/sesiones`)
+        .flush({ ...respuestaDeInicio(), debeCambiarContrasena: true });
+      await p;
+      responderPermisos(
+        ctl,
+        ['ter.tercero.consultar', 'crm.actividad.registrar'].map((permiso) => ({
+          permiso,
+          limite: null,
+        })),
+      );
+      const f = TestBed.createComponent(Cascaron);
+      f.detectChanges();
+      await asentar(f);
+      await TestBed.inject(Router).navigateByUrl('/');
+      await asentar(f);
+      const el = f.nativeElement as HTMLElement;
+      expect(el.querySelector('app-cambio-contrasena [role="dialog"]')).not.toBeNull();
+      expect(el.querySelector('app-tablero-de-inicio')).not.toBeNull();
+      expect(el.textContent).not.toContain('Cargando pendientes…');
+      expect(el.querySelector('main [data-cargando]')).toBeNull();
+      expect(el.querySelector('main [aria-busy="true"]')).toBeNull();
+      ctl.expectNone((r) => r.url.includes('/crm') || r.url.endsWith('/core/sesiones/contexto'));
+      const cambio = sesion.cambiarContrasena('provisional', 'abcd');
+      ctl
+        .expectOne(`${API}/core/sesiones/contrasena`)
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await cambio;
+      await asentar(f);
+      // El contexto lo piden el cascarón y el tablero; los pendientes, el sondeo y «Mis pendientes».
+      for (const q of ctl.match(`${API}/core/sesiones/contexto`))
+        q.flush({
+          empresa: { nombre: 'Empresa' },
+          sucursal: { nombre: 'Matriz', zonaHoraria: 'America/Mexico_City' },
+        });
+      const pend = ctl.match(`${API}/crm/pendientes`);
+      expect(pend.length).toBeGreaterThan(0);
+      expect(pend.length).toBeLessThanOrEqual(2);
+      for (const q of pend)
+        q.flush({
+          fecha: '2026-12-30',
+          vencidas: 2,
+          paraHoy: 1,
+          porVencer: 0,
+          primeras: [],
+          documentos: [],
+        });
+      await asentar(f);
+      ctl.expectOne(`${API}/core/instalacion`).flush({ tipo: 'productiva', catalogos: 'cargados' });
+      await asentar(f);
+      ctl.expectNone(() => true);
+
+      await asentar(f);
+      expect(el.querySelector('app-cambio-contrasena')).toBeNull();
+      expect(el.querySelector('[data-vencidas]')?.textContent).toBe('2');
+      expect(el.textContent).not.toContain('Cargando pendientes…');
+      expect(el.textContent).not.toContain('Revisando…');
+      expect(TestBed.inject(NotificacionServicio).actual()).toBeNull();
     });
 
     const casos422 = [

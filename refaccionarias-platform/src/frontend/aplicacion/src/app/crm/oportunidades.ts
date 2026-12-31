@@ -77,7 +77,7 @@ type Filtro = EstadoDeOportunidad | 'todas';
       }
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para ver las oportunidades">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para ver las oportunidades">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {

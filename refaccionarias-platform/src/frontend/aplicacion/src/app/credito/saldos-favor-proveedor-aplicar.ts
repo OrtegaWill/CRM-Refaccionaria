@@ -62,7 +62,7 @@ export function documentosAplicables(
       }
       @if (porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
-          No sabemos si la aplicación quedó registrada. Reintenta: se vuelve a enviar exactamente lo
+          No sabemos si la aplicación quedó registrada. Reintente: se vuelve a enviar exactamente lo
           mismo.
           <button
             uiBoton
@@ -92,7 +92,7 @@ export function documentosAplicables(
       }
       <ui-selector
         etiqueta="Documento por pagar"
-        marcador="Elige un documento abierto"
+        marcador="Elija un documento abierto"
         [opciones]="opciones()"
         [error]="errorDocumento()"
         [deshabilitado]="bloqueado()"
@@ -161,7 +161,7 @@ export class SaldoFavorProveedorAplicar {
       confirmar(this.superposicion, {
         titulo: 'Aplicación sin confirmar',
         mensaje:
-          'La aplicación pudo quedar registrada. Si cierras, revisa las aplicaciones del saldo a favor antes de repetirla. ¿Cerrar de todos modos?',
+          'La aplicación pudo quedar registrada. Si cierra, revise las aplicaciones del saldo a favor antes de repetirla. ¿Cerrar de todos modos?',
         textoConfirmar: 'Cerrar sin confirmar',
         destructiva: true,
       }),
@@ -171,7 +171,7 @@ export class SaldoFavorProveedorAplicar {
         ? true
         : confirmar(this.superposicion, {
             titulo: 'Descartar la aplicación',
-            mensaje: 'Capturaste datos que no se han guardado. ¿Descartarlos?',
+            mensaje: 'Usted capturó datos que no se han guardado. ¿Descartarlos?',
             textoConfirmar: 'Descartar',
             destructiva: true,
           }),
@@ -216,7 +216,7 @@ export class SaldoFavorProveedorAplicar {
     this.error.set(null);
     this.saldoDelError.set(null);
     const documento = this.documentoId();
-    this.errorDocumento.set(documento ? null : 'Elige el documento por pagar.');
+    this.errorDocumento.set(documento ? null : 'Elija el documento por pagar.');
     const texto = this.importeTexto();
     const importe = leerImporte(texto);
     const valido = importe !== null && esMayor(importe, 0);
@@ -225,7 +225,7 @@ export class SaldoFavorProveedorAplicar {
         ? null
         : texto.includes(',')
           ? MENSAJE_COMA
-          : 'Escribe el importe en pesos, mayor que cero, con punto decimal.',
+          : 'Escriba el importe en pesos, mayor que cero, con punto decimal.',
     );
     if (!documento || !valido) return null;
     return {
@@ -297,10 +297,10 @@ export class SaldoFavorProveedorAplicar {
     if (this.sesion.usuario() !== this.usuario) return;
     this.notificaciones.mostrar(
       destino === 'aplicado'
-        ? 'La aplicación que cerraste sí quedó registrada.'
+        ? 'La aplicación que usted cerró sí quedó registrada.'
         : destino === 'no-aplicado'
-          ? 'La aplicación que cerraste no se registró.'
-          : 'No sabemos si la aplicación que cerraste quedó registrada: revisa el saldo a favor.',
+          ? 'La aplicación que usted cerró no se registró.'
+          : 'No sabemos si la aplicación que usted cerró quedó registrada: revise el saldo a favor.',
     );
   }
 }

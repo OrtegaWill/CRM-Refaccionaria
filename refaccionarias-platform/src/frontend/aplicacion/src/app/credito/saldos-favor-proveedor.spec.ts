@@ -128,7 +128,7 @@ describe('Saldos a favor de proveedores: aplicar y revertir (IT-631; SPEC-FIN-00
 
   it('sin fin.cxp.administrar ni consultar no hay lista ni se consulta', async () => {
     const m = await montar(['fin.abono.registrar']);
-    expect(m.el.textContent).toContain('No tienes permiso para ver los saldos a favor');
+    expect(m.el.textContent).toContain('No tiene permiso para ver los saldos a favor');
     m.ctl.expectNone((r) => r.url.startsWith(`${FIN}/saldos-favor-proveedor`));
   });
 
@@ -311,7 +311,7 @@ describe('Saldos a favor de proveedores: aplicar y revertir (IT-631; SPEC-FIN-00
     (dialogo().querySelector('[data-confirmar-reversa]') as HTMLButtonElement).click();
     await m.esperar();
     m.ctl.expectNone(REVERTIR);
-    expect(dialogo().textContent).toContain('Elige el motivo');
+    expect(dialogo().textContent).toContain('Elija el motivo');
     await elegirOpcion(m.esperar, dialogo(), 'Motivo de la reversa', 'Motivo de prueba');
     (dialogo().querySelector('[data-confirmar-reversa]') as HTMLButtonElement).click();
     await m.esperar();

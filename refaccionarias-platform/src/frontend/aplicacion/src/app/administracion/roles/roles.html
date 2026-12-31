@@ -7,7 +7,7 @@
   </header>
 
   @if (sinPermiso()) {
-    <ui-estado-vacio variante="error" titulo="No tienes permiso para administrar roles">
+    <ui-estado-vacio variante="error" titulo="No tiene permiso para administrar roles">
       <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
     </ui-estado-vacio>
   } @else {
@@ -30,7 +30,7 @@
         [claveFila]="claveFila"
         [cargando]="cargando()"
         tituloVacio="Todavía no hay roles"
-        descripcionVacio="Crea el primero o copia uno de los que vienen con la plataforma."
+        descripcionVacio="Cree el primero o copie uno de los que vienen con la plataforma."
         accionVacio="Nuevo rol"
         (accionVacioElegida)="abrir(null)"
         (activar)="abrir($event)"

@@ -122,13 +122,13 @@ export class PrecioFormulario {
     evento.preventDefault();
     if (this.ocupado()) return;
     this.error.set(null);
-    this.errorLista.set(this.listaPrecioId() ? null : 'Elige la lista.');
-    this.errorConcepto.set(this.conceptoId() ? null : 'Elige el concepto.');
+    this.errorLista.set(this.listaPrecioId() ? null : 'Elija la lista.');
+    this.errorConcepto.set(this.conceptoId() ? null : 'Elija el concepto.');
     const importe = aImporte(this.importe());
-    this.errorImporte.set(importe === null ? 'Escribe un importe con hasta dos decimales.' : null);
+    this.errorImporte.set(importe === null ? 'Escriba un importe con hasta dos decimales.' : null);
     const desde =
       this.vigenteDesde().trim() === '' ? undefined : (aFechaIso(this.vigenteDesde()) ?? 'mal');
-    this.errorFecha.set(desde === 'mal' ? 'Usa AAAA-MM-DD o AAAA-MM-DD HH:mm.' : null);
+    this.errorFecha.set(desde === 'mal' ? 'Use AAAA-MM-DD o AAAA-MM-DD HH:mm.' : null);
     if (this.errorLista() || this.errorConcepto() || importe === null || desde === 'mal') return;
     const cuerpo: DatosDePrecio = {
       conceptoId: this.conceptoId() as string,

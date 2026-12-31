@@ -82,11 +82,11 @@ const aEntrada = (e: EntradaDeMovimiento) => ({
 export const movimientosPendientesDe = (usuarioId: string): boolean =>
   diarioDeMovimientos.pendientesDe(usuarioId).length > 0;
 export const AVISO_SIN_DIARIO_DE_MOVIMIENTOS =
-  'No se registró el movimiento: este navegador no puede guardar el diario de movimientos y, si se pierde la respuesta, no se sabría si quedó. Libera espacio de almacenamiento y recarga la página.';
+  'No se registró el movimiento: este navegador no puede guardar el diario de movimientos y, si se pierde la respuesta, no se sabría si quedó. Libere espacio de almacenamiento y recargue la página.';
 const AVISO_SIN_PERMISO_DE_RETIRO =
-  'Un retiro o una salida de caja necesita el permiso de autorizar retiros. Pide a un supervisor o gerente que lo registre, o registra una entrada.';
+  'Un retiro o una salida de caja necesita el permiso de autorizar retiros. Pida a un supervisor o gerente que lo registre, o registre una entrada.';
 const ANTERIOR_NO_REGISTRADO =
-  'Un movimiento anterior sin respuesta no quedó registrado. Si todavía hace falta, captúralo de nuevo.';
+  'Un movimiento anterior sin respuesta no quedó registrado. Si todavía hace falta, captúrelo de nuevo.';
 const NO_EXISTE = {
   ok: false,
   error: { clase: 'no-existe', mensaje: '', recargar: false },
@@ -146,7 +146,7 @@ const SIN_SABER = {
       @switch (op.fase()) {
         @case ('por-confirmar') {
           <ui-aviso tono="advertencia" titulo="No sabemos si se registró" data-por-confirmar>
-            No se recibió respuesta. No lo captures de nuevo.
+            No se recibió respuesta. No lo capture de nuevo.
             <button
               uiBoton
               type="button"
@@ -212,7 +212,7 @@ const SIN_SABER = {
       <ui-campo etiqueta="Importe" [(valor)]="importe" [error]="errores()['importe'] ?? null" />
       <ui-selector
         etiqueta="Motivo"
-        marcador="Elige un motivo"
+        marcador="Elija un motivo"
         [opciones]="motivos.opciones()"
         [error]="errores()['motivo'] ?? null"
         [(valor)]="motivoId"
@@ -337,8 +337,8 @@ export class MovimientoDialogo {
     if (n === null || n === 0)
       e['importe'] = this.importe().includes(',')
         ? MENSAJE_COMA
-        : 'Escribe un importe mayor que cero, con punto decimal y dos decimales como máximo.';
-    if (!this.motivoId()) e['motivo'] = 'Elige el motivo del movimiento.';
+        : 'Escriba un importe mayor que cero, con punto decimal y dos decimales como máximo.';
+    if (!this.motivoId()) e['motivo'] = 'Elija el motivo del movimiento.';
     this.errores.set(e);
     if (Object.keys(e).length) return;
     this.error.set(null);
@@ -383,7 +383,7 @@ export class MovimientoDialogo {
       !(await confirmar(this.superposicion, {
         titulo: 'Capturar otro movimiento',
         mensaje:
-          'El movimiento sin respuesta no quedó registrado. Captura otro solo si todavía hace falta.',
+          'El movimiento sin respuesta no quedó registrado. Capture otro solo si todavía hace falta.',
         textoConfirmar: 'Capturar otro',
       }))
     )
@@ -407,7 +407,7 @@ export class MovimientoDialogo {
     if (this.op.recuperadas().some((r) => r.existe === 'no')) this.anteriorNoRegistrado.set(true);
     if (this.op.recuperadas().some((r) => r.existe === 'si'))
       this.aviso.set(
-        'Un movimiento anterior sin respuesta sí quedó registrado: revisa los movimientos del turno antes de capturar otro.',
+        'Un movimiento anterior sin respuesta sí quedó registrado: revise los movimientos del turno antes de capturar otro.',
       );
   }
 
@@ -444,8 +444,8 @@ export class MovimientoDialogo {
 
 const CODIGO_ARQUEO_REGISTRADO = 'pos.arqueo.ya_registrado';
 const MENSAJE_ARQUEO_REGISTRADO =
-  'El arqueo anterior sí quedó guardado, con lo que habías contado entonces; el cambio no se guardó. ' +
-  'Para registrar el conteo que está en pantalla, vuelve a pulsar «Registrar arqueo».';
+  'El arqueo anterior sí quedó guardado, con lo que usted había contado entonces; el cambio no se guardó. ' +
+  'Para registrar el conteo que está en pantalla, vuelva a pulsar «Registrar arqueo».';
 
 /**
  * Arqueo a ciegas (FR-POS-007): se cuenta y se declara por forma de pago, sin ver cuánto debería haber, ni en la pantalla ni
@@ -457,7 +457,7 @@ const MENSAJE_ARQUEO_REGISTRADO =
   template: `
     <form class="formulario" novalidate (keydown)="enter($event)" (submit)="guardar($event)">
       <ui-aviso tono="informacion">
-        El arqueo es a ciegas: cuenta lo que hay y escríbelo. No verás cuánto debería haber hasta
+        El arqueo es a ciegas: cuente lo que hay y escríbalo. No verá cuánto debería haber hasta
         cerrar el turno.
       </ui-aviso>
       @if (error(); as e) {
@@ -578,7 +578,7 @@ const CODIGO_CORTE_REGISTRADO = 'pos.corte.ya_registrado';
           </ui-aviso>
         }
         <ui-aviso tono="correcto" titulo="Turno cerrado">
-          El corte quedó registrado. Esto es lo que había que tener y lo que contaste.
+          El corte quedó registrado. Esto es lo que había que tener y lo que usted contó.
         </ui-aviso>
         <table class="tabla-simple">
           <caption class="texto">
@@ -614,7 +614,7 @@ const CODIGO_CORTE_REGISTRADO = 'pos.corte.ya_registrado';
         @for (a of r.advertencias ?? []; track a.codigo) {
           <ui-aviso tono="advertencia" data-advertencia-corte>
             @if (a.codigo === 'pos.corte.pendientes_de_cobro') {
-              Dejaste {{ a.cantidad }} documentos pendientes de cobro. Cóbralos o cancélalos con
+              Usted dejó {{ a.cantidad }} documentos pendientes de cobro. Cóbrelos o cancélelos con
               autorización.
             } @else {
               {{ a.mensaje ?? a.codigo }}
@@ -636,13 +636,13 @@ const CODIGO_CORTE_REGISTRADO = 'pos.corte.ya_registrado';
     } @else {
       <form class="formulario" novalidate (keydown)="enter($event)" (submit)="cerrar($event)">
         <ui-aviso tono="advertencia">
-          Al cerrar el turno ya no podrás cobrar con él. Cuenta lo que hay por forma de pago y
-          escríbelo: no verás cuánto debería haber hasta que cierres.
+          Al cerrar el turno ya no podrá cobrar con él. Cuente lo que hay por forma de pago y
+          escríbalo: no verá cuánto debería haber hasta que cierre.
         </ui-aviso>
         @if (datos.ajeno) {
           <ui-aviso tono="informacion" data-corte-de-otro>
-            Vas a cerrar el turno de {{ datos.turno.cajero.nombre }}. Queda registrado que lo
-            cerraste tú y el motivo que escribas.
+            Va a cerrar el turno de {{ datos.turno.cajero.nombre }}. Queda registrado que lo cerró
+            usted y el motivo que escriba.
           </ui-aviso>
           <ui-campo
             etiqueta="Motivo del corte (obligatorio)"
@@ -652,7 +652,7 @@ const CODIGO_CORTE_REGISTRADO = 'pos.corte.ya_registrado';
         }
         @if (pendienteDeAutorizar()) {
           <ui-aviso tono="advertencia" data-corte-pendiente>
-            Otra persona debe autorizar este corte. Cuando lo autorice, vuelve a cerrar con los
+            Otra persona debe autorizar este corte. Cuando lo autorice, vuelva a cerrar con los
             mismos datos.
           </ui-aviso>
         }
@@ -739,7 +739,7 @@ export class CorteDialogo {
     const motivo = this.motivo().trim();
     this.errorMotivo.set(
       this.datos.ajeno && !motivo
-        ? 'Escribe el motivo del corte.'
+        ? 'Escriba el motivo del corte.'
         : motivo.length > MAXIMO_DEL_MOTIVO
           ? `El motivo admite hasta ${MAXIMO_DEL_MOTIVO} caracteres.`
           : null,
@@ -788,17 +788,17 @@ export class CorteDialogo {
     this.guardando.set(false);
     if (r.error.clase === 'autorizacion') this.pendienteDeAutorizar.set(true);
     else if (r.error.codigo === CODIGO_MOTIVO_REQUERIDO)
-      this.error.set({ ...r.error, mensaje: 'Escribe el motivo del corte.' });
+      this.error.set({ ...r.error, mensaje: 'Escriba el motivo del corte.' });
     else if (r.error.clase === 'no-existe' && this.datos.ajeno)
       this.error.set({
         ...r.error,
         mensaje:
-          'No puedes cerrar ese turno: ya no existe o no está a tu alcance. Actualiza la lista.',
+          'No puede cerrar ese turno: ya no existe o no está a su alcance. Actualice la lista.',
       });
     else if (r.error.codigo === CODIGO_CORTE_REGISTRADO)
       this.error.set({
         ...r.error,
-        mensaje: 'Ese corte ya estaba registrado. Cierra este diálogo para ver el turno.',
+        mensaje: 'Ese corte ya estaba registrado. Cierre este diálogo para ver el turno.',
       });
     else this.error.set(r.error);
   }
@@ -811,7 +811,7 @@ export class CorteDialogo {
     try {
       return await confirmar(this.superposicion, {
         titulo: 'Cerrar turno con formas sin contar',
-        mensaje: `Sin importe: ${vacias.map((f) => f.descripcion).join(', ')}. Se declarará cero. Al cerrar el turno ya no podrás cobrar con él.`,
+        mensaje: `Sin importe: ${vacias.map((f) => f.descripcion).join(', ')}. Se declarará cero. Al cerrar el turno ya no podrá cobrar con él.`,
         textoConfirmar: 'Cerrar turno',
         destructiva: true,
       });
@@ -843,7 +843,7 @@ export class CorteDialogo {
         this.error.set({
           ...otra.error,
           mensaje:
-            'El turno ya está cerrado, pero no se pudo leer el corte. Cierra este diálogo para ver el turno.',
+            'El turno ya está cerrado, pero no se pudo leer el corte. Cierre este diálogo para ver el turno.',
         });
         return true;
       }

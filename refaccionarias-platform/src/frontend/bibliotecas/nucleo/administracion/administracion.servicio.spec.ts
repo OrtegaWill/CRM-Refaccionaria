@@ -282,7 +282,7 @@ describe('Errores de la API, uniformes y sin detalles internos (IT-016, criterio
         mensaje: MENSAJE_NO_EXISTE,
         recargar: false,
       });
-      expect(MENSAJE_NO_EXISTE).toBe('No existe o no tienes acceso.');
+      expect(MENSAJE_NO_EXISTE).toBe('No existe o no tiene acceso.');
     });
 
     it('409 de versión obsoleta: ofrece recargar y explica que no se guardó nada', () => {
@@ -304,7 +304,7 @@ describe('Errores de la API, uniformes y sin detalles internos (IT-016, criterio
 
     it('409 de rol semilla: dice que se copia', () => {
       expect(errorUi(falla(409, { codigo: 'core.rol.semilla_no_editable' })).mensaje).toMatch(
-        /Cópialo/,
+        /Cópielo/,
       );
     });
 
@@ -433,6 +433,6 @@ describe('Contrato de IT-015 en el cliente (IT-019, criterio 3)', () => {
     preparar();
     const e = errorUi(falla(422, { codigo: 'core.asignacion.alcance_excede_el_propio' }));
     expect(e.clase).toBe('regla');
-    expect(e.mensaje).toBe('No puedes asignar un alcance mayor que el tuyo.');
+    expect(e.mensaje).toBe('No puede asignar un alcance mayor que el suyo.');
   });
 });

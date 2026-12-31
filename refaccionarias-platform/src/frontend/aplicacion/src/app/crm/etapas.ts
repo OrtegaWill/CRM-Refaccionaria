@@ -45,7 +45,7 @@ import { PERMISOS_CRM } from './permisos';
       </header>
 
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para administrar las etapas">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para administrar las etapas">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else if (error(); as e) {

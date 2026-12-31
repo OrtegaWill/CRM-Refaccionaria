@@ -94,7 +94,7 @@ export interface ErroresDePeriodo {
   readonly aviso: string;
 }
 
-const FORMATO = 'Escribe una fecha real como AAAA-MM-DD o elígela en el calendario.';
+const FORMATO = 'Escriba una fecha real como AAAA-MM-DD o elíjala en el calendario.';
 
 /** Mientras se escribe no se marca error: solo con 10 caracteres o más, o con algo que no sea número o guion. */
 function malEscrita(texto: string): boolean {
@@ -124,7 +124,7 @@ export function validarPeriodo(
     : futura(h)
       ? `«Hasta» no puede ser después de hoy (${hoy}).`
       : h && d && esFecha(d) && esFecha(h) && h < d
-        ? '«Hasta» no puede ser antes de «Desde». Corrige una de las dos.'
+        ? '«Hasta» no puede ser antes de «Desde». Corrija una de las dos.'
         : null;
   const completas = (!d || esFecha(d)) && (!h || esFecha(h));
   const valido = completas && !errorDesde && !errorHasta;
@@ -132,6 +132,6 @@ export function validarPeriodo(
     ? '«Hasta» no puede ser antes de «Desde».'
     : errorDesde?.includes('después de hoy') || errorHasta?.includes('después de hoy')
       ? 'Las fechas no pueden ser posteriores a hoy.'
-      : 'Escribe las fechas como AAAA-MM-DD.';
+      : 'Escriba las fechas como AAAA-MM-DD.';
   return { desde: errorDesde, hasta: errorHasta, valido, aviso };
 }

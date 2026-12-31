@@ -90,3 +90,27 @@ export function buscarValoresSueltos(texto, tipo) {
   }
   return hallazgos;
 }
+
+/** Variables CSS que el texto declara (`--x:`), sin comentarios. */
+export function variablesDeclaradas(texto) {
+  return new Set([...quitarComentarios(texto).matchAll(/(--[a-z0-9-]+)\s*:/gi)].map((m) => m[1]));
+}
+
+/**
+ * IT-916: usos de `var(--x)` que no salen de `tokens.css` ni se declaran en el mismo archivo.
+ * @param {string} texto contenido del archivo
+ * @param {Set<string>} tokens variables de `tokens.css`
+ * @param {Set<string>} permitidas variables que pone un componente desde fuera (p. ej. `--plantilla`)
+ * @returns {{linea:number, problema:string}[]}
+ */
+export function variablesSinToken(texto, tokens, permitidas = new Set()) {
+  const limpio = quitarComentarios(texto);
+  const locales = variablesDeclaradas(limpio);
+  const hallazgos = [];
+  for (const m of limpio.matchAll(/var\(\s*(--[a-z0-9-]+)/gi)) {
+    const v = m[1];
+    if (tokens.has(v) || locales.has(v) || permitidas.has(v)) continue;
+    hallazgos.push({ linea: lineaDe(limpio, m.index), problema: `variable ${v} que no es token` });
+  }
+  return hallazgos;
+}

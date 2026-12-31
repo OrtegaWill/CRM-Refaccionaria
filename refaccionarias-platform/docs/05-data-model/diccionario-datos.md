@@ -33,13 +33,14 @@ Columnas: **Ob.** = obligatoria. **DP** = dato personal (NFR-PRO-01).
 | `fin_documento_cobrar.estado` | `abierto`, `saldado`, `cancelado` |
 | `fin_abono.estado` | `vigente`, `revertido` |
 | `fin_abono.excedente_tipo` | `saldoFavor`, `cambio`; nulo si no hubo excedente |
-| `fin_abono_aplicacion.tipo` | `abono`, `devolucion`, `cancelacion`, `saldoFavor`, `reversa` |
+| `fin_abono.descuento_tipo` | `porcentaje`, `monto`; nulo si no hubo descuento por liquidación |
+| `fin_abono_aplicacion.tipo` | `abono`, `devolucion`, `cancelacion`, `saldoFavor`, `reversa`, `descuento` (descuento por liquidación: resta saldo, no es dinero) |
 | `fin_abono_aplicacion.origen_tipo` | `fin.abono`, `ven.devolucion`, `ven.cancelacion`, `fin.saldo_favor` |
 | `com_compra.estado` | `registrada`, `parcial`, `recibida`, `cerrada`, `cancelada` |
 | `com_recepcion.tipo` | `recepcion`, `correccion` |
 | `com_devolucion_linea.origen` | `vendible`, `danada` |
 | `core_autorizacion.estado` | `pendiente`, `aprobada`, `rechazada`, `vencida`, `usada` |
-| `syn_dispositivo.estado` | `pendiente`, `activa`, `suspendida`, `revocada` (el código; la propuesta decía `activo` y `bloqueado`) |
+| `syn_dispositivo.estado` | `pendiente`, `activa`, `suspendida`, `revocada` (el código; la propuesta decía `activo` y `bloqueado`). Desde `syn/0028` (ADR-018) `revocada` no es definitiva: la PC se activa de nuevo con un código nuevo y su huella |
 | `tal_orden.estado` | `recibida`, `en_diagnostico`, `presupuestada`, `autorizada`, `rechazada`, `en_proceso`, `en_espera_refaccion`, `en_control_calidad`, `terminada`, `lista_entrega`, `entregada`, `cancelada` (planeado: la tabla no existe en el código) |
 | `tal_orden.tipo` | `cliente`, `garantia`, `interna` (planeado: la tabla no existe en el código) |
 | `tal_orden_linea.tipo` | `mano_obra`, `refaccion`, `concepto`; `servicio_tercero` es V1 (planeado: la tabla no existe en el código) |
@@ -431,6 +432,9 @@ Columnas comunes en `modelo-logico.md` §1. El crédito y los saldos son de la e
 | `saldo_favor_id` | Identificador | No | El saldo que generó el excedente |
 | `estado` | Clave | Sí | `revertido` tras la reversa total |
 | `turno_id` | Identificador | No | Opaco, de POS |
+| `descuento_tipo`, `descuento_valor` | Clave, importe | No | Lo pedido en el descuento por liquidación (`fin/0011`, SPEC-FIN-001 §15). Las cuatro columnas van juntas o ninguna |
+| `descuento_importe` | Importe | No | Lo descontado; mayor que cero. No está en `importe`, que es solo el dinero |
+| `descuento_autorizacion_id` | Identificador | No | La autorización consumida; sin llave foránea, como `reversa_autorizacion_id` |
 
 Índice para la lista de la empresa, del más reciente al más antiguo (`fin/0007`): `empresa_id, creado_en, id`.
 
@@ -861,8 +865,13 @@ Restricciones: única (tipo_id, modulo).
 | `activada_en` | datetime(3) | No |  |
 | `ultima_actividad_en` | datetime(3) | No |  |
 | `nombre_vigente` | varchar(100) | No | columna generada; agregada en `syn/0003` |
+| `huella` | binary(32) | No | SHA-256 del certificado del equipo (ADR-018); nula en las PC del método anterior; agregada en `syn/0028` |
+| `proteccion` | varchar(10) | No | `tpm`, `software` o `archivo` (CHECK); agregada en `syn/0028` |
+| `huella_vigente` | binary(32) | No | columna generada (virtual): vale `huella` mientras la PC no está revocada y es nula cuando lo está; agregada en `syn/0028` |
 
 Restricciones: única (sucursal_id, nombre); valores: `estado IN ('pendiente', 'activa', 'suspendida', 'revocada')`; valores: ` (estado IN ('activa', 'suspendida') AND clave_publica IS NOT NULL AND activada_en IS NOT NULL) OR (estado = 'pendiente' AND clave_publica I`.
+
+Desde `syn/0028` (ADR-018): `ck_syn_dispositivo_clave` admite una PC activa o suspendida con clave pública o con huella, y cualquier `revocada`; `ck_syn_dispositivo_proteccion` (`proteccion` en `tpm`, `software` o `archivo`) y `ck_syn_dispositivo_proteccion_con_huella` (sin huella no hay protección); `uq_syn_dispositivo_huella_vigente` sobre `huella_vigente`. Dos PC no revocadas no comparten huella. La tabla `syn_dispositivo_huella_respaldo` no la crea ninguna migración de avance: solo el guion de reversa `database/reversas/syn/0028_huella_del_equipo.reversa.sql` la crea y guarda ahí las huellas antes de quitarlas.
 
 **`syn_codigo_activacion`** (`syn/0001`)
 
@@ -1842,3 +1851,4 @@ Otras migraciones de CORE sin tablas nuevas y no revisadas a fondo: `core/0006` 
 | `syn_linea_base`, `syn_linea_base_parte`, `syn_conciliacion` | Ver `catalogo-tablas.md` y `modelo-fisico.md` §4. `syn_linea_base.estado`: `preparada`, `abierta`, `aceptada`, `rechazada`, `abandonada`; `syn_conciliacion.estado`: `cuadra`, `alerta`, `repetir` | `syn/0014` |
 
 Sin verificar en esta pasada (por verificar): CRM `crm/0002` (índices del historial por sucursal), `inv/0003` y `inv/0004` y `pos/0005` y `ven/0005`, `ven/0007`, `ven/0011` (índices para reportes), `ven/0006` y `com/0002` (parámetros de referencia), `ven/0008` (devolución de importe cero), `pos/0002` (motivo del corte), `rep/0001` y `syn/0004` a `syn/0008` y `syn/0010` (módulos por tipo de PC). No se documenta `core/0019` (aún no fusionada).
+| `syn_salto_folios`: `empresa_id`, `sucursal_id`, `enlace_id`, `epoca`, `series` (JSON ordenado: `tipoDocumento`, `desde`, `hasta`), `total_folios`, `estado` (`pendiente`, `firmado`, `usado`, `sustituido`), `solicitante_id` nulo, `autorizacion_id` nulo (referencia a `core_autorizacion`, sin llave foránea), `firmado_en`, `usado_en`, `operador` (100) y `motivo_operador` (500) nulos | Firma previa del salto de folios (BR-CORE-004, DEC-346). `firmado` y `usado` exigen autorización, solicitante y hora; las series de una fila no cambian | `syn/0031` |

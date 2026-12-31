@@ -119,9 +119,9 @@ describe('Registrar compra (IT-038; SPEC-COM-001 §5.1, FR-COM-002, BR-COM-002)'
     (panel().querySelector('[data-registrar]') as HTMLButtonElement).click();
     await m.esperar();
     const t = panel().textContent ?? '';
-    expect(t).toContain('Elige el proveedor');
-    expect(t).toContain('Escribe el documento del proveedor');
-    expect(t).toContain('Agrega al menos un producto');
+    expect(t).toContain('Elija el proveedor');
+    expect(t).toContain('Escriba el documento del proveedor');
+    expect(t).toContain('Agregue al menos un producto');
     m.ctl.expectNone(`${COM}/compras`);
   });
 

@@ -15,7 +15,8 @@ public sealed record ParametrosDePagina(int Pagina, int Tamano)
     public static ParametrosDePagina Normalizar(int? pagina, int? tamano) =>
         new(Math.Max(pagina ?? 1, 1), Math.Clamp(tamano ?? TamanoPorOmision, 1, TamanoMaximo));
 
-    public int Saltar => (Pagina - 1) * Tamano;
+    /// <summary>En 64 bits y con tope: la página la elige el cliente y la multiplicación en <c>int</c> daría la vuelta (PS-46).</summary>
+    public int Saltar => (int)Math.Min((long)(Pagina - 1) * Tamano, int.MaxValue);
 }
 
 /// <summary>Respuesta de una lista: <c>datos</c>, <c>pagina</c>, <c>tamano</c> y <c>total</c> (catalogo-api §1).</summary>

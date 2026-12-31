@@ -108,7 +108,7 @@ export class IndicadoresAdministracion {
       id: 'autorizaciones',
       titulo: 'Autorizaciones pendientes',
       cifra: String(n),
-      nota: n === 0 ? 'nada por resolver' : plural(n, 'espera tu decisión', 'esperan tu decisión'),
+      nota: n === 0 ? 'nada por resolver' : plural(n, 'espere su decisión', 'esperan su decisión'),
     });
   }
 }

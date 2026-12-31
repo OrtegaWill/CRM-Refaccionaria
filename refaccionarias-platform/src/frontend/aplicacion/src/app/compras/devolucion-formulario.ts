@@ -91,16 +91,17 @@ type Resultado = Awaited<ReturnType<ComprasServicio['registrarDevolucion']>>;
           <ui-aviso [tono]="r.existe === 'si' ? 'correcto' : 'advertencia'" data-recuperada>
             @switch (r.existe) {
               @case ('si') {
-                Lo que enviaste antes ({{ nombreDe(r.tipo) }}) sí quedó registrado. No se envía de
-                nuevo: revisa las cantidades antes de devolver otra vez.
+                Lo que usted envió antes ({{ nombreDe(r.tipo) }}) sí quedó registrado. No se envía
+                de nuevo: revise las cantidades antes de devolver otra vez.
               }
               @case ('no') {
-                Lo que enviaste antes ({{ nombreDe(r.tipo) }}) no llegó al servidor. Puedes
+                Lo que usted envió antes ({{ nombreDe(r.tipo) }}) no llegó al servidor. Puede
                 capturarlo de nuevo.
               }
               @default {
-                No se pudo saber si lo que enviaste antes ({{ nombreDe(r.tipo) }}) quedó registrado.
-                Solo se puede consultar, no repetir: no se captura otro igual hasta saberlo.
+                No se pudo saber si lo que usted envió antes ({{ nombreDe(r.tipo) }}) quedó
+                registrado. Solo se puede consultar, no repetir: no se captura otro igual hasta
+                saberlo.
                 <button
                   uiBoton
                   type="button"
@@ -174,7 +175,7 @@ type Resultado = Awaited<ReturnType<ComprasServicio['registrarDevolucion']>>;
         }
         <ui-selector
           etiqueta="Motivo de la devolución"
-          marcador="Elige un motivo"
+          marcador="Elija un motivo"
           [opciones]="motivos.opciones()"
           [error]="errorMotivo()"
           [deshabilitado]="bloqueado()"
@@ -320,7 +321,7 @@ export class DevolucionFormulario {
     this.error.set(null);
     this.topes.set([]);
     this.disponible.set(null);
-    this.errorMotivo.set(this.motivoId() ? null : 'Elige el motivo.');
+    this.errorMotivo.set(this.motivoId() ? null : 'Elija el motivo.');
     const lineas: LineaDeDevolucionNueva[] = [];
     for (const l of this.datos.recepcion.lineas) {
       for (const origen of ['vendible', 'danada'] as const) {
@@ -331,7 +332,7 @@ export class DevolucionFormulario {
         const n = aCantidad(texto);
         if (n === null) {
           this.errorLineas.set(
-            errorDeCantidad(texto, `Revisa la cantidad de ${this.nombre(l.recepcionLineaId)}.`),
+            errorDeCantidad(texto, `Revise la cantidad de ${this.nombre(l.recepcionLineaId)}.`),
           );
           return;
         }
@@ -345,7 +346,7 @@ export class DevolucionFormulario {
       }
     }
     if (lineas.length === 0) {
-      this.errorLineas.set('Escribe la cantidad que devuelves de al menos una línea.');
+      this.errorLineas.set('Escriba la cantidad que devuelve de al menos una línea.');
       return;
     }
     this.errorLineas.set(null);

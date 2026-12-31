@@ -66,7 +66,7 @@ const SINGULAR: Readonly<Record<NombreDeClasificacion, string>> = {
         }
       </header>
       @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para consultar el catálogo">
+        <ui-estado-vacio variante="error" titulo="No tiene permiso para consultar el catálogo">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
@@ -96,7 +96,7 @@ const SINGULAR: Readonly<Record<NombreDeClasificacion, string>> = {
               [claveFila]="claveFila"
               [cargando]="cargando()"
               [tituloVacio]="'Todavía no hay ' + etiquetaPlural()"
-              descripcionVacio="Los valores reales son del negocio: crea la primera cuando los tengas."
+              descripcionVacio="Los valores reales son del negocio: cree la primera cuando los tenga."
               varianteVacio="sin-datos"
               [accionVacio]="'Nueva ' + singular()"
               (accionVacioElegida)="abrir(null)"

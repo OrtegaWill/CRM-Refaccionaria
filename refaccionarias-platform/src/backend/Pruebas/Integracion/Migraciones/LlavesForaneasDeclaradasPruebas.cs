@@ -36,6 +36,7 @@ public sealed class LlavesForaneasDeclaradasPruebas(MySqlDesechable mysql) : Pru
         ["pos_caja.pc_id"] = "diccionario-datos.md línea 367: PC de SYN, sin llave foránea (DEC-094)",
         ["pos_pago.pagado_id"] = "modelo-logico.md §8 línea 163 y diccionario-datos.md línea 270: pago genérico (tipo e identificador)",
         ["tal_entrega_refaccion.movimiento_id"] = "modelo-logico.md §8 línea 167: identificador validado en la aplicación",
+        ["syn_salto_folios.autorizacion_id"] = "diccionario-datos.md, syn_salto_folios: referencia a core_autorizacion (CORE), sin llave foránea (IT-1324)",
         ["tal_orden.documento_venta_id"] = "diccionario-datos.md líneas 413 y 528: sin llave foránea",
         ["ven_anticipo.origen_id"] = "modelo-logico.md §8 líneas 164-165 y diccionario-datos.md líneas 354/437: documento de origen genérico",
         ["ven_anticipo_aplicacion.origen_id"] = "modelo-logico.md §8 líneas 164-165 y diccionario-datos.md líneas 354/437: documento de origen genérico",
@@ -116,6 +117,7 @@ public sealed class LlavesForaneasDeclaradasPruebas(MySqlDesechable mysql) : Pru
         ["core_parametro_valor.nivel_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["core_sesion_emergencia.emergencia_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["core_sesion_emergencia.organizacion_id"] = "referencia a CORE; modelo-logico.md §8 línea 157 y modelo-fisico.md línea 222: con llave a CORE",
+        ["fin_abono.descuento_autorizacion_id"] = "referencia a core_autorizacion (CORE); sin llave foránea por SPEC-FIN-001 §15.5 y diccionario-datos.md",
         ["fin_abono.reversa_autorizacion_id"] = "referencia a core_autorizacion (CORE); sin cita de excepción en el diccionario",
         ["fin_abono.reversa_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["fin_abono.reversa_motivo_id"] = "referencia a core_motivo; modelo-logico.md §8 línea 159: con llave",
@@ -203,40 +205,30 @@ public sealed class LlavesForaneasDeclaradasPruebas(MySqlDesechable mysql) : Pru
         ["tal_presupuesto_linea_autorizacion.autorizacion_id"] = "referencia a core_autorizacion (CORE); sin cita de excepción en el diccionario",
         ["tal_recepcion.aceptacion_archivo_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["tal_recepcion_campo.tipo_unidad_id"] = "referencia a TER; modelo-logico.md §8 la exige con llave pero modelo-fisico.md línea 222 la deja sin ella en tal_ (conflicto entre documentos)",
-        ["ven_anticipo.cliente_id"] = "referencia a TER; modelo-logico.md §8 la exige con llave",
-        ["ven_anticipo.motivo_id"] = "referencia a core_motivo; modelo-logico.md §8 línea 159: con llave",
+        ["ven_anticipo.motivo_id"] = "la regla de fronteras (ReglasDeFronteras, llaves entre módulos) no admite ven_ -> core_motivo; pendiente de enmienda, decisión abierta D3 (IT-826)",
         ["ven_anticipo.turno_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["ven_anticipo_aplicacion.autorizacion_id"] = "referencia a core_autorizacion (CORE); sin cita de excepción en el diccionario",
-        ["ven_anticipo_aplicacion.motivo_id"] = "referencia a core_motivo; modelo-logico.md §8 línea 159: con llave",
+        ["ven_anticipo_aplicacion.motivo_id"] = "la regla de fronteras (ReglasDeFronteras, llaves entre módulos) no admite ven_ -> core_motivo; pendiente de enmienda, decisión abierta D3 (IT-826)",
         ["ven_anticipo_aplicacion.saldo_favor_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["ven_anticipo_aplicacion.turno_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["ven_cancelacion.autorizacion_id"] = "referencia a core_autorizacion (CORE); sin cita de excepción en el diccionario",
-        ["ven_cancelacion.motivo_id"] = "referencia a core_motivo; modelo-logico.md §8 línea 159: con llave",
-        ["ven_cotizacion.cliente_id"] = "referencia a TER; modelo-logico.md §8 la exige con llave",
-        ["ven_cotizacion.perdida_motivo_id"] = "referencia a core_motivo; modelo-logico.md §8 línea 159: con llave",
+        ["ven_cancelacion.motivo_id"] = "la regla de fronteras (ReglasDeFronteras, llaves entre módulos) no admite ven_ -> core_motivo; pendiente de enmienda, decisión abierta D3 (IT-826)",
+        ["ven_cotizacion.perdida_motivo_id"] = "la regla de fronteras (ReglasDeFronteras, llaves entre módulos) no admite ven_ -> core_motivo; pendiente de enmienda, decisión abierta D3 (IT-826)",
         ["ven_cotizacion.unidad_id"] = "referencia a TER; modelo-logico.md §8 la exige con llave",
-        ["ven_cotizacion_linea.concepto_id"] = "referencia a cat_concepto; modelo-logico.md §8 línea 160 la exige con llave",
-        ["ven_cotizacion_linea.descuento_regla_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
+        ["ven_cotizacion_linea.descuento_regla_id"] = "ven/0001 línea 80: «sin llave foranea: es una copia» de la regla que ganó; decisión abierta D3 (IT-826, IT-1301)",
         ["ven_cotizacion_linea_autorizacion.autorizacion_id"] = "referencia a core_autorizacion (CORE); sin cita de excepción en el diccionario",
-        ["ven_cotizacion_linea_autorizacion.autorizador_id"] = "referencia a core_usuario; modelo-logico.md §8 línea 157: toda tabla con llave",
         ["ven_devolucion.autorizacion_id"] = "referencia a core_autorizacion (CORE); sin cita de excepción en el diccionario",
         ["ven_devolucion.autorizacion_plazo_id"] = "referencia a core_autorizacion (CORE); sin cita de excepción en el diccionario",
-        ["ven_devolucion.motivo_id"] = "referencia a core_motivo; modelo-logico.md §8 línea 159: con llave",
+        ["ven_devolucion.motivo_id"] = "la regla de fronteras (ReglasDeFronteras, llaves entre módulos) no admite ven_ -> core_motivo; pendiente de enmienda, decisión abierta D3 (IT-826)",
         ["ven_devolucion.saldo_favor_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["ven_devolucion_linea.almacen_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
-        ["ven_devolucion_linea.concepto_id"] = "referencia a cat_concepto; modelo-logico.md §8 línea 160 la exige con llave",
-        ["ven_devolucion_linea.documento_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["ven_devolucion_linea.movimiento_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
         ["ven_documento.autorizacion_credito_id"] = "referencia a core_autorizacion (CORE); sin cita de excepción en el diccionario",
-        ["ven_documento.cliente_id"] = "referencia a TER; modelo-logico.md §8 la exige con llave",
         ["ven_documento.unidad_id"] = "referencia a TER; modelo-logico.md §8 la exige con llave",
         ["ven_documento_linea.almacen_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
-        ["ven_documento_linea.concepto_id"] = "referencia a cat_concepto; modelo-logico.md §8 línea 160 la exige con llave",
-        ["ven_documento_linea.descuento_regla_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
+        ["ven_documento_linea.descuento_regla_id"] = "ven/0001 línea 80: «sin llave foranea: es una copia» de la regla que ganó; decisión abierta D3 (IT-826, IT-1301)",
         ["ven_documento_linea_autorizacion.autorizacion_id"] = "referencia a core_autorizacion (CORE); sin cita de excepción en el diccionario",
-        ["ven_documento_linea_autorizacion.autorizador_id"] = "referencia a core_usuario; modelo-logico.md §8 línea 157: toda tabla con llave",
         ["ven_regla_descuento.categoria_id"] = "referencia sin cita de «sin llave foránea» en el diccionario ni en modelo-logico §8; verificar si es del mismo módulo (llave) o de otro (frontera, ADR-005)",
-        ["ven_regla_descuento.concepto_id"] = "referencia a cat_concepto; modelo-logico.md §8 línea 160 la exige con llave",
     };
 
     private const string ConsultaFaltantes = """
@@ -369,5 +361,44 @@ public sealed class LlavesForaneasDeclaradasPruebas(MySqlDesechable mysql) : Pru
         await using var conexion = new MySqlConnection(cadena);
         await conexion.OpenAsync();
         Assert.Equal(1L, Convert.ToInt64(await new MySqlCommand("SELECT COUNT(*) FROM core_sucursal WHERE id = UNHEX('33333333333333333333333333333333')", conexion).ExecuteScalarAsync()));
+    }
+
+    private static readonly (string Tabla, string Columna, string Referida)[] LlavesDeVentas =
+    [
+        ("ven_anticipo", "cliente_id", "ter_tercero"), ("ven_cotizacion", "cliente_id", "ter_tercero"),
+        ("ven_cotizacion_linea", "concepto_id", "cat_concepto"),
+        ("ven_cotizacion_linea_autorizacion", "autorizador_id", "core_usuario"),
+        ("ven_devolucion_linea", "concepto_id", "cat_concepto"), ("ven_devolucion_linea", "documento_id", "ven_documento"),
+        ("ven_documento", "cliente_id", "ter_tercero"), ("ven_documento_linea", "concepto_id", "cat_concepto"),
+        ("ven_documento_linea_autorizacion", "autorizador_id", "core_usuario"),
+        ("ven_regla_descuento", "concepto_id", "cat_concepto"),
+    ];
+
+    [Fact(Timeout = 120_000)]
+    public async Task NFR_INT_04_6_cada_llave_de_ventas_apunta_a_su_tabla_con_restrict()
+    {
+        var cadena = await BaseMigradaAsync();
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        await using var lector = await new MySqlCommand(
+            """
+            SELECT k.table_name, k.column_name, k.referenced_table_name, r.delete_rule, r.update_rule
+            FROM information_schema.key_column_usage k
+            JOIN information_schema.referential_constraints r ON r.constraint_schema = k.constraint_schema AND r.constraint_name = k.constraint_name AND r.table_name = k.table_name
+            WHERE k.table_schema = DATABASE() AND k.table_name LIKE 'ven\_%' AND k.referenced_table_name IS NOT NULL
+            """, conexion).ExecuteReaderAsync();
+        var halladas = new Dictionary<string, string>(StringComparer.Ordinal);
+        while (await lector.ReadAsync())
+        {
+            halladas[lector.GetString(0) + "." + lector.GetString(1)] = lector.GetString(2) + "|" + lector.GetString(3) + "|" + lector.GetString(4);
+        }
+
+        foreach (var (tabla, columna, referida) in LlavesDeVentas)
+        {
+            Assert.True(halladas.TryGetValue(tabla + "." + columna, out var dato), $"{tabla}.{columna} sin llave");
+            Assert.Equal(referida + "|RESTRICT|RESTRICT", dato);
+        }
+
+        Assert.DoesNotContain(await SinLlaveAsync(cadena), c => LlavesDeVentas.Any(l => l.Tabla + "." + l.Columna == c));
     }
 }

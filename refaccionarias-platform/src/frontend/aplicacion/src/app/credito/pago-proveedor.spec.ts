@@ -155,7 +155,7 @@ describe('Pagos a proveedores y reversa (IT-405; SPEC-FIN-002 §5.2, BR-FIN-003)
 
   it('sin fin.cxp.administrar (ni siquiera consultar) no hay pagos ni se consulta', async () => {
     const m = await montar(['fin.cxp.consultar']);
-    expect(m.el.textContent).toContain('No tienes permiso para ver los pagos a proveedores');
+    expect(m.el.textContent).toContain('No tiene permiso para ver los pagos a proveedores');
     expect(m.el.querySelector('[data-nuevo]')).toBeNull();
     m.ctl.expectNone((r) => r.url.startsWith(`${FIN}/pagos-proveedor`));
   });
@@ -246,6 +246,35 @@ describe('Pagos a proveedores y reversa (IT-405; SPEC-FIN-002 §5.2, BR-FIN-003)
     await m.esperar();
     expect(panel().textContent).toContain('No puede ser mayor que su saldo');
     m.ctl.expectNone(`${FIN}/pagos-proveedor`);
+  });
+
+  it('AC-1306-2: la fecha del pago tiene calendario; una fecha imposible no se envía y la elegida sí', async () => {
+    const m = await conLista();
+    await abrirForma(m);
+    const cal = panel().querySelector('input[data-calendario]') as HTMLInputElement | null;
+    expect(cal).not.toBeNull();
+    expect(cal?.type).toBe('date');
+    await elegirProveedor(m, [doc('d-1', 'FP-1', 800)]);
+    await elegirOpcion(m.esperar, panel(), 'Forma de pago', 'Forma de prueba');
+    escribir(campoPorEtiqueta(panel(), 'Importe del pago'), '100');
+    escribir(campoPorEtiqueta(panel(), 'Fecha del pago'), '2026-02-30');
+    guardar();
+    await m.esperar();
+    m.ctl.expectNone(`${FIN}/pagos-proveedor`);
+    expect(panel().textContent).toContain(
+      'Escriba una fecha real con el formato AAAA-MM-DD, por ejemplo 2026-12-31.',
+    );
+    cal!.value = '2026-12-02';
+    cal!.dispatchEvent(new Event('change'));
+    await m.esperar();
+    expect(campoPorEtiqueta(panel(), 'Fecha del pago')?.value).toBe('2026-12-02');
+    guardar();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${FIN}/pagos-proveedor`);
+    expect((q.request.body as Record<string, unknown>)['fechaPago']).toBe('2026-12-02');
+    q.flush(PAGO);
+    await m.esperar();
+    m.ctl.match(() => true);
   });
 
   it('un importe con coma no se acepta ni se corrige', async () => {
@@ -362,7 +391,7 @@ describe('Pagos a proveedores y reversa (IT-405; SPEC-FIN-002 §5.2, BR-FIN-003)
     (panel().querySelector('[data-revertir]') as HTMLButtonElement).click();
     await m.esperar();
     m.ctl.expectNone(`${FIN}/pagos-proveedor/pg-1/revertir`);
-    expect(panel().textContent).toContain('Elige el motivo');
+    expect(panel().textContent).toContain('Elija el motivo');
     await elegirOpcion(m.esperar, panel(), 'Motivo de la reversa', 'Motivo de prueba');
     (panel().querySelector('[data-revertir]') as HTMLButtonElement).click();
     await m.esperar();

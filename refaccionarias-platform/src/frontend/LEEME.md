@@ -358,6 +358,8 @@ servidor sigue siendo la autoridad.
   - `contrasenaInicialGeneradaPorServidor`: el alta no manda contraseña y se muestra la temporal una sola vez; también habilita
     «Restablecer contraseña» en la ficha del usuario.
   - `verificarParaDesbloquear`: el desbloqueo usa `POST /core/sesiones/verificar` y muestra los intentos que quedan.
+  - `taller`: **encendida** en los dos entornos (DEC-336, IT-1123), en toda instalación; se apaga con `{"banderas":{"taller":false}}`
+    en `banderas.json`. `fis` sigue apagada (DEC-310).
 - **La temporal** vive solo en una señal del diálogo y se vacía al cerrarlo (Listo, Esc o fondo); no se guarda en ningún almacenamiento.
 - **Política de contraseña (IT-019, DEC-085):** el cliente la muestra como **guía** (de 4 a 8 caracteres, sin el nombre de acceso, no común) y valida el largo antes de enviar el cambio obligatorio; el servidor es la autoridad. Un 422 `contrasena_no_cumple_politica` se explica regla por regla (`largo`, `contiene-usuario`, `comun`, `repetida`), en el alta, el cambio y el restablecimiento. El 422 `alcance_excede_el_propio` tiene su texto. El inicio de sesión no trae `intentosRestantes`; solo `verificar`.
 - **Límites conocidos:** la búsqueda de usuarios filtra solo la página que se ve (la ruta no tiene `q`; pedirla al servidor va en la cola del backend); `Idempotency-Key` llega con

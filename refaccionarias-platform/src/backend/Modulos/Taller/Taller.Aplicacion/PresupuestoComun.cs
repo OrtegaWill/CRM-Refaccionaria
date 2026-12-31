@@ -157,9 +157,9 @@ internal static class EscrituraDePresupuesto
     }
 
     /// <summary>El dominio de la orden con su último renglón, para validar un cambio de estado o registrar una acción.</summary>
-    public static async Task<Orden> DominioAsync(ComandosSql sql, FilaDeOrden orden, CancellationToken ct)
+    public static async Task<Orden> DominioAsync(RegistroDeTaller registro, Actor actor, FilaDeOrden orden, CancellationToken ct)
     {
-        var ultimo = (int)await sql.ContarAsync("SELECT COALESCE(MAX(numero), 0) FROM tal_orden_evento WHERE orden_id = @o", ct, ("@o", orden.Id));
+        var ultimo = await registro.UltimoNumeroDeEventoAsync(actor, orden.Id, ct);
         return Orden.Rehidratar(orden.Estado, orden.EstadoDesde.UtcDateTime, ultimo);
     }
 

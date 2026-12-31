@@ -141,7 +141,7 @@ describe('Lector rápido: la cola de lectura en la pantalla (IT-033, revisión c
     await asentar(m.f);
     expect(document.querySelector('app-cobro-dialogo')).toBeNull();
     expect(m.el.querySelector('[data-error-accion]')?.textContent).toContain(
-      'Resuélvelos antes de cobrar',
+      'Resuélvalos antes de cobrar',
     );
     (boton(m.el, 'Descartar NO-EXISTE') as HTMLButtonElement).click();
     await asentar(m.f);
@@ -455,7 +455,7 @@ describe('Sin diario se avisa ANTES de cobrar (IT-033, revisión ciclo 1)', () =
     await asentar(m.f);
     responderFormas(m.ctl);
     await asentar(m.f);
-    expect(capa().querySelector('[data-sin-diario]')?.textContent).toContain('no podrás saber');
+    expect(capa().querySelector('[data-sin-diario]')?.textContent).toContain('no podrá saber');
     void calculoDePrueba;
   });
 });

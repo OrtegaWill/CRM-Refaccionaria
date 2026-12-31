@@ -32,7 +32,7 @@ import type { Expediente } from './tablero.tipos';
   imports: [Aviso, Boton, Insignia, PiePaginacion, RouterLink],
   template: `
     @if (!puede()) {
-      <ui-aviso tono="peligro" data-sin-permiso>No tienes permiso para ver el expediente.</ui-aviso>
+      <ui-aviso tono="peligro" data-sin-permiso>No tiene permiso para ver el expediente.</ui-aviso>
     } @else if (error(); as e) {
       <ui-aviso tono="peligro" data-error-expediente>
         {{ e.clase === 'no-existe' ? 'La unidad no existe en su empresa.' : e.mensaje }}

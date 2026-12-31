@@ -223,7 +223,7 @@ describe('IT-315 F1: la pestaña de condiciones siempre tiene salida (diseno-int
     expect(m.campo('Descuento (%)').value).toBe('8');
     expect(m.campo('Tope de descuento (%)').value).toBe('12');
     expect(m.el.querySelector('[data-cambiadas]')?.textContent).toContain('Descuento (%): ahora 6');
-    expect(m.el.querySelector('[data-error]')?.textContent).toContain('guarda de nuevo');
+    expect(m.el.querySelector('[data-error]')?.textContent).toContain('guarde de nuevo');
     m.ctl.expectNone(`${T}/condiciones`);
     const q = await m.guardar();
     expect(q.request.body.cliente).toMatchObject({

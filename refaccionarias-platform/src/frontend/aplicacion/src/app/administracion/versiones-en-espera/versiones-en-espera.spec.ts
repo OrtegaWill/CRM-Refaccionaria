@@ -136,7 +136,7 @@ describe('Versiones en espera (IT-709; SPEC-SYN-002 §8.5, DEC-284 y DEC-286)', 
     (el.querySelector('[data-enviar-rechazo]') as HTMLButtonElement).click();
     await asentar(f);
     ctl.expectNone(RECHAZAR);
-    expect(el.querySelector('[data-falta-motivo]')?.textContent).toContain('Escribe el motivo');
+    expect(el.querySelector('[data-falta-motivo]')?.textContent).toContain('Escriba el motivo');
     expect(area.getAttribute('aria-invalid')).toBe('true');
 
     escribir(area, ' Precios de prueba ');
@@ -239,7 +239,7 @@ describe('Versiones en espera (IT-709; SPEC-SYN-002 §8.5, DEC-284 y DEC-286)', 
   it('sin el permiso: estado vacío, sin consultar ni ofrecer acciones', async () => {
     const { el, ctl } = await montar(CON_UMBRAL, [PARAMETROS]);
     ctl.expectNone(LISTA);
-    expect(el.textContent).toContain('No tienes permiso para confirmar versiones');
+    expect(el.textContent).toContain('No tiene permiso para confirmar versiones');
     expect(el.querySelector('[data-confirmar]')).toBeNull();
   });
 

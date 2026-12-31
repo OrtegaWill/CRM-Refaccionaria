@@ -56,7 +56,7 @@ import { PERMISOS_FIS } from './permisos';
       [consulta]="consulta"
       [puedeVer]="puedeVer()"
       [sinPermiso]="sinPermiso()"
-      tituloSinPermiso="No tienes permiso para consultar la cola"
+      tituloSinPermiso="No tiene permiso para consultar la cola"
       tituloVacio="Al día"
       descripcionVacio="No hay comprobantes en espera."
       elementos="comprobantes"
@@ -71,7 +71,7 @@ import { PERMISOS_FIS } from './permisos';
       <div filtros>
         @if (detenida()) {
           <ui-aviso tono="peligro" titulo="La cola está detenida" data-detenida>
-            {{ motivoDeDetencion() || 'Sin motivo registrado.' }} Corrige la causa y reanuda.
+            {{ motivoDeDetencion() || 'Sin motivo registrado.' }} Corrija la causa y reanude.
             @if (puedeReanudar()) {
               <button
                 uiBoton
@@ -302,7 +302,7 @@ export class ColaFiscal {
     if (!esFecha(desde) || !esFecha(hasta)) {
       this.errorDeVentas.set({
         clase: 'regla',
-        mensaje: 'Escribe las fechas como AAAA-MM-DD.',
+        mensaje: 'Escriba las fechas como AAAA-MM-DD.',
         recargar: false,
       });
       return;

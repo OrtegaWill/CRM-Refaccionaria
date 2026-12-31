@@ -21,9 +21,12 @@ on:
 permissions:
   contents: read
 
+# IT-1249: un push a main no cancela la corrida en curso; queda una sola pendiente, que el push siguiente reemplaza.
+# IT-1341: la corrida de «listo para revisión» va en su propio grupo, como en backend.yml, para no cancelar la de Linux
+# de la misma cabeza que siga en curso; solo un push nuevo cancela la anterior de su grupo.
 concurrency:
-  group: frontend-${{ github.ref }}
-  cancel-in-progress: true
+  group: frontend-${{ github.ref }}-${{ github.event.action == 'ready_for_review' && 'listo' || 'cambios' }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 env:
   RAIZ: refaccionarias-platform/src/frontend
@@ -37,7 +40,9 @@ jobs:
       fail-fast: false
       matrix:
         # DEC-109: en un pull request en borrador corre solo Ubuntu; Windows corre al marcarlo listo y en main.
-        so: ${{ (github.event_name == 'pull_request' && github.event.pull_request.draft) && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest","windows-latest"]') }}
+        # IT-1341: al marcarlo listo (ready_for_review, sin push nuevo) corre solo Windows, porque Linux ya dio verde
+        # en esa misma cabeza con el borrador; un push nuevo estando listo, abrirlo ya listo o main corren los dos.
+        so: ${{ (github.event_name == 'pull_request' && github.event.action == 'ready_for_review') && fromJSON('["windows-latest"]') || ((github.event_name == 'pull_request' && github.event.pull_request.draft) && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest","windows-latest"]')) }}
     timeout-minutes: 20
     defaults:
       run:

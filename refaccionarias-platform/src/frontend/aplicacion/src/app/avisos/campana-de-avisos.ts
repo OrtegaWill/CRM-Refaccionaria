@@ -46,12 +46,13 @@ import { BandejaDeAvisos } from './bandeja-de-avisos';
       position: absolute;
       top: 0;
       right: 0;
-      min-width: 1.2em;
-      padding: 0 0.3em;
+      min-width: var(--space-4);
+      padding: 0 var(--space-1);
       border-radius: var(--radius-pill);
       background: var(--danger);
       color: var(--bg);
-      font: var(--text-caption);
+      font: var(--text-small);
+      font-weight: 600;
       text-align: center;
       pointer-events: none;
     }

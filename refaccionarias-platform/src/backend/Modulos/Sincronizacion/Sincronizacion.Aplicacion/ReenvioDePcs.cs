@@ -63,10 +63,10 @@ public sealed class ReenviarPcs(IConexionOperacion operacion, IEventos eventos, 
 
         // BR-CORE-001: solo las PCs de la empresa y la sucursal del enlace; las pendientes no tienen clave ni llegan al central.
         var pcs = await sql.ListarAsync(
-            "SELECT id, empresa_id, sucursal_id, nombre, tipo, estado, clave_publica, activada_en, version FROM syn_dispositivo "
+            "SELECT id, empresa_id, sucursal_id, nombre, tipo, estado, clave_publica, activada_en, version, huella FROM syn_dispositivo "
             + "WHERE empresa_id = @e AND sucursal_id = @s AND estado <> 'pendiente' ORDER BY id",
             l => new PcReplicada(
-                l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetString(3), l.GetString(4), l.GetString(5), ComandosSql.TextoONulo(l, 6), ComandosSql.FechaONula(l, 7), l.GetInt32(8)),
+                l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetString(3), l.GetString(4), l.GetString(5), ComandosSql.TextoONulo(l, 6), ComandosSql.FechaONula(l, 7), l.GetInt32(8), HuellaONula(l, 9)),
             ct, ("@e", enlace.EmpresaId), ("@s", enlace.SucursalId));
 
         var ahora = reloj.Ahora;
@@ -84,4 +84,6 @@ public sealed class ReenviarPcs(IConexionOperacion operacion, IEventos eventos, 
             null, null, null, ct, enlace.EmpresaId, enlace.SucursalId, ahora);
         return VueltaDeReenvio.Reenviadas;
     }
+
+    private static byte[]? HuellaONula(System.Data.Common.DbDataReader lector, int indice) => lector.IsDBNull(indice) ? null : (byte[])lector.GetValue(indice);
 }

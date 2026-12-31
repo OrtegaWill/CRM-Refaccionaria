@@ -32,7 +32,7 @@ const MODOS = [
       </header>
       @if (!puedeVer()) {
         <ui-aviso tono="advertencia" data-sin-permiso>
-          No tienes permiso para comparar cotizaciones: se necesitan los permisos de compras y de
+          No tiene permiso para comparar cotizaciones: se necesitan los permisos de compras y de
           consultar costos.
         </ui-aviso>
       } @else {
@@ -173,7 +173,7 @@ export class CotizacionComparacion {
     this.falta.set(null);
     if (!id) {
       this.resultado.set(null);
-      this.falta.set(porRequisicion ? 'Elige la requisición.' : 'Elige el producto.');
+      this.falta.set(porRequisicion ? 'Elija la requisición.' : 'Elija el producto.');
       return;
     }
     const mia = ++this.consulta;

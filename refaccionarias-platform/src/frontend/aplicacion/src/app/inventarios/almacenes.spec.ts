@@ -67,8 +67,8 @@ describe('Almacenes y ubicaciones (IT-030; SPEC-INV-001 §5.1, FR-INV-001, DEC-1
     await asentar(m.f);
     boton(panel(), 'Crear almacén')?.click();
     await asentar(m.f);
-    expect(panel().textContent).toContain('Escribe la clave');
-    expect(panel().textContent).toContain('Escribe el nombre');
+    expect(panel().textContent).toContain('Escriba la clave');
+    expect(panel().textContent).toContain('Escriba el nombre');
     m.ctl.expectNone(`${INV}/almacenes`);
     escribir(campoPorEtiqueta(panel(), 'Clave'), 'AL9');
     escribir(campoPorEtiqueta(panel(), 'Nombre'), 'Almacén nuevo de prueba');
@@ -121,7 +121,7 @@ describe('Almacenes y ubicaciones (IT-030; SPEC-INV-001 §5.1, FR-INV-001, DEC-1
     limpiar();
     TestBed.resetTestingModule();
     const s = await montar([]);
-    expect(s.el.textContent).toContain('No tienes permiso');
+    expect(s.el.textContent).toContain('No tiene permiso');
     s.ctl.expectNone((r) => r.url.startsWith(`${INV}/almacenes`));
   });
 

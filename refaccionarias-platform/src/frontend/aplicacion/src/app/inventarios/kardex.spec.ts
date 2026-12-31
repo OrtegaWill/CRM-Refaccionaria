@@ -75,10 +75,10 @@ describe('Filtro de fechas del kardex (IT-282; SPEC-INV-001 §5.1, DEC-218)', ()
     const m = await abrirKardex();
     escribir(campoPorEtiqueta(panel(), 'Desde'), '2026-1');
     await asentar(m.f);
-    expect(panel().textContent).not.toContain('Escribe una fecha real');
+    expect(panel().textContent).not.toContain('Escriba una fecha real');
     boton(panel(), 'Aplicar')?.click();
     await asentar(m.f);
-    expect(panel().textContent).toContain('Escribe una fecha real');
+    expect(panel().textContent).toContain('Escriba una fecha real');
     m.ctl.expectNone((r) => r.url === `${INV}/movimientos`);
   });
 });

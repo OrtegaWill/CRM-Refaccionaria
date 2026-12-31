@@ -282,7 +282,7 @@ describe('Indicadores (IT-061; SPEC-CRM-001 §6.1, ruta 13; P20)', () => {
 
   it('sin consultar_todas no se consulta nada', async () => {
     const m = await montar(permisosCrm(REGISTRAR));
-    expect(m.el.textContent).toContain('No tienes permiso para ver los indicadores');
+    expect(m.el.textContent).toContain('No tiene permiso para ver los indicadores');
     m.ctl.expectNone((r) => r.url === `${CRM}/indicadores`);
   });
 
