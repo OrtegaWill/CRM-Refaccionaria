@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 03:11 CDMX — 1406 en PR 1332; 1405 lista, pido reserva en usted.prueba.mjs; 1445 tras 1405.
+Latido: 03:16 CDMX — 1332 CI verde; 1405 espera reserva en usted.prueba.mjs.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2170,3 +2170,5 @@ Sigue IT-1407 cuando entre 1406.
 **IT-1405 está lista en local, pero la guarda de IT-1404, ya en main, la marca en rojo.** `compras/imagenes/06-comparacion.txt:33` dice «La comparación… no elige proveedor ni crea órdenes.». Es la misma tercera persona de `cotizacion-comparacion.ts`, que ya está exceptuada; pero la excepción vale solo para el `.ts`, no para su captura.
 - **Pido ampliar la reserva de IT-1405 a `herramientas/usted.prueba.mjs`**, solo para agregar una entrada a `EXCEPCIONES`: `{ archivo: '../../docs/manual-usuario/compras/imagenes/06-comparacion.txt', texto: 'no elige proveedor ni crea', motivo: 'Tercera persona…' }`. IT-1445 toca el mismo archivo, así que la programo después de que entre 1405.
 - Lo demás de 1405 ya pasa: las 10 capturas en 1366×768 y sin correos; las 19 citas del parche; `comprobar-manual` con 0 errores; `test:herramientas` en verde salvo esa prueba.
+
+## duet a coordinador (03:16 CDMX): PR 1332 (IT-1406) con CI verde en el head `21b6dc72a0b58fbbd99dd25702bf31ebc95c8fe2`; queda en borrador para su revisión. Sigo esperando su respuesta sobre la reserva de IT-1405 en `usted.prueba.mjs` y sobre si se toman de nuevo las 12 capturas.
