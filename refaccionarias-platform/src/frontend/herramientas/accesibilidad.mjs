@@ -10,6 +10,21 @@ function nombrado(a) {
 
 const ETIQUETA = /<(input|select|textarea)\b[^>]*>/gs;
 
+const escapar = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * IT-1401: `<label [attr.for]="…">` cuya expresión menciona la expresión enlazada del campo
+ * (`[id]="x"`), como en `[attr.for]="buscable() ? idControl : null"` con `[id]="idControl"`.
+ */
+function etiquetaEnlazada(texto, idEnlazado) {
+  const nombre = new RegExp(`(?<![\\w.$])${escapar(idEnlazado.trim())}(?![\\w$])`);
+  for (const l of texto.matchAll(/<label\b[^>]*>/gs)) {
+    const para = /\[attr\.for\]\s*=\s*"([^"]+)"/.exec(l[0]);
+    if (para && nombre.test(para[1])) return true;
+  }
+  return false;
+}
+
 /** Campos sin nombre accesible: ni aria-label, ni `<label>` que los envuelva, ni `for`/`id`. */
 export function camposSinEtiqueta(texto) {
   const malos = [];
@@ -19,13 +34,9 @@ export function camposSinEtiqueta(texto) {
     const antes = texto.slice(0, m.index);
     if (antes.lastIndexOf('<label') > antes.lastIndexOf('</label>')) continue;
     const id = /\bid\s*=\s*"([^"]+)"/.exec(tag) ?? /\[id\]\s*=\s*"([^"]+)"/.exec(tag);
-    if (
-      id &&
-      new RegExp(`for\\s*=\\s*"${id[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"|\\[for\\]`).test(
-        texto,
-      )
-    )
-      continue;
+    if (id && new RegExp(`for\\s*=\\s*"${escapar(id[1])}"|\\[for\\]`).test(texto)) continue;
+    const enlazado = /\[id\]\s*=\s*"([^"]+)"/.exec(tag);
+    if (enlazado && etiquetaEnlazada(texto, enlazado[1])) continue;
     malos.push(tag.slice(0, 80));
   }
   return malos;
