@@ -545,6 +545,32 @@ describe('preparar', () => {
   });
 });
 
+describe('IT-1448: el producto de la captura 05', () => {
+  it('ningún otro capítulo lo vende ni lo ajusta (el 3 lo deja en negativo Inventarios)', async () => {
+    const [ip] = USO.sinExistencia;
+    const { USO: deInventarios } = await import('./manual-inventarios.mjs');
+    const { PRODUCTO: deClientes } = await import('./manual-clientes.mjs');
+    const { PRODUCTO: deCredito } = await import('./manual-credito.mjs');
+    const { PRODUCTO_DE_LA_SOLICITUD } = await import('./manual-administracion.mjs');
+    const usados = [deInventarios, deClientes, deCredito]
+      .flatMap((u) => Object.values(u))
+      .flat(Infinity)
+      .concat(PRODUCTO_DE_LA_SOLICITUD);
+    expect(usados).not.toContain(ip);
+    expect(deInventarios.negativo).not.toBe(ip);
+    // Y de este capítulo, solo la captura 05.
+    const propios = Object.entries(USO)
+      .filter(([k]) => k !== 'sinExistencia')
+      .flatMap(([, v]) => [v].flat(Infinity));
+    expect(propios).not.toContain(ip);
+  });
+  it('la siembra lo deja en positivo y por debajo de lo que se pide', () => {
+    const [ip, ie] = USO.sinExistencia;
+    expect(plan.productos[ip].principal).toBeGreaterThan(0);
+    expect(plan.productos[ip].principal).toBeLessThan(ie);
+  });
+});
+
 describe('verificarEstados', () => {
   const bueno = () => ({
     turno: { estado: 'abierto' },
@@ -569,6 +595,9 @@ describe('verificarEstados', () => {
     ['turno del cajero', (l) => (l.turno = {})],
     ['con existencia suficiente', (l) => (l.conExistencia[0].existencia = 1)],
     ['sin existencia suficiente', (l) => (l.sinExistencia.existencia = 6)],
+    // IT-1448 (AC-1448-1): ni negativa ni en cero.
+    ['sin existencia suficiente', (l) => (l.sinExistencia.existencia = -3)],
+    ['sin existencia suficiente', (l) => (l.sinExistencia.existencia = 0)],
     ['venta en espera', (l) => (l.enEspera = false)],
     ['venta con devolución parcial: no está cobrada', (l) => (l.ventaParcial.saldoPorPagar = 10)],
     ['venta con devolución parcial: ya tiene', (l) => (l.ventaParcial.devueltas = 1)],
