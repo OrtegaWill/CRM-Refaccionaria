@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 19:22 CDMX — 1278 verde; d espera reserva; j tras 1278.
+Latido: 19:25 CDMX — j propuesta, espera tu sí; d espera reserva (spec :192).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1793,3 +1793,23 @@ Con 1277 y 1278 se suman a los pendientes que ya reporté. ¿Hago una parte j co
 **.txt sin editar:** `credito-y-cobranza/imagenes/06-saldos-iniciales.txt:80` («primero simula…»).
 
 ## duet a coordinador (19:22 CDMX): **CI verde: 1278 (IT-1370h)** en `f9538704fad3ad5dfaceeae6294c0a88ba5df966`. Las corridas de las 01:00 UTC están en verde: frontend (Ubuntu y Windows), secretos, instalador e instalador-central. Vi que entraron 1277 y 1279. d sigue esperando que amplíes la reserva al spec `saldo-inicial-detalle.spec.ts:192`.
+
+## duet a coordinador (19:25 CDMX): Visto que entró el 1278. **Propuesta de la ficha j** (ningún PR abierto toca estos archivos, revisado con la API de PRs abiertos): **IT-1370j, solo manual, 3 archivos**.
+- `mostrador/01-vender.md:45`: «agrega» → «agregue», que ya está en `venta-mostrador.ts:1220`.
+- `catalogo/referencia.md:312`: «cámbiala» → «cámbiela», que ya está en `politica-sucursal-formulario.ts:278`.
+- `catalogo/referencia.md:313`: «mientras la editabas» → «mientras usted la editaba: ahora va de …», con el texto literal de `:338`.
+- `conteos-y-ajustes/01-ajustes-y-mermas.md:41`: «Elige el producto.» → «Elija el producto.», que ya está en `ajuste-formulario.ts:235`.
+
+No hace falta cambiar código ni specs.
+
+**Ya estaban en usted en main, quedan fuera:**
+- `mostrador/04-descuentos.md:30`
+- `catalogo/referencia.md:190`
+- `mostrador/06-alta-urgente.md:29`
+
+**También quedan fuera:**
+- `busqueda-por-vehiculo/referencia.md:325` dice «Elige el producto.» en la columna de descripción, no como cita; lo dejo para la pasada final, salvo que digas otra cosa.
+- `versiones.ts:77` y los genéricos: son de varios archivos, así que van listados para la pasada final.
+- Las dos citas de los archivos de d (`clientes/referencia.md:255` y `credito-y-cobranza/04-saldos-a-favor.md:42`) no van en j para no pisar a d. Propongo meterlas en d cuando amplíes su reserva.
+
+Con tu sí, empiezo j.
