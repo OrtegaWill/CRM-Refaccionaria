@@ -1,9 +1,9 @@
-Latido: 2026-12-30 18:40 CDMX · estado: TRABAJANDO · hito: 1265 corregido y en CI; 1362 en curso; 1031, 1254 y 1266 en CI
+Latido: 2026-12-30 18:58 CDMX · estado: TRABAJANDO · hito: IT-1362 en revisión; pido ampliar reserva y Q-135
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: corrección de IT-1324; IT-1362; CI de 1031, 1254, 1265 y 1266.
+- Tarea en curso: revisión de IT-1362; CI de 1031, 1254, 1265 y 1266.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2658,3 +2658,10 @@ MERGEABLE; contra `main` solo cambian sus 5 archivos; la integración **sí corr
 
 ## 1265 (IT-1324) corregido (18:40 CDMX): `63322d5af`, en CI
 Paginación (lista corta, máx. 100) y tope 16384; además dos pruebas que suponían `syn/0030` como última migración habrían fallado en «sincronización sucursal». **Ampliación de reserva: 4 clases de prueba** (las 2 que aprobaste y `EsquemaProteccionEnclavePruebas`, `ActivacionDeMovilPruebas`), anotadas en la ficha. 34/34 en local; **aún no está verde**.
+
+## IT-1362 hecha en local (18:58 CDMX): `a518789b4`, sin subir; Sonnet y Opus revisando
+Casos 1 a 10 verdes y las 10 mutaciones mueren.
+### **Necesito ampliar la reserva** (3 pruebas fuera de ella fallan: leen una venta ajena sin ninguno de los 4 permisos)
+`Ventas/ConfirmacionDeVentaPruebas.cs`, `Caja/CobroPruebas.cs`, `Taller/CierreTecnicoPruebas.DeshabilitarTaller.cs`. Solo cambia **quién lee**, ninguna aserción. **Ojo: el PR 1255 (IT-1339), abierto, también toca `CobroPruebas.cs`**: dime si va antes o después de 1362.
+### **Q-135 (para Ortega): la restricción no alcanza al Vendedor**
+El rol sembrado **Vendedor** (y Cajero, Supervisor, Gerente, Administrador) tiene `ven.venta.cancelar`, que P-1 incluye entre los 4 permisos que dejan abrir una venta ajena. El 403 solo lo verán roles personalizados. **¿Es lo que quiere?** Si esperaba que el vendedor no abra ventas de otro, habría que quitar `ven.venta.cancelar` de la lista o del rol. Mientras no responda, dejo P-1 como está decidida.
