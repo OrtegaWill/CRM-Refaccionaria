@@ -1138,12 +1138,18 @@ export async function recorrer({ navegador, siembra: s }) {
       await foto(a, 'R15-mis-exportaciones-en-curso');
       await a.locator('[data-descargar]').first().waitFor({ timeout: 60000 });
       const titulos = q.cuerpo.columnas.map((c) => c.titulo);
+      // Desde IT-1338 (DEC-346) la hoja trae solo los días con venta de esos 4: se cuentan en la consulta de 60 días (la fila
+      // del día lleva su fecha). Si ninguna celda trae la fecha en ese formato, se pide al menos el día de hoy, que sí tiene venta.
+      const ultimos4 = [-3, -2, -1, 0].map((d) => sumaDias(hoyIso(), d));
+      const diasConVenta = (q.cuerpo.datos ?? []).filter((fila) =>
+        Object.values(fila).some((v) => ultimos4.some((d) => String(v).startsWith(d))),
+      ).length;
       await bajar(
         a,
         () => a.locator('[data-descargar]').first().click(),
         'ventas hoja en segundo plano (4 días)',
         'xlsx',
-        { titulos, filasEsperadas: 4 },
+        { titulos, filasEsperadas: diasConVenta || 1 },
       );
       D.estados['el panel avisa que está lista'] = {
         ok: /está lista/.test(limpio(await a.locator('[data-anuncio]').innerText())),
