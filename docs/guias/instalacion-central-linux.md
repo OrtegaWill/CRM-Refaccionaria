@@ -589,14 +589,17 @@ El desinstalador nunca toca SSH ni el puerto 22.
 
 **Validación:** pendiente de validar en una instalación real.
 
-Estado al 30 de diciembre de 2026. La prueba de punta a punta (`probar-red-local-extremo.sh`, combinaciones A, B1, B2 y C1) enlaza una sucursal, ve latidos y un evento, pero **con los identificadores sembrados a mano en el central** (D-1): el portal todavía no los crea. **No prometa sincronización con esta instalación:**
+Estado al 30 de diciembre de 2026. Para una sucursal que ya opera, el central **adopta sus identificadores** con la ficha de adopción (IT-727c). El camino completo está probado solo en proceso; la prueba de punta a punta entre equipos (`probar-red-local-extremo.sh`) todavía siembra los identificadores a mano. No lo dé por probado en una instalación real.
 
-- Una sucursal instalada de forma normal **no sincroniza** con un central cuyo portal creó otra empresa: cada uno tiene identificadores distintos (hueco H-1). El enlace puede aceptarse y el portal mostrarse «Al día» sin datos.
-- La ficha que hace que el central adopte los identificadores de la sucursal (IT-727c) está **bloqueada**.
-- Por lo tanto, **no ejecute `enlazar-central`** en las sucursales: cada una sigue operando sola.
-- Con certificado de prueba, las sucursales lo rechazan.
+1. En la sucursal: `sudo /opt/plataforma/comando.sh ficha-de-adopcion > ficha.json` (Windows, como administrador: `C:\Plataforma\comando.ps1 ficha-de-adopcion | Out-File -Encoding ascii ficha.json`). Solo lee.
+2. **Solo si en este central ya existe la organización de ese cliente con otro identificador:** reinstale el central borrando todo (sección 15; con un MySQL existente, borre además la base ahí) y sin `--admin-correo` ni `--organizacion`. **Se borra todo sin vuelta atrás: se confirma por escrito ese día.** Si la organización del cliente aún no existe, no hace falta.
+3. En el central: `sudo /opt/plataforma-central/comando.sh invitar-administrador --correo <correo> --ficha - < ficha.json`.
+4. En el portal: aceptar la invitación, «Adoptar sucursal existente», pegar la ficha, revisar y confirmar; después, código de enlace en modo `adoptar`.
+5. En la sucursal: `enlazar-central` y `subir-linea-base`.
 
-El detalle está en [`prueba-central-sucursal.md`](prueba-central-sucursal.md), sección 8.
+**Desde que se adopta hasta que se acepta la línea base no se captura nada en el portal para esa empresa, tampoco catálogo ni precios:** si choca, la línea base no se acepta y se repite.
+
+Con certificado de prueba, las sucursales lo rechazan. El detalle está en [`prueba-central-sucursal.md`](prueba-central-sucursal.md), sección 4 bis.
 
 ## 17. Lista de verificación
 
@@ -636,4 +639,4 @@ Primera semana:
 - [ ] Probé una restauración completa en un equipo de prueba.
 - [ ] Anoté quién custodia la clave de recuperación, las copias de la clave de firma y los códigos del portal.
 - [ ] Sé cómo revisar la alerta del certificado (`systemctl --failed`).
-- [ ] Informé que las sucursales todavía no se enlazan.
+- [ ] Antes de enlazar una sucursal leí la sección 16 (la que ya opera se adopta con su ficha).
