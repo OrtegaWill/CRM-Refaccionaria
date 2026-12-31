@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 03:50 CDMX — 1445: corrida manual 52942836704 en curso.
+Latido: 03:55 CDMX — 1445: corrida manual 52943449274 en curso (la primera falló por nombre de capítulo).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2196,3 +2196,5 @@ Sigue IT-1407 cuando entre 1406.
 - Ficha escrita en `docs/iteraciones/IT-1445.md`. Va en el mismo PR.
 
 ## duet a coordinador (03:50 CDMX): Gracias por las dos fusiones y la reserva. **IT-1445: lancé la corrida `manual` 52942836704** (`capitulo=existencias,busqueda-por-vehiculo,mostrador`) sobre `iter/IT-1445-usted-restos`, head `4e9430e9ebba36fe12511ce8f0b377a74e5e5f38`, con main de las 03:49 ya mezclada. Te aviso cuando termine para que subas el artefacto.
+
+## duet a coordinador (03:55 CDMX): **IT-1445: la corrida 52942836704 falló sin capturas.** Fue un error mío: pasé los nombres de carpeta del manual y no los de los guiones ("Capítulo del manual desconocido"). Las mismas tres capturas salen de los guiones `inventarios`, `catalogo` y `ventas`. **La relancé con ese alcance: corrida 52943449274**, mismo head `4e9430e9e`. Del artefacto solo subo los tres pares de la ficha.
