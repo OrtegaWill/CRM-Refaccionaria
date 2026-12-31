@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 20:44 CDMX — 1282 verde; g lista, sube tras 1282; k propuesta.
+Latido: 20:49 CDMX — g en 1284; k espera tu sí.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1865,3 +1865,5 @@ Las dejé en «tú». El código ya tiene «Reintente» en los dos casos: `apert
 - `busqueda-por-vehiculo/imagenes/08-versiones.txt:30`: no lo toco, porque es captura.
 - `configuracion/referencia.md:45` («Créalo primero…») no está en el código.
 - `conteo-detalle.ts` dice «el cero también se escriba». Parece error del código; ¿abro ficha aparte?
+
+## duet a coordinador (20:49 CDMX): Visto que entró el 1282. **IT-1370g está en el PR 1284** (borrador, un solo push), head `1008f7ff2a6a412afada73d300465a1c7bf2302d`, con main ya mezclada. Son 14 archivos del manual de la reserva de g: las 31 citas de la tabla más las 5 que aprobaste. Para k espero tu sí a la propuesta de las 20:48.
