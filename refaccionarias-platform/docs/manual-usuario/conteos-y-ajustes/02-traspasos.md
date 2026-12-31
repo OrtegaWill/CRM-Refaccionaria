@@ -48,12 +48,12 @@ Los estados son **Solicitado**, **Autorizado**, **Rechazado**, **Enviado**, **Re
 |---|---|---|
 | «Para traspasar se necesitan al menos dos almacenes activos en la sucursal.» | Faltan almacenes. | Pida darlos de alta. |
 | «El origen y el destino deben ser distintos.» | Eligió el mismo. | Cambie uno. |
-| «Agrega al menos un producto.» | No hay productos. | Agregue uno. |
+| «Agregue al menos un producto.» | No hay productos. | Agregue uno. |
 | «Un producto aparece dos veces en el traspaso.» <!-- error: inv.traspaso.concepto_repetido --> | Producto repetido. | Quite uno. |
 | «La cantidad a enviar es mayor que el disponible en el almacén de origen.» <!-- error: inv.traspaso.cantidad_mayor_disponible --> | No alcanza. | Baje la cantidad. |
-| «Escribe al menos una cantidad a enviar.» | Todo está en cero. | Capture una cantidad. |
+| «Escriba al menos una cantidad a enviar.» | Todo está en cero. | Capture una cantidad. |
 | «Ese código no está en este traspaso. No se sumó nada.» | El producto no va en el envío. | Revise la mercancía. |
-| «Captura al menos una pieza recibida o dañada.» | No capturó nada. | Capture. |
+| «Capture al menos una pieza recibida o dañada.» | No capturó nada. | Capture. |
 | «Lo recibido más lo dañado no puede exceder lo enviado.» <!-- error: inv.traspaso.recibido_mayor_enviado --> | Se pasó de lo enviado. | Corrija. |
 | «Con diferencia, escriba el motivo del cierre.» <!-- error: inv.traspaso.motivo_requerido --> | Falta el motivo. | Escríbalo. |
 | «Esta acción no es válida en el estado actual del traspaso.» <!-- error: inv.traspaso.transicion_invalida --> | El estado ya cambió. | Actualice. |

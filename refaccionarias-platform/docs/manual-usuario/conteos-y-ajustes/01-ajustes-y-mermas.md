@@ -40,8 +40,8 @@ Si aparece **No sabemos si quedó registrada**, no la capture de nuevo. Seleccio
 |---|---|---|
 | «Elija el producto.» | Falta el producto. | Elíjalo. |
 | «La cantidad debe ser mayor que cero.» | Cantidad no válida. | Corríjala. |
-| «Elige el almacén.» | Falta el almacén. | Elíjalo. |
-| «Elige un motivo.» | Falta el motivo. | Elíjalo. |
+| «Elija el almacén.» | Falta el almacén. | Elíjalo. |
+| «Elija un motivo.» | Falta el motivo. | Elíjalo. |
 | «Agregue al menos una línea.» <!-- error: inv.ajuste.sin_lineas --> | No hay productos. | Agregue uno. |
 | «Hay un producto elegido sin agregar: agrégalo o quítalo antes de solicitar.» | Quedó un producto a medias. | Agréguelo o seleccione **Quitar el producto elegido**. |
 | «Ese ajuste ya estaba registrado y no se duplicó. Revíselo en la lista: si lo que usted capturó es distinto, haga una solicitud nueva.» <!-- error: inv.ajuste.ya_registrado --> | Ya había entrado. | Revise la lista. |

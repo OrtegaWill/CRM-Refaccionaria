@@ -31,7 +31,7 @@ El vendedor, con **Calcular y confirmar ventas, aplicar saldo a favor y recupera
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Hay una venta en captura. Termínala o cancélala antes de traer una cotización.» | El ticket no está vacío. | Termine o cancele la venta. |
+| «Hay una venta en captura. Termínela o cancélela antes de traer una cotización.» | El ticket no está vacío. | Termine o cancele la venta. |
 | «La cantidad a convertir es mayor que lo que queda pendiente en la cotización.» <!-- error: ven.cotizacion.cantidad_excede --> | Pidió más de lo pendiente. | Baje la cantidad. |
 | «La venta debe ser del mismo cliente de la cotización.» <!-- error: ven.cotizacion.cliente_distinto --> | Cambió el cliente. | Deje el de la cotización. |
 | «Una línea que viene de la cotización conserva su precio y descuento: no se ajustan a mano.» <!-- error: ven.cotizacion.linea_con_precio_propio --> | Quiso ajustar. | Deje el precio cotizado. |

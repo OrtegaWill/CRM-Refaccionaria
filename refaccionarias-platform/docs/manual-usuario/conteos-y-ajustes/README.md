@@ -42,12 +42,12 @@ Para anular un conteo abierto o cerrado, seleccione **Cancelar conteo** y escrib
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Elige el almacén.» | Falta el almacén. | Elíjalo. |
+| «Elija el almacén.» | Falta el almacén. | Elíjalo. |
 | «Un conteo cíclico necesita productos o una ubicación.» | No indicó qué contar. | Agregue productos o elija una ubicación. |
 | «El alcance elegido no tiene ningún producto con existencia.» <!-- error: inv.conteo.alcance_vacio --> | No hay qué contar. | Elija otro alcance. |
 | «Un producto ya está en otro conteo abierto de este almacén.» <!-- error: inv.conteo.producto_en_otro_conteo --> | Hay otro conteo pendiente. | Termine, autorice o cancele el otro. |
 | «Escanea o escribe un código.» | El campo está vacío. | Lea el código. |
-| «No se encontró ese código. Revisa el código o escanéalo de nuevo.» | El código no corresponde. | Vuelva a leerlo. |
+| «No se encontró ese código. Revise el código o escanéelo de nuevo.» | El código no corresponde. | Vuelva a leerlo. |
 | «Escribe una cantidad válida; el cero también se escribe.» | Cantidad no válida. | Corríjala. |
 | «No se puede cerrar un conteo sin ninguna captura.» <!-- error: inv.conteo.sin_capturas --> | No ha guardado nada. | Capture y guarde. |
 | «El conteo no se cerró: hay productos capturados sin registro de hasta qué movimientos se contaron. Vuelva a capturarlos o cancele el conteo.» <!-- error: inv.conteo.recaptura_requerida --> | Falta recontar algunos. | Cuente otra vez la cantidad total de cada uno y guarde. |

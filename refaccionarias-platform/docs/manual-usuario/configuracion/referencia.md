@@ -27,7 +27,7 @@ Columnas **Parámetro**, **Descripción**, **Valor efectivo**, **Nivel** (Organi
 | **Reintentar** | Vuelve a pedir la lista | Si la lista no cargó | El mismo | El mensaje del error |
 | **Cerrar** | Cierra el panel | Al terminar | El mismo | No aplica |
 
-Sin permiso, la pantalla dice «No tienes permiso para editar parámetros» y ofrece **Volver al inicio**.
+Sin permiso, la pantalla dice «No tiene permiso para editar parámetros» y ofrece **Volver al inicio**.
 
 ### Campos y filtros
 
@@ -135,11 +135,11 @@ El título **Catálogos generales**, los selectores **Catálogo** (**Monedas**, 
 | **Recargar** | Vuelve a leer el elemento | Si otra persona lo cambió | El mismo | «No existe o no tiene acceso.» |
 | **Reintentar** | Vuelve a pedir la lista | Si no cargó | El mismo | El mensaje del error |
 
-Sin permiso dice «No tienes permiso para editar los catálogos». Si el catálogo está vacío, «Este catálogo no tiene elementos».
+Sin permiso dice «No tiene permiso para editar los catálogos». Si el catálogo está vacío, «Este catálogo no tiene elementos».
 
 ### Campos y filtros
 
-- **Clave** y **Descripción**, obligatorias: «Escribe la clave.», «Escriba la descripción.».
+- **Clave** y **Descripción**, obligatorias: «Escriba la clave.», «Escriba la descripción.».
 - Motivos: **Tipo de motivo**, obligatorio: «Elija el tipo de la lista.». Los tipos que ofrece dependen de los módulos: Movimiento de caja; Ajuste de inventario; Cancelación de venta, Devolución de venta, Devolución de anticipo, Pérdida de cotización; Devolución a proveedor, Corrección de recepción, Cancelación de requisición, Rechazo de requisición, Cancelación de orden de compra, Cierre de orden de compra, Cancelación de documento del proveedor; Reversa de abono, Reversa de saldo inicial, Forma de pago a proveedor, Reversa de pago a proveedor; Pérdida de oportunidad. Un tipo que ningún módulo usa se ve con «(ningún módulo lo usa hoy)».
 - Formas de pago: **Tipo de forma de pago** (**Efectivo**, **Electrónico (tarjeta, transferencia)**, **Otro**), obligatorio, y la casilla **Pide el folio de aprobación de la terminal**.
 - Divisiones territoriales: **Nivel** e **Identificador de la división superior (opcional)**.
@@ -171,12 +171,12 @@ Las series de la sucursal: **Tipo de documento**, **Prefijo**, **Siguiente**, **
 | **Recargar** | Vuelve a leer la serie | Si otra persona la cambió | El mismo | «No existe o no tiene acceso.» |
 | **Reintentar** | Vuelve a pedir la lista | Si no cargó | El mismo | El mensaje del error |
 
-Sin permiso dice «No tienes permiso para administrar series». Sin series, «Todavía no hay series».
+Sin permiso dice «No tiene permiso para administrar series». Sin series, «Todavía no hay series».
 
 ### Campos y filtros
 
 - **Tipo de documento**: obligatorio al crear («Escriba el tipo de documento.»), no se cambia después. Se escribe la clave del documento: ven.documento (venta), ven.cotizacion, ven.devolucion, ven.anticipo, pos.corte (corte de caja), com.compra, com.recepcion, com.devolucion, com.requisicion, com.orden (orden de compra), fin.abono, fin.pago_proveedor, inv.conteo, inv.ajuste, inv.traspaso, fis.ingreso (factura), fis.global, fis.egreso (nota de crédito), tal.orden (orden de taller).
-- **Prefijo**: obligatorio, hasta 10 caracteres y sin terminar en dígito; si no, «Revisa los datos: alguno no es válido.» seguido del motivo.
+- **Prefijo**: obligatorio, hasta 10 caracteres y sin terminar en dígito; si no, «Revise los datos: alguno no es válido.» seguido del motivo.
 - **Siguiente folio**: entero de 1 en adelante («El siguiente folio debe ser un número entero de 1 en adelante.»); al editar no puede retroceder: «El siguiente folio no puede ser menor que el actual: los folios no se reutilizan.». La ayuda dice «Solo puede avanzar: el folio vigente es …».
 - **Longitud**: cifras del número, rellenadas con ceros; entero de 1 a 18 («La longitud debe ser un número entero de 1 en adelante.»). Una serie nueva propone 6.
 - **Serie activa**: solo al editar.
@@ -222,7 +222,7 @@ Cada módulo con sus siglas (la pantalla no muestra un nombre largo), **Habilita
 | **Deshabilitar** | Apaga el módulo, previa confirmación; no borra datos | Cuando ya no se usa | El mismo | «No se puede deshabilitar: otros módulos habilitados dependen de este.» |
 | **Actualizar** | Vuelve a pedir la lista | Tras un error | El mismo | El mensaje del error |
 
-Los módulos obligatorios no tienen botón. Si hay trabajo abierto verá «No se puede deshabilitar: el módulo tiene procesos abiertos. Ciérrelos primero.», con la lista de pendientes (de caja: turnos abiertos; de finanzas: documentos por cobrar o por pagar con saldo y saldos a favor; de facturación: comprobantes en cola, por confirmar o en cancelación; de inventarios: traspasos sin cerrar, conteos y ajustes sin resolver, reservas activas y existencias negativas sin regularizar; de taller: órdenes de servicio abiertas). Un módulo no contratado en la licencia responde «No se pudo completar la operación porque no cumple una regla.». Sin permiso dice «No tienes permiso para habilitar módulos». Mientras carga, «Cargando módulos…».
+Los módulos obligatorios no tienen botón. Si hay trabajo abierto verá «No se puede deshabilitar: el módulo tiene procesos abiertos. Ciérrelos primero.», con la lista de pendientes (de caja: turnos abiertos; de finanzas: documentos por cobrar o por pagar con saldo y saldos a favor; de facturación: comprobantes en cola, por confirmar o en cancelación; de inventarios: traspasos sin cerrar, conteos y ajustes sin resolver, reservas activas y existencias negativas sin regularizar; de taller: órdenes de servicio abiertas). Un módulo no contratado en la licencia responde «No se pudo completar la operación porque no cumple una regla.». Sin permiso dice «No tiene permiso para habilitar módulos». Mientras carga, «Cargando módulos…».
 
 La confirmación de **Deshabilitar** advierte: el módulo «dejará de estar disponible: sus pantallas y operaciones responderán que está deshabilitado. Si otro módulo lo necesita o tiene procesos abiertos, no se podrá.».
 
@@ -253,7 +253,7 @@ Administración > Más opciones > **Licencia**: `/administracion/licencia`, o **
 | **Confirmar e instalar** | Instala la licencia comprobada | Tras revisar la propuesta | El mismo | «El archivo no sustituye a la licencia instalada: el número solo sube. La instalada no cambió.» <!-- error: core.licencia.numero_anterior --> |
 | **Cancelar** | Descarta la propuesta | Si no es el archivo correcto | El mismo | No aplica |
 
-Junto al mensaje de rechazo, el servidor explica el motivo. Si el archivo no se puede leer: «No se pudo leer el archivo elegido.». Si no se sabe el resultado: «No se supo si la licencia quedó instalada.» y «Vuelva a confirmar: instalar el mismo archivo otra vez no cambia nada.». Al instalar verá «Licencia … instalada», con su número. Sin permiso de ver: «No tienes permiso para ver la licencia».
+Junto al mensaje de rechazo, el servidor explica el motivo. Si el archivo no se puede leer: «No se pudo leer el archivo elegido.». Si no se sabe el resultado: «No se supo si la licencia quedó instalada.» y «Vuelva a confirmar: instalar el mismo archivo otra vez no cambia nada.». Al instalar verá «Licencia … instalada», con su número. Sin permiso de ver: «No tiene permiso para ver la licencia».
 
 ### Campos y filtros
 

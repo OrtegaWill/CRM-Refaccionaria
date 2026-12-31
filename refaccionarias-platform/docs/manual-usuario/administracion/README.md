@@ -140,14 +140,14 @@ La bitácora es solo de consulta: no se puede cambiar ni borrar.
 | «No puede conceder permisos que usted no tiene, ni con un límite mayor al suyo.» | El rol excede lo suyo | Quite el permiso o baje el límite |
 | «Un rol semilla no se edita. Cópielo y cambie la copia.» | Intentó cambiar un rol de origen | Cree una copia |
 | «Ya existe una PC con ese nombre en esta sucursal.» | El nombre está repetido | Escriba otro nombre |
-| «No puedes suspender ni revocar la computadora desde la que estás trabajando. Hazlo desde otra PC.» | Es la PC en uso | Hágalo desde otra PC |
+| «No puede suspender ni revocar la computadora desde la que está trabajando. Hágalo desde otra PC.» | Es la PC en uso | Hágalo desde otra PC |
 | «Esta solicitud ya fue resuelta, venció o ya se usó. Actualice la lista.» | Otra persona la resolvió o venció | Seleccione **Actualizar** |
 | «No puede autorizar su propia solicitud. Pida a otra persona que la autorice.» | La solicitud es suya | Pida a otra persona |
 | «El límite de esa persona no alcanza para autorizar este valor. Pida a alguien con un límite mayor.» | El límite no basta | Busque a alguien con límite mayor |
 | «Credenciales o acceso no válidos.» <!-- error: core.sesion.credenciales_o_acceso_no_validos --> | El acceso o la contraseña del autorizador no se aceptaron | Vuelva a escribirlos con cuidado: los intentos fallidos cuentan para el bloqueo de esa cuenta |
 | «Otra persona cambió este registro mientras usted lo editaba. Recargue para ver la versión vigente; sus cambios no se guardaron.» | Alguien más guardó antes | Seleccione **Recargar** y repita el cambio |
-| «No tienes permiso para realizar esta acción.» | Su rol no lo permite | Pida el permiso al administrador |
-| «No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.» | No hay red hacia el servidor | Revise la red de la sucursal |
+| «No tiene permiso para realizar esta acción.» | Su rol no lo permite | Pida el permiso al administrador |
+| «No hay conexión con el servidor de la sucursal. Revise la red e inténtelo de nuevo.» | No hay red hacia el servidor | Revise la red de la sucursal |
 
 ## Relacionado
 

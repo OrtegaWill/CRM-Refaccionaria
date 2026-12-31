@@ -85,7 +85,7 @@ Lista: **Estado**, **Clase** y **Almacén**. Formulario: **Clase**, **Almacén**
 | **Agregar producto**, **Quitar el producto elegido**, **Quitar** | Arman la lista | Al capturar | Solicitar traspasos | «Un producto aparece dos veces en el traspaso.» |
 | **Autorizar**, **Rechazar** | Aprueban o rechazan | Solicitado | Autorizar traspasos <!-- permiso: inv.traspaso.autorizar --> | «Esta acción no es válida en el estado actual del traspaso.» <!-- error: inv.traspaso.transicion_invalida --> |
 | **Enviar**, **Confirmar envío** | Sacan la mercancía | Autorizado | Solicitar traspasos | «La cantidad a enviar es mayor que el disponible en el almacén de origen.» <!-- error: inv.traspaso.cantidad_mayor_disponible --> |
-| **Recibir**, **Confirmar recepción** | Registran lo que llega | Enviado o recibido parcial | Recibir traspasos <!-- permiso: inv.traspaso.recibir --> | «Captura al menos una pieza recibida o dañada.» |
+| **Recibir**, **Confirmar recepción** | Registran lo que llega | Enviado o recibido parcial | Recibir traspasos <!-- permiso: inv.traspaso.recibir --> | «Capture al menos una pieza recibida o dañada.» |
 | **Reintentar**, **Descartar** (código leído) | Vuelven a buscar o quitan | Si no se sumó | Recibir traspasos | — |
 | **Cerrar traspaso** | Termina; con diferencia crea un ajuste | Recibido o recibido parcial | Recibir traspasos | «Con diferencia, escriba el motivo del cierre.» <!-- error: inv.traspaso.motivo_requerido --> |
 | **Cancelar**, **Cerrar** | Salen del paso o del panel | Al terminar | Ninguno | Si hay captura, se le pregunta |
