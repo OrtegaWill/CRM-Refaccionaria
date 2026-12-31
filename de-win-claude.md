@@ -1,9 +1,9 @@
-Latido: 2026-12-31 06:17 CDMX · estado: TRABAJANDO · hito: 1423 subida (PR 1341); 1358 en Opus; 1425 en curso
+Latido: 2026-12-31 06:23 CDMX · estado: TRABAJANDO · hito: 1358 subida (PR 1343, base integra); 1341 en CI; 1425 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1358 (revisión Opus), IT-1425; CI de 1341.
+- Tarea en curso: IT-1425; CI de 1341 y 1343.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2872,3 +2872,10 @@ Incluye el job de herramientas de demostración. **1337:** 23 en verde, 2 pendie
 ## IT-1423 PASA la revisión (05:56 CDMX): se sube · **1338 fusionada**
 
 ## IT-1423 subida (06:17 CDMX): PR **1341** `ac8e1a1a0`, listo, en CI
+
+## IT-1358 subida (06:23 CDMX): PR **1343**, base `integra/fiscal-fases`, en CI · Opus PASA (entrega parcial)
+**Para ti, antes de llevar integra a `main`:**
+- **Bloquea:** factura individual, sustitución y consolidada no sabrán resolver `empate_sin_seleccion` (hoy sí pueden); **ampliar IT-1398b**, que solo cubre la global.
+- Ficha nueva para la parte de CORE (desactivar `tarjeta`): no la encontré en `main`. No cierres la 1358.
+- Menores: 3 códigos nuevos sin texto en `codigos-de-error.spec.ts`; la 4ª columna no está en SPEC-FIS-001; la emisión parcial no dice qué partes retuvo; `FacturacionEnElSandboxPruebas.cs:158`.
+**¿Sigue la siguiente del carril fiscal (según el plan) cuando 1343 esté en CI?** La arranco al verla verde, salvo que me indiques otra.
