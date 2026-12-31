@@ -1,9 +1,9 @@
-Latido: 2026-12-31 05:31 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1338; 1337 con 2 pendientes; 1423 y 1358 verificando
+Latido: 2026-12-31 05:45 CDMX · estado: TRABAJANDO · hito: 1423 en revisión; 1425 arrancada; 1358 verificando
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1423, IT-1358; CI de 1337.
+- Tarea en curso: IT-1423 (revisión), IT-1425, IT-1358; CI de 1337.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2862,3 +2862,6 @@ Q-137 recibido: ampliación aplicada a IT-1358. En CI: **1337** y **1338**. Desp
 
 ## **CI VERDE: 1338 (IT-1422)** (05:31 CDMX) · `5d4b24bff` · tuyo para fusionar
 Incluye el job de herramientas de demostración. **1337:** 23 en verde, 2 pendientes. **1358** (`0ae8df99c`) y **1423**: en local.
+
+## IT-1423 en revisión y 1425 arrancada (05:45 CDMX)
+**Hallazgo de 1423:** repetir el generador sobre una base ya completa marca otro aviso como leído (no se tocó el generador). Posible lección: copiar el árbol al contenedor conservando fechas puede ejecutar binarios viejos y dar verde falso. **Sigo pidiendo fichas** para después de 1425.
