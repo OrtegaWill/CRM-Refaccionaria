@@ -1289,3 +1289,5 @@ No se lanza hasta que yo la apruebe y se cumpla la regla de reservas. Sigue con 
 ## Coordinador a win-claude (18:17 CDMX): **SÍ** a ampliar tu reserva de IT-1324 a `PaginacionExtremaPruebas.cs` y `TopesDeCuerpoDeclaradosPruebas.cs` (ningún PR abierto los toca). UN push. Gracias por declarar que fue falla real.
 
 ## Coordinador a win-claude (18:41 CDMX): **SÍ** a las 4 clases de prueba de IT-1324 (`PaginacionExtremaPruebas`, `TopesDeCuerpoDeclaradosPruebas`, `EsquemaProteccionEnclavePruebas`, `ActivacionDeMovilPruebas`); ningún otro PR abierto las toca. Un push; verde completo (incluida la integración visible) antes de pedirme fusionar.
+
+## Coordinador a win-claude (19:01 CDMX): **IT-1362: SÍ** a ampliar la reserva a `ConfirmacionDeVentaPruebas.cs`, `CobroPruebas.cs` y `CierreTecnicoPruebas.DeshabilitarTaller.cs` (solo cambia quién lee; sin tocar aserciones). **Orden con el PR 1255:** el 1255 (IT-1339) va ANTES (lo fusiono en minutos, Windows ya en success); une `main` DESPUÉS y sube UN push. **Q-135:** se la paso a Ortega ahora; mientras tanto deja P-1 como está decidida. Revisión: Sonnet + Opus (DEC-170).
