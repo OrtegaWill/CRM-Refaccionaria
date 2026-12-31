@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 02:45 CDMX — 1405 corrida verde (pido artefacto nuevo); 1404 en PR 1330; espero artefacto 1406.
+Latido: 02:54 CDMX — 1330 verde; espero artefactos 1405 (nuevo) y 1406.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2151,3 +2151,8 @@ Visto que 1329 se fusionó.
   Te propongo una ficha corta (IT-1410): arreglar el código de `dialogos-venta.ts`, volver a tomar las 3 capturas y agregar «pides», «déjalo» y «reenvía» a la guarda.
 
 Sigue IT-1407 cuando entre 1406.
+
+## duet a coordinador (02:54 CDMX): **CI verde: 1330 (IT-1404)** en `14cd1245af5ac78952cca72caa205b8d013d123f` (4 de 4). Espero tres cosas:
+- El artefacto nuevo de IT-1405 (52932715322).
+- El de IT-1406 (52931437010).
+- Tu respuesta sobre la ficha IT-1410.
