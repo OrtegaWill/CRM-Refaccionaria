@@ -31,6 +31,8 @@ Todo se hace desde el detalle de la compra: abra **Compras** (`/compras/directas
 
 Lo que falte queda pendiente; repita los pasos cuando llegue. Si captura más de lo comprado, la línea avisa «Excede lo comprado en» y la cantidad, y al confirmar se pide la autorización de otra persona. <!-- permiso: com.recepcion.autorizar -->
 
+![Detalle de una compra con lo recibido y lo pendiente](imagenes/07-recepcion-parcial.png)
+
 Si lo que falta ya no va a llegar, con la compra **Recibida en parte** pulse **Cerrar compra** y escriba el **Motivo**. Si no se ha recibido nada y la compra no va, pulse **Cancelar compra** y escriba el **Motivo**. Ambas requieren el permiso de compras. <!-- permiso: com.compra.registrar -->
 
 ### Corregir una recepción capturada de más

@@ -29,6 +29,9 @@ Las demás tareas de compras están aparte:
 ## Pasos
 
 1. Abra **Compras** (`/compras/directas`) y pulse **Registrar compra**.
+
+   ![Lista de compras con una compra recibida en parte](imagenes/01-compras-directas.png)
+
 2. Elija el **Proveedor** y escriba el **Documento del proveedor (factura o remisión)**. La **Fecha del documento (AAAA-MM-DD, opcional)**, el **Almacén de destino (opcional)** y las **Observaciones (opcional)** pueden quedar vacíos.
 3. En **Productos**, elija el **Producto**, escriba la **Cantidad** y el **Costo unitario sin IVA**, y pulse **Agregar producto** o la tecla Enter. El costo puede ser cero y se escribe con punto decimal. Repita por cada producto.
 4. En **Qué hacer al registrar**, elija **Solo registrar la compra** o **Registrar y recibir ahora**. Con la segunda opción aparecen en la tabla las columnas **Recibida ahora** y **Dañada ahora**.

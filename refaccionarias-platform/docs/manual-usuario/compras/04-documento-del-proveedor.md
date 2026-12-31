@@ -24,6 +24,8 @@ Lo hace quien tenga estos permisos:
 5. Marque las recepciones o devoluciones que cubre el documento y revise la **Diferencia contra el subtotal**.
 6. Pulse **Registrar documento**. Si hay diferencia, se pide la autorización de otra persona.
 
+   ![Lista de documentos del proveedor](imagenes/08-documentos-proveedor.png)
+
 ### Cancelar un documento
 
 Abra el documento, pulse **Cancelar el documento**, elija el **Motivo** y confirme. Se libera lo recibido o devuelto para documentarlo de nuevo. Con pagos o aplicaciones no se puede cancelar.

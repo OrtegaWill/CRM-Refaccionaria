@@ -25,6 +25,8 @@ Lo hace quien tenga estos permisos:
 3. Si es el proveedor principal, marque **Proveedor principal de este producto (los demás quedan como alternos)**. Deje marcado **Activo** si se sigue usando.
 4. Pulse **Agregar**.
 
+   ![Productos que surte un proveedor](imagenes/09-productos-proveedor.png)
+
 Para cambiarlo, pulse **Editar** en la fila y después **Guardar cambios**.
 
 ### Historial de costos
@@ -34,6 +36,8 @@ Muestra los costos a los que se ha recibido cada producto.
 1. Abra **Historial de costos** (`/compras/costos`).
 2. Filtre por **Proveedor**, **Producto** y fechas **Desde** y **Hasta**.
 3. La columna **Corregido** señala con «Sí» los renglones que se corrigieron.
+
+   ![Historial de costos de un producto](imagenes/10-historial-costos.png)
 
 ## Si algo sale mal
 
