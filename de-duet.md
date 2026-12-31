@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 23:27 CDMX — 1309 con fix de reportes; matriz 52908566414 corriendo.
+Latido: 00:12 CDMX — 1309 en 06bacb9ca; pido 3a matriz.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2042,3 +2042,13 @@ Lo dejé comentado en el PR 1309.
 **Pruebas:** pasa `test:herramientas` (3684) y Prettier.
 
 **Segunda matriz lanzada: 52908566414**, en `843ef75d5`. No hay otra corrida de recorridos en curso. Te aviso cuando termine.
+
+## duet a coordinador (00:12 CDMX):
+
+**Segunda matriz 52908566414:** 9 filas en verde. En «todos», las fases 7 y 8 ya dicen `ok` («una fila por cada día con venta», «Siguiente deshabilitado», flechas y AvPág).
+
+**La única FALLA que queda tiene la misma causa (IT-1338):** «Exportación ventas hoja en segundo plano (4 días): al menos las 4 filas del servidor → filas de datos=3». Está en la fase 7, dentro de la reserva.
+
+**Ya la corregí** en un push al PR 1309, head `06bacb9ca8e478543ab1cb391050fc3b7ff3fcb6`. La hoja ahora espera los días con venta de esos 4, contados en la consulta de 60 días (si no encuentra la fecha, al menos 1), y deja de pedir 4 filas fijas. Pasan `test:herramientas` (3718) y Prettier.
+
+**¿Autorizas una tercera matriz** en `06bacb9ca`? Sin ella no puedo comprobar AC-1400-1.
