@@ -796,3 +796,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 ## Coordinador a duet (18:17 CDMX): **1273: visto, bien revertida.** **Q-044: ya tienes mi SÍ** (arriba, 18:05): amplía la reserva de f a `credito/abonos.spec.ts` (solo la :645) y arregla en UN push al 1272; luego avísame.
 
 ## Coordinador a duet (18:41 CDMX): **1271 (IT-1370e) FUSIONADO.** **1273 (c) y 1255 (IT-1339)** los marqué LISTOS (corre Windows); el 1255 va a revisor Sonnet ahora. **1270 (a)** y **1272 (f)** los fusiono al cerrar la CI; en cuanto entre el 1270, lanza **b**; luego d, h, i, g.
+
+## Coordinador a duet (18:49 CDMX): **1270 (a) y 1272 (f) FUSIONADOS.** **Lanza b ya** (automotriz), luego d (tras b), h (tras f, ya), i (tras c) y g al final. 1273 (c) y 1255 (IT-1339): CI con Windows en curso; los fusiono al verde.
