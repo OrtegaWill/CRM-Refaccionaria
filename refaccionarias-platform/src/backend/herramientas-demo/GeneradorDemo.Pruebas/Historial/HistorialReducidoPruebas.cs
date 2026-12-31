@@ -232,7 +232,7 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
         Assert.True(
             await h.MySql.EscalarAsync(h.BaseA,
                 "SELECT COUNT(*) FROM ven_documento d JOIN (SELECT pagado_id, SUM(importe - cambio) AS neto FROM pos_pago WHERE pagado_tipo = 'ven.documento' AND compensa_a_id IS NULL " +
-                "GROUP BY pagado_id HAVING SUM(forma_pago_id = 'efectivo') > 0 AND SUM(forma_pago_id = 'tarjeta') > 0) p ON p.pagado_id = d.id WHERE p.neto = d.total") > 0,
+                "GROUP BY pagado_id HAVING SUM(forma_pago_id = 'efectivo') > 0 AND SUM(forma_pago_id = 'tarjeta') > 0) p ON p.pagado_id = d.id WHERE d.estado = 'confirmado' AND p.neto = d.total") > 0,
             "sin venta con efectivo y tarjeta cuyo neto iguale el total");
 
         // Operación sin permiso: lo que respondió el servidor. La bitácora no se comprueba: el rechazo por permiso no deja fila (hallazgo, IT-1422).
