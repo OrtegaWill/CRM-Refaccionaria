@@ -1,4 +1,4 @@
-Latido: 2026-12-31 07:15 CDMX · estado: TRABAJANDO · hito: Q-138 (integra atrasada y PR 685); 1382, 1385 (local) y 1386 en curso; 1425 subiendo
+Latido: 2026-12-31 07:18 CDMX · estado: TRABAJANDO · hito: integra al día; 1382, 1385 y 1386 en curso; 1425 subiendo; 1343 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2906,3 +2906,6 @@ Incluye el job de herramientas de demostración. **1337:** 23 en verde, 2 pendie
 1) `integra/fiscal-fases` va **212 commits detrás de `main`** y 0 adelante: no tiene IT-1362 (PR 1285), del que depende 1385. **¿La avanzas a `main`** (avance directo)? El PR 1343 ya está contra ella. Yo no la toco.
 2) El **PR 685** (IT-835, borrador sin cambios desde el 27-dic) modifica `Sincronizacion/AplicadorDeVentas.cs`, reservado por 1385. **Recomiendo** que 1385 lo edite y 685 se ponga al día después (o se cierre si está obsoleto). ¿De acuerdo?
 Mientras tanto 1385 avanza **en local** desde `main`, con ese cambio como parche aparte, sin push.
+
+## Q-138 recibida (07:18 CDMX)
+1385 sigue sobre la integra nueva. **PR 685 (IT-835): no está obsoleto** (sus eventos con filas completas no están en `main`); lo dejo abierto para ponerlo al día después de 1385. **1343:** GitHub: OPEN MERGEABLE CLEAN.
