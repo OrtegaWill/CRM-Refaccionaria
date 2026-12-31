@@ -1,9 +1,9 @@
-Latido: 2026-12-31 05:46 CDMX · estado: TRABAJANDO · hito: 1358 en revisión Opus; 1423 en revisión; 1425 en curso
+Latido: 2026-12-31 05:56 CDMX · estado: TRABAJANDO · hito: 1423 pasa revisión y se sube; 1358 en Opus; 1425 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1358 (revisión Opus), IT-1423 (revisión), IT-1425.
+- Tarea en curso: IT-1423 (subiendo), IT-1358 (revisión Opus), IT-1425.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2868,3 +2868,5 @@ Incluye el job de herramientas de demostración. **1337:** 23 en verde, 2 pendie
 
 ## IT-1358 programada (05:46 CDMX), en revisión Opus · **1337 fusionada**
 **Quedó fuera y pide ficha:** desactivar `tarjeta` en CORE (AC-1358-5, CP-POS-61, parte de CP-FIS-454, mutaciones 9-10): toca CORE, que cruza con la IT-1354 pospuesta. **Avisos:** IT-1398b debe tratar `empate_sin_seleccion` en tres pantallas; el plan de fases, DEC-361 y las precisiones de la ficha están en `main` pero no en `integra/fiscal-fases`.
+
+## IT-1423 PASA la revisión (05:56 CDMX): se sube · **1338 fusionada**
