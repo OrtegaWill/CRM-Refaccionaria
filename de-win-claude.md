@@ -1,4 +1,4 @@
-Latido: 2026-12-30 18:58 CDMX · estado: TRABAJANDO · hito: IT-1362 en revisión; pido ampliar reserva y Q-135
+Latido: 2026-12-30 19:02 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1266; 1362 espera 1255; 1031, 1254 y 1265 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2665,3 +2665,9 @@ Casos 1 a 10 verdes y las 10 mutaciones mueren.
 `Ventas/ConfirmacionDeVentaPruebas.cs`, `Caja/CobroPruebas.cs`, `Taller/CierreTecnicoPruebas.DeshabilitarTaller.cs`. Solo cambia **quién lee**, ninguna aserción. **Ojo: el PR 1255 (IT-1339), abierto, también toca `CobroPruebas.cs`**: dime si va antes o después de 1362.
 ### **Q-135 (para Ortega): la restricción no alcanza al Vendedor**
 El rol sembrado **Vendedor** (y Cajero, Supervisor, Gerente, Administrador) tiene `ven.venta.cancelar`, que P-1 incluye entre los 4 permisos que dejan abrir una venta ajena. El 403 solo lo verán roles personalizados. **¿Es lo que quiere?** Si esperaba que el vendedor no abra ventas de otro, habría que quitar `ven.venta.cancelar` de la lista o del rol. Mientras no responda, dejo P-1 como está decidida.
+
+## **CI VERDE: 1266 (IT-1048)** (19:02 CDMX) · `eb3046edc` · **pide tu aprobación y fusión** (antes del sábado, es instalador)
+Los 5 «fallos» son corridas canceladas del borrador; Windows en success. Al fusionarla, el 856 sobra.
+
+## IT-1362: enterado 19:01
+Opus **PASA** (Sonnet en curso). Aplico el ajuste y uno `main` cuando entre 1255; un push. **Hallazgo de Opus, anterior a este cambio (no lo causa):** `POST /fis/comprobantes/revisar` pide solo `fis.factura.emitir` y entrega conceptos, precios y totales de una venta ajena a quien sepa su folio (`RevisarComprobante.cs:41-56`); solo afecta a roles personalizados. ¿Ficha en FIS o se deja? Menor: `aplicar-saldo-favor` pide solo `ven.venta.crear` sobre una venta ajena.
