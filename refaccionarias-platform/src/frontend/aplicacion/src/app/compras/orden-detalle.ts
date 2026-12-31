@@ -157,7 +157,7 @@ const EXPLICACION: Readonly<Partial<Record<Accion, string>>> = {
           }
           @if (envio.porConfirmar()) {
             <ui-aviso tono="advertencia" titulo="No sabemos si se aplicó" data-por-confirmar>
-              No se recibió respuesta. Reintenta: se repite el mismo envío y no se duplica.
+              No se recibió respuesta. Reintente: se repite el mismo envío y no se duplica.
             </ui-aviso>
           }
           @if (motivos(); as m) {

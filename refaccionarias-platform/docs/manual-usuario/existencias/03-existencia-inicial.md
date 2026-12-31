@@ -39,12 +39,12 @@ Para pocos productos, en **Capturar a mano** seleccione **Agregar línea** y esc
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
 | «Solo se acepta un archivo .csv. En Excel: Archivo, Guardar como, «CSV UTF-8 (delimitado por comas)».» | Eligió otro tipo de archivo. | Guárdelo como .csv. |
-| «Elige el almacén.» | Falta el almacén. | Elíjalo. |
+| «Elija el almacén.» | Falta el almacén. | Elíjalo. |
 | «El archivo tiene errores: no se aplicó nada.» <!-- error: inv.apertura.con_errores --> | Hay filas con error. | Corrija y simule de nuevo. |
 | «El archivo no es válido. Use la plantilla.» <!-- error: inv.apertura.archivo_no_valido --> | El archivo no sigue la plantilla. | Use la plantilla. |
 | «Una existencia inicial solo entra a un producto sin movimientos en ese almacén.» <!-- error: inv.apertura.concepto_con_movimientos --> | El producto ya tiene movimientos. | Corrija su existencia con un ajuste o un conteo. |
-| «Falta la simulación previa. Simula de nuevo antes de aplicar.» <!-- error: inv.apertura.simulacion_requerida --> | No se ha simulado. | Simule. |
-| «El archivo o los datos cambiaron desde la simulación. Simula de nuevo antes de aplicar.» <!-- error: inv.apertura.simulacion_obsoleta --> | Algo cambió. | Simule de nuevo. |
+| «Falta la simulación previa. Simule de nuevo antes de aplicar.» <!-- error: inv.apertura.simulacion_requerida --> | No se ha simulado. | Simule. |
+| «El archivo o los datos cambiaron desde la simulación. Simule de nuevo antes de aplicar.» <!-- error: inv.apertura.simulacion_obsoleta --> | Algo cambió. | Simule de nuevo. |
 | «No sabemos si se aplicó. Reintenta: se vuelve a enviar exactamente lo mismo.» | No llegó la respuesta. | Seleccione **Reintentar**. |
 
 ## Relacionado

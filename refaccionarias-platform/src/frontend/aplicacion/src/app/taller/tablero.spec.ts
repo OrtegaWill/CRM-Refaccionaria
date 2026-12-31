@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { violacionesAxe } from '@ui/pruebas/axe';
-import { asentar, boton, conSesion, limpiar } from '../../pruebas/aplicacion';
+import { API, asentar, boton, conSesion, limpiar } from '../../pruebas/aplicacion';
 import { elegirOpcion } from '../../pruebas/inv';
 import { TAL, configurarTaller, permisosTal } from './ayudas-de-prueba';
 import { Tablero } from './tablero';
@@ -254,5 +254,32 @@ describe('Tablero del taller (IT-576; SPEC-TAL-001 §6.1, puntos 4 y 8)', () => 
     expect(cifra('retrasadas')).toBe('1');
     expect(cifra('cliente')).toBe('2');
     expect(cifra('entrega')).toBe('1');
+  });
+  it('IT-1361: con permiso de parámetros, el aviso de configuración aparece dentro del tablero', async () => {
+    const m = await montar([...TODAS, 'core.parametro.editar']);
+    m.ctl.expectOne(URL).flush(TABLERO);
+    m.ctl
+      .expectOne((r) => r.url === `${API}/core/parametros` && r.params.get('modulo') === 'tal')
+      .flush({
+        datos: [
+          { codigo: 'tal.presupuesto_vigencia_dias', valorEfectivo: '' },
+          { codigo: 'tal.concepto_mano_obra_libre', valorEfectivo: '' },
+        ],
+        pagina: 1,
+        tamano: 200,
+        total: 2,
+      });
+    await asentar(m.f);
+    const aviso = m.el.querySelector('[data-falta-configurar-taller]');
+    expect(aviso).not.toBeNull();
+    expect(aviso!.textContent).toContain('Falta configurar para operar el taller');
+    expect(m.el.querySelector('[data-columna="enProceso"]')).not.toBeNull();
+    expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+
+  it('IT-1361: con los permisos de siempre no se pide /core/parametros ni hay aviso', async () => {
+    const m = await conDatos();
+    m.ctl.expectNone((r) => r.url === `${API}/core/parametros`);
+    expect(m.el.querySelector('[data-falta-configurar-taller]')).toBeNull();
   });
 });

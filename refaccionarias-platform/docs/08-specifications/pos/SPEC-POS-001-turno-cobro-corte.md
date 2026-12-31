@@ -331,3 +331,7 @@ Esta sección no cambia alcance, contratos ni reglas. Describe lo que se verific
 **CI:** `backend` y `frontend` en verde en `main` sobre `113ca0e1` (merge del PR 109; comprobado por el coordinador el 2026-12-04).
 
 **No se verificó en esta redacción:** el cuerpo de reembolsos contra SPEC-VEN-003 §5.1 campo por campo; la legibilidad del comprobante en papel.
+
+## Nota DEC-359 (2026-12-30; borrador)
+
+Pregunta 33 del cuestionario: no se admite fecha anterior. Al capturar una venta anotada en papel durante una caída, el cajero puede indicar la referencia y la fecha de la nota (dato informativo que no cambia la fecha de la venta); si esa fecha es de un mes anterior al de la captura, la pantalla avisa: «Esta venta se registra en el mes de hoy.» El aviso no bloquea y no cambia la fecha. El modo emergencia sigue esperando ADR-015 (DEC-093). Ficha IT-1365.

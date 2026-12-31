@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Aplicacion.Transversales;
 using Plataforma.Core.Contratos;
@@ -25,9 +26,9 @@ internal static class RutasTransversales
         grupo.MapGet("/autorizaciones", ListarAutorizacionesAsync).ConSesion();
         grupo.MapGet("/autorizaciones/{id:guid}", async (Guid id, HttpContext http, ConsultarAutorizaciones caso, CancellationToken ct) =>
             RutasComunes.Respuesta(http, await caso.ObtenerAsync(id, ct))).ConSesion();
-        grupo.MapPost("/autorizaciones/{id:guid}/aprobar", (Guid id, HttpContext http, ResolverAutorizacion caso, CancellationToken ct) => ResolverAsync(id, true, http, caso, ct))
+        grupo.MapPost("/autorizaciones/{id:guid}/aprobar", (Guid id, HttpContext http, ResolverAutorizacion caso, IConexionOperacion operacion, CancellationToken ct) => ResolverAsync(id, true, http, caso, operacion, ct))
             .ConSesion().WithMetadata(limite);
-        grupo.MapPost("/autorizaciones/{id:guid}/rechazar", (Guid id, HttpContext http, ResolverAutorizacion caso, CancellationToken ct) => ResolverAsync(id, false, http, caso, ct))
+        grupo.MapPost("/autorizaciones/{id:guid}/rechazar", (Guid id, HttpContext http, ResolverAutorizacion caso, IConexionOperacion operacion, CancellationToken ct) => ResolverAsync(id, false, http, caso, operacion, ct))
             .ConSesion().WithMetadata(limite);
 
         // Bitácora: solo lectura (BR-CORE-012).
@@ -82,7 +83,7 @@ internal static class RutasTransversales
         return RutasComunes.Json(await caso.ListarAsync(estado, pagina, ct));
     }
 
-    private static async Task<IResult> ResolverAsync(Guid id, bool aprobar, HttpContext http, ResolverAutorizacion caso, CancellationToken ct)
+    private static async Task<IResult> ResolverAsync(Guid id, bool aprobar, HttpContext http, ResolverAutorizacion caso, IConexionOperacion operacion, CancellationToken ct)
     {
         var cuerpo = new CuerpoDeResolucion(null, null);
         if (http.Request.ContentLength is not (null or 0))
@@ -94,7 +95,8 @@ internal static class RutasTransversales
             }
         }
 
-        var resultado = await caso.EjecutarAsync(id, aprobar, cuerpo, ct);
+        // Red ante un bloqueo mutuo (IT-1238): el intento revertido no deja nada, tampoco el fallo de credenciales contado. Una solicitud ya resuelta sigue respondiendo 409 (DEC-137).
+        var resultado = await ReintentoDeOperacion.EjecutarAsync(operacion, "core.autorizacion.resolver", (_, c) => caso.EjecutarAsync(id, aprobar, cuerpo, c), null, ct);
         if (!resultado.EsCorrecto)
         {
             return RutasComunes.ErrorDeRegla(http, resultado.Error!);

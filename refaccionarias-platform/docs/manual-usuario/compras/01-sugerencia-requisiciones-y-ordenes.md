@@ -60,8 +60,8 @@ Las dos piden un **Motivo** de la lista.
 
 - «La orden ya tiene mercancía recibida: no se puede cancelar.» Use **Cerrar la orden**.
 - «La orden ya cambió de estado y no admite esa operación. Se volvió a leer.» Revise el estado y repita si todavía aplica.
-- «La autorización ya no vale (venció, se usó o la orden cambió). Vuelve a confirmar para pedir otra.»
-- «Todavía no hay motivos configurados para esto. Pide al administrador que los dé de alta en Administración, Catálogos, Motivos.»
+- «La autorización ya no vale (venció, se usó o la orden cambió). Vuelva a confirmar para pedir otra.»
+- «Todavía no hay motivos configurados para esto. Pida al administrador que los dé de alta en Administración, Catálogos, Motivos.»
 - «La requisición ya está en atención, atendida, cancelada o rechazada: no admite esa operación.»
 
 ## Relacionado

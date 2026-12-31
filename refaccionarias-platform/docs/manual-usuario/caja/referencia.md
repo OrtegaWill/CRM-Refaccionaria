@@ -49,7 +49,7 @@ Menú **Caja**, pestaña **Pendientes de cobro**: `/caja/pendientes`.
 | **Saldo a favor** | Aplica saldo del cliente. | Si tiene saldo. | **Calcular y confirmar ventas, aplicar saldo a favor y recuperar ventas en espera** <!-- permiso: ven.venta.crear --> | «No se pudo leer el saldo a favor del cliente: no se puede aplicar sin verlo.» |
 | **Poner lo que falta** | Completa un importe. | En el cobro. | Cobro <!-- permiso: pos.cobro.registrar --> | — |
 | **Cancelar** o **Cerrar** | Sale del cobro. | Para no cobrar. | Cobro <!-- permiso: pos.cobro.registrar --> | — |
-| **Imprimir comprobante** | Imprime el comprobante. | Tras cobrar. | Cobro <!-- permiso: pos.cobro.registrar --> | «No se pudo imprimir. La venta ya está registrada: reintenta o reimprime desde Ventas.» |
+| **Imprimir comprobante** | Imprime el comprobante. | Tras cobrar. | Cobro <!-- permiso: pos.cobro.registrar --> | «No se pudo imprimir. La venta ya está registrada: reintente o reimprima desde Ventas.» |
 | **Comprobar de nuevo** | Revisa el espacio del navegador. | Si no puede guardar el diario. | Cobro <!-- permiso: pos.cobro.registrar --> | Libere espacio. |
 
 ### Campos y filtros

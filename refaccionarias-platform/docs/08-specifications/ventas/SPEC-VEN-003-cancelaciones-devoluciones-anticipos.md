@@ -317,3 +317,16 @@ Esta sección no cambia alcance, contratos, reglas ni el estado de la especifica
 - §12 y datos del negocio (motivos, piezas que no se aceptan en devolución, plazos como parámetros): no se verificó que estén capturados.
 - `Modulos/Ventas/LEEME.md` menciona una prueba omitida sobre `CompensarAsync` con el almacén original inactivo; no se halló ninguna con `Skip` en `Pruebas/Integracion/Ventas/` y el comportamiento no se comprobó.
 - No se verificaron los cuerpos de §5.1 campo por campo ni el equipo real (impresora, cajón).
+
+## Nota DEC-357 (2026-12-30; sin cambio en esta especificación)
+
+DEC-357 (devoluciones de ventas de público en general y la factura global; borrador fiscal) **no cambia VEN**. Lo que pide sobre inventario y dinero ya lo hace este contrato y se reutiliza:
+- **Condición de la pieza:** `destino` `vendible`, `noVendible` o `noReingresa` por línea (§5.1; `Ventas/Ventas.Contratos/Correcciones.cs:43-49`). Solo `vendible` vuelve a la existencia vendible.
+- **Dinero:** reembolso o saldo a favor, reducción del saldo por cobrar y abonos a saldo a favor (`Ventas/Ventas.Aplicacion/DevolverVenta.cs:119-121`, `:232-264`), con su desglose en `ven_devolucion` (`:287`).
+- La devolución nunca cancela la venta; el egreso es de FIS (SPEC-FIS-001, «Enmienda DEC-357»). Emitir el egreso no mueve dinero.
+
+Separar dentro de `noVendible` las categorías «dañado», «defectuoso» y «no revendible» **no existe hoy**. Si Ortega lo pide, es una ficha aparte de VEN e INV (DP-20, duda N4) y no cambia lo que se programa ahora.
+
+## Nota DEC-359 (2026-12-30; sin cambio en esta especificación)
+
+Pregunta 24 bis del cuestionario: si el egreso de una devolución daría 0.00, VEN registra la devolución igual (inventario y dinero, como hoy) y FIS no timbra egreso; el caso queda en la lista de pendientes fiscales (SPEC-FIS-001, «Enmienda DEC-359» §3 punto 2; CP-FIS-523). VEN no cambia el reparto de centavos para forzar un importe.

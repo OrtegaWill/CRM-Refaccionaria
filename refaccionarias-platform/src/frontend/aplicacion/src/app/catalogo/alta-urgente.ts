@@ -99,7 +99,7 @@ const CAMPO_DEL_SERVIDOR: Readonly<Record<string, CampoConError>> = {
     <form class="formulario" novalidate (submit)="guardar($event)">
       @if (sinConfirmar()) {
         <ui-aviso tono="advertencia" data-sin-confirmar>
-          No sabemos si la pieza quedó dada de alta. Reintenta: se manda lo mismo y no se duplica.
+          No sabemos si la pieza quedó dada de alta. Reintente: se manda lo mismo y no se duplica.
         </ui-aviso>
       } @else if (error(); as e) {
         <ui-aviso [tono]="e.clase === 'autorizacion' ? 'advertencia' : 'peligro'" data-error>

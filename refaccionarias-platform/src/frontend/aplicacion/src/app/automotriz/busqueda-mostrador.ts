@@ -180,7 +180,7 @@ interface Criterio {
           <ui-estado-vacio
             variante="sin-datos"
             titulo="Busque una parte"
-            descripcion="Escribe un número de parte, un código de barras o el nombre de la pieza, o elige un vehículo."
+            descripcion="Escriba un número de parte, un código de barras o el nombre de la pieza, o elija un vehículo."
             data-inicio
           >
             <button uiBoton accion type="button" (click)="elegirVehiculo()">Elegir vehículo</button>

@@ -40,7 +40,7 @@ export function presentarCompatibilidad(c: Compatibilidad): PresentacionDeCompat
       return {
         texto: 'Sin aplicación',
         tono: 'peligro',
-        ayuda: 'No hay aplicación para este vehículo: no se presenta como compatible. Cotiza.',
+        ayuda: 'No hay aplicación para este vehículo: no se presenta como compatible. Cotice.',
       };
     default:
       // `sinVehiculo` o un valor que no conocemos: nunca queda en blanco ni se presenta como compatible.

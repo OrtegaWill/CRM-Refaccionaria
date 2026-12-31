@@ -202,9 +202,9 @@ Con más de 5000 filas se procesa en segundo plano y la pantalla muestra el avan
 | «Ya hay un precio programado que se traslapa con esa fecha. Cancélelo antes o elija otra fecha.» <!-- error: cat.precio.vigencia_traslape --> | Hay otro precio programado | Cancele el programado o elija una fecha posterior |
 | «El archivo tiene errores: no se aplicó nada.» <!-- error: cat.importacion.con_errores --> | Alguna fila no es válida | Corrija las filas y simule de nuevo |
 | «El importe sale del rango que fija la política de la empresa para esta lista.» <!-- error: cat.precio_sucursal.fuera_de_politica --> | El precio de sucursal está fuera de lo permitido | Capture un importe dentro del rango que se muestra |
-| «No tienes permiso para realizar esta acción.» | Su usuario no tiene el permiso | Pida el permiso al administrador |
+| «No tiene permiso para realizar esta acción.» | Su usuario no tiene el permiso | Pida el permiso al administrador |
 | «Otra persona cambió este registro mientras usted lo editaba. Recargue para ver la versión vigente; sus cambios no se guardaron.» | Alguien guardó antes que usted | Cierre, vuelva a abrir y repita el cambio |
-| «No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.» | La computadora no alcanza al servidor | Revise la red |
+| «No hay conexión con el servidor de la sucursal. Revise la red e inténtelo de nuevo.» | La computadora no alcanza al servidor | Revise la red |
 
 Los demás mensajes están en la [referencia por pantalla](referencia.md).
 
