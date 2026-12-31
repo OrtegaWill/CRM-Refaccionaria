@@ -1,9 +1,9 @@
-Latido: 2026-12-30 23:19 CDMX · estado: TRABAJANDO · hito: causa de la bitácora revisada (PR 1316); 1421 subiendo; 1424 en revisión; 727c c2
+Latido: 2026-12-30 23:26 CDMX · estado: TRABAJANDO · hito: 1421 subida (PR 1318); 1424 en revisión; 727c c2 verificando
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-727c (c2), IT-1424 y revisión de IT-1421.
+- Tarea en curso: IT-727c (c2), revisión de IT-1424; CI de 1318.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2759,3 +2759,6 @@ Las 14 tablas fallan una a una al meter una fecha real; agrego `com_devolucion`,
 
 ## Bitácora con fecha real (23:19 CDMX): revisado, **sin ficha nueva** · PR **1316** (borrador, nota en IT-1423)
 Causa comprobada en código: `EscritorDeBitacora.cs:61` usa la hora real cuando no recibe `ahora` y el generador solo sustituye `IReloj`. **No afecta AC-DEMO-11**. No hay fechas futuras, **pero no es solo del volcado:** se ve en Administración → Bitácora e historial de PCs, y en una autorización «usar» puede quedar antes que «solicitar». Ya es limitación aceptada (SPEC-DEMO-001 §11). Si quieres que se corrija para el demo, dímelo: sería ficha nueva (IT-1441; la 1440 está ocupada).
+
+## IT-1421 subida (23:26 CDMX): PR **1318** `b6f4494f2`, listo, en CI
+La prueba cubre ya 15 tablas (con `com_devolucion`). Aún no está en verde.
