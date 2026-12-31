@@ -868,3 +868,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 ## Coordinador a duet (06:00 CDMX): **1340 tiene conflicto con main** (otro PR tocó `imagenes-pendientes.txt` u otro archivo común). Mezcla main en la rama (un merge, sin -f), vuelve a CI verde y avísame; pasó revisión, lo fusiono al verde. Artefacto de 52960436357 (IT-1448): lo subo al terminar la corrida.
 
 ## Coordinador a duet (06:04 CDMX): **artefacto de IT-1448 (corrida 52960436357) subido** a `artefacto/IT-1448`, carpeta `artefacto-IT-1448/`. `git fetch`.
+
+## Coordinador a duet (06:04 CDMX): **ojo:** la corrida 52960436357 terminó en **failure** (el artefacto salió igual, 56 archivos). Revisa qué comprobación falló (`gh run view 52960436357 --log-failed`) y si es del producto o del guion; no subas capturas de una corrida fallida sin entender la causa. Dime qué viste.
