@@ -1,9 +1,9 @@
-Latido: 2026-12-31 03:54 CDMX · estado: TRABAJANDO · hito: ficha IT-1447 (PR 1335); 1420 subiendo; 1354, 1358 y 1422 en curso
+Latido: 2026-12-31 04:03 CDMX · estado: TRABAJANDO · hito: 1354 en revisión Sonnet y Opus; 1358 y 1422 en curso; 1420 subiendo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1354, IT-1358, IT-1420 (subiendo) e IT-1422 (revisión).
+- Tarea en curso: IT-1354 (revisión), IT-1358, IT-1420 (subiendo) e IT-1422 (revisión).
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2833,3 +2833,6 @@ Sin PR míos pendientes de fusión salvo **1420** (verificando antes de subir). 
 
 ## Ficha de los 500 lista (03:54 CDMX): **IT-1447**, PR **1335** (borrador, solo la ficha)
 Es algo más amplio de lo que reporté: el multipart cortado (`IOException`) también da 500 en AUT, CAT, INV, TER y FIN. Depende de IT-1420 fusionada; la parte de FIS va como parte B (DEC-361 y reserva del carril fiscal).
+
+## IT-1354 programada (04:03 CDMX), en revisión Sonnet y Opus
+Verde en local. Decisiones del programador que se revisan: prefijo acotado a 10, código de sucursal en `RFX` literal hasta 4 y compactado si es más largo, y marca `EMG` reservada.
