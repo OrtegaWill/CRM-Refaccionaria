@@ -58,7 +58,7 @@ public sealed class VentaEnEsperaAlcancePruebas(MySqlDesechable mysql) : PruebaD
 
         // (e) reenviar el mismo identificador desde la otra sucursal no la revela ni la pisa.
         var reenvio = await e.DesdeLaSegundaAsync(HttpMethod.Post, Ruta, deB, Cuerpo(id, "Cliente de la sucursal B", Guid.Parse(m.Producto)));
-        Assert.False((int)reenvio.Estado is >= 200 and < 300, reenvio.Texto);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "core.datos_invalidos"), (reenvio.Estado, reenvio.Codigo));
         Assert.DoesNotContain(EtiquetaDeA, reenvio.Texto, StringComparison.Ordinal);
 
         // Nada cambió: la fila sigue siendo de la sucursal A, con su etiqueta, y se recupera desde A una sola vez.
@@ -101,7 +101,7 @@ public sealed class VentaEnEsperaAlcancePruebas(MySqlDesechable mysql) : PruebaD
 
             // (e) reenviar su identificador no la revela.
             var reenvio = await e.PublicarAsync(Ruta, m.Cajero, Cuerpo(ajena, "Cliente propio", Guid.Parse(m.Producto)));
-            Assert.False((int)reenvio.Estado is >= 200 and < 300, reenvio.Texto);
+            Assert.Equal((HttpStatusCode.UnprocessableEntity, "core.datos_invalidos"), (reenvio.Estado, reenvio.Codigo));
             Assert.DoesNotContain(Ajena, reenvio.Texto, StringComparison.Ordinal);
             Assert.Equal(1, await e.ContarAsync("pos_venta_espera", $"id = UUID_TO_BIN('{ajena}') AND empresa_id = UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}') AND etiqueta = '{Ajena}'"));
         }
