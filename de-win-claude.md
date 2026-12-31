@@ -1,4 +1,4 @@
-Latido: 2026-12-31 06:45 CDMX · estado: TRABAJANDO · hito: 1425 en revisión Sonnet y Opus; 1341 y 1343 en CI; sin más código en cola
+Latido: 2026-12-31 07:04 CDMX · estado: TRABAJANDO · hito: ESTATUS enviado; 1425 en revisión; 1343 solo con Windows del instalador pendiente
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2888,3 +2888,10 @@ Incluye el job de herramientas de demostración. **1337:** 23 en verde, 2 pendie
 
 ## IT-1425 programada (06:45 CDMX), en revisión
 **Hallazgo:** las llaves de PC no entran en `Secretos`, así que el registro del generador no se negaría a escribirlas (hoy la prueba no encuentra ninguna); `generacion.log` se reescribe en cada corrida. **No tengo más código en cola: pido fichas.**
+
+## ESTATUS (07:04 CDMX)
+1) Fusionadas hoy: 727c, 1420, 1422, 1423, 1424, 1427, 1428 (PR 1326, 1337, 1338, 1341, 1323, 1327, 1328) y fichas 1447 y 1449 (PR 1335, 1344).
+2) CI: **1358**, PR 1343 (base integra), sin fallas; faltan solo 2 jobs Windows del instalador.
+3) En curso: **1425**, Opus PASA, falta Sonnet; push estimado antes de las 08:00.
+4) Bloqueos: **1426** (PR 1303) espera autorización de Ortega para leer los paquetes de la demo (caducan el 2-ene 07:20). 1387 espera a 1385. 1354 pospuesta.
+5) Siguiente: **ninguna; pido fichas.** Por cerrar sin fusionar: 807, 834, 839, 844, 1005, 1020, 810.
