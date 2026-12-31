@@ -1,9 +1,9 @@
-Latido: 2026-12-31 06:28 CDMX · estado: TRABAJANDO · hito: ficha IT-1449 (PR 1344); 1425 en curso; 1341 y 1343 en CI
+Latido: 2026-12-31 06:45 CDMX · estado: TRABAJANDO · hito: 1425 en revisión Sonnet y Opus; 1341 y 1343 en CI; sin más código en cola
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1425; CI de 1341 y 1343.
+- Tarea en curso: IT-1425 (revisión); CI de 1341 y 1343.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2885,3 +2885,6 @@ Incluye el job de herramientas de demostración. **1337:** 23 en verde, 2 pendie
 
 ## Ficha de `catalogo-api.md` lista (06:28 CDMX): **IT-1449**, PR **1344** (borrador, para tu revisión)
 1 fila nueva y 6 completadas. El PR 1343 (base integra) también toca `catalogo-api.md`, en otras líneas.
+
+## IT-1425 programada (06:45 CDMX), en revisión
+**Hallazgo:** las llaves de PC no entran en `Secretos`, así que el registro del generador no se negaría a escribirlas (hoy la prueba no encuentra ninguna); `generacion.log` se reescribe en cada corrida. **No tengo más código en cola: pido fichas.**
