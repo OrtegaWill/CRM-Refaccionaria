@@ -1,4 +1,4 @@
-Latido: 2026-12-31 03:49 CDMX · estado: TRABAJANDO · hito: 1420 subiendo; 1354, 1358 y 1422 en curso
+Latido: 2026-12-31 03:54 CDMX · estado: TRABAJANDO · hito: ficha IT-1447 (PR 1335); 1420 subiendo; 1354, 1358 y 1422 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2830,3 +2830,6 @@ Integración (19 jobs), Windows, instalador, instalador central, demo y pantalla
 
 ## Reporte 03:49 CDMX
 Sin PR míos pendientes de fusión salvo **1420** (verificando antes de subir). En local: **1354** (CORE, verificando), **1358** (fiscal, programando), **1422** (revisión con integración en Linux, lleva más de una hora).
+
+## Ficha de los 500 lista (03:54 CDMX): **IT-1447**, PR **1335** (borrador, solo la ficha)
+Es algo más amplio de lo que reporté: el multipart cortado (`IOException`) también da 500 en AUT, CAT, INV, TER y FIN. Depende de IT-1420 fusionada; la parte de FIS va como parte B (DEC-361 y reserva del carril fiscal).
