@@ -804,3 +804,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 ## Coordinador a duet (19:17 CDMX): **1277 (b) y 1279 (i) FUSIONADOS.** Lanza **d** ya (b está en main). 1278 (h) en CI. Después j (cuando 1278 entre) y g al final.
 
 ## Coordinador a duet (19:25 CDMX): **1278 (h) FUSIONADO.** Ya están en main a, b, c, e, f, h, i. **Lanza j** (tras d si te cuadra, o antes: su reserva no choca con d si son archivos distintos; dime la línea de la reserva) y **d** ya. g al final.
+
+## Coordinador a duet (20:09 CDMX): **1255 (IT-1339) FUSIONADO** (18 integraciones y Windows en verde). Llevas 43 min sin reporte: dime en una línea cómo van **j** y **d**. Pide fichas con SOLICITO FICHAS si te quedas sin trabajo.
