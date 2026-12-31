@@ -150,15 +150,17 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
     {
         Assert.Equal("2026-09-24", (await Texto("SELECT DATE_FORMAT(MIN(fecha_local), '%Y-%m-%d') FROM ven_documento")));
         Assert.Equal("2026-09-30", (await Texto("SELECT DATE_FORMAT(MAX(fecha_local), '%Y-%m-%d') FROM ven_documento")));
-        foreach (var sentencia in new[]
+        // Fecha real = posterior al fin del historial. Cada tabla debe tener filas: así el «cero» no pasa por estar vacía.
+        foreach (var tabla in new[]
         {
-            "SELECT COUNT(*) FROM ven_documento WHERE creado_en >= '2026-10-02'",
-            "SELECT COUNT(*) FROM pos_pago WHERE creado_en >= '2026-10-02'",
-            "SELECT COUNT(*) FROM pos_turno WHERE creado_en >= '2026-10-02'",
-            "SELECT COUNT(*) FROM inv_movimiento WHERE creado_en >= '2026-10-02'",
+            "ven_documento", "pos_pago", "pos_turno", "inv_movimiento", "inv_ajuste",
+            "com_compra", "com_recepcion", "ven_devolucion", "ven_cancelacion", "ven_cotizacion",
+            "tal_orden", "crm_tarea", "crm_interaccion", "crm_oportunidad",
         })
         {
-            Assert.Equal(0, await h.MySql.EscalarAsync(h.BaseA, sentencia));
+            Assert.True(await h.MySql.EscalarAsync(h.BaseA, $"SELECT COUNT(*) FROM {tabla}") > 0, $"{tabla}: sin filas");
+            var conFechaReal = await h.MySql.EscalarAsync(h.BaseA, $"SELECT COUNT(*) FROM {tabla} WHERE creado_en >= '2026-10-02'");
+            Assert.Equal((tabla, 0L), (tabla, conFechaReal));
         }
     }
 
