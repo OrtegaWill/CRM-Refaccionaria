@@ -99,7 +99,7 @@ Los selectores **Marca**, **Modelo**, **Año** y **Motor**. Al elegir el motor, 
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Marca**, **Modelo**, **Año**, **Motor** | Elige el vehículo paso por paso; cada uno se activa al elegir el anterior. | Para fijar el vehículo. | Consultar | Aparece el mensaje arriba de los selectores. Si no hay motores, dice «No hay configuraciones registradas para ese año. No se inventa un motor: pruebe con otro año.» |
+| **Marca**, **Modelo**, **Año**, **Motor** | Elija el vehículo paso por paso; cada uno se activa al elegir el anterior. | Para fijar el vehículo. | Consultar | Aparece el mensaje arriba de los selectores. Si no hay motores, dice «No hay configuraciones registradas para ese año. No se inventa un motor: pruebe con otro año.» |
 | **Cancelar** | Cierra sin cambiar nada. | Si no quiere elegir. | Consultar | No aplica. |
 
 ### Campos y filtros
