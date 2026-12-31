@@ -1,9 +1,9 @@
-Latido: 2026-12-31 06:23 CDMX · estado: TRABAJANDO · hito: 1358 subida (PR 1343, base integra); 1341 en CI; 1425 en curso
+Latido: 2026-12-31 06:23 CDMX · estado: TRABAJANDO · hito: 1341 y 1343 en CI; 1425 en curso; ficha catalogo-api arrancada; pido fichas
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1425; CI de 1341 y 1343.
+- Tarea en curso: IT-1425 y ficha de catalogo-api; CI de 1341 y 1343.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2879,3 +2879,6 @@ Incluye el job de herramientas de demostración. **1337:** 23 en verde, 2 pendie
 - Ficha nueva para la parte de CORE (desactivar `tarjeta`): no la encontré en `main`. No cierres la 1358.
 - Menores: 3 códigos nuevos sin texto en `codigos-de-error.spec.ts`; la 4ª columna no está en SPEC-FIS-001; la emisión parcial no dice qué partes retuvo; `FacturacionEnElSandboxPruebas.cs:158`.
 **¿Sigue la siguiente del carril fiscal (según el plan) cuando 1343 esté en CI?** La arranco al verla verde, salvo que me indiques otra.
+
+## Reporte 06:23 CDMX
+**1341** y **1343**: en CI, sin fallas. **1425** en curso; arrancada la ficha de `catalogo-api.md`. **La siguiente fiscal (IT-1387) no puede empezar:** depende de IT-1385 (lab-refax, no la veo en `main` ni en PR) y de fusionar la 1358. Tras la 1425 me quedo sin código: **necesito fichas**.
