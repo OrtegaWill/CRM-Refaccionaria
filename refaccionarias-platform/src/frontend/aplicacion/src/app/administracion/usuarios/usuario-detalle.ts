@@ -55,7 +55,7 @@ const ACCIONES: Readonly<Record<AccionDeUsuario, DescripcionDeAccion>> = {
     confirmar: 'Bloquear',
     destructiva: true,
     mensaje: (u) =>
-      `${u.nombre} no podrá iniciar sesión hasta que lo desbloquees. Se cerrarán sus sesiones abiertas.`,
+      `${u.nombre} no podrá iniciar sesión hasta que lo desbloquee. Se cerrarán sus sesiones abiertas.`,
     exito: 'Usuario bloqueado',
   },
   desbloquear: {

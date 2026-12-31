@@ -265,7 +265,7 @@ export class TableroDeInicio {
       this.atender({
         id: 'entregar',
         titulo: plural(listas, 'unidad lista para entregar', 'unidades listas para entregar'),
-        texto: 'Avisa al cliente para que pase por ella.',
+        texto: 'Avise al cliente para que pase por ella.',
         boton: 'Ver taller',
         ruta,
       });

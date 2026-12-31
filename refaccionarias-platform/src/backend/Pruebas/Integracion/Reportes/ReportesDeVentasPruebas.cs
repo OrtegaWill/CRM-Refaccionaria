@@ -185,4 +185,101 @@ public sealed class ReportesDeVentasPruebas(MySqlDesechable mysql) : PruebaDeInt
         Assert.Equal([2m, 4m, 2m], porImporte.Cuerpo.GetProperty("datos").EnumerateArray().Select(f => D(f, "cantidadNeta")).ToList());
         Assert.Equal("R-P3", porCantidad.Cuerpo.GetProperty("datos")[0].GetProperty("codigo").GetString());
     }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_1338_1_por_dia_solo_salen_los_dias_con_movimiento_y_el_total_cuenta_solo_esos()
+    {
+        var c = await ConjuntoDeVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var _ = c.E;
+
+        // Lo propio del vendedor: solo F, el 3 dic (1 x P3 = 40.60); el 2 y el 4 no tiene movimiento.
+        var r = await c.ConsultarAsync("ventas", "2026-12-02", "2026-12-04", c.Vendedor, "&agrupar=dia");
+
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        var filas = r.Cuerpo.GetProperty("datos").EnumerateArray().ToList();
+        var fila = Assert.Single(filas);
+        Assert.Equal("2026-12-03", fila.GetProperty("dia").GetString());
+        Assert.Equal(40.60m, D(fila, "ventaNeta"));
+        Assert.Equal(1, r.Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal(40.60m, D(r.Cuerpo.GetProperty("totales"), "ventaNeta"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_1338_2_un_periodo_sin_movimiento_responde_datos_vacios_total_cero_y_totales_en_cero()
+    {
+        var c = await ConjuntoDeVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var _ = c.E;
+
+        var r = await c.ConsultarAsync("ventas", "2026-12-10", "2026-12-12", consulta: "&agrupar=dia");
+
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        Assert.Empty(r.Cuerpo.GetProperty("datos").EnumerateArray());
+        Assert.Equal(0, r.Cuerpo.GetProperty("total").GetInt32());
+        var t = r.Cuerpo.GetProperty("totales");
+        Assert.Equal(0, t.GetProperty("documentos").GetInt32());
+        Assert.Equal(0m, D(t, "ventaBruta"));
+        Assert.Equal(0m, D(t, "cancelado"));
+        Assert.Equal(0m, D(t, "devuelto"));
+        Assert.Equal(0m, D(t, "ventaNeta"));
+        Assert.Equal(0m, D(t, "impuestos"));
+        Assert.Equal(0m, D(t, "ventaNetaSinImpuesto"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_1338_3_un_dia_con_solo_cancelacion_o_devolucion_sale_como_fila_con_su_importe_negativo()
+    {
+        var c = await ConjuntoDeVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var _ = c.E;
+
+        // 2 dic, solo P2: no hay venta; solo la devolución de 1 x P2 de E (127.60). La cancelación de D es de P1 y no entra.
+        var soloP2 = await c.ConsultarAsync("ventas", "2026-12-02", "2026-12-02", consulta: "&agrupar=dia&conceptoId=" + c.P2);
+        // 2 dic, sin filtro: se cancela D (278.40) y se devuelve 127.60, sin ninguna venta.
+        var todo = await c.ConsultarAsync("ventas", "2026-12-02", "2026-12-02", consulta: "&agrupar=dia");
+
+        Assert.True(soloP2.Estado == HttpStatusCode.OK, soloP2.Texto);
+        var devuelta = Assert.Single(soloP2.Cuerpo.GetProperty("datos").EnumerateArray());
+        Assert.Equal(127.60m, D(devuelta, "devuelto"));
+        Assert.Equal(0m, D(devuelta, "cancelado"));
+        Assert.Equal(0, devuelta.GetProperty("documentos").GetInt32());
+        Assert.Equal(-127.60m, D(devuelta, "ventaNeta"));
+        Assert.True(todo.Estado == HttpStatusCode.OK, todo.Texto);
+        var corregida = Assert.Single(todo.Cuerpo.GetProperty("datos").EnumerateArray());
+        Assert.Equal(278.40m, D(corregida, "cancelado"));
+        Assert.Equal(127.60m, D(corregida, "devuelto"));
+        Assert.Equal(-406.00m, D(corregida, "ventaNeta"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_1338_1_con_filtro_de_producto_el_dia_sin_ese_producto_no_sale()
+    {
+        var c = await ConjuntoDeVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var _ = c.E;
+
+        // P2: el 30 nov solo hubo P1 (A); el 1 dic B (1 x P2) y E (3 x P2) = 510.40; el 2 y el 3, una devolución de 127.60 cada uno.
+        var r = await c.ConsultarAsync("ventas", "2026-11-30", "2026-12-03", consulta: "&agrupar=dia&tamano=200&conceptoId=" + c.P2);
+
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        var filas = r.Cuerpo.GetProperty("datos").EnumerateArray().ToList();
+        Assert.Equal(["2026-12-01", "2026-12-02", "2026-12-03"], filas.Select(f => f.GetProperty("dia").GetString()).ToList());
+        Assert.Equal([510.40m, -127.60m, -127.60m], filas.Select(f => D(f, "ventaNeta")).ToList());
+        Assert.Equal(3, r.Cuerpo.GetProperty("total").GetInt32());
+        var t = r.Cuerpo.GetProperty("totales");
+        Assert.Equal(510.40m, D(t, "ventaBruta"));
+        Assert.Equal(255.20m, D(t, "devuelto"));
+        Assert.Equal(255.20m, D(t, "ventaNeta"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_1338_4_la_exportacion_xlsx_trae_las_mismas_filas_que_la_pantalla()
+    {
+        var c = await ConjuntoDeVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var _ = c.E;
+
+        var r = await c.ConsultarAsync("ventas", "2026-12-02", "2026-12-04", c.Vendedor, "&agrupar=dia&formato=xlsx");
+
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        var hoja = ArchivosDeReporte.Hojas(await r.Original.Content.ReadAsByteArrayAsync())[0];
+        Assert.NotEmpty(hoja.Fila(ArchivosDeReporte.PrimeraFilaDeDatos));        // el 3 dic
+        Assert.Empty(hoja.Fila(ArchivosDeReporte.PrimeraFilaDeDatos + 1));       // la fila en blanco antes de los totales, no el 4 dic
+    }
 }

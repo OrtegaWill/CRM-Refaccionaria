@@ -4,7 +4,7 @@ export const MENSAJES_AUT: Readonly<Record<string, string>> = {
     'Este dato viene del catálogo de plataforma y no se edita desde la empresa.',
   'aut.configuracion.motor_requerido':
     'Este tipo de parte depende del motor. Elija el motor del vehículo para ver las partes.',
-  'aut.tipo_parte.no_valido': 'El tipo de parte no es válido. Elige otro.',
+  'aut.tipo_parte.no_valido': 'El tipo de parte no es válido. Elija otro.',
   'aut.busqueda.sin_criterio': 'Escriba un número o un texto, o elija un vehículo.',
   'aut.aplicacion.repetida': 'Esa aplicación ya existe: misma parte, vehículo, posición y lado.',
   'aut.aplicacion.referencia_no_valida': 'La parte o el vehículo ya no existen. Elíjalos de nuevo.',
@@ -33,8 +33,8 @@ export const MENSAJES_AUT: Readonly<Record<string, string>> = {
   'aut.version.transicion_invalida': 'Esta acción no es válida en el estado actual de la versión.',
   'aut.version.motivo_requerido': 'Escriba el motivo del descarte.',
   'aut.version.pendiente':
-    'Ya hay otra versión pendiente. Espera a que termine, o actívala o descártala antes de cargar otra.',
-  'aut.unidad.configuracion_no_valida': 'El vehículo elegido ya no existe. Elige otro.',
+    'Ya hay otra versión pendiente. Espere a que termine, o actívela o descártela antes de cargar otra.',
+  'aut.unidad.configuracion_no_valida': 'El vehículo elegido ya no existe. Elija otro.',
   'aut.unidad.numero_serie_repetido': 'Ese número de serie ya pertenece a otra unidad.',
   'aut.unidad.unidad_en_baja': 'La unidad está de baja: reactívela antes de cambiar su vehículo.',
   'aut.paquete.fila_repetida': 'La fila repite una llave que ya aparece en el archivo.',

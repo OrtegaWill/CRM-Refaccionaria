@@ -130,7 +130,7 @@ export class AutorizarEquipo {
       await navigator.clipboard.writeText(this.direccion);
       this.avisoCopia.set('Dirección copiada.');
     } catch {
-      this.avisoCopia.set('No se pudo copiar. Escribe la dirección que ves aquí.');
+      this.avisoCopia.set('No se pudo copiar. Escriba la dirección que ve aquí.');
     }
   }
 

@@ -32,8 +32,8 @@ Sin el permiso de autorizar, solo puede registrar entradas. Un movimiento no se 
 | «Esa salida es mayor que el efectivo disponible en la caja.» <!-- error: pos.movimiento.excede_efectivo --> | No alcanza. | Baje el importe. |
 | «Escriba un importe mayor que cero, con punto decimal y dos decimales como máximo.» | Importe no válido. | Corríjalo. |
 | «Elija el motivo del movimiento.» <!-- error: pos.movimiento.motivo_requerido --> | Falta el motivo. | Elíjalo. |
-| «Todavía no hay motivos de movimiento de caja configurados. Pide al administrador que los dé de alta en Administración, Catálogos, Motivos.» | Falta configurar. | Avise al administrador. |
-| «No se recibió respuesta. No lo captures de nuevo.» | No llegó la respuesta. | **Reintentar con los mismos datos** o **Consultar si ya se registró**. |
+| «Todavía no hay motivos de movimiento de caja configurados. Pida al administrador que los dé de alta en Administración, Catálogos, Motivos.» | Falta configurar. | Avise al administrador. |
+| «No se recibió respuesta. No lo capture de nuevo.» | No llegó la respuesta. | **Reintentar con los mismos datos** o **Consultar si ya se registró**. |
 
 ## Relacionado
 

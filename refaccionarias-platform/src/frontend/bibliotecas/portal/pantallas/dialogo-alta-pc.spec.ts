@@ -307,7 +307,7 @@ describe('Portal: alta de PC y diálogo del código (IT-697; SPEC-SYN-003 §6 y 
     await m.listo();
     expect(m.q('[data-cuenta]')).toBeNull();
     expect(m.q('[data-vencido]')?.textContent).toContain(
-      'El código ya venció. Genera otro código.',
+      'El código ya venció. Genere otro código.',
     );
     m.q('[data-cerrar]')!.click();
     await m.listo();

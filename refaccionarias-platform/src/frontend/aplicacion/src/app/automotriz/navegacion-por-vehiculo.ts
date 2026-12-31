@@ -51,7 +51,7 @@ import { ResultadosDePartes, tamanoDePartes } from './resultados-de-partes';
         </ui-estado-vacio>
       } @else {
         <app-barra-de-pase />
-        <nav class="migas" aria-label="Dónde estás">
+        <nav class="migas" aria-label="Dónde está">
           <ol>
             <li>
               @if (vehiculo()) {
@@ -189,7 +189,7 @@ import { ResultadosDePartes, tamanoDePartes } from './resultados-de-partes';
                   [conPase]="pase.activo()"
                   (agregar)="agregarACotizacion($event)"
                   tituloVacio="Ninguna parte aplica a este vehículo"
-                  descripcionVacio="Prueba otro tipo de parte o busca por número."
+                  descripcionVacio="Pruebe otro tipo de parte o busque por número."
                   (abrir)="abrirFicha($event.conceptoId)"
                   (abrirConcepto)="abrirFicha($event)"
                   (actualizar)="cargarPartes()"

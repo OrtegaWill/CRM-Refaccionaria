@@ -144,7 +144,7 @@ const aImporte = (texto: string): number | null =>
           [deshabilitado]="bloqueado()"
         />
         <ui-campo
-          etiqueta="Impuestos (escribe 0 si no hay)"
+          etiqueta="Impuestos (escriba 0 si no hay)"
           [(valor)]="impuestosTexto"
           [error]="errorImpuestos()"
           [deshabilitado]="bloqueado()"

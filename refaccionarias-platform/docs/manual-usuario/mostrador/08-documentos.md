@@ -32,9 +32,9 @@ Quien vende, con **Calcular y confirmar ventas, aplicar saldo a favor y recupera
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «No tienes permiso para consultar las ventas» | Falta permiso. | Pídalo. |
+| «No tiene permiso para consultar las ventas» | Falta permiso. | Pídalo. |
 | «No hay documentos con esos filtros» | No hay coincidencias. | Cambie los filtros. |
-| «No se pudo imprimir. La venta ya está registrada: reintenta o reimprime desde Ventas.» | Falló la impresora. | Reintente; no repita la venta. |
+| «No se pudo imprimir. La venta ya está registrada: reintente o reimprima desde Ventas.» | Falló la impresora. | Reintente; no repita la venta. |
 
 ## Relacionado
 

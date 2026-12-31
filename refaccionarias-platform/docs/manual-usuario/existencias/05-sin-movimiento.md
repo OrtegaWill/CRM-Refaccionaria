@@ -25,7 +25,7 @@ Quien puede consultar existencias. <!-- permiso: inv.existencia.consultar --> El
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Escribe un número de días mayor que cero.» | No escribió un número entero mayor que cero. | Corríjalo. |
+| «Escriba un número de días mayor que cero.» | No escribió un número entero mayor que cero. | Corríjalo. |
 
 ## Relacionado
 

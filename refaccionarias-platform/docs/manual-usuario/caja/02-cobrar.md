@@ -46,7 +46,7 @@ Para vender a crédito, use **a crédito** en la venta. Con saldo a favor del cl
 | «Lo que cobra es más de lo que falta por pagar.» <!-- error: pos.cobro.excede_saldo --> | Se pasa. | Baje el importe. |
 | «Este documento ya no tiene saldo por cobrar.» <!-- error: ven.documento.sin_saldo --> | Ya se cobró. | Revise. |
 | «Ese documento ya lo cobró otra caja» | Otra caja lo cobró. | No cobre otra vez. |
-| «Todavía no hay formas de pago configuradas. Pide al administrador que las dé de alta en Administración, Catálogos, Formas de pago. Sin ellas no se puede cobrar.» | Falta configurar. | Avise al administrador. |
+| «Todavía no hay formas de pago configuradas. Pida al administrador que las dé de alta en Administración, Catálogos, Formas de pago. Sin ellas no se puede cobrar.» | Falta configurar. | Avise al administrador. |
 | «No sabemos si se registró» | No llegó la respuesta. | **Reintentar con los mismos datos** o **Consultar si ya se registró**. No capture de nuevo. |
 
 ## Relacionado

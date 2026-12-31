@@ -52,13 +52,13 @@ export const CODIGO_CODIGO_REPETIDO = 'syn.dispositivo.codigo_repetido';
 /** Un mensaje por código del servidor (respuesta) o de la sucursal (`detalle` de la orden). */
 export const MENSAJES_ALTA_DE_PC: Readonly<Record<string, string>> = {
   [CODIGO_ALTA_REPETIDA]:
-    'Esta alta ya se había generado y su código no se puede volver a mostrar. Genera otro código.',
+    'Esta alta ya se había generado y su código no se puede volver a mostrar. Genere otro código.',
   [CODIGO_TRANSICION_INVALIDA]: 'La PC ya no está en un estado que permita generar un código.',
   [CODIGO_NOMBRE_REPETIDO]: 'Ya hay una PC con ese nombre en la sucursal (o un alta pendiente).',
   [CODIGO_TIPO_NO_VALIDO]: 'Elija un tipo de PC de la lista.',
   [CODIGO_DATOS_INVALIDOS]: 'Revise el nombre y el tipo de la PC.',
   [CODIGO_TOPE_DE_LICENCIA]: 'La sucursal rechazó el alta: ya tiene todas las PCs de su licencia.',
-  [CODIGO_CODIGO_REPETIDO]: 'La sucursal rechazó el código por repetido. Genera otro código.',
+  [CODIGO_CODIGO_REPETIDO]: 'La sucursal rechazó el código por repetido. Genere otro código.',
 };
 
 export const MENSAJE_NOMBRE_DE_LA_PC = 'Escriba el nombre de la PC, de 1 a 100 caracteres.';
@@ -67,7 +67,7 @@ export const MENSAJE_ALTA_SIN_SEGUNDO_FACTOR =
   'No se generó el código: no se repitió el segundo factor.';
 export const MENSAJE_SE_MUESTRA_UNA_VEZ =
   'Se muestra una sola vez. Anótelo ahora: al cerrar ya no se puede volver a ver.';
-export const MENSAJE_CODIGO_VENCIDO = 'El código ya venció. Genera otro código.';
+export const MENSAJE_CODIGO_VENCIDO = 'El código ya venció. Genere otro código.';
 export const MENSAJE_SIN_ESTADO =
   'No se pudo saber si la sucursal está conectada: el código podría vencer antes de que se conecte.';
 export const MENSAJE_ALTA_PENDIENTE =

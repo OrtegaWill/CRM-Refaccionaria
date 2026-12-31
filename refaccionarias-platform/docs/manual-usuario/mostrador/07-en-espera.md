@@ -27,10 +27,10 @@ La venta en espera no guarda el contexto de una búsqueda por vehículo; el sist
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Ya hay una venta en curso. Cóbrala, déjala en espera o cancélala antes de recuperar otra.» | Hay un ticket abierto. | Termine o deje en espera el actual. |
+| «Ya hay una venta en curso. Cóbrela, déjela en espera o cancélela antes de recuperar otra.» | Hay un ticket abierto. | Termine o deje en espera el actual. |
 | «Otra terminal ya recuperó esa venta en espera.» | Alguien la tomó. | Verifique con su compañero. |
-| «Un ticket que viene de una cotización no se deja en espera: termínalo o cancélalo.» | Viene de cotización. | Termínelo o cancélelo. |
-| «Hay códigos sin agregar (sin resultado, con varios o con error). Atiéndelos o descártalos antes de dejar la venta en espera: no se pierde ninguno sin decirlo.» | Hay lecturas pendientes. | Atiéndalas. |
+| «Un ticket que viene de una cotización no se deja en espera: termínelo o cancélelo.» | Viene de cotización. | Termínelo o cancélelo. |
+| «Hay códigos sin agregar (sin resultado, con varios o con error). Atiéndalos o descártelos antes de dejar la venta en espera: no se pierde ninguno sin decirlo.» | Hay lecturas pendientes. | Atiéndalas. |
 | «No hay ventas en espera» | Nada guardado. | No haga nada. |
 
 ## Relacionado
