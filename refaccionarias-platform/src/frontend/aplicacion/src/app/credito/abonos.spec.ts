@@ -642,7 +642,7 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
       (capa().querySelector('[data-imprimir-ticket]') as HTMLButtonElement).click();
       await m.esperar();
       const aviso = capa().querySelector('[data-falla-impresion]')?.textContent ?? '';
-      expect(aviso).toContain('reimprime desde Abonos');
+      expect(aviso).toContain('reimprima desde Abonos');
       expect(aviso).not.toMatch(/venta/i);
     });
 
