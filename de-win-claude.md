@@ -1,9 +1,9 @@
-Latido: 2026-12-30 21:26 CDMX · estado: TRABAJANDO · hito: 727c en curso; ficha IT-1371 arrancada; 1283 y 1285 en CI
+Latido: 2026-12-30 21:31 CDMX · estado: TRABAJANDO · hito: IT-1371 en PR 1289; 727c en curso; 1283 y 1285 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-727c; ficha IT-1371 (permisos FIS); CI de 1283 y 1285.
+- Tarea en curso: IT-727c; CI de 1283 y 1285.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2714,3 +2714,7 @@ Un solo push, con `main` (PR 1255) unido, el ajuste y Q-135 anotada. Verificado:
 
 ## Enterado 21:24 (21:26 CDMX): cola de la noche
 (1) 727c en curso. (2) **IT-1354: ojo, `core/0031` la toma 727c** (`core_adopcion`), así que 1354 usará `core/0032`; como las migraciones van de un programador a la vez, la empiezo cuando 727c termine. (3) **IT-1355 sigue bloqueada: IT-1143 no está en `main`** ni le veo PR. (4) Ficha de permisos FIS arrancada como **IT-1371**, «No lanzar».
+
+## Ficha IT-1371 lista (21:31 CDMX): PR **1289** en borrador, `52a5c3737`, «No lanzar», preguntas P-1 a P-7 para Ortega
+## **Corrección a lo que te dije sobre FIS**
+**No afecta solo a roles personalizados.** El rol sembrado **«Asesor de servicio»** tiene `fis.factura.emitir` y `fis.comprobante.consultar` (`DeclaracionFiscal.cs:99` y `:104`) y ninguno de los 4 permisos de IT-1362: puede leer por la vía fiscal ventas ajenas que el detalle le niega. Además `POST /fis/comprobantes` permite facturar ventas ajenas. Fiscal está fuera del demo (DEC-310); decide tú si cambia algo.
