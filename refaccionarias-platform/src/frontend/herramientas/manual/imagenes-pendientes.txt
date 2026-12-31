@@ -9,6 +9,3 @@
 # Cada PR de capturas borra de aquí las líneas de las imágenes que trae.
 # Formato: una ruta por línea, relativa a docs/manual-usuario, con «/»; las líneas que empiezan con # son comentarios.
 
-anticipos/imagenes/03-anticipo-aplicar.png
-configuracion/imagenes/05-licencia.png
-configuracion/imagenes/06-versiones-en-espera.png

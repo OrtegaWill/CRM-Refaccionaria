@@ -33,7 +33,14 @@ import { FORMA_DE_NOMBRE } from './navegador/captura-manual.mjs';
 import {
   CAPTURAS,
   CONSOLA_403,
+  CON_DATOS_ILUSTRATIVOS,
   CON_PC,
+  EJEMPLO_DE_LICENCIA,
+  EJEMPLO_DE_VERSIONES,
+  MARCADORES,
+  PIE_DE_DATOS_ILUSTRATIVOS,
+  RUTAS_DEL_EJEMPLO,
+  rutaDelEjemplo,
   DAGA_CON_VISTO_BUENO,
   ESPERAN_FICHA,
   OTRA_PC,
@@ -45,13 +52,25 @@ import {
 import { planDeSiembra, textosDelPlan } from './sembrar-manual.mjs';
 
 const tomadas = vi.hoisted(() => []);
-vi.mock('./navegador/captura-manual.mjs', async (original) => ({
-  ...(await original()),
-  capturaManual: vi.fn(async (_p, o) => {
-    tomadas.push(o);
-    return o;
-  }),
-}));
+// La captura de mentira deja un `.txt` de verdad en una carpeta temporal: el guion le agrega el pie a 05 y 06 (IT-1450).
+const hechas = vi.hoisted(() => []);
+vi.mock('./navegador/captura-manual.mjs', async (original) => {
+  const { mkdtempSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join: unir } = await import('node:path');
+  const dir = mkdtempSync(unir(tmpdir(), 'manual-pp-'));
+  return {
+    ...(await original()),
+    capturaManual: vi.fn(async (_p, o) => {
+      tomadas.push(o);
+      const archivo = unir(dir, `${o.carpeta}-${o.nombre}.png`);
+      writeFileSync(archivo.replace(/\.png$/, '.txt'), 'texto visible\n');
+      const hecha = { ...o, archivo, texto: 'texto visible\n' };
+      hechas.push(hecha);
+      return hecha;
+    }),
+  };
+});
 
 const plan = planDeSiembra();
 const MANUAL = fileURLToPath(new URL('../../../../docs/manual-usuario/', import.meta.url));
@@ -80,7 +99,7 @@ const FICHA = [
   ['configuracion', '06-versiones-en-espera', 'Versiones de precios en espera'],
 ];
 const CARPETAS = ['primeros-pasos', 'configuracion'];
-const APAGADAS = ['08-modulo-no-disponible', '05-licencia', '06-versiones-en-espera'];
+const APAGADAS = ['08-modulo-no-disponible'];
 const nombres = (lista) => lista.map((x) => x.nombre);
 const conCarpeta = (lista) => lista.map((x) => `${x.carpeta}/${x.nombre}`);
 const leerCapitulo = (carpeta) =>
@@ -100,7 +119,7 @@ describe('la lista de capturas (AC-1312-1)', () => {
     for (const x of CAPTURAS) expect(x.nombre).toMatch(FORMA_DE_NOMBRE);
   });
 
-  it('se toman 12: ninguna †; las tres que el entorno no alcanza quedan pendientes con su motivo', () => {
+  it('se toman 14: ninguna †; 08 queda pendiente con su motivo (IT-1450: 05 y 06 ya se toman)', () => {
     expect(DAGA_CON_VISTO_BUENO).toEqual([]);
     expect(Object.keys(ESPERAN_FICHA).sort()).toEqual([...APAGADAS].sort());
     for (const motivo of Object.values(ESPERAN_FICHA)) expect(motivo.length).toBeGreaterThan(20);
@@ -109,11 +128,9 @@ describe('la lista de capturas (AC-1312-1)', () => {
     );
     expect(capturasPendientes().map((x) => `${x.carpeta}/${x.nombre}`)).toEqual([
       'primeros-pasos/08-modulo-no-disponible',
-      'configuracion/05-licencia',
-      'configuracion/06-versiones-en-espera',
     ]);
     const porCarpeta = (c) => capturasHabilitadas().filter((x) => x.carpeta === c).length;
-    expect(CARPETAS.map(porCarpeta)).toEqual([8, 4]);
+    expect(CARPETAS.map(porCarpeta)).toEqual([8, 6]);
   });
 
   it('IT-1407 (AC-1407-2): con la bandera de PCs solo 08; sin ella 08 sigue pendiente con su motivo', () => {
@@ -124,12 +141,11 @@ describe('la lista de capturas (AC-1312-1)', () => {
     expect(capturasDeLaCorrida({ pcConParDeClaves: false })).toEqual(capturasHabilitadas());
     expect(capturasDeLaCorrida()).toEqual(capturasHabilitadas());
     expect(ESPERAN_FICHA['08-modulo-no-disponible']).toMatch(/pcConParDeClaves/);
-    // 05-licencia y 06-versiones-en-espera siguen apagadas en los dos casos.
-    for (const pcConParDeClaves of [true, false]) {
-      const tomadas = nombres(capturasDeLaCorrida({ pcConParDeClaves }));
-      expect(tomadas).not.toContain('05-licencia');
-      expect(tomadas).not.toContain('06-versiones-en-espera');
-    }
+    // IT-1450: 05 y 06 se toman en la corrida sin la bandera, no en la de la PC.
+    expect(nombres(capturasDeLaCorrida({ pcConParDeClaves: false }))).toEqual(
+      expect.arrayContaining(CON_DATOS_ILUSTRATIVOS),
+    );
+    expect(nombres(capturasDeLaCorrida({ pcConParDeClaves: true }))).not.toContain('05-licencia');
   });
 
   it('la PC sembrada es de almacén (no admite Venta) y su nombre no lleva palabras prohibidas', () => {
@@ -185,6 +201,8 @@ describe('la lista de capturas (AC-1312-1)', () => {
       ...textosDelCapitulo(),
       ...Object.values(ESPERAN_FICHA),
       OTRA_PC,
+      PIE_DE_DATOS_ILUSTRATIVOS,
+      ...Object.values(MARCADORES),
     ];
     expect(textos.length).toBeGreaterThan(60);
     const malo = (t) => buscarPalabrasProhibidas(t).length > 0 || /de prueba/i.test(t);
@@ -294,7 +312,14 @@ describe('la guarda del entorno desechable', () => {
 const HOY = '2026-12-30';
 const hex = (id) => id.toLowerCase();
 
-function apiDeMentira({ yaAvisado = false, sinRol = false, adminSinCrm = false } = {}) {
+function apiDeMentira({
+  yaAvisado = false,
+  sinRol = false,
+  adminSinCrm = false,
+  licencia = 'sin_licencia',
+  versiones = 0,
+  adminSinLicencia = false,
+} = {}) {
   let n = 0;
   const id = () => `00000000-0000-7000-8000-${String(++n).padStart(12, '0')}`;
   const llamadas = [];
@@ -337,6 +362,18 @@ function apiDeMentira({ yaAvisado = false, sinRol = false, adminSinCrm = false }
       return [200, { datos: [{ clave: 'ENT', descripcion: 'Existencia inicial' }] }];
     if (camino === '/core/series') return [200, { datos: [{ prefijo: 'V' }] }];
     if (camino === '/core/modulos') return [200, [{ codigo: 'core', nombre: 'Núcleo' }]];
+    if (metodo === 'GET' && camino === '/core/licencia')
+      return adminSinLicencia && token === 'token-admin'
+        ? [403, { codigo: 'core.permiso.denegado' }]
+        : [200, { estado: licencia, numero: null, derechos: [] }];
+    if (metodo === 'GET' && camino === '/syn/versiones/en-espera')
+      return [
+        200,
+        {
+          umbralPct: null,
+          elementos: Array.from({ length: versiones }, (_, i) => ({ numero: i + 1 })),
+        },
+      ];
     if (metodo === 'POST' && camino === '/syn/dispositivos') return [201, { id: id(), ...cuerpo }];
     if (metodo === 'POST' && /^\/syn\/dispositivos\/[^/]+\/codigo$/.test(camino))
       return [201, { codigo: '12345678' }];
@@ -470,7 +507,10 @@ describe('preparar', () => {
       sql: sin.sql,
       pcConParDeClaves: false,
     });
-    expect(sin.llamadas.some((l) => l.ruta.startsWith('/syn/'))).toBe(false);
+    // Solo la lectura de versiones en espera (IT-1450); ninguna PC.
+    expect(sin.llamadas.filter((l) => l.ruta.startsWith('/syn/')).map((l) => l.ruta)).toEqual([
+      '/syn/versiones/en-espera',
+    ]);
     expect(x).not.toHaveProperty('pc');
     expect(x).not.toHaveProperty('pcConParDeClaves');
     const con = apiDeMentira();
@@ -500,6 +540,34 @@ describe('preparar', () => {
     expect(pendientes.map((l) => l.token)).toEqual(['token-admin', 'token-supervisor1']);
   });
 
+  it('IT-1450: lee por la API que el servidor real sigue sin licencia y sin versiones en espera', async () => {
+    const api = apiDeMentira();
+    const x = await preparar(api.c, siembraComun(), { estado: ENTORNO, sql: api.sql });
+    expect(x.estados.servidorReal).toEqual({ licencia: 'sin_licencia', versionesEnEspera: 0 });
+    // Solo lecturas en esas rutas.
+    expect(
+      api.llamadas.filter((l) => /licencia|versiones/.test(l.ruta)).map((l) => l.metodo),
+    ).toEqual(['GET', 'GET']);
+  });
+
+  it.each([
+    ['con licencia', { licencia: 'activa' }, /no está sin licencia/],
+    ['con una versión en espera', { versiones: 1 }, /tiene versiones en espera/],
+  ])('IT-1450: falla si el servidor real está %s', async (_n, o, error) => {
+    const api = apiDeMentira(o);
+    await expect(
+      preparar(api.c, siembraComun(), { estado: ENTORNO, sql: api.sql }),
+    ).rejects.toThrow(error);
+  });
+
+  it('IT-1450: si el administrador no puede leer la licencia, la lee el supervisor', async () => {
+    const api = apiDeMentira({ adminSinLicencia: true });
+    const x = await preparar(api.c, siembraComun(), { estado: ENTORNO, sql: api.sql });
+    expect(x.estados.servidorReal.licencia).toBe('sin_licencia');
+    const lecturas = api.llamadas.filter((l) => l.ruta === '/core/licencia');
+    expect(lecturas.map((l) => l.token)).toEqual(['token-admin', 'token-supervisor1']);
+  });
+
   it('falla si la siembra común no dejó la copia del rol', async () => {
     const api = apiDeMentira({ sinRol: true });
     await expect(
@@ -517,6 +585,7 @@ describe('verificarEstados', () => {
     motivos: { total: 9, prohibidas: [] },
     series: 8,
     modulos: { total: 14, prohibidas: [] },
+    servidorReal: { licencia: 'sin_licencia', versionesEnEspera: 0 },
   });
   it('sin problemas cuando todo está', () => {
     expect(verificarEstados(bueno())).toEqual([]);
@@ -531,10 +600,82 @@ describe('verificarEstados', () => {
     ['motivos activos', (l) => (l.motivos.total = 0)],
     ['series de folios', (l) => (l.series = 0)],
     ['módulos con palabras prohibidas', (l) => (l.modulos.prohibidas = ['demo'])],
+    ['no está sin licencia', (l) => (l.servidorReal.licencia = 'activa')],
+    ['no está sin licencia', (l) => delete l.servidorReal],
+    ['tiene versiones en espera', (l) => (l.servidorReal.versionesEnEspera = 2)],
   ])('señala «%s»', (texto, romper) => {
     const l = bueno();
     romper(l);
     expect(verificarEstados(l).join(' | ')).toContain(texto);
+  });
+});
+
+describe('IT-1450: los datos ilustrativos de Licencia y Versiones en espera', () => {
+  const AHORA = Date.parse('2026-12-31T12:00:00Z');
+  const peticion = (metodo, url) => {
+    const r = { hecho: null };
+    r.request = () => ({ method: () => metodo, url: () => url });
+    r.fulfill = async (o) => (r.hecho = ['fulfill', o]);
+    r.abort = async () => (r.hecho = ['abort']);
+    r.continue = async () => (r.hecho = ['continue']);
+    return r;
+  };
+  const API = 'http://127.0.0.1:41234/api/v1';
+
+  it('responde solo GET /core/licencia y GET /syn/versiones/en-espera; corta todo lo demás de esas rutas', async () => {
+    const respuestas = {
+      licencia: EJEMPLO_DE_LICENCIA(AHORA),
+      versiones: EJEMPLO_DE_VERSIONES(AHORA),
+    };
+    const registro = {};
+    const f = rutaDelEjemplo(respuestas, registro);
+    const lic = peticion('GET', `${API}/core/licencia`);
+    await f(lic);
+    expect(lic.hecho[0]).toBe('fulfill');
+    expect(JSON.parse(lic.hecho[1].body)).toEqual(respuestas.licencia);
+    const ver = peticion('GET', `${API}/syn/versiones/en-espera?x=1`);
+    await f(ver);
+    expect(JSON.parse(ver.hecho[1].body)).toEqual(respuestas.versiones);
+    for (const [m, ruta] of [
+      ['POST', '/core/licencia'],
+      ['POST', '/core/licencia/comprobar'],
+      ['POST', '/syn/versiones/empresa/1/confirmar'],
+      ['POST', '/syn/versiones/empresa/1/rechazar'],
+      ['GET', '/syn/versiones/otra'],
+    ]) {
+      const r = peticion(m, `${API}${ruta}`);
+      await f(r);
+      expect(r.hecho, `${m} ${ruta}`).toEqual(['abort']);
+    }
+    expect(registro.servidas).toEqual(['licencia', 'versiones en espera']);
+    expect(registro.cortadas).toEqual([
+      'POST /core/licencia',
+      'POST /core/licencia/comprobar',
+      'POST /syn/versiones/empresa/1/confirmar',
+      'POST /syn/versiones/empresa/1/rechazar',
+      'GET /syn/versiones/otra',
+    ]);
+  });
+
+  it('tienen la forma que lee la pantalla y nada parece real: marcadores obvios, sin correos ni palabras prohibidas', () => {
+    const l = EJEMPLO_DE_LICENCIA(AHORA);
+    expect(l.estado).toBe('activa');
+    expect(l.organizacion).toBe(MARCADORES.organizacion);
+    expect(l.derechos.every((d) => d.alcance.id === MARCADORES.alcance)).toBe(true);
+    expect(l.derechos.every((d) => d.hasta > '2026-12-31' && d.estado === 'vigente')).toBe(true);
+    expect(Object.keys(l).sort()).toEqual(
+      ['avisos', 'contacto', 'derechos', 'estado', 'numero', 'organizacion', 'reloj'].sort(),
+    );
+    const v = EJEMPLO_DE_VERSIONES(AHORA);
+    expect(v.elementos).toHaveLength(1);
+    expect(v.elementos[0].proporcionPct).toBeGreaterThan(v.umbralPct);
+    const textos = JSON.stringify([l, v, MARCADORES, PIE_DE_DATOS_ILUSTRATIVOS]);
+    expect(buscarPalabrasProhibidas(textos)).toEqual([]);
+    expect(textos).not.toMatch(/@/);
+    // Ningún RFC (4 letras, 6 dígitos, 3 caracteres) ni UUID.
+    expect(textos).not.toMatch(/[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}/);
+    expect(textos).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/i);
+    expect(MARCADORES.organizacion).toMatch(/XXXX/);
   });
 });
 
@@ -569,6 +710,7 @@ function paginaDeMentira(registro) {
   p.goto = async (u) => registro.push(['goto', u]);
   p.keyboard = { press: async (k) => registro.push(['tecla', k]) };
   p.route = async (patron, f) => registro.push(['route', patron, f]);
+  p.unroute = async (patron, f) => registro.push(['unroute', patron, f]);
   p.close = async () => {};
   return p;
 }
@@ -620,9 +762,12 @@ const libDeMentira = (registro) => {
 };
 
 describe('el guion', () => {
-  beforeEach(() => tomadas.splice(0));
+  beforeEach(() => {
+    tomadas.splice(0);
+    hechas.splice(0);
+  });
 
-  it('toma exactamente las 12 habilitadas, con su carpeta, ruta y el perfil de escritorio', async () => {
+  it('toma exactamente las 14 habilitadas, con su carpeta, ruta y el perfil de escritorio', async () => {
     const datos = {};
     const registro = [];
     await recorrerPrimerosPasos({
@@ -632,7 +777,7 @@ describe('el guion', () => {
       lib: libDeMentira(registro),
     });
     expect([...datos.capturadas].sort()).toEqual(nombres(capturasHabilitadas()).sort());
-    expect(tomadas).toHaveLength(12);
+    expect(tomadas).toHaveLength(14);
     for (const o of tomadas) {
       const x = CAPTURAS.find((y) => y.carpeta === o.carpeta && y.nombre === o.nombre);
       expect(o).toEqual({
@@ -644,7 +789,7 @@ describe('el guion', () => {
     }
   });
 
-  it('con 05 y 06 encendidas toma las 14; 08 sin la PC de almacén falla (la terminal de desarrollo abre todo)', async () => {
+  it('IT-1450: 05 y 06 con los datos ilustrativos solo en sus dos lecturas, con el pie en su .txt, y se quita la ruta', async () => {
     const datos = {};
     const registro = [];
     await recorrerPrimerosPasos({
@@ -652,9 +797,39 @@ describe('el guion', () => {
       siembra: siembraDelGuion(),
       datos,
       lib: libDeMentira(registro),
-      capturas: capturasHabilitadas({ esperan: { '08-modulo-no-disponible': 'x' } }),
     });
-    expect(datos.capturadas).toHaveLength(14);
+    const puestas = registro.filter((x) => x[0] === 'route' && RUTAS_DEL_EJEMPLO.includes(x[1]));
+    const quitadas = registro.filter((x) => x[0] === 'unroute');
+    expect(puestas.map((x) => x[1])).toEqual([...RUTAS_DEL_EJEMPLO]);
+    expect(quitadas.map((x) => [x[1], x[2]])).toEqual(puestas.map((x) => [x[1], x[2]]));
+    expect(datos.delEjemplo).toEqual({ servidas: [], cortadas: [] });
+    for (const n of CON_DATOS_ILUSTRATIVOS) {
+      const h = hechas.find((x) => x.nombre === n);
+      expect(readFileSync(h.archivo.replace(/\.png$/, '.txt'), 'utf8')).toBe(
+        `texto visible\n${PIE_DE_DATOS_ILUSTRATIVOS}\n`,
+      );
+      expect(h.texto.endsWith(`${PIE_DE_DATOS_ILUSTRATIVOS}\n`)).toBe(true);
+    }
+    // Las demás capturas no llevan pie.
+    for (const h of hechas.filter((x) => !CON_DATOS_ILUSTRATIVOS.includes(x.nombre)))
+      expect(readFileSync(h.archivo.replace(/\.png$/, '.txt'), 'utf8')).toBe('texto visible\n');
+  });
+
+  it('IT-1450: sin 05 ni 06 no se pone la ruta de los datos ilustrativos', async () => {
+    const registro = [];
+    await recorrerPrimerosPasos({
+      navegador: navegadorDeMentira(registro),
+      siembra: siembraDelGuion(),
+      datos: {},
+      lib: libDeMentira(registro),
+      capturas: capturasHabilitadas({
+        esperan: { ...ESPERAN_FICHA, '05-licencia': 'x', '06-versiones-en-espera': 'x' },
+      }),
+    });
+    expect(registro.some((x) => x[0] === 'route' && RUTAS_DEL_EJEMPLO.includes(x[1]))).toBe(false);
+  });
+
+  it('08 sin la PC de almacén falla (la terminal de desarrollo abre todo)', async () => {
     await expect(
       recorrerPrimerosPasos({
         navegador: navegadorDeMentira([]),
@@ -699,7 +874,7 @@ describe('el guion', () => {
       lib: libDeMentira(registro),
       capturas: capturasHabilitadas({ esperan: { ...ESPERAN_FICHA, '07-pc-no-autorizada': 'x' } }),
     });
-    expect(datos.capturadas).toHaveLength(11);
+    expect(datos.capturadas).toHaveLength(13);
     expect(datos.capturadas).not.toContain('07-pc-no-autorizada');
   });
 
@@ -730,6 +905,8 @@ describe('el guion', () => {
       'Administración > Catálogos',
       'Administración > Series de folios',
       'Administración > Módulos',
+      'Administración > Licencia',
+      'Administración > Versiones en espera',
       'Existencias',
     ]);
   });
@@ -750,7 +927,7 @@ describe('el guion', () => {
     expect(CONSOLA_403.test('Failed to load resource: 403 (Forbidden)')).toBe(true);
     expect(CONSOLA_403.test('Failed to load resource: 401 (Unauthorized)')).toBe(false);
     // La sesión aparte presenta otra identidad de PC en cada petición a la API.
-    const [, patron, f] = registro.find((x) => x[0] === 'route');
+    const [, patron, f] = registro.find((x) => x[0] === 'route' && x[1] === '**/api/v1/**');
     expect(patron).toBe('**/api/v1/**');
     let enviado;
     await f({
@@ -772,15 +949,17 @@ describe('comprobar', () => {
       motivos: { total: 9, prohibidas: [] },
       series: 8,
       modulos: { total: 14, prohibidas: [] },
+      servidorReal: { licencia: 'sin_licencia', versionesEnEspera: 0 },
     },
   });
   const capturasDe = (e, lista = capturasHabilitadas()) => {
     const debe = textosEsperados(e);
     return lista.map((x) => ({ ...x, texto: (debe[x.nombre] ?? []).join('\n') }));
   };
-  const correr = async (capturas, e = extra()) => {
+  const DEL_EJEMPLO = { servidas: ['licencia', 'versiones en espera'], cortadas: [] };
+  const correr = async (capturas, e = extra(), delEjemplo = DEL_EJEMPLO) => {
     const desde = resultados.length;
-    await comprobar({ v: { datos: { capturas } }, extra: e });
+    await comprobar({ v: { datos: { capturas, delEjemplo } }, extra: e });
     return resultados.slice(desde);
   };
 
@@ -829,6 +1008,40 @@ describe('comprobar', () => {
       extra: e,
     });
     expect(resultados.slice(desde).find((x) => /capturas tomadas/.test(x.nombre)).ok).toBe(false);
+  });
+
+  it.each([
+    [
+      'algo intentó escribir',
+      { servidas: DEL_EJEMPLO.servidas, cortadas: ['POST /core/licencia'] },
+      'no escribieron nada',
+    ],
+    [
+      'no se sirvió la licencia',
+      { servidas: ['versiones en espera'], cortadas: [] },
+      'se sirvieron',
+    ],
+    ['no hubo datos ilustrativos', null, 'no escribieron nada'],
+  ])('IT-1450: falla si %s', async (_n, del, texto) => {
+    const r = await correr(capturasDe(extra()), extra(), del);
+    expect(
+      r
+        .filter((x) => !x.ok)
+        .map((x) => x.nombre)
+        .join(' | '),
+    ).toContain(texto);
+  });
+
+  it('IT-1450: falla si a 05 le falta el pie o el marcador de la organización', async () => {
+    for (const quitar of [PIE_DE_DATOS_ILUSTRATIVOS, MARCADORES.organizacion]) {
+      const capturas = capturasDe(extra()).map((x) =>
+        x.nombre === '05-licencia' ? { ...x, texto: x.texto.replace(quitar, '') } : x,
+      );
+      const r = await correr(capturas);
+      expect(r.filter((x) => !x.ok).map((x) => x.nombre)).toEqual([
+        'Manual primeros pasos · configuracion/05-licencia: muestra lo que pide la ficha',
+      ]);
+    }
   });
 
   it('falla si falta una captura (mutación: quitarla del guion)', async () => {

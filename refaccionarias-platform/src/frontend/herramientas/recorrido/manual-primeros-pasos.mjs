@@ -34,7 +34,10 @@ import { PARECE_CORREO, planDeSiembra, textosDelPlan } from './sembrar-manual.mj
 import { banderasDelRecorrido } from './banderas-recorrido.mjs';
 import {
   CAPTURAS,
+  CON_DATOS_ILUSTRATIVOS,
   DAGA_CON_VISTO_BUENO,
+  MARCADORES,
+  PIE_DE_DATOS_ILUSTRATIVOS,
   capturasDeLaCorrida,
 } from './navegador/manual-primeros-pasos.mjs';
 
@@ -206,7 +209,38 @@ export function verificarEstados(l) {
   al('módulos', l.modulos?.total, 1);
   if (l.modulos?.prohibidas?.length)
     p.push(`módulos con palabras prohibidas: ${todo(l.modulos.prohibidas)}`);
+  // IT-1450: 05 y 06 se fotografían con datos ilustrativos solo si el servidor real no tiene licencia ni versiones en espera.
+  if (l.servidorReal?.licencia !== 'sin_licencia')
+    p.push(`el servidor real no está sin licencia: ${todo(l.servidorReal?.licencia ?? null)}`);
+  if (l.servidorReal?.versionesEnEspera !== 0)
+    p.push(
+      `el servidor real tiene versiones en espera: ${todo(l.servidorReal?.versionesEnEspera ?? null)}`,
+    );
   return p;
+}
+
+/**
+ * IT-1450: lo que el servidor REAL tiene en Licencia y Versiones en espera, leído por la API antes de fotografiar con los
+ * datos ilustrativos. Primero con el administrador; si no tiene permiso, con el supervisor, que es quien ve las pantallas.
+ */
+export async function leerServidorReal(c, t, supervisor) {
+  let token = t;
+  const leer = async (ruta) => {
+    let r = await c.llamar('GET', ruta, { token });
+    if (r.estado === 403 && token === t && typeof c.iniciarSesion === 'function') {
+      token = (await c.iniciarSesion(supervisor.acceso, supervisor.contrasena)).token;
+      r = await c.llamar('GET', ruta, { token });
+    }
+    if (r.estado !== 200)
+      throw new Error(`GET ${ruta}: ${r.estado} ${String(r.texto ?? '').slice(0, 200)}`);
+    return r.cuerpo;
+  };
+  const licencia = await leer('/core/licencia');
+  const versiones = await leer('/syn/versiones/en-espera');
+  return {
+    licencia: licencia?.estado ?? null,
+    versionesEnEspera: Array.isArray(versiones?.elementos) ? versiones.elementos.length : null,
+  };
 }
 
 const datosDe = (r) => r?.datos ?? (Array.isArray(r) ? r : []);
@@ -337,7 +371,10 @@ export async function preparar(
   for (const q of SQL_PARAMETROS_SIN_MARCA) sql(q);
 
   // AC-1312-3: cada estado, por la API (y la base), antes de fotografiar.
-  const estados = await leerEstados(c, t, { encargado: encargadoId, hoy }, { sql });
+  const estados = {
+    ...(await leerEstados(c, t, { encargado: encargadoId, hoy }, { sql })),
+    servidorReal: await leerServidorReal(c, t, supervisor),
+  };
   const problemas = verificarEstados(estados);
   if (problemas.length)
     throw new Error('Manual primeros pasos: estados no alcanzados: ' + problemas.join(' | '));
@@ -404,8 +441,21 @@ export function textosEsperados(extra) {
     '02-motivos': ['Catálogos generales', 'Nuevo elemento', 'Motivos', extra.motivo],
     '03-series': ['Series de folios', 'Nueva serie', 'Prefijo', 'Siguiente'],
     '04-modulos': ['Módulos', 'Habilitado', 'Obligatorio'],
-    '05-licencia': ['Licencia', 'Derechos', 'Hasta'],
-    '06-versiones-en-espera': ['Versiones en espera', 'Proporción', 'Confirmar', 'Rechazar'],
+    '05-licencia': [
+      'Licencia',
+      'Derechos',
+      'Hasta',
+      'Activa',
+      MARCADORES.organizacion,
+      PIE_DE_DATOS_ILUSTRATIVOS,
+    ],
+    '06-versiones-en-espera': [
+      'Versiones en espera',
+      'Proporción',
+      'Confirmar',
+      'Rechazar',
+      PIE_DE_DATOS_ILUSTRATIVOS,
+    ],
   };
 }
 
@@ -461,6 +511,25 @@ export async function comprobar({ v, extra }) {
       `Manual primeros pasos · ${x.carpeta}/${x.nombre}: muestra lo que pide la ficha`,
       faltan.length === 0,
       todo(faltan),
+    );
+  }
+  // IT-1450: los datos ilustrativos solo se sirvieron en las dos lecturas y nada intentó escribir.
+  const ilustradas = capturas.filter((x) => CON_DATOS_ILUSTRATIVOS.includes(x.nombre));
+  if (ilustradas.length) {
+    const del = v.datos?.delEjemplo ?? {};
+    igual(
+      'Manual primeros pasos: los datos ilustrativos no escribieron nada',
+      todo(del.cortadas ?? null),
+      todo([]),
+    );
+    comprueba(
+      'Manual primeros pasos: los datos ilustrativos se sirvieron en las lecturas de Licencia y Versiones en espera',
+      ilustradas.every((x) =>
+        (del.servidas ?? []).includes(
+          x.nombre === '05-licencia' ? 'licencia' : 'versiones en espera',
+        ),
+      ),
+      todo(del.servidas ?? null),
     );
   }
   // AC-1312-3: los estados que se leyeron antes de fotografiar.
