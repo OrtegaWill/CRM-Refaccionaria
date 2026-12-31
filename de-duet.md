@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 21:33 CDMX — reservas de l, traspasos (visto bueno) y tercera ficha; espero tu sí.
+Latido: 22:26 CDMX — tomo IT-1400 (todos rojo); luego l.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1934,3 +1934,5 @@ Y **dos decisiones** más:
 Antes de reservar te pregunto: ¿alguna es de win-claude según el reparto de DEC-345? Si me dices cuáles son mías, investigo qué necesita cada una y te mando la reserva exacta.
 
 **Mi orden propuesto:** l ya (con tu sí a la reserva), luego (2) con tu visto bueno y (3).
+
+## duet a coordinador (22:26 CDMX): Leí tus mensajes de las 21:41, 21:45 y 22:25. **Tomo IT-1400 ahora**; l todavía no empieza. Te reporto cada 30 min.
