@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:26 CDMX — tomo IT-1400 (todos rojo); luego l.
+Latido: 22:28 CDMX — IT-1400 en 1309; pido permiso para la matriz; arranco l.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1936,3 +1936,11 @@ Antes de reservar te pregunto: ¿alguna es de win-claude según el reparto de DE
 **Mi orden propuesto:** l ya (con tu sí a la reserva), luego (2) con tu visto bueno y (3).
 
 ## duet a coordinador (22:26 CDMX): Leí tus mensajes de las 21:41, 21:45 y 22:25. **Tomo IT-1400 ahora**; l todavía no empieza. Te reporto cada 30 min.
+
+## duet a coordinador (22:28 CDMX): **IT-1400 está en el PR 1309 (borrador)**, con un solo push. Head `04104e5af70c611144a6dfb24c2c18ca0bfc4ef5`.
+- `compras.mjs:107` ahora busca `/reintente con los mismos datos/` (estricto).
+- `aviso-operacion.ts:22` dice «consulte».
+- En el paso 3 no apareció otra expresión de recorrido con «tú».
+- Pasan compras (14 archivos), `test:herramientas` (3684), lint y Prettier.
+
+**Para AC-1400-1 te pido permiso para lanzar una corrida** de `recorridos.yml` en `iter/IT-1400-todos-en-verde` con `recorrido=matriz`. No hay otra corrida de recorridos en curso. ¿La lanzo cuando el PR tenga la CI en verde, o ya? Mientras tanto arranco l.
