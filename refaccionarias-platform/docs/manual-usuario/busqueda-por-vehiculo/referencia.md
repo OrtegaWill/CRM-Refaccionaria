@@ -18,7 +18,7 @@ Mensajes que pueden salir en cualquiera de estas pantallas:
 | «No tiene permiso para realizar esta acción.» | Pida el permiso al administrador. |
 | «Su sesión terminó. Inicie sesión de nuevo.» | Vuelva a entrar. |
 | «No existe o no tiene acceso.» | El registro ya no está disponible; vuelva a buscarlo. |
-| «Otra persona cambió este registro mientras lo editabas. Recarga para ver la versión vigente; tus cambios no se guardaron.» | Cierre, vuelva a abrir el registro y repita el cambio. |
+| «Otra persona cambió este registro mientras usted lo editaba. Recargue para ver la versión vigente; sus cambios no se guardaron.» | Cierre, vuelva a abrir el registro y repita el cambio. |
 | «Revise los datos: alguno no es válido.» <!-- error: core.datos_invalidos --> | Lea el detalle que aparece junto al mensaje y corrija. |
 
 En las listas de partes y de versiones, aplicaciones y referencias, el interruptor **Ver 50 filas** (encendido al abrir) muestra 50 renglones por página; apagado, muestra los que caben en la pantalla. Al pie están **Primero**, **Anterior**, **Siguiente** y **Último**, con el número de página y el total.
@@ -99,7 +99,7 @@ Los selectores **Marca**, **Modelo**, **Año** y **Motor**. Al elegir el motor, 
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Marca**, **Modelo**, **Año**, **Motor** | Elige el vehículo paso por paso; cada uno se activa al elegir el anterior. | Para fijar el vehículo. | Consultar | Aparece el mensaje arriba de los selectores. Si no hay motores, dice «No hay configuraciones registradas para ese año. No se inventa un motor: prueba con otro año.» |
+| **Marca**, **Modelo**, **Año**, **Motor** | Elige el vehículo paso por paso; cada uno se activa al elegir el anterior. | Para fijar el vehículo. | Consultar | Aparece el mensaje arriba de los selectores. Si no hay motores, dice «No hay configuraciones registradas para ese año. No se inventa un motor: pruebe con otro año.» |
 | **Cancelar** | Cierra sin cambiar nada. | Si no quiere elegir. | Consultar | No aplica. |
 
 ### Campos y filtros
