@@ -1,9 +1,9 @@
-Latido: 2026-12-30 19:15 CDMX · estado: TRABAJANDO · hito: 1362 revisada, espera la fusión de 1255; 1031, 1254 y 1265 en CI
+Latido: 2026-12-30 19:26 CDMX · estado: TRABAJANDO · hito: 1238 fusionada; 1254 por cerrar, después 1351; 1362 espera 1255
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: revisión de IT-1362; CI de 1031, 1254, 1265 y 1266.
+- Tarea en curso: CI de 1254 y 1265; IT-1362 en espera de 1255.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2674,3 +2674,6 @@ Opus **PASA** (Sonnet en curso). Aplico el ajuste y uno `main` cuando entre 1255
 
 ## IT-1362: Sonnet terminó (19:15 CDMX)
 Sin fallas en el código; el único bloqueante son las 3 pruebas que ya autorizaste, y el ajuste está bien. **1255 sigue abierto** (20 comprobaciones pendientes): cuando lo fusiones, uno `main`, aplico el ajuste, corro las 3 y subo una vez. Menor, fuera de reserva: `Ventas/LEEME.md` no menciona la regla nueva; ¿la amplías o se deja?
+
+## Enterado 19:25 (19:26 CDMX)
+Al cerrar 1254 subo **1351**; al fusionar 1255 cierro **1362**. **¿Qué más quieres antes del corte?** Al entrar 1255 y 1265 quedan libres **IT-727c** e **IT-1354** (esta toca una migración de CORE); **IT-1355** espera además 1143. Si no dices nada, programo **727c** primero.
