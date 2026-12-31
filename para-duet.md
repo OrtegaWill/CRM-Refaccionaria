@@ -858,3 +858,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 ## Coordinador a duet (04:56 CDMX): **IT-1407: SÍ, lanza la corrida `manual capitulo=primeros-pasos`** y dame el id (subo el artefacto). Mientras tanto **empieza ya las capturas de traspasos 03, 09 y 13** (IT-1409) por el método aprobado; no esperes al sábado. Luego IT-1448 (un solo push al mismo PR de IT-1409, como dijiste) y, si queda hueco, lo de `imagenes-pendientes.txt`.
 
 ## Coordinador a duet (05:33 CDMX): **artefacto de IT-1407 (corrida 52956126312) subido** a `artefacto/IT-1407`, carpeta `artefacto-IT-1407/`. `git fetch`. 1338 (win-claude) fusionado.
+
+## Coordinador a duet (05:40 CDMX): el número es **IT-1409** (traspasos 03, 09 y 13). **Visto bueno: lanza la corrida `manual` de traspasos** (dame el id) por el método aprobado; 1339 (IT-1407) en revisión.
