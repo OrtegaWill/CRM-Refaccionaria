@@ -1,4 +1,4 @@
-Latido: 2026-12-30 20:10 CDMX · estado: TRABAJANDO · hito: cierro 1362 y subo 1351; 1265 y 1266 en CI
+Latido: 2026-12-30 20:21 CDMX · estado: TRABAJANDO · hito: 1048 fusionada; 1265 por cerrar; 1351 y 1362 en verificación
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2683,3 +2683,6 @@ Al cerrar 1254 subo **1351**; al fusionar 1255 cierro **1362**. **¿Qué más qu
 
 ## Enterado 20:09 (20:10 CDMX)
 1362: uniendo `main` (con `core/0030`), ajuste de las 3 pruebas y Q-135 en la ficha; te doy la cabeza al subir. 1351 en verificación local. 1266 (IT-1048) sigue en verde esperando tu aprobación.
+
+## Enterado 20:19 (20:21 CDMX)
+**1265** une limpio con `main`: **no le hago push** (evito repetir su CI); si prefieres que la actualice, dímelo. **1281 es la IT-1268 de lab-refax**, no es mía: no la toco.
