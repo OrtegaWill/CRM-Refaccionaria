@@ -226,6 +226,40 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
     }
 
     [Fact(Timeout = 600_000)]
+    public async Task SPEC_DEMO_001_5_Escenarios_del_historial_por_separado()
+    {
+        // Varios métodos de pago: efectivo y tarjeta en la misma venta, y lo pagado (sin el cambio) es el total.
+        Assert.True(
+            await h.MySql.EscalarAsync(h.BaseA,
+                "SELECT COUNT(*) FROM ven_documento d JOIN (SELECT pagado_id, SUM(importe - cambio) AS neto FROM pos_pago WHERE pagado_tipo = 'ven.documento' AND compensa_a_id IS NULL " +
+                "GROUP BY pagado_id HAVING SUM(forma_pago_id = 'efectivo') > 0 AND SUM(forma_pago_id = 'tarjeta') > 0) p ON p.pagado_id = d.id WHERE d.estado = 'confirmado' AND p.neto = d.total") > 0,
+            "sin venta con efectivo y tarjeta cuyo neto iguale el total");
+
+        // Operación sin permiso: lo que respondió el servidor. La bitácora no se comprueba: el rechazo por permiso no deja fila (hallazgo, IT-1422).
+        var escenarios = JsonElement.Parse(await File.ReadAllTextAsync(Path.Combine(h.SalidaA, "rechazos-esperados.json")));
+        var sinPermiso = Assert.Single(escenarios.EnumerateArray(), x => x.GetProperty("escenario").GetString() == "Operación sin permiso");
+        Assert.Equal(403, sinPermiso.GetProperty("estadoObtenido").GetInt32());
+        Assert.Equal("core.permiso.denegado", sinPermiso.GetProperty("codigoObtenido").GetString());
+
+        // Devolución parcial y total: cada devolución contra las líneas de su venta.
+        Assert.True(
+            await h.MySql.EscalarAsync(h.BaseA,
+                "SELECT COUNT(*) FROM ven_devolucion v WHERE EXISTS (SELECT 1 FROM ven_documento_linea l LEFT JOIN ven_devolucion_linea x ON x.devolucion_id = v.id AND x.linea_id = l.id " +
+                "WHERE l.documento_id = v.documento_id AND l.cantidad <> COALESCE(x.cantidad, 0))") > 0,
+            "sin devolución parcial");
+        Assert.True(
+            await h.MySql.EscalarAsync(h.BaseA,
+                "SELECT COUNT(*) FROM ven_devolucion v WHERE NOT EXISTS (SELECT 1 FROM ven_documento_linea l LEFT JOIN ven_devolucion_linea x ON x.devolucion_id = v.id AND x.linea_id = l.id " +
+                "WHERE l.documento_id = v.documento_id AND l.cantidad <> COALESCE(x.cantidad, 0))") > 0,
+            "sin devolución total");
+
+        // Operación cancelada: aparte de las devoluciones, con la venta en estado cancelado.
+        Assert.True(
+            await h.MySql.EscalarAsync(h.BaseA, "SELECT COUNT(*) FROM ven_cancelacion c JOIN ven_documento d ON d.id = c.documento_id WHERE d.estado = 'cancelado'") > 0,
+            "sin venta cancelada");
+    }
+
+    [Fact(Timeout = 600_000)]
     public async Task CP_DEMO_206_Manifiesto_sin_secretos_y_sha256_del_volcado()
     {
         Assert.Equal(0, h.CodigoVolcar);
