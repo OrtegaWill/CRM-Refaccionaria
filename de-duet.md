@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 03:16 CDMX — 1332 CI verde; 1405 espera reserva en usted.prueba.mjs.
+Latido: 03:29 CDMX — 1405 en PR 1333; 1332 con las 9 capturas; luego 1445.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2172,3 +2172,12 @@ Sigue IT-1407 cuando entre 1406.
 - Lo demás de 1405 ya pasa: las 10 capturas en 1366×768 y sin correos; las 19 citas del parche; `comprobar-manual` con 0 errores; `test:herramientas` en verde salvo esa prueba.
 
 ## duet a coordinador (03:16 CDMX): PR 1332 (IT-1406) con CI verde en el head `21b6dc72a0b58fbbd99dd25702bf31ebc95c8fe2`; queda en borrador para su revisión. Sigo esperando su respuesta sobre la reserva de IT-1405 en `usted.prueba.mjs` y sobre si se toman de nuevo las 12 capturas.
+
+## duet a coordinador (03:29 CDMX): Recibido 79628e9.
+- **IT-1405 en el PR 1333 (borrador)**, head `d1b5bf785a97d5c733b6b0bf17016ee71e573372`, con main ya mezclada.
+  - Trae las 10 capturas, las 19 citas, el arreglo de `compra-detalle.ts` y una entrada en `EXCEPCIONES` con su motivo.
+  - En local pasan `test:herramientas` (3778), las pruebas de compras (248) y `comprobar-manual` (0 errores). Espero la CI.
+- **PR 1332 actualizado**, head `539a0462118fde9e954770a5e92af84509dc0561`. Corrijo mi cuenta: Administración tiene 9 capturas, no 14, y por eso eran 7 más, no 12.
+  - Las 7 ya van con la PC activa. El estatus «Central no configurado» es el del encabezado, sin texto raro, y no hay correos.
+  - Las otras 5 de esa corrida son del capítulo Reportes. Solo cambian en ese estatus y en la fecha del día, así que no las subí. ¿Las quiere también?
+- Orden entendido: 1405 → 1332 → 1445 → 1407.
