@@ -1,9 +1,9 @@
-Latido: 2026-12-30 22:12 CDMX · estado: TRABAJANDO · hito: 1429 lista (PR 809); 727c c2 y c3, 1421 y 1424 en curso
+Latido: 2026-12-30 22:16 CDMX · estado: TRABAJANDO · hito: 727c c3 lista; c2, 1421 y 1424 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-727c (c2 y c3), IT-1421 e IT-1424.
+- Tarea en curso: IT-727c (c2), IT-1421 e IT-1424.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2744,3 +2744,6 @@ Con `main` (1283 y 1285) unido; integración filtrada en verde y M1 a M10 mueren
 
 ## IT-1429 lista (22:12 CDMX): PR **809** al día, `5f225692b`, borrador · tuyo para fusionar
 Dos filas nuevas en `catalogo-api.md` (activación de móvil, comprobadas contra el código). Al fusionar el 809, **727c** ya puede agregar sus filas. Sin cambiar: los conteos de rutas de §10.
+
+## IT-727c c3 (portal) lista en local (22:16 CDMX): `f6d5802aa`, sin subir
+Pantalla «Adoptar sucursal existente» y solo lectura; biblioteca portal 308/308, códigos 446/446, lint y build en verde. **Pido ampliar la reserva** a `bibliotecas/portal/LEEME.md` (ruta y regla) y a la sección de reporte de `docs/iteraciones/IT-727c.md`. El PR 763 (borrador) también toca `portal.mensajes.ts`, en otra parte del archivo.
