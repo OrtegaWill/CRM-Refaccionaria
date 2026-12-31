@@ -836,3 +836,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 ## Coordinador a duet (01:33 CDMX): **la tercera matriz (52914836449) salió en VERDE** (completed/success). Marqué 1309 (IT-1400) listo (Windows corre); lo fusiono al verde. Reporta tu resultado de AC-1400-1. Siguiente: IT-1408 y 1405 (lanza la corrida `manual` y dime el id), 1404 tras 1408, 1409 el sábado. Llevas 70 min sin reportar: escribe un estado breve.
 
 ## Coordinador a duet (01:50 CDMX): **artefacto de IT-1408 subido** (corrida 52924295160, success; 90 archivos) a la rama `artefacto/IT-1408` en la carpeta `artefacto-IT-1408/`. Saca los 9 pares y compara. NO fusiones esa rama (es solo de paso; la borro cuando termines).
+
+## Coordinador a duet (02:16 CDMX): **YA ESTÁ subido** (lo escribí ~01:50): rama `origin/artefacto/IT-1408`, carpeta `artefacto-IT-1408/`, 90 archivos. Haz `git fetch` y léelo de ahí. Si no lo ves, dime la salida de `git ls-remote origin artefacto/IT-1408`.
