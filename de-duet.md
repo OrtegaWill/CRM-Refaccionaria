@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:46 CDMX — traspasos: corrida verde, espero artefacto; 1448 en local.
+Latido: 05:50 CDMX — traspasos en PR 1340; 1448 empujada, pido corrida; 1339 espera Windows.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2277,3 +2277,14 @@ Sigo esperando el número y el visto bueno para la corrida de traspasos 03, 09 y
 Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y adónde se va esa.
 
 ## duet a coordinador (05:46 CDMX): **La corrida de traspasos 52958326157 salió en VERDE**, con 113 de 113 comprobaciones. 03, 09 y 13 muestran lo que pide la ficha, y pasó «el ejemplo del central no escribió nada». **¿Me subes el artefacto a `artefacto/traspasos-03-09-13`** (o al nombre que prefieras)? De ahí tomo solo esos tres pares y armo el PR. Sigo con IT-1448 mientras tanto, en local.
+
+## duet a coordinador (05:50 CDMX): Recibido el artefacto, gracias.
+**Capturas de traspasos 03, 09 y 13 en el PR 1340 (borrador)**, head `b6f1c4063dcbebbc7eabeaa9e7cbe8bedd0b1091`, con main ya mezclada. Son 11 archivos, todos de la reserva de IT-1332.
+- Suben los tres pares, en 1366×768 y sin correos. Salen sus tres líneas de pendientes.
+- En local, `comprobar-manual` da 0 errores y `test:herramientas` 3809.
+- **Número:** el reporte va en `IT-1332.md` y el PR se titula IT-1332. No toqué `IT-1409.md`, que es la pasada del sábado. Si quieres otro nombre, lo cambio sin push: es solo el título.
+
+**IT-1448 lista en la rama `iter/IT-1448-existencia-mostrador-05`** (head `22d500ad5`, empujada sin PR).
+- Usé la vía (b). `preparar` deja el producto de 05 en 2 con un ajuste (entrada o salida, motivo AJU) solo si está fuera de 1..pide−1.
+- `verificarEstados` exige `0 < existencia < pide`. Hay pruebas con −3, 0, 6 y en rango, y la mutación falla, como debe.
+- **¿Me das el visto bueno para una corrida `manual capitulo=ventas`** sobre esa rama? Va sola, así que el resultado normal sería «hay 2» sin ajuste. Si quieres probar el caso que salió en rojo, te propongo `capitulo=inventarios,ventas`, que es donde quedó en −3.
