@@ -370,6 +370,7 @@ const CODIGOS_DEL_SERVIDOR: readonly string[] = [
   'syn.dispositivo.transicion_invalida',
   'syn.dispositivo.ya_activada',
   'syn.peticion_mal_formada',
+  'syn.salto_folios.transicion_invalida',
   'ter.clasificacion.clave_repetida',
   'ter.condicion.lista_no_existe',
   'ter.condicion.moneda_no_valida',
@@ -501,9 +502,9 @@ function textoDe(codigo: string): string | undefined {
 }
 
 describe('P-19: todo código de error del contrato tiene mensaje en español', () => {
-  it('la lista del contrato no se achica sin querer (440 códigos únicos)', () => {
+  it('la lista del contrato no se achica sin querer (441 códigos únicos)', () => {
     expect(new Set(CODIGOS_DEL_SERVIDOR).size).toBe(CODIGOS_DEL_SERVIDOR.length);
-    expect(CODIGOS_DEL_SERVIDOR.length).toBe(440);
+    expect(CODIGOS_DEL_SERVIDOR.length).toBe(441);
   });
 
   it('los códigos sin texto, todos juntos (la lista debe quedar vacía)', () => {

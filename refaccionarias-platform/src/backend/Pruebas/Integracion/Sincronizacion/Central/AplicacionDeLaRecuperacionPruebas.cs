@@ -129,14 +129,14 @@ internal sealed class ConversorQueFalla : IConversorDeEvento
 /// </summary>
 public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
-    private const string Serie = "prueba.recuperacion";
+    internal const string Serie = "prueba.recuperacion";
 
-    private static readonly Guid AgregadoA = Guid.Parse("00000000-0000-7912-8000-0000000000a1");
-    private static readonly Guid AgregadoB = Guid.Parse("00000000-0000-7912-8000-0000000000b1");
-    private static readonly Guid AgregadoC = Guid.Parse("00000000-0000-7912-8000-0000000000c1");
-    private static readonly Guid AgregadoD = Guid.Parse("00000000-0000-7912-8000-0000000000d1");
+    internal static readonly Guid AgregadoA = Guid.Parse("00000000-0000-7912-8000-0000000000a1");
+    internal static readonly Guid AgregadoB = Guid.Parse("00000000-0000-7912-8000-0000000000b1");
+    internal static readonly Guid AgregadoC = Guid.Parse("00000000-0000-7912-8000-0000000000c1");
+    internal static readonly Guid AgregadoD = Guid.Parse("00000000-0000-7912-8000-0000000000d1");
 
-    private sealed class Escenario : IAsyncDisposable
+    internal sealed class Escenario : IAsyncDisposable
     {
         public required EscenarioCentral Central { get; init; }
 
@@ -144,7 +144,28 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
 
         public required string Archivo { get; init; }
 
+        /// <summary>Aplica con la opción y, si falta la firma del salto, la da por la base (la firma real la prueba SaltosDeFoliosPruebas) y repite.</summary>
         public async Task<ResultadoDeAplicacionDeRecuperacion> AplicarAsync()
+        {
+            var resultado = await AplicarConOpcionAsync();
+            if (resultado.Fin == FinDeAplicacionDeRecuperacion.FaltaConfirmarElSalto)
+            {
+                await FirmarPorLaBaseAsync();
+                resultado = await AplicarConOpcionAsync();
+            }
+
+            return resultado;
+        }
+
+        public async Task FirmarPorLaBaseAsync()
+        {
+            var firmante = await Sucursal.CrearUsuarioAsync("firma-" + Guid.NewGuid().ToString("N")[..12]);
+            await Sucursal.EjecutarAsync(
+                $"UPDATE syn_salto_folios SET estado = 'firmado', autorizacion_id = UUID_TO_BIN(UUID()), solicitante_id = UUID_TO_BIN('{firmante.Id}'), "
+                + "firmado_en = UTC_TIMESTAMP(3) WHERE estado = 'pendiente'");
+        }
+
+        public async Task<ResultadoDeAplicacionDeRecuperacion> AplicarConOpcionAsync()
         {
             await using var alcance = Sucursal.Servicios.CreateAsyncScope();
             return await alcance.ServiceProvider.GetRequiredService<AplicacionDeLaRecuperacion>()
@@ -183,7 +204,7 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
     }
 
     /// <summary>Sucursal enlazada con un central de mentira, época vigente <paramref name="epoca"/>, la tabla de prueba y una serie de folios que empieza en 1.</summary>
-    private static async Task<Escenario> CrearAsync(MySqlDesechable mysql, int epoca = 2)
+    internal static async Task<Escenario> CrearAsync(MySqlDesechable mysql, int epoca = 2)
     {
         var c = await EscenarioCentral.CrearAsync(mysql, RutaDeMigracionesDelProducto);
         var archivo = Path.Combine(Path.GetTempPath(), "it912-" + Guid.NewGuid().ToString("N") + ".key");
@@ -225,7 +246,7 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
             "INSERT INTO core_serie_folio (id, empresa_id, sucursal_id, tipo_documento, prefijo, siguiente, longitud, activa, creado_en, version) "
             + $"SELECT UUID_TO_BIN('00000000-0000-7912-8000-0000000000e1'), empresa_id, sucursal_id, '{Serie}', 'R-', {siguiente}, 6, 1, '2026-11-30 10:00:00.000', 1 FROM syn_enlace WHERE vigente = 1");
 
-    private static Task SembrarAsync(Escenario e, int epoca, long secuencia, int n, object cuerpo, string tipo = RestauradorDePrueba.TipoDeEvento, int? operacion = null, int version = 1)
+    internal static Task SembrarAsync(Escenario e, int epoca, long secuencia, int n, object cuerpo, string tipo = RestauradorDePrueba.TipoDeEvento, int? operacion = null, int version = 1)
     {
         var id = Id(n);
         var json = JsonSerializer.Serialize(cuerpo);
@@ -235,9 +256,9 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
             + "'2026-11-30 11:00:00.000', '2026-11-30 11:05:00.000', 'recibido' FROM syn_enlace WHERE vigente = 1");
     }
 
-    private static Guid Id(int n) => Guid.Parse("00000000-0000-7912-8000-" + n.ToString("x12", System.Globalization.CultureInfo.InvariantCulture));
+    internal static Guid Id(int n) => Guid.Parse("00000000-0000-7912-8000-" + n.ToString("x12", System.Globalization.CultureInfo.InvariantCulture));
 
-    private static Dictionary<string, object?> Cuerpo(Guid agregado, int n, int valor = 10, Dictionary<string, object?>? extra = null) =>
+    internal static Dictionary<string, object?> Cuerpo(Guid agregado, int n, int valor = 10, Dictionary<string, object?>? extra = null) =>
         new()
         {
             ["agregado"] = agregado,
@@ -252,11 +273,11 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
             ["folios"] = extra?.GetValueOrDefault("folios") ?? Array.Empty<object>(),
         };
 
-    private static Dictionary<string, object?> Con(string clave, object? valor) => new() { [clave] = valor };
+    internal static Dictionary<string, object?> Con(string clave, object? valor) => new() { [clave] = valor };
 
-    private static object[] Folios(params long[] numeros) => [.. numeros.Select(n => new { tipo = Serie, numero = n })];
+    internal static object[] Folios(params long[] numeros) => [.. numeros.Select(n => new { tipo = Serie, numero = n })];
 
-    private static Task CambiarCuerpoAsync(Escenario e, int n, object cuerpo) =>
+    internal static Task CambiarCuerpoAsync(Escenario e, int n, object cuerpo) =>
         e.Sucursal.EjecutarAsync($"UPDATE syn_bandeja_entrada SET cuerpo = CAST('{JsonSerializer.Serialize(cuerpo)}' AS JSON) WHERE id = UUID_TO_BIN('{Id(n)}')");
 
     private static string Estado(int n) => $"SELECT estado FROM syn_bandeja_entrada WHERE id = UUID_TO_BIN('{Id(n)}')";
@@ -402,7 +423,7 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
     }
 
     [Fact(Timeout = 240_000)]
-    public async Task IT912_10_si_el_proceso_se_corta_los_folios_saltados_ya_quedaron_con_el_avance_de_la_serie()
+    public async Task IT912_10_si_el_proceso_se_corta_no_queda_nada_aplicado_y_al_repetir_termina()
     {
         await using var e = await CrearAsync(MySql);
         await SembrarAsync(e, 1, 1, 1, Cuerpo(AgregadoA, 1, 10, Con("folios", Folios(40))));
@@ -410,11 +431,12 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(e.AplicarAsync);
 
-        Assert.Equal(141, await e.SiguienteAsync());
-        Assert.Equal("41-140", await e.SaltadosAsync());
-        Assert.Equal("recibido", await e.Sucursal.ConsultarEscalarAsync<string>(Estado(2)));
+        Assert.Equal(1, await e.SiguienteAsync());
+        Assert.Equal(0, await e.AsientosAsync());
+        Assert.Equal(0, await e.NumeroAsync("SELECT COUNT(*) FROM prueba_restaurada"));
+        Assert.Equal(2, await e.NumeroAsync("SELECT COUNT(*) FROM syn_bandeja_entrada WHERE estado = 'recibido'"));
 
-        // Al repetir sigue desde ahí.
+        // Al repetir entra todo.
         await CambiarCuerpoAsync(e, 2, Cuerpo(AgregadoB, 2, 20, Con("folios", Folios(55))));
         Assert.Equal(FinDeAplicacionDeRecuperacion.Limpia, (await e.AplicarAsync()).Fin);
         Assert.Equal("56-155", await e.SaltadosAsync());
@@ -585,7 +607,7 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
         Assert.DoesNotContain("fis.", mal.Errores, StringComparison.Ordinal);
     }
 
-    private static Task<(int Salida, string Texto, string Errores)> CorrerAsync(Escenario e, bool conRestaurador, params string[] args) =>
+    internal static Task<(int Salida, string Texto, string Errores)> CorrerAsync(Escenario e, bool conRestaurador, params string[] args) =>
         CorrerConAsync(e, conRestaurador ? AgregarDobles : _ => { }, args);
 
     private static async Task<(int Salida, string Texto, string Errores)> CorrerConAsync(Escenario e, Action<IServiceCollection> servicios, params string[] args)
@@ -629,10 +651,10 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
         Assert.Equal("41-140", await e.SaltadosAsync());
     }
 
-    private static readonly string[] ConConfirmacion =
+    internal static readonly string[] ConConfirmacion =
         ["aplicar-recuperacion", "--confirmar-salto-de-folios", "--operador", "Operador Ficticio 912", "--motivo", "disco ficticio dañado 912"];
 
-    private const string SinFirma = "Hoy el salto no lleva firma de otra persona (BR-CORE-004 pendiente)";
+    private const string FaltaLaFirma = "Falta la firma del salto de folios: Administración → Saltos de folios";
 
     [Fact(Timeout = 240_000)]
     public async Task IT912_17_sin_la_opcion_de_confirmar_el_salto_no_se_aplica_nada_y_el_mensaje_dice_que_falta()
@@ -649,7 +671,7 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
         Assert.Contains($"{Serie} del 56 al 155", r.Errores, StringComparison.Ordinal);
         Assert.Contains("No se aplicó nada", r.Errores, StringComparison.Ordinal);
         Assert.Contains("--confirmar-salto-de-folios --operador <nombre> --motivo <texto>", r.Errores, StringComparison.Ordinal);
-        Assert.Contains(SinFirma, r.Errores, StringComparison.Ordinal);
+        Assert.Contains(FaltaLaFirma, r.Errores, StringComparison.Ordinal);
         Assert.Equal(0, await e.NumeroAsync("SELECT COUNT(*) FROM prueba_restaurada"));
         Assert.Equal(1, await e.SiguienteAsync());
         Assert.Equal(2, await e.NumeroAsync("SELECT COUNT(*) FROM syn_bandeja_entrada WHERE estado = 'recibido'"));
@@ -714,6 +736,8 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
         Assert.Equal("recibido", await e.Sucursal.ConsultarEscalarAsync<string>(Estado(1)));
         Assert.Equal(1, await e.SiguienteAsync());
 
+        Assert.Equal(ComandosDelServidor.NecesitaConfirmacion, (await CorrerAsync(e, true, ConConfirmacion)).Salida);
+        await e.FirmarPorLaBaseAsync();
         var bien = await CorrerAsync(e, true, ConConfirmacion);
 
         Assert.True(bien.Salida == 0, bien.Errores + bien.Texto);
@@ -749,7 +773,8 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
         Assert.Equal(3, await e.NumeroAsync("SELECT COUNT(*) FROM syn_bandeja_entrada WHERE estado = 'recibido'"));
         Assert.Equal(0, await e.NumeroAsync("SELECT COUNT(*) FROM core_bitacora WHERE accion IN ('folios_saltados_restauracion', 'recuperacion_aplicada', 'recuperacion_en_revision')"));
 
-        // Con la confirmación entra lo mismo que se miró: la 2 y la 3.
+        // Con la firma y la confirmación entra lo mismo que se miró: la 2 y la 3.
+        await e.FirmarPorLaBaseAsync();
         var bien = await CorrerAsync(e, true, ConConfirmacion);
         Assert.Contains("2 sobres aplicados, 1 en revisión, 0 detenidos", bien.Errores, StringComparison.Ordinal);
         Assert.Equal(141, await e.SiguienteAsync());
@@ -799,14 +824,14 @@ public sealed class AplicacionDeLaRecuperacionPruebas(MySqlDesechable mysql) : P
         Assert.Equal(0, await e.NumeroAsync("SELECT COUNT(*) FROM prueba_restaurada"));
         Assert.Equal(2, await e.NumeroAsync("SELECT COUNT(*) FROM syn_bandeja_entrada WHERE estado = 'recibido'"));
 
-        // Con la opción, cada operación es su transacción: la primera se queda.
+        // Con la opción también es una sola transacción: tampoco queda nada.
         var con = await CorrerAsync(e, true, ConConfirmacion);
 
         Assert.Equal(ComandosDelServidor.Rechazado, con.Salida);
-        Assert.Contains("Lo ya aplicado se queda", con.Errores, StringComparison.Ordinal);
-        Assert.DoesNotContain("no quedó nada aplicado", con.Errores, StringComparison.Ordinal);
-        Assert.Equal(1, await e.NumeroAsync("SELECT COUNT(*) FROM prueba_restaurada"));
-        Assert.Equal("aplicado", await e.Sucursal.ConsultarEscalarAsync<string>(Estado(1)));
+        Assert.Contains("no quedó nada aplicado", con.Errores, StringComparison.Ordinal);
+        Assert.DoesNotContain("Lo ya aplicado se queda", con.Errores, StringComparison.Ordinal);
+        Assert.Equal(0, await e.NumeroAsync("SELECT COUNT(*) FROM prueba_restaurada"));
+        Assert.Equal("recibido", await e.Sucursal.ConsultarEscalarAsync<string>(Estado(1)));
         Assert.Equal("recibido", await e.Sucursal.ConsultarEscalarAsync<string>(Estado(2)));
 
         // Si falla al arrancar, ni siquiera empezó.

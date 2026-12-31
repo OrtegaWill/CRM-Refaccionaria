@@ -94,6 +94,7 @@ public sealed class PaginacionExtremaPruebas(MySqlDesechable mysql, ITestOutputH
         ["/syn/dispositivos"] = new(Clase.Paginada, Codigo: CodigoDeSincronizacion),
         ["/syn/equipo"] = C(),
         ["/syn/estado"] = C(),
+        ["/syn/saltos-de-folios"] = C(),
         ["/syn/versiones/en-espera"] = C(),
         ["/cat/conceptos"] = P(),
         ["/cat/margenes-minimos"] = P(),

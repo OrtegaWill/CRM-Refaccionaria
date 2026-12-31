@@ -24,6 +24,29 @@ public static class PermisosDeSincronizacion
 
     /// <summary>Confirmar o rechazar en la sucursal una versión que espera confirmación (política de precios E7, DEC-286; IT-704). Local, sin alcance de empresa.</summary>
     public const string VersionConfirmar = "syn.version.confirmar";
+
+    /// <summary>Ver los saltos de folios de una restauración y pedir su firma (DEC-346, DEC-348; IT-1324). Local, sin alcance de empresa.</summary>
+    public const string SaltoDeFoliosSolicitar = "syn.salto_folios.solicitar";
+
+    /// <summary>Firmar el salto de folios que pidió otra persona, antes de que se haga (BR-CORE-004; IT-1324). Local, sin alcance de empresa.</summary>
+    public const string SaltoDeFoliosFirmar = "syn.salto_folios.firmar";
+}
+
+/// <summary>
+/// Eventos del salto de folios de una restauración (IT-1324, regla dura 11): uno por cada cambio de <c>syn_salto_folios</c>, con la foto de la fila, en la misma
+/// transacción que la cambió. El central los recibe sin guardar copia y la recuperación no los restaura.
+/// </summary>
+public static class EventosDeSaltoDeFolios
+{
+    public const string Propuesto = "syn.salto_folios.propuesto";
+
+    public const string Firmado = "syn.salto_folios.firmado";
+
+    public const string Usado = "syn.salto_folios.usado";
+
+    public const string Sustituido = "syn.salto_folios.sustituido";
+
+    public const int Version = 1;
 }
 
 /// <summary>Declaración del módulo SYN: depende de CORE y declara el permiso de administrar PCs y los cuatro del central (SPEC-SYN-002 §10), con alcance de toda la empresa (DEC-099, punto 8).</summary>
@@ -38,6 +61,8 @@ public static class DeclaracionSincronizacion
     public const string RolGerenteDeSucursal = "Gerente de sucursal";
 
     public const string RolCajero = "Cajero";
+
+    public const string RolSupervisor = "Supervisor";
 
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
@@ -80,6 +105,14 @@ public static class DeclaracionSincronizacion
             new(
                 PermisosDeSincronizacion.VersionConfirmar,
                 "Confirmar o rechazar en la sucursal una versión del central que espera confirmación",
+                RolesSemilla: [RolAdministradorDeEmpresa, RolGerenteDeSucursal]),
+            new(
+                PermisosDeSincronizacion.SaltoDeFoliosSolicitar,
+                "Ver los saltos de folios de una restauración y pedir su firma",
+                RolesSemilla: [RolAdministradorDeEmpresa, RolGerenteDeSucursal, RolSupervisor]),
+            new(
+                PermisosDeSincronizacion.SaltoDeFoliosFirmar,
+                "Firmar el salto de folios de una restauración que pidió otra persona",
                 RolesSemilla: [RolAdministradorDeEmpresa, RolGerenteDeSucursal]),
         ]);
 }

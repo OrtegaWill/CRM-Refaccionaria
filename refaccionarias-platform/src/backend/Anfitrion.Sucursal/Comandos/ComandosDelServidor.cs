@@ -23,7 +23,7 @@ namespace Plataforma.Anfitrion.Sucursal.Comandos;
 /// --admin-nombre-acceso &lt;u&gt; --admin-nombre &lt;n&gt; [--moneda &lt;ISO&gt;] [--precios-con-impuesto &lt;true|false&gt;]</c>: crea la organización, la empresa, la sucursal y
 /// el primer administrador, sin repetir lo que ya existe; muestra la contraseña temporal una sola vez, en la consola.</item>
 /// <item><c>aplicar-recuperacion [--confirmar-salto-de-folios --operador &lt;nombre&gt; --motivo &lt;texto&gt;]</c> (IT-912, Q-131): aplica lo recuperado del central. Sin la opción no
-/// salta folios: si hiciera falta, sale con 3. Hoy el salto no lleva firma de otra persona (BR-CORE-004 pendiente).</item>
+/// salta folios: si hiciera falta, sale con 3. Con ella solo salta exactamente lo que otra persona firmó en la sucursal (BR-CORE-004, DEC-346).</item>
 /// <item><c>verificar-datos</c>: tras migrar o restaurar, comprueba saldos, folios y referencias huérfanas de cada módulo que ofrece verificación; solo lee. Sale con 0 si pasa y 1 si falla.</item>
 /// <item><c>registrar-respaldo --resultado correcto|fallido --inicio &lt;ISO 8601&gt; --fin &lt;ISO 8601&gt; [--detalle &lt;texto&gt;]</c>: guarda la ejecución de la tarea <c>respaldo</c>
 /// que corrió el guion de respaldo fuera del servidor (SPEC-CORE-002 §8, DEC-121); no abre HTTP.</item>
@@ -618,7 +618,7 @@ public static class ComandosDelServidor
     /// <summary>
     /// <c>aplicar-recuperacion</c> (SPEC-SYN-002 §8.9 y DEC-304; IT-912, R6): aplica en orden lo que <c>recuperar-del-central</c> guardó, una operación por transacción y sin
     /// enviar nada al central. Sale con 0 si todo quedó aplicado (o no había nada), con 1 si algún sobre quedó en revisión o detenido detrás de uno y con 3 si habría que
-    /// saltar folios y no vino <c>--confirmar-salto-de-folios</c> (Q-131). Los mensajes llevan solo cuentas, series, folios, tipos de evento y códigos de motivo: ni cadena
+    /// saltar folios y falta <c>--confirmar-salto-de-folios</c> (Q-131) o la firma previa de ese salto (BR-CORE-004, IT-1324); en ese caso deja el salto propuesto. Los mensajes llevan solo cuentas, series, folios, tipos de evento y códigos de motivo: ni cadena
     /// de conexión, ni pila, ni texto de excepciones.
     /// </summary>
     private static async Task<int> EjecutarAplicacionDeRecuperacionAsync(
@@ -632,11 +632,7 @@ public static class ComandosDelServidor
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // Lo que quedó depende del modo: sin la opción toda la corrida es una transacción; con ella cada operación ya confirmada se queda.
-            var loQueQuedo = confirmacion is null
-                ? $"Sin {OpcionDeConfirmarSalto} la corrida va en una sola transacción: no quedó nada aplicado"
-                : "Lo ya aplicado se queda y lo demás sigue pendiente";
-            return await RecuperacionInterrumpidaAsync(ex, loQueQuedo, errores);
+            return await RecuperacionInterrumpidaAsync(ex, "La corrida va en una sola transacción: no quedó nada aplicado", errores);
         }
 
         // Aviso, no error: no cambia el código de salida.
@@ -647,6 +643,7 @@ public static class ComandosDelServidor
                 AplicacionDeLaRecuperacion.RazonFiscal => "lo fiscal está fuera de la restauración, DEC-310",
                 AplicacionDeLaRecuperacion.RazonInformativo => "evento informativo, DEC-299",
                 AplicacionDeLaRecuperacion.RazonPc => "registro de PCs de la sucursal",
+                AplicacionDeLaRecuperacion.RazonSaltoDeFolios => "firma del salto de folios",
                 _ => "evento del núcleo",
             };
             await salida.WriteLineAsync($"AVISO: no restaurados a propósito: {n.Cuantos} sobres {n.Tipo} ({razon}).");
@@ -666,11 +663,15 @@ public static class ComandosDelServidor
                 await errores.WriteLineAsync("Otra aplicación de la recuperación está en curso en este servidor. No se cambió nada; repita el comando al terminar.");
                 return Rechazado;
             case FinDeAplicacionDeRecuperacion.FaltaConfirmarElSalto:
-                registro.LogWarning("Comando {Comando}: falta confirmar el salto de folios; no se aplicó nada", AplicarRecuperacion);
+                registro.LogWarning("Comando {Comando}: falta la firma o la confirmación del salto de folios; no se aplicó nada", AplicarRecuperacion);
                 var pendientes = string.Join("; ", r.SaltosPendientes.Select(s => string.Create(CultureInfo.InvariantCulture, $"{s.TipoDocumento} del {s.Desde} al {s.Hasta}")));
+                var falta = r.SaltoYaFirmado
+                    ? "El salto ya está firmado y falta aplicarlo."
+                    : "Falta la firma del salto de folios: Administración → Saltos de folios. Firmado,";
                 await errores.WriteLineAsync(
-                    $"La recuperación tiene que saltar folios (DEC-308) y falta confirmarlo: {pendientes}. No se aplicó nada. "
-                    + $"Repita el comando con {OpcionDeConfirmarSalto} --operador <nombre> --motivo <texto>. Hoy el salto no lleva firma de otra persona (BR-CORE-004 pendiente).");
+                    $"La recuperación tiene que saltar folios (DEC-308): {pendientes}. No se aplicó nada. {falta} "
+                    + $"{(r.SaltoYaFirmado ? "Repita" : "repita")} el comando con {OpcionDeConfirmarSalto} --operador <nombre> --motivo <texto>. "
+                    + "La venta no se detiene: hasta aplicarlo, los folios nuevos pueden repetir los ya impresos.");
                 return NecesitaConfirmacion;
             default:
                 registro.LogWarning("Comando {Comando}: {Aplicados} aplicados, {Revision} en revisión, {Detenidos} detenidos", AplicarRecuperacion, r.Aplicados, r.EnRevision.Count, r.Detenidos);
@@ -737,7 +738,7 @@ public static class ComandosDelServidor
         EnlazarCentral => "Uso: enlazar-central --url <https://central> --codigo <código de enlace>",
         NuevaEpoca => "Uso: nueva-epoca [--epoca <número>]",
         RecuperarDelCentral => "Uso: recuperar-del-central",
-        AplicarRecuperacion => "Uso: aplicar-recuperacion [--confirmar-salto-de-folios --operador <nombre> --motivo <texto>] (hoy el salto no lleva firma de otra persona: BR-CORE-004 pendiente)",
+        AplicarRecuperacion => "Uso: aplicar-recuperacion [--confirmar-salto-de-folios --operador <nombre> --motivo <texto>] (el salto exige antes la firma de otra persona en Administración → Saltos de folios)",
         SubirLaLineaBase => "Uso: subir-linea-base",
         AbandonarLaLineaBase => "Uso: abandonar-linea-base",
         ConciliarLaBase => ConciliarBase.Uso,

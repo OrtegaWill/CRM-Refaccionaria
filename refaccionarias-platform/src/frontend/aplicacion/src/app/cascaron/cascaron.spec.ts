@@ -191,6 +191,8 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       ['core.usuario.administrar', ['Administración']],
       // IT-711: quien solo tiene la versión en espera ve Administración (sin bandera).
       ['syn.version.confirmar', ['Administración']],
+      // IT-1324 (AC-15): quien solo pide la firma del salto de folios ve Administración.
+      ['syn.salto_folios.solicitar', ['Administración']],
     ];
     for (const [nombre, secciones] of correspondencias) {
       it(`el permiso ${nombre} muestra solo ${secciones.join(' y ')}`, async () => {
