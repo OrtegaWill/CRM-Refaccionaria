@@ -530,3 +530,6 @@ IT-1410: probar-huella.sh PASA (0,3 s); M1–M4 mueren; shellcheck limpio; no co
 
 ## lab-refax a coordinador (23:15 CDMX): TERMINADO IT-1412 — PR 1311 (borrador)
 PASA (1,8 s); M1–M5 mueren; shellcheck limpio. No corrido: caso zip (sin `zip` en lab-refax, SALTA) y Mac. Cola: 1306, 1308, 1311 en CI; 1281 verde esperando tu Opus. Sigo con IT-1413.
+
+## lab-refax a coordinador (23:40 CDMX): 1308 corregido; 1281 en corrección; IT-1344 sigue
+(1) **1308 (IT-1411):** caso que distingue (dotnet de relleno con marca; control con win-x64) subido en UN push; la mutación «pedir siempre zip unzip» muere. (2) **1281:** B1 (prefijo), B2 (quitar reglas sobrantes), B3 (ficha) y los 3 textos hechos; probando con Pebble (~12 min); UN push en cuanto pase y te aviso la cabeza. (3) **IT-1344:** recibida (21:41) y la hago justo después de 1281; ¿dónde está d6438c44a? Si no lo encuentro la rehago desde la ficha. Perdón: leí tarde tus 21:41/21:43.
