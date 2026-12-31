@@ -2,7 +2,7 @@
 
 > **Documento interno del equipo; no se envía al contador como cuestionario.** Encargo de Ortega del 2026-12-30: «analiza las preguntas para el contador; las que puedas responder con tus sugerencias hazlo para disminuir la lista» y «las preguntas que respondas tú y no necesiten del contador quítalas del archivo y aplica tus sugerencias». Las que sí requieren al contador quedaron en `docs/cuestionario-contador-por-temas.md`. La aplicación a especificaciones y fichas se registra como **DEC-359** (PR aparte).
 
-Cada respuesta de este documento es una **Respuesta del coordinador, autorizada por Ortega el 2026-12-30; revisable por el contador antes del timbrado productivo.** Ninguna habilita el timbrado productivo: siguen DEC-295 (proveedor solo en demostración), DEC-310, DEC-311 y DEC-358. No se cita ningún artículo ni regla que el repositorio no cite ya, y ningún dato del negocio aparece aquí: todos los importes son inventados y los únicos RFC son los genéricos públicos del SAT.
+Cada respuesta de este documento es una **Respuesta del coordinador, autorizada por Ortega el 2026-12-30; revisable por el contador antes del timbrado productivo.** *(Cerrado por DEC-360 (d): se comprueban en la certificación; no queda nada pendiente del contador.)* Ninguna habilita el timbrado productivo: siguen DEC-295 (proveedor solo en demostración), DEC-310, DEC-311 y DEC-358. No se cita ningún artículo ni regla que el repositorio no cite ya, y ningún dato del negocio aparece aquí: todos los importes son inventados y los únicos RFC son los genéricos públicos del SAT.
 
 **Clases.** **A** respondida por el coordinador (decisión de producto, diseño, configuración o política; ya decidida por Ortega o una DEC; ya respondida por el contador el 6-dic; o dato técnico del catálogo o de la guía que el repositorio ya cita). **B** respondida con salvaguarda: se construye con un comportamiento conservador y la parte fiscal queda como **validación diferida** (no bloquea la construcción; bloquea solo el encendido productivo). **C** requiere al contador: sigue en el cuestionario.
 
@@ -61,7 +61,7 @@ Cada respuesta de este documento es una **Respuesta del coordinador, autorizada 
 
 **Actualización DEC-360 (2026-12-30):** las diez preguntas de clase C (6, 9, 22, 31, 37, 38, 39, 41, 40A y 40B) quedan **cerradas por las respuestas del 30-dic** del contador; no queda ninguna pregunta para el contador y no se le envía nada. La respuesta B de la 20 queda **sustituida** en la relación fija 01 y en la espera del egreso de `PPD` (DEC-360 (4)); la de la 36, en el bloqueo de los pagos anteriores (DEC-360 (6)).
 
-**Validaciones diferidas** (clase B): no son preguntas nuevas. Se revisan con el contador en la corrida de certificación (pregunta 29) y se marcan en la ficha de encendido; mientras no se revisen, el timbrado productivo no se enciende.
+**Validaciones diferidas** (clase B): no son preguntas nuevas. ~~Se revisan con el contador en la corrida de certificación~~ **Cerradas por DEC-360 (d):** se comprueban en la corrida de certificación con sus casos CP-FIS (pregunta 29) y se marcan en la ficha de encendido; no son tareas del contador.
 
 ---
 

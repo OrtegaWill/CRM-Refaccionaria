@@ -148,7 +148,7 @@ Lo hace SPEC-FIS-004 §6.1 dentro de la transacción de FIN: la aplicación `nom
 - **`por_abono` (modo inicial; decisión de Ortega, validada por el contador según Ortega 2026-12-30, DEC-356):** un `P` por abono, con **un** pago (el abono: fecha y forma) y un documento relacionado por cada `I` que cobra, hasta `fis.complemento_maximo_documentos`; más documentos se parten en varios `P` del mismo abono. **El monto del pago de cada `P` es la suma de los importes pagados de los documentos de ese `P`**; la suma de los montos de los `P` del abono es la de sus aplicaciones `nominativa`. Razón: el abono ya es un pago del sistema con su id, folio, fecha y forma; un abono es de un solo cliente (mismo receptor) y en MXN (mismo emisor, receptor y moneda, P-11); y una reversa afecta a un solo `P`.
 - **Agrupar varios abonos del mismo receptor en un `P`** (DEC-353 lo admite «conforme a las disposiciones aplicables»): **no se habilita ni se programa** (DEC-356); se agrega cuando el contador confirme las disposiciones y el proveedor confirme si un REP admite varios pagos. Queda previsto en el modelo (`fis_pago.numero`).
 - Un abono con aplicaciones a ventas `publico_general` y `nominativa` (mismo cliente, operaciones distintas): solo las `nominativa` van al `P`; las otras, a la global (SPEC-FIS-004).
-- **Forma de pago del pago:** la de mayor importe en `fis_aplicacion_forma` (mismo criterio que SPEC-FIS-001 §6.1 punto 11); empate → `impedimento` `fis.forma_pago.requerida` y la elige una persona en `POST /complementos`. *Para el contador:* si un abono pagado con varias formas debe ir en varios pagos.
+- **Forma de pago del pago:** la de mayor importe en `fis_aplicacion_forma` (mismo criterio que SPEC-FIS-001 §6.1 punto 11); empate → `impedimento` `fis.forma_pago.requerida` y la elige una persona en `POST /complementos`. *Para el contador:* si un abono pagado con varias formas debe ir en varios pagos. **Cerrado por DEC-360 (c), regla por omisión:** un pago por abono (`por_abono`) con la forma de mayor importe; empate, la elige una persona.
 
 ### 6.3 Armado (una transacción por `P`)
 
@@ -329,18 +329,18 @@ Integración con MySQL desechable y simulador del proveedor ampliado con las rut
 
 ## 12. Preguntas abiertas
 
-**Para el contador (bloquean el timbrado productivo, no la construcción contra el simulador):**
+**Antes «para el contador»; todas cerradas por DEC-360** (respuestas del 30-dic y resolución (c), regla por omisión parametrizable; se comprueban en la certificación con sus CP-FIS). Ninguna queda pendiente del contador. Toda otra marca «PROPUESTA — pendiente de validación del contador» de esta especificación queda cerrada igual.
 1. ~~**Agrupación:** ¿un `P` por abono (propuesta) basta, o se deben agrupar los pagos del mes de un receptor?~~ **Validada por el contador, según Ortega 2026-12-30 (DEC-356):** `por_abono` como modo inicial; el modo agrupado, cuando el contador confirme las disposiciones.
-2. **Abono con varias formas de pago:** un pago con la forma de mayor importe (propuesta) o un pago por forma.
-3. **Impuestos del pago:** reparto por clase sobre lo pendiente (propuesta, SPEC-FIS-004 §6.3) o factor de proporción de la Guía; decimales.
-4. **Reversa de un abono ya incluido en un `P` timbrado:** cancelar el `P` con motivo 02 (propuesta) u otro camino.
-5. **Saldos iniciales de cartera y anticipos** (SPEC-FIN-001 §14 y §15.13): sin venta en VEN ni `I` en el sistema; ¿se emiten `P` por abonos a facturas `PPD` emitidas fuera del sistema? Hoy no se supone nada y esos abonos no generan `P`.
-6. **Pago al vender (enganche) en una venta nominativa a crédito:** ¿`P` por ese importe con la fecha de la venta, tratamiento de anticipo, u otro?
+2. **Abono con varias formas de pago:** un pago con la forma de mayor importe (propuesta) o un pago por forma. **Cerrada (DEC-360 c):** un pago por abono con la forma de mayor importe.
+3. **Impuestos del pago:** reparto por clase sobre lo pendiente (propuesta, SPEC-FIS-004 §6.3) o factor de proporción de la Guía; decimales. **Cerrada (DEC-360 c):** reparto de SPEC-FIS-004 §6.3 con cierre (A) y mayor residuo.
+4. **Reversa de un abono ya incluido en un `P` timbrado:** cancelar el `P` con motivo 02 (propuesta) u otro camino. **Cerrada (DEC-360 c):** cancelación 02 (§6.6).
+5. **Saldos iniciales de cartera y anticipos** (SPEC-FIN-001 §14 y §15.13): sin venta en VEN ni `I` en el sistema; ¿se emiten `P` por abonos a facturas `PPD` emitidas fuera del sistema? Hoy no se supone nada y esos abonos no generan `P`. **Cerrada (DEC-360 c):** no generan `P` y se listan.
+6. **Pago al vender (enganche) en una venta nominativa a crédito:** ¿`P` por ese importe con la fecha de la venta, tratamiento de anticipo, u otro? **Cerrada (DEC-360 c):** un `P` con la fecha de la venta.
 7. **`PUE` o `PPD` para la venta a crédito que se factura ya liquidada** (por ejemplo, el comprador completa sus datos después de pagar, o la primera `I` se rechazó): DEC-347 (3) dice `PPD` y hoy se mantiene; falta confirmar, con DEC-353, si aplica `PUE` cuando todo se cobró antes de facturar, y si los pagos anteriores a la `I` llevan `P`. **Cerrada por DEC-360 (respuesta 38 del contador, 2026-12-30):** se decide al emitir con los abonos confirmados: con saldo, `PPD` y un `P` por cada pago anterior con su fecha, importe y forma reales; ya pagada, `PUE` con la forma de DEC-354 (2), sin `P`.
 8. **Egresos (BR-FIS-003) sobre una `I` `PPD`:** ¿reducen el saldo anterior de los `P` siguientes? **Cerrada por DEC-360 (4):** sí; el egreso se emite (relación 03) y el saldo anterior del siguiente `P` descuenta los egresos vigentes; «en espera» solo con un `P` en vuelo.
 9. **Abono pagado con saldo a favor** (aplicación de FIN `saldoFavor`): ¿es pago para el `P` y con qué forma? Hoy queda `en_espera` con `fis.aplicacion.saldo_favor_pendiente` (SPEC-FIS-004). **Cerrada por DEC-360 (5):** forma `17` (Compensación) solo para el saldo a favor exigible registrado por FIN.
-10. **Aviso del plazo:** desde el día 1 del mes siguiente (propuesta) o con otra anticipación.
-11. **Abonos anteriores a la habilitación de FIS** (DEC-353 punto 10).
+10. **Aviso del plazo:** desde el día 1 del mes siguiente (propuesta) o con otra anticipación. **Cerrada (DEC-360 c):** desde el día 1 del mes siguiente.
+11. **Abonos anteriores a la habilitación de FIS** (DEC-353 punto 10). **Cerrada (DEC-360 c):** no generan `P` y se listan.
 
 **Para el proveedor (pendiente de dato):** varios pagos en un REP; búsqueda de un REP por referencia propia; ruta y motivos de cancelación de un REP; si los egresos entran en su cálculo de saldo; sustitución (motivo 01) de un REP frente a la restauración de saldo.
 

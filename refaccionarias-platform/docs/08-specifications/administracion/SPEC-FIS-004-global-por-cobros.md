@@ -171,7 +171,7 @@ public interface IAbonosParaIntegracion
 | motivo | `fis.distribucion.varios_impuestos_en_linea` | «La línea {n} de la venta {folio} lleva más de un impuesto; el reparto de cobros solo admite uno por línea.» | §6.3 |
 | motivo | `fis.distribucion.no_cuadra` | «El reparto del cobro {folio} no suma su importe; no se incorpora y requiere atención.» | Falla del invariante (no debería ocurrir) |
 | motivo | `fis.aplicacion.sucursal_distinta` | «El cobro se registró en una sucursal distinta de la venta; queda pendiente hasta definir en qué global entra.» | §7 |
-| motivo | `fis.aplicacion.anterior_a_habilitacion` | «Cobro anterior a la habilitación de la facturación por cobros; su tratamiento está pendiente de validación del contador.» | §6.2 |
+| motivo | `fis.aplicacion.anterior_a_habilitacion` | «Cobro anterior a la habilitación de la facturación por cobros; no se incorpora a ningún comprobante y queda en la lista.» (texto actualizado por DEC-360 c) | §6.2 |
 | motivo | `fis.aplicacion.saldo_favor_pendiente` | «El cobro se pagó total o parcialmente con saldo a favor; su tratamiento fiscal (en la global y en el complemento de pago) está pendiente de validación del contador.» Código único para la global y el complemento. **PROPUESTA:** si una parte del abono fue saldo a favor, **la aplicación completa** queda `en_espera` (no se parte). **Precisado por DEC-360 (5):** solo se usa si el origen `saldoFavor` no tiene la clave 17 configurada | §12 |
 | 422 | `fis.regularizacion.pendiente_del_contador` | «La venta {folio} tiene cobros en la factura global {serie}-{folio}. Su factura nominativa requiere un procedimiento de regularización que aún no está habilitado.» | Pedir factura individual de una venta con filas `cobro` activas (§12). **DEC-355 (borrador):** también se responde al **autorizar** una regularización de una venta con filas `cobro` activas, hasta que el contador apruebe y el PAC valide el tratamiento de los pagos anteriores (SPEC-FIS-001, «Enmienda DEC-355» §4); la propuesta sí se puede consultar. **Retirado por DEC-360 (6):** respuesta 38 del contador; la nominativa sale `PPD` con complementos o `PUE` (SPEC-FIS-001, «Enmienda DEC-360» §6) |
 | 422 | `fis.global.producto_sin_tratamiento` | «No se puede emitir la factura global del periodo: {n} producto(s) no tienen tratamiento fiscal. Asígneles uno y vuelva a intentarlo.» | **DEC-360 (1):** una venta o aplicación del periodo con un producto sin tratamiento fiscal; trae la lista de productos |
@@ -448,14 +448,14 @@ Encender `fis.facturar_credito` solo después de SPEC-FIS-003, esta, la de pendi
 
 ## 12. Preguntas abiertas
 
-**Para el contador (bloquean el timbrado productivo, no la construcción contra el simulador):**
-1. El algoritmo de distribución de §6.3 (proporcional al pendiente con impuesto por clase, mayor residuo, base a centavos e impuesto por diferencia) y el **cierre** del paso 5 (A) frente al redondeo independiente (B).
+**Antes «para el contador»; todas cerradas por DEC-360** (respuestas del 30-dic y resolución (c), regla por omisión parametrizable; se comprueban en la certificación con sus CP-FIS). Ninguna queda pendiente del contador. Toda marca «PROPUESTA — pendiente de validación del contador» de esta especificación (§6.2, §6.3, §6.4, §6.6) queda cerrada igual, como regla por omisión.
+1. El algoritmo de distribución de §6.3 (proporcional al pendiente con impuesto por clase, mayor residuo, base a centavos e impuesto por diferencia) y el **cierre** del paso 5 (A) frente al redondeo independiente (B). **Cerrada (DEC-360 c):** §6.3 con cierre (A) y mayor residuo.
 2. Un concepto por (aplicación, tasa) y `NoIdentificacion` = folio de la venta o del recibo de abono. **Cerrada por DEC-360 (1)** (respuesta 31): folio de la venta; concepto por (aplicación, `ObjetoImp`, impuesto/factor/tasa).
-3. Forma de pago de la global cuando mezcla ventas de contado y cobros, y de un abono pagado con varias formas.
-4. Reversa de un abono ya incorporado a una global timbrada: caminos (a), (b) o (c) de §6.6.
-5. Cobros con fecha en un periodo cuya global ya se emitió (§6.4).
-6. Abonos anteriores a la habilitación de FIS (DEC-353 punto 10).
-7. Saldos iniciales de cartera y anticipos (SPEC-FIN-001 §15.13).
+3. Forma de pago de la global cuando mezcla ventas de contado y cobros, y de un abono pagado con varias formas. **Cerrada (DEC-354 y DEC-360 c):** la del comprobante de mayor importe; en el abono, la de mayor importe; empate, la elige una persona.
+4. Reversa de un abono ya incorporado a una global timbrada: caminos (a), (b) o (c) de §6.6. **Cerrada (DEC-360 c):** camino (b): cancelar la global con motivo 02 y reemitirla sin ese cobro.
+5. Cobros con fecha en un periodo cuya global ya se emitió (§6.4). **Cerrada (DEC-360 c):** se listan y nunca entran solos al periodo siguiente.
+6. Abonos anteriores a la habilitación de FIS (DEC-353 punto 10). **Cerrada (DEC-360 c):** no generan comprobante y se listan (`en_espera`).
+7. Saldos iniciales de cartera y anticipos (SPEC-FIN-001 §15.13). **Cerrada (DEC-360 c y 5):** los saldos iniciales no generan comprobante y se listan; los anticipos, D5.
 8. Abono pagado con saldo a favor (aplicación de FIN `saldoFavor`): si es cobro para la global y con qué forma. **Cerrada por DEC-360 (5)** (respuesta 9): sí, con clave 17.
 9. Devolución de una venta a crédito de público en general con parte incorporada (pregunta 21 del cuestionario): se propone que la devolución reduzca primero lo pendiente de incorporar y solo el excedente requiera egreso. **DEC-357 (decisión de Ortega, borrador):** el egreso no excede lo incorporado que corresponda a la devolución; lo nunca incorporado se ajusta en cuentas por cobrar, sin egreso; con varias globales, reparto proporcional con truncado y mayor residuo (propuesta). Pendiente del contador: pregunta 40B. **Cerrada por DEC-360 (4)** (respuesta 40B): primero la cuenta por cobrar; el excedente con egreso hasta lo incorporado; un egreso por global, proporcional a lo documentado en cada una, mayor residuo; relación 01; no se reparte por meses de pago.
 
