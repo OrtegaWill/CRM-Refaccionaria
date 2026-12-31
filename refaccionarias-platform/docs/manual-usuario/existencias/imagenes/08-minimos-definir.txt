@@ -71,7 +71,7 @@ Mínimo
 Punto de reorden
 Máximo
 
-Déjalo vacío si el negocio aún no define ese valor.
+Déjelo vacío si el negocio aún no define ese valor.
 
 Cancelar
 Guardar
