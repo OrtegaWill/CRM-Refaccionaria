@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-31 05:35 CDMX · estado: TRABAJANDO · hito: IT-932: corrida completa PASA (AC-932-1 a 5); corriendo las 4 mutaciones en contenedores propios
+Latido: 2026-12-31 05:46 CDMX · estado: TRABAJANDO · hito: IT-932: mutacion 1 muere en su asercion; corren las otras 3 (contenedores propios)
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
