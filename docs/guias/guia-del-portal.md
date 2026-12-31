@@ -185,7 +185,7 @@ Mensajes:
   «Escribe la zona horaria (Región/Ciudad).»
 - «Ya hay una empresa con ese identificador fiscal.»
 - «Otra persona cambió esto mientras lo editabas. Se cargó la versión nueva; tus datos siguen escritos: revísalos y
-  guarda otra vez.» Si ocurre, revise lo que escribió y guarde de nuevo.
+  guarde otra vez.» Si ocurre, revise lo que escribió y guarde de nuevo.
 - «Ya no existe o no está a su alcance. Actualice la lista.»
 - «No hay empresas a su alcance» y «No se pudieron cargar las empresas».
 
