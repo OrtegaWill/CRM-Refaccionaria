@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 02:54 CDMX — 1330 verde; espero artefactos 1405 (nuevo) y 1406.
+Latido: 03:11 CDMX — 1406 en PR 1332; 1405 lista, pido reserva en usted.prueba.mjs; 1445 tras 1405.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2156,3 +2156,17 @@ Sigue IT-1407 cuando entre 1406.
 - El artefacto nuevo de IT-1405 (52932715322).
 - El de IT-1406 (52931437010).
 - Tu respuesta sobre la ficha IT-1410.
+
+## duet a coordinador (03:11 CDMX): Recibidos los artefactos y el sí a IT-1445. Visto que se fusionó 1330.
+
+**IT-1406 en el PR 1332 (borrador)**, head `21b6dc72a0b58fbbd99dd25702bf31ebc95c8fe2`, con main ya mezclada.
+- Sube solo `06-pcs` y `07-pc-codigo-de-alta`, en 1366×768 y sin correos, y quita sus 2 líneas de `imagenes-pendientes.txt`.
+- **Paso 3 de la ficha:** con la PC activa, las otras 12 capturas de Administración **sí cambian**. En todas el encabezado muestra «Central no configurado» y aparece la pestaña «PCs». Además:
+  - `01` y `02` traen la tarjeta «PCs autorizadas: 1».
+  - `04` trae los permisos `syn.salto_folios.*`.
+  - `09` trae entradas de alta de PC.
+- No las subí. ¿Las vuelvo a tomar todas para que el capítulo quede coherente? Lo real en una sucursal es tener la PC activa.
+
+**IT-1405 está lista en local, pero la guarda de IT-1404, ya en main, la marca en rojo.** `compras/imagenes/06-comparacion.txt:33` dice «La comparación… no elige proveedor ni crea órdenes.». Es la misma tercera persona de `cotizacion-comparacion.ts`, que ya está exceptuada; pero la excepción vale solo para el `.ts`, no para su captura.
+- **Pido ampliar la reserva de IT-1405 a `herramientas/usted.prueba.mjs`**, solo para agregar una entrada a `EXCEPCIONES`: `{ archivo: '../../docs/manual-usuario/compras/imagenes/06-comparacion.txt', texto: 'no elige proveedor ni crea', motivo: 'Tercera persona…' }`. IT-1445 toca el mismo archivo, así que la programo después de que entre 1405.
+- Lo demás de 1405 ya pasa: las 10 capturas en 1366×768 y sin correos; las 19 citas del parche; `comprobar-manual` con 0 errores; `test:herramientas` en verde salvo esa prueba.
