@@ -36,6 +36,10 @@ public sealed class CoreModulo : IModulo
 
         // Casos de uso y consultas (SPEC-CORE-001, pasos 2 a 6).
         servicios.AddScoped<RegistrarOrganizacion>();
+        // Adopción de la sucursal que ya opera (IT-727c): la marca es de CORE; SYN dice si su línea base se aceptó.
+        servicios.AddScoped<Adopciones>();
+        servicios.AddScoped<IAdopciones>(proveedor => proveedor.GetRequiredService<Adopciones>());
+        servicios.AddScoped<AdoptarSucursal>();
         servicios.AddScoped<CrearEmpresa>();
         servicios.AddScoped<EditarEmpresa>();
         servicios.AddScoped<CrearSucursal>();

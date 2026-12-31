@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { Aviso } from '@ui/aviso/aviso';
 import { Boton } from '@ui/boton/boton';
 import { Campo } from '@ui/campo/campo';
@@ -11,6 +18,7 @@ import {
   CODIGO_PERMISO_DENEGADO,
   CODIGO_VERSION_OBSOLETA,
   MENSAJE_SIN_PERMISO_LISTA,
+  MENSAJE_SOLO_LECTURA_EMPRESAS,
 } from '../portal.mensajes';
 import { ESTILOS_PORTAL } from './estilos';
 import { enfocarPrimerError } from './foco';
@@ -23,7 +31,8 @@ export function enfocarFormulario(anfitrion: ElementRef<HTMLElement>): void {
 /**
  * Empresas de la organización (SPEC-SYN-003 §6 y §7.1): listar, crear y editar con `core.sucursal.administrar`. Editar manda
  * la empresa completa y la versión leída; un 409 relee la lista y conserva lo escrito. Un 403 nunca se muestra como lista
- * vacía (D1: sin ruta de permisos, las acciones se ofrecen y el servidor decide).
+ * vacía (D1: sin ruta de permisos, las acciones se ofrecen y el servidor decide). IT-727c: la empresa adoptada sin línea
+ * base aceptada (`lineaBasePendiente`) es de solo lectura.
  */
 @Component({
   selector: 'app-portal-empresas',
@@ -33,6 +42,9 @@ export function enfocarFormulario(anfitrion: ElementRef<HTMLElement>): void {
   template: `
     <section class="tarjeta" aria-labelledby="portal-empresas">
       <h1 id="portal-empresas">Empresas</h1>
+      @if (haySoloLectura()) {
+        <ui-aviso tono="advertencia" data-solo-lectura>{{ textoSoloLectura }}</ui-aviso>
+      }
       <div class="acciones">
         <button uiBoton type="button" variante="primario" (click)="abrir(null, $event)">
           Nueva empresa
@@ -102,18 +114,25 @@ export function enfocarFormulario(anfitrion: ElementRef<HTMLElement>): void {
               <div>
                 <p>{{ e.razonSocial }}</p>
                 <p>{{ e.identificadorFiscal }} · {{ e.moneda }} · {{ e.zonaHoraria }}</p>
+                @if (e.lineaBasePendiente) {
+                  <p>Precios con impuesto: {{ e.preciosConImpuesto ? 'Sí' : 'No' }}</p>
+                }
               </div>
               @if (!e.activo) {
                 <ui-insignia tono="neutra" texto="Inactiva" />
               }
-              <button
-                uiBoton
-                type="button"
-                [attr.aria-label]="'Editar ' + e.razonSocial"
-                (click)="abrir(e, $event)"
-              >
-                Editar
-              </button>
+              @if (e.lineaBasePendiente) {
+                <ui-insignia tono="neutra" texto="Solo lectura" />
+              } @else {
+                <button
+                  uiBoton
+                  type="button"
+                  [attr.aria-label]="'Editar ' + e.razonSocial"
+                  (click)="abrir(e, $event)"
+                >
+                  Editar
+                </button>
+              }
             </li>
           }
         </ul>
@@ -127,6 +146,10 @@ export class EmpresasDelPortal {
   protected readonly empresas = signal<readonly Empresa[]>([]);
   protected readonly cargando = signal(true);
   protected readonly error = signal<string | null>(null);
+  protected readonly textoSoloLectura = MENSAJE_SOLO_LECTURA_EMPRESAS;
+  protected readonly haySoloLectura = computed(() =>
+    this.empresas().some((e) => e.lineaBasePendiente),
+  );
 
   /** `null`: sin formulario; `'nueva'`: alta; si no, el id de la empresa que se edita. */
   protected readonly editando = signal<string | null>(null);
