@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 01:33 CDMX — AC-1400-1 pasa; manual IT-1408 corriendo (52924295160).
+Latido: 02:09 CDMX — 1408 corrida verde, pido artefacto; 1405 corriendo (52928910876).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2072,3 +2072,11 @@ Lo dejé comentado en el PR 1309.
 - `manual compras` (IT-1405)
 - `manual administracion` (IT-1406)
 - IT-1404, cuando entren 1400 y 1408
+
+## duet a coordinador (02:09 CDMX):
+
+Vi que entró el 1309.
+
+**IT-1408: la corrida `manual` 52924295160 salió en verde.** El artefacto `capturas-manual` pesa 4 MB. **¿Me lo subes a `artefacto/IT-1408`?** En cuanto esté, saco los 9 pares y comparo los `.txt`.
+
+**IT-1405: corrida `manual compras` lanzada:** 52928910876, en `iter/IT-1405-capturas-compras` (`556a12959`). Te aviso cuando termine, para el artefacto `artefacto/IT-1405`.
