@@ -17,25 +17,25 @@ Cada capítulo se enlaza aquí cuando se publica.
 
 <!-- Los capítulos se agregan con su enlace al fusionarse su ficha; la carpeta prevista va entre paréntesis. -->
 
-1. Primeros pasos y pantalla común: entrar, el encabezado, el menú, los avisos, bloquear y salir. <!-- IT-1151, carpeta primeros-pasos/ -->
-2. Caja: abrir el turno, cobrar, registrar entradas y salidas de efectivo y hacer el corte. <!-- IT-1154, carpeta caja/ -->
-3. Venta de mostrador, ventas en espera y documentos de venta. <!-- IT-1152, carpeta mostrador/ -->
-4. Cotizaciones. <!-- IT-1153, carpeta cotizaciones/ -->
-5. Anticipos. <!-- IT-1156, carpeta anticipos/ -->
-6. Cancelaciones y devoluciones. <!-- IT-1155, carpeta devoluciones/ -->
+1. [Primeros pasos y pantalla común](primeros-pasos/README.md): entrar, el encabezado, el menú, los avisos, bloquear y salir. <!-- IT-1151, carpeta primeros-pasos/ -->
+2. [Caja](caja/README.md): abrir el turno, cobrar, registrar entradas y salidas de efectivo y hacer el corte. <!-- IT-1154, carpeta caja/ -->
+3. [Venta de mostrador, ventas en espera y documentos de venta](mostrador/README.md). <!-- IT-1152, carpeta mostrador/ -->
+4. [Cotizaciones](cotizaciones/README.md). <!-- IT-1153, carpeta cotizaciones/ -->
+5. [Anticipos](anticipos/README.md). <!-- IT-1156, carpeta anticipos/ -->
+6. [Cancelaciones y devoluciones](devoluciones/README.md). <!-- IT-1155, carpeta devoluciones/ -->
 7. Facturación. <!-- IT-1157, carpeta facturacion/ -->
-8. Existencias: consulta, almacenes, mínimos y resurtido. <!-- IT-1158, carpeta existencias/ -->
-9. Conteos físicos, ajustes, mermas y traspasos entre almacenes. <!-- IT-1159, carpeta conteos-y-ajustes/ -->
-10. Compras, órdenes, recepciones y proveedores. <!-- IT-1160, carpeta compras/ -->
-11. Catálogo de productos y precios. <!-- IT-1161, carpeta catalogo/ -->
-12. Búsqueda de partes por vehículo y compatibilidad. <!-- IT-1162, carpeta busqueda-por-vehiculo/ -->
-13. Clientes, proveedores y unidades. <!-- IT-1163, carpeta clientes/ -->
-14. Crédito de clientes y cuentas por cobrar. <!-- IT-1164, carpeta credito-y-cobranza/ -->
-15. Cuentas por pagar y pagos a proveedores. <!-- IT-1165, carpeta cuentas-por-pagar/ -->
-16. Seguimiento comercial. <!-- IT-1166, carpeta seguimiento/ -->
-17. Reportes y exportaciones. <!-- IT-1167, carpeta reportes/ -->
-18. Administración: usuarios, roles, PCs, autorizaciones y bitácora. <!-- IT-1168, carpeta administracion/ -->
-19. Configuración de la sucursal. <!-- IT-1169, carpeta configuracion/ -->
+8. [Existencias](existencias/README.md): consulta, almacenes, mínimos y resurtido. <!-- IT-1158, carpeta existencias/ -->
+9. [Conteos físicos, ajustes, mermas y traspasos entre almacenes](conteos-y-ajustes/README.md). <!-- IT-1159, carpeta conteos-y-ajustes/ -->
+10. [Compras, órdenes, recepciones y proveedores](compras/README.md). <!-- IT-1160, carpeta compras/ -->
+11. [Catálogo de productos y precios](catalogo/README.md). <!-- IT-1161, carpeta catalogo/ -->
+12. [Búsqueda de partes por vehículo y compatibilidad](busqueda-por-vehiculo/README.md). <!-- IT-1162, carpeta busqueda-por-vehiculo/ -->
+13. [Clientes, proveedores y unidades](clientes/README.md). <!-- IT-1163, carpeta clientes/ -->
+14. [Crédito de clientes y cuentas por cobrar](credito-y-cobranza/README.md). <!-- IT-1164, carpeta credito-y-cobranza/ -->
+15. [Cuentas por pagar y pagos a proveedores](cuentas-por-pagar/README.md). <!-- IT-1165, carpeta cuentas-por-pagar/ -->
+16. [Seguimiento comercial](seguimiento/README.md). <!-- IT-1166, carpeta seguimiento/ -->
+17. [Reportes y exportaciones](reportes/README.md). <!-- IT-1167, carpeta reportes/ -->
+18. [Administración](administracion/README.md): usuarios, roles, PCs, autorizaciones y bitácora. <!-- IT-1168, carpeta administracion/ -->
+19. [Configuración de la sucursal](configuracion/README.md). <!-- IT-1169, carpeta configuracion/ -->
 20. [Taller](taller/README.md): recibir la unidad, diagnosticar, presupuestar, ejecutar el trabajo, surtir refacciones, cerrar y entregar. <!-- IT-1327, carpeta taller/ -->
 21. [Traspasos entre sucursales](traspasos-entre-sucursales/README.md): pedir mercancía a otra sucursal, enviarla e imprimir su hoja, recibirla, darle seguimiento hasta cerrarla y consultar qué tienen las demás sucursales. <!-- IT-1331, carpeta traspasos-entre-sucursales/ -->
 
@@ -43,6 +43,24 @@ Cada capítulo se enlaza aquí cuando se publica.
 
 Cada capítulo trae su archivo `referencia.md` con una sección por pantalla. Se enlaza aquí junto con su capítulo.
 
+- [Referencia de primeros pasos y pantalla com?n](primeros-pasos/referencia.md)
+- [Referencia de Caja](caja/referencia.md)
+- [Referencia de venta de mostrador](mostrador/referencia.md)
+- [Referencia de Cotizaciones](cotizaciones/referencia.md)
+- [Referencia de Anticipos](anticipos/referencia.md)
+- [Referencia de cancelaciones y devoluciones](devoluciones/referencia.md)
+- [Referencia de Existencias](existencias/referencia.md)
+- [Referencia de conteos y ajustes](conteos-y-ajustes/referencia.md)
+- [Referencia de Compras](compras/referencia.md)
+- [Referencia de Cat?logo](catalogo/referencia.md)
+- [Referencia de b?squeda por veh?culo](busqueda-por-vehiculo/referencia.md)
+- [Referencia de Clientes](clientes/referencia.md)
+- [Referencia de cr?dito y cobranza](credito-y-cobranza/referencia.md)
+- [Referencia de cuentas por pagar](cuentas-por-pagar/referencia.md)
+- [Referencia de Seguimiento comercial](seguimiento/referencia.md)
+- [Referencia de Reportes](reportes/referencia.md)
+- [Referencia de Administraci?n](administracion/referencia.md)
+- [Referencia de Configuraci?n](configuracion/referencia.md)
 - [Referencia de Taller](taller/referencia.md)
 - [Referencia de traspasos entre sucursales](traspasos-entre-sucursales/referencia.md)
 
