@@ -17,8 +17,10 @@ import {
   DEVOLUCION,
   DIAS_VENCIDA,
   PREFIJO_TERMINAL_DEL_RECORRIDO,
+  EXISTENCIA_DE_LA_CAPTURA_05,
   TEXTOS,
   USO,
+  ajusteDeLaCaptura05,
   comprobar,
   diaDeLaSucursal,
   entornoDesechable,
@@ -210,6 +212,7 @@ function apiDeMentira() {
   let pidio = 0;
   const precios = new Map();
   const saldos = new Map();
+  const movimientos = [];
   const doc = (cuerpo, { cobrado }) => {
     const total = cuerpo.totalEsperado;
     const d = {
@@ -338,6 +341,12 @@ function apiDeMentira() {
       return [201, { id: id(), ...cuerpo }];
     }
     if (metodo === 'GET' && camino === '/ven/reglas-descuento') return [200, { datos: reglas }];
+    if (metodo === 'POST' && camino === '/inv/movimientos') {
+      const signo = cuerpo.tipo === 'entrada_ajuste' ? 1 : -1;
+      saldos.set(cuerpo.conceptoId, (saldos.get(cuerpo.conceptoId) ?? 0) + signo * cuerpo.cantidad);
+      movimientos.push(cuerpo);
+      return [201, { id: id() }];
+    }
     if (metodo === 'GET' && camino === '/inv/saldos')
       return [
         200,
@@ -373,6 +382,7 @@ function apiDeMentira() {
     aprobadas,
     precios,
     saldos,
+    movimientos,
     pidio: () => pidio,
   };
 }
@@ -522,6 +532,37 @@ describe('preparar', () => {
     expect(x.productos.sinExistencia.cantidad).toBe(USO.sinExistencia[1]);
   });
 
+  it('IT-1448 (AC-1448-2): si otro capítulo dejó el producto de 05 en negativo, lo deja en 2 con un ajuste de entrada', async () => {
+    const api = apiDeMentira();
+    const s = siembraComun(api);
+    const [ip, ie] = USO.sinExistencia;
+    const id = s.productos[plan.productos[ip].codigo].id;
+    api.saldos.set(id, -3);
+    const x = await preparar(api.c, s, { estado: ENTORNO, sql: sqlQueFecha(api) });
+    expect(x.estados.sinExistencia).toEqual({ pide: ie, existencia: 2 });
+    expect(api.movimientos).toEqual([
+      {
+        tipo: 'entrada_ajuste',
+        conceptoId: id,
+        almacenId: s.almacenes.PRINCIPAL,
+        cantidad: 5,
+        costoUnitario: plan.productos[ip].costo,
+        motivoId: s.motivos.AJU,
+        observaciones: TEXTOS.observacionesDelAjuste,
+      },
+    ]);
+  });
+
+  it('IT-1448: en rango no mueve nada', async () => {
+    const api = apiDeMentira();
+    const s = siembraComun(api);
+    const [ip] = USO.sinExistencia;
+    api.saldos.set(s.productos[plan.productos[ip].codigo].id, 3);
+    const x = await preparar(api.c, s, { estado: ENTORNO, sql: sqlQueFecha(api) });
+    expect(x.estados.sinExistencia.existencia).toBe(3);
+    expect(api.movimientos).toEqual([]);
+  });
+
   it('falla si un estado no se alcanza (AC-1298-3): sin fechar la vigencia, no hay cotización vencida', async () => {
     const api = apiDeMentira();
     await expect(
@@ -542,6 +583,23 @@ describe('preparar', () => {
     await expect(
       preparar(api.c, siembraComun(api), { estado: ENTORNO, sql: sqlQueFecha(api) }),
     ).rejects.toThrow(/línea devuelta: ninguna/);
+  });
+});
+
+describe('IT-1448: la existencia de la captura 05', () => {
+  it('en rango (1 a pide − 1) no hace falta ajuste', () => {
+    for (const e of [1, 2, 5]) expect(ajusteDeLaCaptura05(e, 6), String(e)).toBe(null);
+  });
+  it('fuera de rango la deja en 2: entrada si es negativa o cero, salida si alcanza lo pedido', () => {
+    expect(EXISTENCIA_DE_LA_CAPTURA_05).toBe(2);
+    expect(ajusteDeLaCaptura05(-3, 6)).toEqual({ tipo: 'entrada_ajuste', cantidad: 5 });
+    expect(ajusteDeLaCaptura05(0, 6)).toEqual({ tipo: 'entrada_ajuste', cantidad: 2 });
+    expect(ajusteDeLaCaptura05(6, 6)).toEqual({ tipo: 'salida_ajuste', cantidad: 4 });
+    expect(ajusteDeLaCaptura05(40, 6)).toEqual({ tipo: 'salida_ajuste', cantidad: 38 });
+  });
+  it('el texto del ajuste no lleva palabras prohibidas ni «de prueba»', () => {
+    expect(buscarPalabrasProhibidas(TEXTOS.observacionesDelAjuste)).toEqual([]);
+    expect(TEXTOS.observacionesDelAjuste.toLowerCase()).not.toContain('de prueba');
   });
 });
 
@@ -569,6 +627,9 @@ describe('verificarEstados', () => {
     ['turno del cajero', (l) => (l.turno = {})],
     ['con existencia suficiente', (l) => (l.conExistencia[0].existencia = 1)],
     ['sin existencia suficiente', (l) => (l.sinExistencia.existencia = 6)],
+    // IT-1448 (AC-1448-1): ni negativa ni en cero.
+    ['sin existencia suficiente', (l) => (l.sinExistencia.existencia = -3)],
+    ['sin existencia suficiente', (l) => (l.sinExistencia.existencia = 0)],
     ['venta en espera', (l) => (l.enEspera = false)],
     ['venta con devolución parcial: no está cobrada', (l) => (l.ventaParcial.saldoPorPagar = 10)],
     ['venta con devolución parcial: ya tiene', (l) => (l.ventaParcial.devueltas = 1)],
