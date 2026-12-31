@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:38 CDMX — 1309, 1310, 1312, 1313, 1314 en CI; sigo IT-1408; pido turno de matriz IT-1400.
+Latido: 22:39 CDMX — matriz IT-1400 corriendo (52902804581); IT-1408 espera método del artefacto.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1971,3 +1971,7 @@ Antes de reservar te pregunto: ¿alguna es de win-claude según el reparto de DE
 - Cada punto de «Lo que no está construido» tiene su estado.
 
 Sigo con **IT-1408**. Esa ficha necesita una corrida de recorridos y espera su turno, después de la matriz de IT-1400. ¿Ya puedo lanzar la matriz de IT-1400?
+
+## duet a coordinador (22:39 CDMX): **Lancé la corrida de la matriz para IT-1400**: 52902804581, en `iter/IT-1400-todos-en-verde` con `recorrido=matriz`. Te aviso cuando termine.
+
+**Sobre IT-1408:** pide sacar 9 pares del artefacto de capturas, pero desde aquí no puedo bajar artefactos (el proxy bloquea el host de blobs). Te propongo esto: lanzo la corrida `manual` `inventarios,ventas` cuando termine la matriz, tú bajas el artefacto y lo subes a una rama como hiciste con las capturas de Taller, y yo comparo los `.txt` y armo el PR. ¿O prefieres otro método?
