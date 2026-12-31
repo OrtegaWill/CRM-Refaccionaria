@@ -268,4 +268,69 @@ describe('Portal: sucursales y enlace (IT-644; SPEC-SYN-003 §6 y §7.1)', () =>
     expect(n.raiz().textContent).toContain('No tiene permiso para ver esta lista.');
     expect(n.raiz().textContent).not.toContain('No hay sucursales');
   });
+
+  for (const pendiente of [true, false])
+    it(`AC-727c-17: con lineaBasePendiente en ${pendiente}, lo que se ofrece en la sucursal y en su empresa`, async () => {
+      const m = await montarPortal('/portal/sucursales');
+      m.ctl.expectOne(`${P}/empresas`).flush({
+        elementos: [{ ...empresas.elementos[0], lineaBasePendiente: pendiente }],
+      });
+      m.ctl.expectOne(`${P}/sucursales`).flush({
+        elementos: [{ ...sucursal('s-1', 'Centro', 2), lineaBasePendiente: pendiente }],
+      });
+      await m.listo();
+
+      expect(!!m.raiz().querySelector('[data-solo-lectura]')).toBe(pendiente);
+      expect(!etiqueta(m, 'Editar Centro')).toBe(pendiente);
+      expect(!etiqueta(m, 'Código de sucursal nueva para Centro')).toBe(pendiente);
+      expect(!m.boton('Nueva sucursal')).toBe(pendiente);
+      expect(etiqueta(m, 'Código para adoptar Centro')).not.toBeNull();
+      expect(m.raiz().textContent?.includes('Solo lectura')).toBe(pendiente);
+      expect(await violacionesAxe(m.raiz())).toEqual([]);
+
+      etiqueta(m, 'Código para adoptar Centro').click();
+      await m.listo();
+      expect(m.ctl.expectOne(`${P}/sucursales/s-1/codigo-enlace`).request.body).toEqual({
+        modo: 'adoptar',
+      });
+    });
+
+  it('AC-727c-17: la empresa pendiente no se ofrece en el alta; otra empresa sí admite sucursales', async () => {
+    const m = await montarPortal('/portal/sucursales');
+    const otra = { ...empresas.elementos[0], id: 'e-2', razonSocial: 'Beta Ficticia' };
+    m.ctl.expectOne(`${P}/empresas`).flush({
+      elementos: [{ ...empresas.elementos[0], lineaBasePendiente: true }, otra],
+    });
+    m.ctl.expectOne(`${P}/sucursales`).flush({ elementos: [] });
+    await m.listo();
+
+    m.boton('Nueva sucursal').click();
+    await m.listo();
+    const opciones = m.raiz().querySelectorAll('#portal-empresa-sucursal option');
+    expect(Array.from(opciones, (o) => (o as HTMLOptionElement).value)).toEqual(['', 'e-2']);
+
+    const filtro = m.raiz().querySelector<HTMLSelectElement>('#portal-filtro-empresa')!;
+    filtro.value = 'e-1';
+    filtro.dispatchEvent(new Event('change'));
+    await m.listo();
+    m.ctl.expectOne(`${P}/sucursales?empresaId=e-1`).flush({ elementos: [] });
+    await m.listo();
+    expect(m.boton('Nueva sucursal')).toBeUndefined();
+  });
+
+  it('AC-727c-11: un 409 de línea base pendiente dice qué hacer', async () => {
+    const m = await abrirConLista();
+    etiqueta(m, 'Código de sucursal nueva para Centro').click();
+    await m.listo();
+    m.ctl
+      .expectOne(`${P}/sucursales/s-1/codigo-enlace`)
+      .flush(
+        { codigo: 'core.adopcion.linea_base_pendiente', mensaje: 'x' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await m.listo();
+    expect(m.raiz().querySelector('[data-aviso-enlace]')?.textContent).toContain(
+      'Envíe la línea base desde la sucursal',
+    );
+  });
 });
