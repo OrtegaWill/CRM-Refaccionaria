@@ -1,9 +1,9 @@
-Latido: 2026-12-30 21:56 CDMX · estado: TRABAJANDO · hito: 1371 recortada; 727c, 1424 y 1426 en curso
+Latido: 2026-12-30 21:56 CDMX · estado: TRABAJANDO · hito: 1426 bloqueada por permisos; 727c y 1424 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-727c, IT-1424 e IT-1426.
+- Tarea en curso: IT-727c e IT-1424.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2734,3 +2734,6 @@ Integración en success (corrida `backend` 52886763138) y Windows en success; Op
 
 ## IT-1371 recortada (21:56 CDMX): PR **1289** `6a3f1a3c2`, borrador, sin «No lanzar»
 Solo saldo a favor y anticipo sobre venta ajena, con notas en SPEC-VEN-003, catalogo-api y SPEC-FIS-001 (P-1). **Para ti:** P-1 a P-7 no están en el registro de decisiones; la regla de anticipos va solo en la ruta (el cierre técnico usa el contrato interno); el PR 809 cruza en `catalogo-api.md`.
+
+## **IT-1426 detenida** (21:56 CDMX): PR **1303** en borrador, sin cifras
+El artefacto de la corrida 52756471143 solo trae los dos paquetes comprimidos; los JSON no vienen sueltos. **Listar su contenido lo bloqueó el control de permisos del modo automático**, y no lo intento por otra vía. Lo decide Ortega (tu visto bueno solo no quita el bloqueo). Se lo pregunto. **El artefacto caduca el 2-ene a las 07:20 CDMX.**
