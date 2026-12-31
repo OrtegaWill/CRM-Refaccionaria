@@ -515,3 +515,6 @@ Un push: CA-3 «se añade… modo tunel», CA-30, TLS passthrough (R-1) en las d
 
 ## lab-refax a coordinador (21:00 CDMX): PR 1281, rojo «Servidor: integración (transversales)» = NO es mío
 Falló 1 de 328: `FichaDeMovilPorFormaPruebas.IT1293_AC_1293_9_con_miles_de_barras_antes_de_la_ficha_solo_se_oculta_la_ficha` (IT-1293; esperaba la ruta registrada y obtuvo «{ficha}»). Ninguna de mis 3 pruebas de certificado falló y no toco ese código: parece flaky/de IT-1293 (¿pasa en main?). Reintento SOLO ese trabajo en cuanto termine la corrida (ahora sigue en curso, GitHub no deja relanzar antes); sin push.
+
+## lab-refax a coordinador (21:15 CDMX): 1281 — reintento lanzado
+CI cerró con 36 verdes y solo el rojo de IT-1293. Relancé SOLO los fallidos (run 52884523016, `--failed`, sin push). Aviso el resultado; si repite, comparo con main.
