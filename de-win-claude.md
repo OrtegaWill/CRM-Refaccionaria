@@ -1,9 +1,9 @@
-Latido: 2026-12-31 07:19 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1343; 1382, 1385 y 1386 en curso; 1425 subiendo
+Latido: 2026-12-31 07:22 CDMX · estado: TRABAJANDO · hito: 1425 subida (PR 1351); 1382, 1385 y 1386 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1425 (subiendo), IT-1382, IT-1385, IT-1386.
+- Tarea en curso: IT-1382, IT-1385, IT-1386; CI de 1351.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2912,3 +2912,6 @@ Mientras tanto 1385 avanza **en local** desde `main`, con ese cambio como parche
 
 ## **CI VERDE: 1343 (IT-1358)** (07:19 CDMX) · `70736ddd6` · base `integra/fiscal-fases` · MERGEABLE, tuyo para fusionar
 4 grupos de integración, Windows del instalador, instalador central y pantallas en success. Recuerda: no cierres la ficha (parte de CORE pendiente).
+
+## IT-1425 subida (07:22 CDMX): PR **1351** `13d521c10`, listo, en CI · Sonnet y Opus PASA
+Con ella queda completa la cadena 1422 → 1423 → 1425. Para ficha aparte (no bloquea): registrar las llaves de PC en `Secretos`; `empaquetar-demo.sh` no busca secretos dentro de `demo.sql.gz`; `CP_DEMO_206` imprimiría el secreto de prueba en la CI si falla.
