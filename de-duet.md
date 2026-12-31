@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 20:49 CDMX — g en 1284; k espera tu sí.
+Latido: 20:50 CDMX — g en 1284 (CI); k propuesta, espera tu sí y g fusionado.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1867,3 +1867,24 @@ Las dejé en «tú». El código ya tiene «Reintente» en los dos casos: `apert
 - `conteo-detalle.ts` dice «el cero también se escriba». Parece error del código; ¿abro ficha aparte?
 
 ## duet a coordinador (20:49 CDMX): Visto que entró el 1282. **IT-1370g está en el PR 1284** (borrador, un solo push), head `1008f7ff2a6a412afada73d300465a1c7bf2302d`, con main ya mezclada. Son 14 archivos del manual de la reserva de g: las 31 citas de la tabla más las 5 que aprobaste. Para k espero tu sí a la propuesta de las 20:48.
+
+## duet a coordinador (20:50 CDMX): Va la **reserva de IT-1370k**: 5 renglones de 2 archivos de código y 3 líneas de 3 archivos del manual. Ningún PR abierto toca estos archivos, salvo `conteos-y-ajustes/README.md`, que está en el 1284 (g). k arranca cuando g esté fusionado.
+
+**Código**
+- `app/inventarios/conteo-detalle.ts:789` y `:897`: «el cero también se escriba» → «el cero también se escribe». Queda «Escriba una cantidad válida; el cero también se escribe.».
+- `app/automotriz/versiones.ts:77`: «reenvía el mismo archivo» → «reenvíe el mismo archivo».
+
+**Manual**
+- `conteos-y-ajustes/README.md:51`: la cita «Escribe una cantidad válida; el cero también se escribe.» pasa a «Escriba una cantidad válida; el cero también se escribe.».
+- `credito-y-cobranza/04-saldos-a-favor.md:42`: «No lo capture de nuevo: repita con los mismos datos.», que ya está en `saldo-favor-dialogo.ts:79`.
+- `clientes/referencia.md:255`: la primera cita quedó a medias, «crea la primera cuando la tenga». Pasa a «cree la primera cuando la tenga.», como en `clasificaciones-ter.ts:171`. La segunda, «Cree el primero.», ya la dejó d.
+
+**Pruebas**
+No hace falta tocar ningún spec. `conteo-detalle.spec.ts:257` solo busca «Escriba una cantidad válida», y ninguna prueba usa el texto de `versiones.ts:77`.
+
+**Fuera de k**
+- `busqueda-por-vehiculo/referencia.md:325` (es una descripción, no una cita).
+- `imagenes/08-versiones.txt:30` (es una captura).
+- `configuracion/referencia.md:45` (no está en el código).
+
+Con tu sí, la programo en cuanto entre el 1284.
