@@ -136,6 +136,16 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 - **Proponemos:** esos valores y esa partición.
 - **Qué cambia:** si algún valor cambia o no se puede partir un periodo, se ajusta (los valores viven en un solo lugar).
 - **Respuesta:** ☐ Confirmo valores ☐ Cambios: ________ · ¿Se puede partir un periodo? ☐ Sí ☐ No
+- **Actualizada por DEC-354/DEC-355, pendiente de validar** (2026-12-30, aprobada por Ortega). Tres correcciones al texto de arriba, que se conserva:
+  - la forma de pago es la del **comprobante** de mayor importe, medido por lo **cobrado** en el periodo, y no «la venta de mayor importe» (DEC-354; SPEC-FIS-004);
+  - en la global por cobros hay **un concepto por abono y tasa**, no uno por venta (SPEC-FIS-004);
+  - el tope de 1,000 por global depende del proveedor de timbrado y **no está confirmado**.
+  - **Preguntas abiertas:**
+    - (1) ¿Confirma los valores fijos (receptor genérico, régimen 616, uso `S01`, `PUE`, clave `01010101`, unidad `ACT`)?
+    - (2) ¿Se puede partir un periodo, y con qué criterio?
+    - (3) Si se parte, ¿la forma de pago se calcula por parte o sobre el periodo completo?
+  - **Sugerencia del coordinador:** partir en orden cronológico y calcular la forma por parte, a validar con usted.
+  - **Respuesta:** (1) ☐ Confirmo ☐ Cambios: ______ · (2) ☐ Sí, criterio: ______ ☐ No · (3) ☐ Por parte ☐ Periodo completo
 
 **17. Un cliente pide factura de una venta que ya está en la global** [ENCENDIDO] · C
 - **Por qué importa:** el SAT describe dos caminos: cancelar la global con motivo 04 y reemitirla (Esquema de cancelación), o emitir un egreso a la global y la factura nominativa (Guía de la global, caso III).
@@ -143,6 +153,7 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 - **Proponemos:** en la primera entrega **se impide y se explica**; se ajusta la periodicidad para que sea poco frecuente. Para una etapa posterior se recomienda el segundo camino (no reabre el periodo). Usted elige el camino.
 - **Qué cambia:** la elección define lo que se construye después; mientras, el cliente se queda sin factura individual de esa venta.
 - **Respuesta:** ☐ Cancelar y reemitir global ☐ Egreso + factura nominativa ☐ Otro: __________
+- **Reordenada por DEC-355, pendiente de validar por el contador** (2026-12-30, decisión de Ortega): se sigue impidiendo la factura nominativa directa, pero la solicitud del cliente abre una **regularización controlada**. El procedimiento general es cancelar la global con motivo 04 (pregunta frecuente 10 de cancelación 2026 del SAT), reexpedirla sin esa operación, emitir la nominativa y registrar las relaciones. El egreso a la global queda como **alternativa**, solo cuando fiscalmente corresponda y con autorización de Ortega y suya. En la primera versión el sistema prepara la propuesta y el responsable la ejecuta con el proveedor o en el portal y registra el resultado. Esto sustituye la recomendación anterior de preferir el egreso. Detalle en las preguntas 37 a 41.
 
 ### F. Ventas a crédito y complemento de pago
 
@@ -175,6 +186,11 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 - **Proponemos:** **camino 1** (Guía de la global, caso I): un solo camino, sin recalcular. El camino 2 ahorra timbres pero agrega un segundo cálculo.
 - **Qué cambia:** el camino define el cálculo de la global y de los egresos.
 - **Respuesta:** ☐ Camino 1 ☐ Camino 2 ☐ Otro: __________
+- **Reordenada por DEC-355, pendiente de validar por el contador** (2026-12-30, decisión de Ortega). Hay tres casos:
+  - (A) **antes de la global**, se ajusta la operación antes de generarla (camino 2 para lo ya devuelto);
+  - (B) **parcial después de la global**, egreso por el importe, relacionado con la global, y la venta se conserva;
+  - (C) **total después de la global**, egreso relacionado con la global, y se conservan la venta y su historial.
+  - Nunca se cancela la venta para simular una devolución. Detalle en la pregunta 40.
 
 **22. Motivos de cancelación y sustitución** [ENCENDIDO] · C
 - **Por qué importa:** el sistema ofrece los motivos así (Esquema de cancelación 2026; RMF, reglas 2.7.1.34, 2.7.1.35 y 2.7.2.9; Guía de llenado, pregunta 42): **01** (con errores y sustituto) solo como «Corregir y sustituir»: primero se timbra el sustituto con relación 04 y después se cancela el original con motivo 01 y el folio del sustituto, por lo que durante ese lapso hay dos vigentes; **02** (con errores sin relación), para un comprobante emitido por error; **03** (no se llevó a cabo), solo para el ingreso de una venta; **04** (nominativa relacionada en una global), no disponible aún. Un comprobante con relacionados vigentes no se cancela hasta cancelar sus relacionados. Fuera de los supuestos de la regla 2.7.1.35 la cancelación requiere la aceptación del receptor, que tiene tres días; si no contesta, se da por aceptada. El comprobante sigue vigente hasta el acuse. El plazo legal (CFF, art. 29-A) se **avisa y no se bloquea**, porque depende del tipo de contribuyente.
@@ -182,6 +198,12 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 - **Proponemos:** esos motivos y ese orden.
 - **Qué cambia:** cada diferencia que usted marque se ajusta en el flujo de cancelación. Indíquenos el plazo aplicable al negocio para el aviso.
 - **Respuesta:** ☐ De acuerdo ☐ Cambios: ____________ · Plazo aplicable: ______
+- **Actualizada por DEC-354/DEC-355, pendiente de validar** (2026-12-30, aprobada por Ortega). El motivo **04** deja de estar «no disponible aún»: DEC-355 lo hace el **camino general de regularización** cuando un cliente pide factura de una venta incluida en la global (pregunta 17 y preguntas 37 a 41). Los motivos 01, 02 y 03 siguen como arriba.
+  - **Preguntas nuevas:**
+    - (1) Plazo aplicable al aviso de cancelación del negocio (sigue abierta).
+    - (2) Para el 04, ¿cuál es el plazo para pedirlo y qué pasa si venció? *Sugerencia del coordinador:* pasar a la ruta de egreso, con autorización de Ortega y suya.
+    - (3) ¿Se acepta cancelar la global completa y reexpedirla agrupando todas las regularizaciones abiertas del mismo periodo? *Sugerencia del coordinador:* sí, una sola cancelación y reexpedición por periodo.
+  - **Respuesta:** (1) Plazo: ______ · (2) Plazo del 04: ______ · Si venció: ☐ Egreso con autorización ☐ Otro: ______ · (3) ☐ Sí ☐ No: ______
 
 **23. Corregir una factura que ya tiene notas de crédito** [ENCENDIDO] · C
 - **Por qué importa:** una factura con egresos vigentes no se cancela ni se sustituye.
@@ -189,6 +211,7 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 - **Proponemos:** cancelar primero las notas, en orden y a mano, y después sustituir la factura. (Quién puede cancelar y hasta qué importe lo define el negocio, no usted.)
 - **Qué cambia:** si usted indica otro procedimiento, se adapta; mientras, el sistema lo impide y explica por qué.
 - **Respuesta:** ☐ De acuerdo ☐ Otro procedimiento: __________
+- **Actualizada por DEC-354/DEC-355, pendiente de validar** (2026-12-30): sin cambios de fondo. Se cancelan primero las notas, en orden y a mano, y después se sustituye la factura; mientras tanto, el sistema lo impide y explica por qué.
 
 ### H. Centavos y redondeo
 
@@ -243,6 +266,22 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 - **Proponemos:** que usted entregue los casos que quiera ver y presencie la corrida.
 - **Qué cambia:** los casos se convierten en pruebas fijas del sistema.
 - **Respuesta:** ☐ Entregaré casos ☐ Usar la lista propuesta · Fecha: __________
+- **Actualizada por DEC-354/DEC-355, pendiente de validar** (2026-12-30, aprobada por Ortega). **Lista propuesta ampliada.** Marque los casos que quiere ver:
+  - ☐ Factura con descuento
+  - ☐ Factura con dos tasas
+  - ☐ Global
+  - ☐ Egreso por devolución
+  - ☐ Sustitución
+  - ☐ Cancelación con aceptación, rechazo y silencio del receptor
+  - ☐ Global con empate de forma de pago resuelto por el responsable (DEC-354)
+  - ☐ Global sin cobros rechazada (`fis.global.sin_cobros`)
+  - ☐ Venta a crédito nominativa con complemento de pago
+  - ☐ Regularización por motivo 04 (DEC-355)
+  - ☐ Devolución parcial y total después de la global, con egreso relacionado
+  - **Además:**
+    - la primera factura real la verifica usted antes de dar por bueno el encendido (lista de liberación, §7);
+    - no hay timbrado productivo sin orden escrita de Ortega.
+  - **Respuesta:** Fecha de la corrida: __________ · ¿Presenciará la corrida? ☐ Sí ☐ No
 
 ---
 
@@ -298,6 +337,46 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 - **Proponemos:** en la primera entrega, impedirlo y explicarlo (como en la pregunta 17); para después, el egreso más la factura nominativa, que no reabre el periodo.
 - **Qué cambia:** decide si se programa la regularización (especificación aparte, pendiente de esta respuesta) y por qué camino.
 - **Respuesta:** ☐ Impedir en la primera entrega ☐ (a) Cancelar y reemitir con motivo 04 ☐ (b) Egreso y factura nominativa ☐ Otro: __________
+- **Reordenada por DEC-355, pendiente de validar por el contador** (2026-12-30, decisión de Ortega): el camino (a) pasa a procedimiento general y el (b) a alternativa con autorización de Ortega y suya. Se regularizan **todas** las globales afectadas, no solo la última, sin excluir dos veces un importe. El trato de los pagos anteriores (factura nominativa más complementos de pago) queda bloqueado hasta su respuesta y la validación con el PAC. La propuesta de la primera entrega ya no es «egreso para después». Detalle en las preguntas 37 y 38.
+
+### K. Regularización fiscal y devoluciones (DEC-355, añadidas el 30 de diciembre de 2026)
+
+Ortega decidió que, cuando un cliente pide factura de una venta que ya está en una global, el procedimiento general es cancelar la global con motivo 04 y reexpedirla sin esa operación, y emitir la factura nominativa. La primera versión prepara la propuesta y la persona responsable la ejecuta con el proveedor o en el portal. Antes de programar necesitamos su validación en estos cinco puntos. Los importes son inventados.
+
+**37. Regularización con abonos en varias globales** [CONSTRUCCIÓN] · C
+- **Por qué importa:** una venta a crédito de público en general puede tener abonos en globales de meses distintos. Si se regulariza solo la última, quedan importes en las anteriores. Si se excluye dos veces un importe, se pierde ingreso.
+- **Ejemplo:** venta de 11,600.00; abono de 3,000.00 en la global de enero y de 2,000.00 en la de febrero; el comprador pide factura en marzo.
+- **Proponemos:** cancelar con motivo 04 **cada** global afectada y reexpedirla sin el abono de esa venta. Las regularizaciones abiertas de un mismo mes se agrupan en una sola cancelación y reexpedición. Una global reexpedida no se vuelve a cancelar mientras ese grupo siga abierto.
+- **Qué cambia:** cuántas cancelaciones se piden y cuándo se agrupan.
+- **Respuesta:** ☐ De acuerdo ☐ Solo la global más reciente ☐ Otro: __________
+
+**38. Pagos anteriores al emitir después la factura nominativa** [CONSTRUCCIÓN] · C
+- **Por qué importa:** si la venta se factura a nombre del cliente después de cobrar parte, hay que decidir cómo quedan los abonos ya cobrados en relación con la nueva factura y sus complementos de pago.
+- **Ejemplo:** el mismo caso de la pregunta 37, con 6,600.00 todavía por cobrar.
+- **Proponemos:** no proponemos un tratamiento. Pedimos que usted lo defina y que lo validemos con el proveedor de timbrado. Mientras tanto, el sistema prepara la propuesta pero no la autoriza. Como requisito fijo, la factura y sus complementos cuadran al centavo con lo cobrado y con el saldo.
+- **Qué cambia:** el tipo de factura nominativa (contado o crédito), qué complementos se emiten y por qué importes.
+- **Respuesta:** ____________
+
+**39. Cancelación y reexpedición de la global** [CONSTRUCCIÓN] · C
+- **Por qué importa:** cancelar una global afecta a todas las ventas del periodo. El orden de los pasos y los plazos deciden si la operación queda bien amparada.
+- **Ejemplo:** global de marzo con 120 ventas; una de 580.00 pide factura en abril.
+- **Proponemos:** el sistema calcula y muestra los plazos antes de proponer, sin fijar plazos propios; usted nos da los aplicables. Si el plazo del motivo 04 venció, la propuesta pasa al egreso con autorización de Ortega y suya. Mientras se reexpide la global, las demás ventas del periodo quedan retenidas y no se facturan por otro lado. Solo la persona responsable con permiso autoriza, y queda registrado. La regularización se cierra solo con confirmación de la cancelación, de la reexpedición y de la factura nominativa; si un paso falla, queda «incompleta» con alerta.
+- **Qué cambia:** el orden de los pasos, qué folio fiscal se relaciona en cada uno y los plazos del aviso.
+- **Respuesta:** Orden de los pasos: __________ · Plazo del motivo 04: ______ · Plazo de reexpedición: ______ · Relación: ______
+
+**40. Devoluciones parciales y totales de ventas en la global** [CONSTRUCCIÓN] · C
+- **Por qué importa:** una devolución no es una solicitud de factura y no debe cancelar la global ni la venta.
+- **Ejemplo:** venta de 1,160.00 en la global de marzo; en abril se devuelve una pieza de 232.00 (parcial) o toda la venta (total).
+- **Proponemos:** antes de la global, ajustar la operación antes de generarla. Después de la global, un egreso por el importe devuelto, relacionado con la global; se conserva la venta y se registran los movimientos de inventario y de finanzas. Nunca se cancela la venta para simular una devolución.
+- **Qué cambia:** el cálculo de la global con devoluciones previas y el egreso posterior.
+- **Respuesta:** ☐ De acuerdo ☐ Cambios: ____________
+
+**41. Relaciones fiscales y efectos de los egresos** [CONSTRUCCIÓN] · C
+- **Por qué importa:** cada camino crea relaciones distintas entre la global original, la cancelada, la reexpedida, la factura nominativa y los egresos.
+- **Ejemplo:** global original de marzo (cancelada), global reexpedida de marzo, factura nominativa de abril y, en otro caso, un egreso a la global de marzo.
+- **Proponemos:** registrar todas las relaciones y conservar los comprobantes cancelados con su historial. Pedimos que nos indique en qué casos procede el egreso en lugar de la cancelación 04 y qué tipo de relación lleva cada comprobante.
+- **Qué cambia:** las relaciones que se registran y cuándo se ofrece el egreso.
+- **Respuesta:** Casos del egreso: __________ · Relaciones: __________
 
 ---
 
@@ -311,6 +390,7 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 | 9 | Formas de pago y tarjeta débito/crédito | Cambio en la caja |
 | 18 | Complemento de pago | Lectura de abonos desde Finanzas y una iteración nueva de complementos |
 | 30 | Forma de pago de la global con empate | Captura o regla al emitir la global |
+| 37 a 41 | Regularización fiscal y devoluciones (DEC-355) | Propuesta de regularización, agrupación por periodo, plazos y devoluciones |
 
 **Solo bloquean el encendido** (la facturación no se activa en el negocio sin ellas): 1 a 7, 10 a 17, 19 a 29 y 31 a 36. Entre ellas, sin las 4 (datos del receptor), 6, 7 y 9 (tablas) no se puede facturar nada, y sin la 24 (validación del redondeo) no se factura nada. La 24 y la 25 conviene contestarlas pronto: la construcción avanza con lo propuesto y, si no se acepta, hay que rehacer el cálculo.
 
@@ -376,11 +456,11 @@ Marque con una cruz o escriba la respuesta. Los espacios de detalle están en ca
 | 14 | Individual | Entrega: descarga e impresión o correo | E | A | Descarga e impresión | |
 | 15 | Global | Periodicidad, manual o automática, ventas tardías | E | A | Mensual, con confirmación | |
 | 16 | Global | Valores fijos y partirla | E | C | Confirmar | |
-| 17 | Global | Venta ya incluida que pide factura | E | C | Impedir; elegir camino | |
+| 17 | Global | Venta ya incluida que pide factura | E | C | Impedir; elegir camino (reordenada por DEC-355: cancelar 04 y reexpedir) | |
 | 18 | Crédito | Complemento de pago en la primera entrega | K | A | Sí, como iteración propia | |
 | 19 | Crédito | Crédito a cliente sin datos fiscales (devengado/flujo) | E | C | Según su régimen | |
 | 20 | Devoluciones | Relación, forma y uso de la nota de crédito | E | C | Relación 01, uso G02, forma de la factura | |
-| 21 | Devoluciones | Devolución de venta en la global | E | C | Egreso relacionado (camino 1) | |
+| 21 | Devoluciones | Devolución de venta en la global | E | C | Egreso relacionado (camino 1; reordenada por DEC-355: casos A, B y C) | |
 | 22 | Cancelación | Motivos, sustitución y plazo | E | C | Los descritos | |
 | 23 | Cancelación | Factura con notas de crédito | E | C | Cancelar notas, luego sustituir | |
 | 24 | Redondeo | Método de cálculo y redondeo | E | C | Validar | |
@@ -395,10 +475,15 @@ Marque con una cruz o escriba la respuesta. Los espacios de detalle están en ca
 | 33 | Contingencia | Ventas a mano capturadas después | E | A | Facturar tras capturar | |
 | 34 | Receptor | Identificadores genéricos | E | C | Nacional y extranjeros | |
 | 35 | Certificado | El proveedor sella con el certificado del emisor | E | A | Confirmar antes de entregarlo | |
-| 36 | Global | Venta de público en general con abonos en globales que pide factura nominativa | E | C | Impedir ahora; después egreso y nominativa | |
+| 36 | Global | Venta de público en general con abonos en globales que pide factura nominativa | E | C | Impedir ahora; después egreso y nominativa (reordenada por DEC-355: cancelar 04 y reexpedir) | |
+| 37 | Regularización | Abonos en varias globales | K | C | Cancelar y reexpedir cada una, agrupando por periodo | |
+| 38 | Regularización | Pagos anteriores al emitir la nominativa | K | C | Usted lo define; bloqueado mientras | |
+| 39 | Regularización | Cancelación y reexpedición, orden y plazos | K | C | Plazos suyos; egreso si venció el 04 | |
+| 40 | Devoluciones | Parcial y total con la global | K | C | Ajuste antes; egreso relacionado después | |
+| 41 | Regularización | Relaciones y casos del egreso | K | C | Registrar todas; usted dice cuándo egreso | |
 
 ---
 
 ## Hoja interna del equipo (retirar antes de enviar)
 
-Equivalencias con la especificación de facturación (§6.1, punto 20), para dar seguimiento: 1 y 2 (alcance de E1, punto 1 y §7); 3 (S3 pregunta 17); 4 (§6, receptores y §7); 5 F15; 6 F12; 7 F11; 8 F20; 9 F10; 10 F4; 11 F18; 12 F19; 13 (reglas 1 a 3 del punto 2 y T10); 14 F17 y C4; 15 F5; 16 T8 y punto 12; 17 F7; 18 F3 y C5; 19 F9; 20 F13; 21 F6; 22 punto 13 y §12 punto 2; 23 F14; 24 DEC-142 (sustituye a DEC-131, punto 5, y a la espera de DEC-136); 25 F8; 26 puntos 10 y 12 de la especificación; 27 F16; 28 F2 y DP-15; 29 §6.1 punto 18 y checklist de liberación. 30 a 32, precisiones C1 a C3 de `docs/precisiones-pendientes-2026-12-03.md`; 33, P-9 de `docs/procedimiento-caida-del-servidor.md`; 34, DEC-115 punto 8; 35, DEC-189. F1 (construir antes de elegir PAC) y los límites de importe de F14 las decide el dueño del producto, no el contador.
+Equivalencias con la especificación de facturación (§6.1, punto 20), para dar seguimiento: 1 y 2 (alcance de E1, punto 1 y §7); 3 (S3 pregunta 17); 4 (§6, receptores y §7); 5 F15; 6 F12; 7 F11; 8 F20; 9 F10; 10 F4; 11 F18; 12 F19; 13 (reglas 1 a 3 del punto 2 y T10); 14 F17 y C4; 15 F5; 16 T8 y punto 12; 17 F7; 18 F3 y C5; 19 F9; 20 F13; 21 F6; 22 punto 13 y §12 punto 2; 23 F14; 24 DEC-142 (sustituye a DEC-131, punto 5, y a la espera de DEC-136); 25 F8; 26 puntos 10 y 12 de la especificación; 27 F16; 28 F2 y DP-15; 29 §6.1 punto 18 y checklist de liberación. 30 a 32, precisiones C1 a C3 de `docs/precisiones-pendientes-2026-12-03.md`; 33, P-9 de `docs/procedimiento-caida-del-servidor.md`; 34, DEC-115 punto 8; 35, DEC-189; 36, DEC-353 punto 12; 37 a 41, DEC-355 punto 7 (F7, F6 y SPEC-FIS-001 «Enmienda DEC-355»). F1 (construir antes de elegir PAC) y los límites de importe de F14 las decide el dueño del producto, no el contador.

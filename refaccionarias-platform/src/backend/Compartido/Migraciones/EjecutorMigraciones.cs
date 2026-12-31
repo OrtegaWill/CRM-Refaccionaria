@@ -56,6 +56,7 @@ public sealed class ReintentosDeConexion(int intentos, TimeSpan espera, Func<Tim
 /// Como DDL no es transaccional en MySQL, un guion que falla a medias no queda registrado: se corrige
 /// restaurando el respaldo anterior a la actualización, no con migraciones inversas.
 /// Un guion que agrega llaves foráneas declara sus relaciones y se comprueban antes de ejecutarlo (<see cref="ComprobacionDeHuerfanas"/>).
+/// Un guion publicado que no se puede editar puede llevar un adjunto repetible: si está pendiente, corre el adjunto en su lugar y se anota el guion (IT-1305).
 /// Sucursal y central aplican los mismos guiones, con la misma huella. Lo que cambia entre ambos lo decide el guion con <c>@modo_central</c> (1 en el central, 0 en la sucursal),
 /// que se fija antes de cada guion; por omisión, sucursal (IT-1301).
 /// </summary>
@@ -122,6 +123,7 @@ public sealed class EjecutorMigraciones(
                 var guiones = LectorGuiones.Leer(Path.Combine(raizMigraciones, modulo.Codigo));
                 var previas = await LeerAplicadasAsync(conexion, modulo.Codigo, cancelacion);
                 var pendientes = Comparar(modulo.Codigo, guiones, previas);
+                ComprobarAdjuntos(modulo.Codigo, pendientes);
 
                 foreach (var guion in pendientes)
                 {
@@ -263,14 +265,30 @@ public sealed class EjecutorMigraciones(
         return pendientes;
     }
 
+    /// <summary>Un adjunto escrito para otra versión del guion detiene la migración antes de aplicar cualquiera de los pendientes del módulo.</summary>
+    private static void ComprobarAdjuntos(string modulo, List<GuionMigracion> pendientes)
+    {
+        var ajeno = pendientes.FirstOrDefault(g => g.Repetible is { } r && r.HuellaSustituida != g.Huella);
+        if (ajeno is not null)
+        {
+            throw new MigracionInvalidaException(
+                $"Módulo '{modulo}': el adjunto {ajeno.Repetible!.Archivo} se escribió para otro contenido de {ajeno.Archivo}: la huella que declara no es la del guion.");
+        }
+    }
+
     private async Task AplicarAsync(MySqlConnection conexion, string modulo, GuionMigracion guion, CancellationToken cancelacion)
     {
+        // Con adjunto se comprueba y se ejecuta su contenido, pero los mensajes y la fila de control llevan el archivo y la huella del guion original.
+        guion = guion.Repetible is { } repetible ? guion with { Contenido = repetible.Contenido } : guion;
         await ComprobacionDeHuerfanas.ComprobarAsync(conexion, modulo, guion, modoCentral, _tiempoDeComando, cancelacion);
         await using (var modo = new MySqlCommand($"SET @modo_central = {(modoCentral ? 1 : 0)}", conexion))
         {
             await modo.ExecuteNonQueryAsync(cancelacion);
         }
 
+        // Si corre el adjunto, el error lo dice: lo que hay que revisar no es el .sql.
+        var fallo = $"Módulo '{modulo}': falló el guion {guion.Archivo}"
+            + (guion.Repetible is { } adjunto ? $", en cuyo lugar se ejecutó su adjunto {adjunto.Archivo}" : string.Empty);
         try
         {
             // MySqlConnector envía varias sentencias separadas por ';' en un mismo comando.
@@ -282,12 +300,12 @@ public sealed class EjecutorMigraciones(
         {
             // El tiempo se agotó, no el SQL: casi siempre es un disco o un servidor MySQL lentos. El guion pudo dejar tablas a medias (el DDL de MySQL no se deshace).
             throw new MigracionInvalidaException(
-                $"Módulo '{modulo}': falló el guion {guion.Archivo}: se agotó el tiempo de comando ({(int)_tiempoDeComando.TotalSeconds} s). El disco o el servidor MySQL están lentos; "
+                $"{fallo}: se agotó el tiempo de comando ({(int)_tiempoDeComando.TotalSeconds} s). El disco o el servidor MySQL están lentos; "
                 + "el guion pudo dejar tablas a medias.");
         }
         catch (MySqlException ex)
         {
-            throw new MigracionInvalidaException($"Módulo '{modulo}': falló el guion {guion.Archivo}: {ex.Message}");
+            throw new MigracionInvalidaException($"{fallo}: {ex.Message}");
         }
 
         await using var registro = new MySqlCommand(

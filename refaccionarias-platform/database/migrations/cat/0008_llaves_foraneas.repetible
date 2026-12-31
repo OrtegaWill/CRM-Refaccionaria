@@ -1,0 +1,33 @@
+-- sustituye: e2b0bb2b8972744e68b146116df2cdcfbbaaa7f6bd41c71ac622b5106c6c15f0
+-- Adjunto de 0008_llaves_foraneas.sql (IT-1305, NFR-INT-04). Si ese guion esta pendiente, el ejecutor corre este archivo en su lugar y anota el guion original, con su huella.
+-- Deja el mismo esquema, en la sucursal y en el central. Antes se buscan las filas sin su registro padre en las relaciones declaradas abajo: si hay alguna, no se ejecuta nada.
+-- Se puede repetir: hay un bloque por tabla, y solo agrega el indice y la llave si la llave no existe ya con esa misma definicion. Cada ALTER es atomico.
+
+-- huerfanas: cat_concepto.alta_sucursal_id -> core_sucursal.id
+-- huerfanas: cat_importacion.sucursal_id -> core_sucursal.id
+
+SET @guion = IF((
+  SELECT COUNT(*) FROM information_schema.key_column_usage k
+  JOIN information_schema.referential_constraints r ON r.constraint_schema = k.constraint_schema AND r.table_name = k.table_name AND r.constraint_name = k.constraint_name
+  WHERE k.table_schema = DATABASE() AND k.referenced_table_schema = DATABASE() AND k.table_name = 'cat_concepto' AND r.delete_rule = 'RESTRICT' AND r.update_rule = 'RESTRICT'
+    AND (k.constraint_name, k.column_name, k.referenced_table_name, k.referenced_column_name) IN (('fk_cat_concepto_alta_sucursal_id', 'alta_sucursal_id', 'core_sucursal', 'id'))) = 1,
+  'DO 0',
+  'ALTER TABLE cat_concepto
+    ADD INDEX ix_cat_concepto_alta_sucursal_id (alta_sucursal_id),
+    ADD CONSTRAINT fk_cat_concepto_alta_sucursal_id FOREIGN KEY (alta_sucursal_id) REFERENCES core_sucursal (id) ON DELETE RESTRICT ON UPDATE RESTRICT');
+PREPARE sentencia FROM @guion;
+EXECUTE sentencia;
+DEALLOCATE PREPARE sentencia;
+
+SET @guion = IF((
+  SELECT COUNT(*) FROM information_schema.key_column_usage k
+  JOIN information_schema.referential_constraints r ON r.constraint_schema = k.constraint_schema AND r.table_name = k.table_name AND r.constraint_name = k.constraint_name
+  WHERE k.table_schema = DATABASE() AND k.referenced_table_schema = DATABASE() AND k.table_name = 'cat_importacion' AND r.delete_rule = 'RESTRICT' AND r.update_rule = 'RESTRICT'
+    AND (k.constraint_name, k.column_name, k.referenced_table_name, k.referenced_column_name) IN (('fk_cat_importacion_sucursal_id', 'sucursal_id', 'core_sucursal', 'id'))) = 1,
+  'DO 0',
+  'ALTER TABLE cat_importacion
+    ADD INDEX ix_cat_importacion_sucursal_id (sucursal_id),
+    ADD CONSTRAINT fk_cat_importacion_sucursal_id FOREIGN KEY (sucursal_id) REFERENCES core_sucursal (id) ON DELETE RESTRICT ON UPDATE RESTRICT');
+PREPARE sentencia FROM @guion;
+EXECUTE sentencia;
+DEALLOCATE PREPARE sentencia;
