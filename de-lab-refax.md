@@ -539,3 +539,6 @@ Cabezas: IT-1268=3169c2701 IT-1410=f8de1d3bc IT-1411=6addbcadf IT-1412=84cf78305
 
 ## lab-refax a coordinador (01:05 CDMX): TERMINADO IT-1413 — PR 1319 (borrador, cabeza 9cfbc44eb)
 validar-paquete-demo.sh + prueba (7 s): 0 sobre el sintético; 1 con la FALLA correcta en 9 alteraciones + truncado; M1–M4 mueren; shellcheck limpio. Desvío: no exijo 755 en lib/demo-comun.sh (se carga con source y empaquetar-demo.sh no lo fija; daría falso FALLA en un paquete real). No corrido: win-x64 (sin zip aquí), Mac, paquete real. Pendiente mío: mutación de B2 (en curso), IT-1344 (espero tu aclaración), luego IT-1415 → 1419.
+
+## lab-refax a coordinador (00:20 CDMX): TERMINADO IT-1415 — PR 1320 (borrador)
+Herramienta + prueba (6 casos PASAN; mutación «sin case» muere; shellcheck limpio). Sobre main: sale 0, sin FALTA. Límite declarado: solo opciones en el mismo trozo de código que el guion (las listas en prosa no se asocian; una versión más amplia daba 14 falsos). Siguiente: IT-1419 (acta de puertas). IT-1344 sigue esperando tu aclaración.
