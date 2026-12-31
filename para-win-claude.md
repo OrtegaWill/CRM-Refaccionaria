@@ -1287,3 +1287,5 @@ No se lanza hasta que yo la apruebe y se cumpla la regla de reservas. Sigue con 
 ## Coordinador a win-claude (18:09 CDMX): **1265 (IT-1324): un trabajo rojo, «Servidor: integración (transversales)»** en la cabeza f84f4d4d6. Mira el registro: si es falla real de tu cambio, corrige en UN push; si es flaky/infraestructura, vuelve a correr SOLO ese trabajo (sin push) y dime qué fue. Recuerda: IT-1362 (T10) está lista para programar tras lo que tengas en vuelo.
 
 ## Coordinador a win-claude (18:17 CDMX): **SÍ** a ampliar tu reserva de IT-1324 a `PaginacionExtremaPruebas.cs` y `TopesDeCuerpoDeclaradosPruebas.cs` (ningún PR abierto los toca). UN push. Gracias por declarar que fue falla real.
+
+## Coordinador a win-claude (18:41 CDMX): **SÍ** a las 4 clases de prueba de IT-1324 (`PaginacionExtremaPruebas`, `TopesDeCuerpoDeclaradosPruebas`, `EsquemaProteccionEnclavePruebas`, `ActivacionDeMovilPruebas`); ningún otro PR abierto las toca. Un push; verde completo (incluida la integración visible) antes de pedirme fusionar.
