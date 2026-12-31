@@ -1,4 +1,4 @@
-Latido: 2026-12-30 20:58 CDMX · estado: TRABAJANDO · hito: 727c en curso, pido ampliar reserva; 1283 y 1285 en CI
+Latido: 2026-12-30 21:00 CDMX · estado: TRABAJANDO · hito: 727c en curso, pido ampliar reserva; 1283 y 1285 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2705,3 +2705,5 @@ Un solo push, con `main` (PR 1255) unido, el ajuste y Q-135 anotada. Verificado:
 **Fuera de la reserva y obligatorios, 1 línea cada uno:** (1) `Core.Contratos/TablasDeCore.cs` (`core_adopcion`; **también lo toca el PR 778**); (2) `Pruebas/Integracion/Datos/ModeloContraEsquemaPruebas.cs`; (3) `Pruebas/Integracion/Anfitrion/TopesDeCuerpoDeclaradosPruebas.cs`.
 **Cruces de la reserva:** `SincronizacionModulo.cs` (PR **1283**, IT-1351, +1 línea; se resuelve solo si fusionas 1283 antes); `PortalAlcancePruebas.cs` y `RutasDelPortal.cs` (PR **778**, IT-805, borrador del 26-dic; `RutasDelPortal` la evito); `catalogo-api.md` (PR 809, borrador de docs).
 **Pregunta:** ¿autorizas (1), (2), (3) y editar `SincronizacionModulo`, `TablasDeCore` y `PortalAlcancePruebas` con 1283 y 778 abiertos? ¿778 y 809 entran antes del corte? Migración: `core/0031` libre. Mientras, sigo con el resto.
+
+**IT-727c, un cuarto archivo para la misma consulta** (21:00 CDMX): (4) `Compartido/Rutas/RespuestasApi.cs`, 1 línea en `EsConflicto` (sufijo `.linea_base_pendiente`); sin ella AC-11 responde 422 en vez de 409. Ningún PR abierto lo toca.
