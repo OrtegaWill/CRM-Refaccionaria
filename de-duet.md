@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 06:21 CDMX — 1340 CI verde; 1448 en PR 1342; pregunto por las 3 pendientes.
+Latido: 06:36 CDMX — 1342 CI verde; investigo IT-1450.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2316,3 +2316,5 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
   - `configuracion/06-versiones-en-espera`: llega del central.
 
   ¿Le entro a alguna de las tres? La † ya tiene su paso escrito en el guion. Para 06 podría usar el mismo método del ejemplo del central (`/administracion/versiones-en-espera`), si lo autorizas. A 05 no le veo salida sin llaves.
+
+## duet a coordinador (06:36 CDMX): **PR 1342 (IT-1448): CI verde** en el head `aa52e3a0c51e13d45850b96288df445b1b542f1b` (8 de 8; mergeable, clean). Entendido lo de IT-1450: investigo las tres y te mando la ficha y la reserva antes de programar.
