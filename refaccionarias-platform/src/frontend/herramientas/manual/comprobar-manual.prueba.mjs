@@ -160,11 +160,22 @@ describe('Guion de comprobación del manual (IT-1150)', () => {
       ]);
       expect(errores(carpeta, { listaPendientes: LISTA_PENDIENTES })).toEqual([]);
     });
+    // IT-1450: la lista puede quedar vacía (todas las capturas tomadas); su retiro sigue siendo de la pasada final.
+    const problemasDeLaLista = (entradas) => [
+      ...(entradas.join('\n') === [...entradas].sort().join('\n') ? [] : ['sin ordenar']),
+      ...entradas.filter((e) => !/^([\w.-]+\/)*imagenes\/[^/]+\.png$/.test(e)),
+    ];
     it('la lista del manual no trae repetidas ni rutas fuera de una carpeta imagenes/', () => {
       const entradas = leerPendientes(IMAGENES_PENDIENTES).map((e) => e.ruta);
-      expect(entradas.length).toBeGreaterThan(0);
-      expect(entradas).toEqual([...entradas].sort());
-      for (const e of entradas) expect(e).toMatch(/^([\w.-]+\/)*imagenes\/[^/]+\.png$/);
+      expect(problemasDeLaLista(entradas)).toEqual([]);
+    });
+    it('una lista vacía es válida; una entrada mal formada o desordenada sigue fallando', () => {
+      expect(problemasDeLaLista([])).toEqual([]);
+      expect(problemasDeLaLista(['caja/02-turno.png'])).toEqual(['caja/02-turno.png']);
+      expect(problemasDeLaLista(['caja/imagenes/02-turno.txt'])).toEqual([
+        'caja/imagenes/02-turno.txt',
+      ]);
+      expect(problemasDeLaLista(['b/imagenes/x.png', 'a/imagenes/x.png'])).toEqual(['sin ordenar']);
     });
     it('--borrador no cambia: la que falta sin estar en la lista es aviso de borrador', () => {
       const r = comprobarManual(carpeta, { borrador: true, pendientes: [] });
