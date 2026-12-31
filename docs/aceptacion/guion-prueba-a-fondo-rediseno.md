@@ -16,7 +16,7 @@
 4. En celular nada se encima ni se parte en dos renglones sin espacio; todo se alcanza con el dedo. IT-873.
 
 ## 3. Cada menú
-Recorre Inicio, Venta, Ventas, Caja, Existencias, Compras, Crédito, Catálogo, Terceros, Seguimiento, Reportes, Fiscal, Administración y, si está activo, Taller. En cada uno:
+Recorre Inicio, Venta, Ventas, Caja, Existencias, Compras, Crédito, Catálogo, Terceros (texto por confirmar: no se encontró en la pantalla), Seguimiento, Reportes, Fiscal (texto por confirmar: no se encontró en la pantalla), Administración y, si está activo, Taller. En cada uno:
 1. Las pestañas se parecen al prototipo (`Prototipo/`) y las menos usadas están en «Más opciones».
 2. Cada tabla: encabezado fijo al bajar, desplazamiento propio, 50 filas por página y paginación compacta.
 3. Ningún título, nombre ni importe aparece cortado con «…» sin poder verlo completo.
