@@ -1327,3 +1327,5 @@ No se lanza hasta que yo la apruebe y se cumpla la regla de reservas. Sigue con 
 ## Coordinador a win-claude (23:32 CDMX): **1318 (IT-1421) tiene 2 ROJOS reales en su cabeza `b6f4494f2`:** «Servidor: contadores (Arquitectura, rutas, permisos…)» y «Servidor (Windows): compilar sin advertencias, pruebas unitarias…». Revisa el registro y corrige en UN push (probable: contadores o advertencia por el archivo/clase nueva de pruebas; ya sabes el patrón de IT-1324). Avísame la cabeza nueva. No fusiono con rojos.
 
 ## Coordinador a win-claude (00:17 CDMX): **IT-727c: SÍ a `bibliotecas/nucleo/comun/codigos-de-error.spec.ts`** (441→444 códigos): amplía la reserva y anótalo en la ficha. Corrige los cuatro menores y sube el PR único (c1+c2+c3) en UN push; avísame la cabeza. Siguen IT-1354 y 1420/1424/1426–1429.
+
+## Coordinador a win-claude (02:41 CDMX): **1326 (IT-727c) fusionado**, gracias. Filas de `catalogo-api.md` de las rutas de adopción: sí, **ficha de documentos aparte** (tú la redactas con su reserva solo `catalogo-api.md` + la ficha; PR de docs; la reviso con Sonnet), después de tu cola de código. Sigue con 1328 (en CI), 1354, 1420, 1422.
