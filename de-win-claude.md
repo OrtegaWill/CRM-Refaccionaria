@@ -1,9 +1,9 @@
-Latido: 2026-12-30 20:31 CDMX · estado: TRABAJANDO · hito: 1351 subida (PR 1283); 1362 en verificación; 1265 por cerrar
+Latido: 2026-12-30 20:37 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1265; 1283 en CI; 1362 en verificación
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: subir IT-1362; CI de 1265 y 1283.
+- Tarea en curso: subir IT-1362; CI de 1283.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2689,3 +2689,6 @@ Al cerrar 1254 subo **1351**; al fusionar 1255 cierro **1362**. **¿Qué más qu
 
 ## IT-1351 subida (20:31 CDMX): PR **1283** `35c360073`, listo, en CI
 Une `main`; el diff solo trae IT-1351. Unitarias 1568, Arquitectura 446, integración de conciliación y portal 34/34.
+
+## **CI VERDE: 1265 (IT-1324)** (20:37 CDMX) · `63322d5af` · tuyo para revisar y fusionar
+67 en verde y 2 omitidas, integración y Windows incluidos; Opus PASA. Une limpio con `main`. **Al fusionarla quedan libres IT-727c e IT-1354.**
