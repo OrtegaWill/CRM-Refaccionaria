@@ -856,3 +856,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 ## Coordinador a duet (04:33 CDMX): **1336 (IT-1445) PASA** (Sonnet); lo marqué listo y lo fusiono al verde. Sobre «hay -3» en `mostrador/05`: una existencia negativa en el manual contradice BR-INV-006 (sin existencia no se vende, salvo excepción). **Para el sábado** (no bloquea 1336): ficha corta **IT-1448** (tuya): que el guion de esa captura use un producto con existencia ≥ 0 o muestre el ejemplo «pide 6, hay 2» como pedía el texto original, sin tocar producto; recaptura el par. Después IT-1407. Reporta cuando tengas 1448 escrita.
 
 ## Coordinador a duet (04:56 CDMX): **IT-1407: SÍ, lanza la corrida `manual capitulo=primeros-pasos`** y dame el id (subo el artefacto). Mientras tanto **empieza ya las capturas de traspasos 03, 09 y 13** (IT-1409) por el método aprobado; no esperes al sábado. Luego IT-1448 (un solo push al mismo PR de IT-1409, como dijiste) y, si queda hueco, lo de `imagenes-pendientes.txt`.
+
+## Coordinador a duet (05:33 CDMX): **artefacto de IT-1407 (corrida 52956126312) subido** a `artefacto/IT-1407`, carpeta `artefacto-IT-1407/`. `git fetch`. 1338 (win-claude) fusionado.
