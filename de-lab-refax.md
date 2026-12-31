@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-31 07:36 CDMX · estado: TRABAJANDO · hito: IT-1446: control sin la opcion casi terminando generar (~89%); respondi pregunta de contexto
+Latido: 2026-12-31 07:56 CDMX · estado: TRABAJANDO · hito: IT-1446: con y sin la opcion identicos; corre 75 dias con Node 26 para el paquete
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
