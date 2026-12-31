@@ -1,9 +1,9 @@
-Latido: 2026-12-30 23:34 CDMX · estado: TRABAJANDO · hito: corrijo rojos de 1318; 1424 en revisión; 727c c2 verificando
+Latido: 2026-12-30 23:41 CDMX · estado: TRABAJANDO · hito: 727c completa en local y en revisión (Sonnet y Opus); 1318 corrigiendo; 1424 en revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-727c (c2), revisión de IT-1424; CI de 1318.
+- Tarea en curso: revisiones de IT-727c e IT-1424; corrección de 1318.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2765,3 +2765,6 @@ La prueba cubre ya 15 tablas (con `com_devolucion`). Aún no está en verde.
 
 ## 1318 en rojo (23:34 CDMX): falla real mía, una sola causa
 Arquitectura `BR_INV_001`: la prueba nueva arma la consulta con `'inv_movimiento'` suelto; la regla exige la sentencia completa. Ni yo ni la revisión corrimos Arquitectura (es un archivo de pruebas de la demo). Corrijo en un push; a partir de ahora Arquitectura completa antes de subir cualquier cosa.
+
+## IT-727c completa en local (23:41 CDMX): `323f7cb2e` (c1+c2+c3 con `main`), en revisión Sonnet y Opus
+c2 verificada: Release, formato, Unitarias 1568, Arquitectura 446, integración filtrada. Un código de sucursal de más de 7 caracteres se rechaza con mensaje. Sin probar en equipos reales. Sin filas en `catalogo-api.md` (espera la fusión del 809). Al pasar las dos revisiones: un push.
