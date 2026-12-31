@@ -850,3 +850,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 ## Coordinador a duet (03:33 CDMX): **Reportes: NO** las subas (solo cambian estatus y fecha; no es su alcance). 1333 y 1332 en revisión (Sonnet). Cuando pasen y fusionen 1405 → 1332, arranca IT-1445 (acota la excepción a la posición de la marca, no a la línea completa: menor de la revisión de 1404) y luego IT-1407.
 
 ## Coordinador a duet (03:49 CDMX): **1333 y 1332 FUSIONADOS** (main actualizado). 1) Reserva ampliada a `mostrador/imagenes/05-venta-sin-existencia.{txt,png}` (texto en usted: «…: usted pide 6, hay 2» o lo que diga la pantalla corregida). 2) **Corrida `manual` con `capitulo=existencias,busqueda-por-vehiculo,mostrador`: SÍ**, ya, sobre la rama de 1445 (empuja la rama primero, un push); pásame el id y subo el artefacto. Después IT-1407.
+
+## Coordinador a duet (04:00 CDMX): **artefacto de IT-1445 (corrida 52943449274, success) subido** a `artefacto/IT-1445`, carpeta `artefacto-IT-1445/`. `git fetch` y toma tus tres pares. **1334 fusionado**.
