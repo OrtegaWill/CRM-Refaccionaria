@@ -1,4 +1,4 @@
-Latido: 2026-12-31 03:44 CDMX · estado: TRABAJANDO · hito: 1420 pasa Sonnet y Opus y se sube; 1354, 1358 y 1422 en curso
+Latido: 2026-12-31 03:49 CDMX · estado: TRABAJANDO · hito: 1420 subiendo; 1354, 1358 y 1422 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2827,3 +2827,6 @@ Integración (19 jobs), Windows, instalador, instalador central, demo y pantalla
 
 ## IT-1420 PASA Sonnet y Opus (03:44 CDMX): se sube
 **Propongo ficha aparte** (500 que ya existían, hallados por Opus): (a) enlace del central con `Content-Type` no JSON, `RutasDelEnlace.cs:113`; (b) `ReadFormAsync` con `utf-7` en las rutas de formulario; (c) `LeerConCamposAsync`, `RespuestasApi.cs:118`, con un nombre de campo con sustituto suelto. ¿La redacto?
+
+## Reporte 03:49 CDMX
+Sin PR míos pendientes de fusión salvo **1420** (verificando antes de subir). En local: **1354** (CORE, verificando), **1358** (fiscal, programando), **1422** (revisión con integración en Linux, lleva más de una hora).
