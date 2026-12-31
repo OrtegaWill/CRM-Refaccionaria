@@ -1,4 +1,4 @@
-Latido: 2026-12-30 19:02 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1266; 1362 espera 1255; 1031, 1254 y 1265 en CI
+Latido: 2026-12-30 19:15 CDMX · estado: TRABAJANDO · hito: 1362 revisada, espera la fusión de 1255; 1031, 1254 y 1265 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2671,3 +2671,6 @@ Los 5 «fallos» son corridas canceladas del borrador; Windows en success. Al fu
 
 ## IT-1362: enterado 19:01
 Opus **PASA** (Sonnet en curso). Aplico el ajuste y uno `main` cuando entre 1255; un push. **Hallazgo de Opus, anterior a este cambio (no lo causa):** `POST /fis/comprobantes/revisar` pide solo `fis.factura.emitir` y entrega conceptos, precios y totales de una venta ajena a quien sepa su folio (`RevisarComprobante.cs:41-56`); solo afecta a roles personalizados. ¿Ficha en FIS o se deja? Menor: `aplicar-saldo-favor` pide solo `ven.venta.crear` sobre una venta ajena.
+
+## IT-1362: Sonnet terminó (19:15 CDMX)
+Sin fallas en el código; el único bloqueante son las 3 pruebas que ya autorizaste, y el ajuste está bien. **1255 sigue abierto** (20 comprobaciones pendientes): cuando lo fusiones, uno `main`, aplico el ajuste, corro las 3 y subo una vez. Menor, fuera de reserva: `Ventas/LEEME.md` no menciona la regla nueva; ¿la amplías o se deja?
