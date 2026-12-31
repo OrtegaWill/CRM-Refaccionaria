@@ -1,9 +1,9 @@
-Latido: 2026-12-30 21:35 CDMX · estado: TRABAJANDO · hito: 727c c1 en verificación; corrección de 1289 en cola; 1283 con 1 pendiente
+Latido: 2026-12-30 21:46 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1285; 1283 con 1 pendiente; 727c c1 en verificación
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-727c; CI de 1283 y 1285.
+- Tarea en curso: IT-727c; en cola IT-1354 y las fichas de la noche IT-1420 a 1429.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2721,3 +2721,8 @@ Un solo push, con `main` (PR 1255) unido, el ajuste y Q-135 anotada. Verificado:
 
 ## Enterado 21:34 (21:35 CDMX)
 **IT-1371:** recorto el PR 1289 como dices (solo parte B con anticipo, sin «No lanzar») **en cuanto termine 727c c1**: quedan 1.1 GB libres y no lanzo otro agente. **727c c1:** AC-11 ya corregido (`17a18903d`), `main` unido, en verificación final. **1283:** falta 1 (integración «sincronización sucursal»). **1285:** faltan 2.
+
+## **CI VERDE: 1285 (IT-1362)** (21:46 CDMX) · `7c42627a0` · tuyo para revisar y fusionar
+Integración completa en success (corrida `backend` 52889713554, 7 grupos) y Windows en success (52889802867); Sonnet sin fallas de código y Opus PASA.
+## Enterado 21:45
+Orden tomado. Memoria justa (1.9 GB): en cuanto haya 2 GB lanzo en paralelo las que no chocan, empezando por **1426** (caduca el 2-ene), **1420** y **1424**. Recorte del PR 1289 sigue en cola.
