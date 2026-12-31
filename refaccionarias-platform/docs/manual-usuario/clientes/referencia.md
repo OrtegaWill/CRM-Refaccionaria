@@ -211,7 +211,7 @@ Muestra **Vehículo actual** o «Sin vehículo registrado».
 | **Quitar vehículo** | Deja la unidad sin vehículo al guardar | Se anotó mal | El de unidades | El cuadro muestra el mensaje |
 | **Guardar vehículo** | Guarda vehículo, **Placa (opcional)** y **Número de serie (opcional)**; avisa «Vehículo guardado» | Al terminar | El de unidades | «Ese número de serie ya pertenece a otra unidad.» <!-- error: aut.unidad.numero_serie_repetido --> |
 
-Si la unidad está de baja: «La unidad está de baja: reactívela antes de cambiar su vehículo.» <!-- error: aut.unidad.unidad_en_baja -->. La placa y el número de serie no son obligatorios. Si el número de serie no tiene 17 caracteres o trae I, O o Q, se avisa y se puede guardar igual. Si para un año no hay motores, se lee «No hay configuraciones registradas para ese año. No se inventa un motor: prueba con otro año.».
+Si la unidad está de baja: «La unidad está de baja: reactívela antes de cambiar su vehículo.» <!-- error: aut.unidad.unidad_en_baja -->. La placa y el número de serie no son obligatorios. Si el número de serie no tiene 17 caracteres o trae I, O o Q, se avisa y se puede guardar igual. Si para un año no hay motores, se lee «No hay configuraciones registradas para ese año. No se inventa un motor: pruebe con otro año.».
 
 ### Cuadro Cambiar propietario
 
