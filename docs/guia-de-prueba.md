@@ -57,12 +57,12 @@ Los roles de origen (Cajero, Vendedor, etc.) **no se editan**: se **copia** el r
 3. **Administración → Usuarios → Nuevo usuario** (atajo **Alt N**). Capture **Nombre** (`Cajero de Prueba`) y **Nombre de acceso** (`cajero1`). Pulse **Crear usuario**.
 4. Aparece «Contraseña temporal de cajero1». Es **la única vez que se muestra**: pulse **Copiar** o anótela, y luego **Listo**.
 5. En la lista de usuarios abra al usuario nuevo (botón **Abrir a …**). En **Asignaciones de rol** elija en **Rol** la copia (`Cajero de prueba`), en **Alcance de la asignación** elija **Toda la empresa** y pulse **Agregar asignación**.
-6. Primer acceso de cada usuario: al entrar con la contraseña temporal, la aplicación pide «Cambia tu contraseña». La nueva lleva **de 4 a 8 caracteres**, sin el nombre de acceso y que no sea una contraseña común. Ejemplo de prueba: `Tienda26`. Si la rechaza, pruebe otra. Anótela.
+6. Primer acceso de cada usuario: al entrar con la contraseña temporal, la aplicación pide «Cambie su contraseña». La nueva lleva **de 4 a 8 caracteres**, sin el nombre de acceso y que no sea una contraseña común. Ejemplo de prueba: `Tienda26`. Si la rechaza, pruebe otra. Anótela.
 
 **Debe ver al terminar:** los cinco usuarios en la lista, cada uno con una asignación a «Toda la empresa».
 
 **Si no sale.**
-- «No tienes permiso…»: está entrando con otro usuario; vuelva a `admin`.
+- «No tiene permiso…»: está entrando con otro usuario; vuelva a `admin`.
 - No aparece la copia en el selector **Rol**: cierre el panel y vuelva a abrir al usuario.
 - Perdió la contraseña temporal: en el usuario, pulse **Restablecer contraseña** (genera otra).
 
@@ -178,7 +178,7 @@ Si un aviso emergente de la esquina inferior derecha tapa **Simular** o **Aplica
 
 **Verifique.** **Existencias → Existencias**: `BAL-001` 50, `BAL-EQ1` 20.
 
-**Si no sale.** «El archivo no es válido. Usa la plantilla.»: revise que la primera línea sea idéntica y que no haya espacios; si Excel lo guardó con `;` en lugar de `,`, vuelva a hacerlo con el Bloc de notas.
+**Si no sale.** «El archivo no es válido. Use la plantilla.»: revise que la primera línea sea idéntica y que no haya espacios; si Excel lo guardó con `;` en lugar de `,`, vuelva a hacerlo con el Bloc de notas.
 
 ### 2.8 Catálogo automotriz (solo para la prueba de búsqueda por vehículo)
 
@@ -274,7 +274,7 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
 - **Dónde:** **Caja → Mi turno.**
 - **Captura:** en **Caja** elija `C1 · Caja uno`; **Fondo inicial** `500.00`; pulse **Abrir turno**.
 - **Debe ver:** insignia «Turno abierto», `C1 · Caja uno`, **Fondo inicial** $500.00, y «No hay movimientos en este turno».
-- **Si no sale:** «Todavía no hay cajas configuradas…» → falta crear la caja (2.4). «No tienes permiso para abrir ni cerrar un turno» → no es el Cajero.
+- **Si no sale:** «Todavía no hay cajas configuradas…» → falta crear la caja (2.4). «No tiene permiso para abrir ni cerrar un turno» → no es el Cajero.
 
 ### Paso 2. Venta de contado
 
@@ -287,7 +287,7 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
   4. **Enter**.
 - **Debe ver:** «Cobro registrado», el **Folio** (anótelo: lo llamaremos `FOLIO-A`) y **Cambio $68.00**. Pulse **Nueva venta**.
 - **Si no sale:**
-  - «No tienes un turno abierto. Ábrelo en Caja para poder cobrar.» → haga el paso 1.
+  - «No tiene un turno abierto. Ábralo en Caja para poder cobrar.» → haga el paso 1.
   - «No hay almacén de venta configurado…» o «…lista de precios…» → faltan los parámetros de 2.4.
   - «No se recibió respuesta…»: se cortó la conexión. Use **Reintentar** (repite el mismo cobro, no lo duplica).
 
@@ -297,7 +297,7 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
 - **Dónde:** **Venta.**
 - **Captura:**
   1. **F2**, `BAL-001`, **Enter**; **Cantidad** `3`, **Tab**. **Total $348.00.**
-  2. Antes de elegir cliente, el botón **Vender a crédito** está apagado y el texto dice «Para vender a crédito elige un cliente (F3). Al público en general no se le da crédito.»
+  2. Antes de elegir cliente, el botón **Vender a crédito** está apagado y el texto dice «Para vender a crédito elija un cliente (F3). Al público en general no se le da crédito.»
   3. **F3**; en **Buscar cliente** escriba `Transportes`; pulse **Elegir a Transportes Ficticios SA**.
   4. Pulse **Vender a crédito** (**Alt+C**).
 - **Debe ver:** «Venta a crédito: folio …» (anótelo: `FOLIO-B`). **No** se abre el cobro: no entra dinero a la caja.
@@ -351,7 +351,7 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
 - **Dónde:** **Compras → Compras → Registrar compra.**
 - **Captura:** **Proveedor** busque `Refacciones` y elija `Refacciones Ficticias SA`; **Documento del proveedor (factura o remisión)** `F-2001`; **Producto** busque `BAL-001`; **Cantidad** `10`; **Costo unitario sin IVA** `47.31`; **Agregar producto**; en **Qué hacer al registrar** deje **Solo registrar la compra**; **Registrar compra**.
 - **Debe ver:** la compra en la lista con **total $473.10** (10 × 47.31). Pulse **Ver compra …** para abrirla y anote su folio.
-- **Si no sale:** «Para capturar una compra necesitas el permiso de consultar costos…» → no está con el Comprador.
+- **Si no sale:** «Para capturar una compra necesita el permiso de consultar costos…» → no está con el Comprador.
 
 **6b. Primera recepción: 6 buenas y 1 dañada.**
 
@@ -531,7 +531,7 @@ Marque cada casilla solo si **vio** el resultado. Lo que el sistema debe **imped
 
 ### 4.2 Lo que el sistema debe impedir
 
-- [ ] **Vender sin existencia.** Cajero: **Venta**, `FIL-001`, **Cobrar** (F9). Sale «No hay existencia suficiente. Decide qué hacer con cada producto.» y solo ofrece «Vender solo lo disponible» y «Quitar de la venta»: con la venta en negativo apagada (así viene) no aparece «Vender sin existencia». Solo se puede quitar la línea o vender 0.
+- [ ] **Vender sin existencia.** Cajero: **Venta**, `FIL-001`, **Cobrar** (F9). Sale «No hay existencia suficiente. Decida qué hacer con cada producto.» y solo ofrece «Vender solo lo disponible» y «Quitar de la venta»: con la venta en negativo apagada (así viene) no aparece «Vender sin existencia». Solo se puede quitar la línea o vender 0.
 - [ ] **Descuento sin permiso.** Cajero: ponga `BAL-001` en el ticket, **Descuento o precio**, `10`, **Aplicar**: el renglón dice «Pide autorización». Al cobrar pide la autorización de otra persona; si se **Cancela**, la venta no se hace con descuento. (Ningún rol de origen da descuento sin autorización.)
 - [ ] **Cajero no ve costos.** Con `cajero1` en el menú **no** aparece la sección Compras; en **Existencias** no están **Valuación** ni **Existencia inicial**; en **Catálogo** no está **Margen mínimo**; los productos no muestran costo.
 - [ ] **Almacenista no ve costos.** En la compra, sin columnas **Costo** ni **Importe**, y no tiene **Historial de costos**.
@@ -542,7 +542,7 @@ Marque cada casilla solo si **vio** el resultado. Lo que el sistema debe **imped
 - [ ] **Recibir de más sin autorización.** La segunda recepción no se confirma sin el Gerente.
 - [ ] **Cancelar o devolver sin autorización.** No se completa hasta que otra persona autoriza.
 - [ ] **Autorizar lo propio.** Quien contó el inventario no puede autorizar sus propias diferencias.
-- [ ] **Cobrar sin turno.** Antes del paso 1, con `cajero1` sin turno abierto, ponga un producto en el ticket y pulse **F9**: dice «No tienes un turno abierto. Ábrelo en Caja para poder cobrar.»
+- [ ] **Cobrar sin turno.** Antes del paso 1, con `cajero1` sin turno abierto, ponga un producto en el ticket y pulse **F9**: dice «No tiene un turno abierto. Ábralo en Caja para poder cobrar.»
 - [ ] **Una pantalla sin permiso.** Con `cajero1` el menú no muestra **Administración**.
 
 ---
@@ -596,7 +596,7 @@ Cuanto más exacto, más rápido se arregla. Anote **en el momento**, no de memo
 
 **Nunca** anote contraseñas, datos de personas reales ni de clientes reales.
 
-**Aclaración útil:** si una pantalla pide una autorización o dice «No tienes permiso…», **no es una falla**, es la regla; anótelo solo si no coincide con esta guía.
+**Aclaración útil:** si una pantalla pide una autorización o dice «No tiene permiso…», **no es una falla**, es la regla; anótelo solo si no coincide con esta guía.
 
 ---
 
