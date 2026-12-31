@@ -260,9 +260,9 @@ Un concepto puede aparecer como omitido porque «no tiene precio abierto en esa 
 
 | Mensaje | Qué hacer |
 |---|---|
-| «Elige la lista.», «Elige el concepto.», «Elige al menos un criterio: categoría, marca o tipo.» | Complete la selección |
-| «Escribe un importe con hasta dos decimales.», «Escribe el valor del ajuste.», «Escribe el motivo.» | Complete el campo |
-| «Usa AAAA-MM-DD o AAAA-MM-DD HH:mm.» | Corrija la fecha |
+| «Elija la lista.», «Elija el concepto.», «Elija al menos un criterio: categoría, marca o tipo.» | Complete la selección |
+| «Escriba un importe con hasta dos decimales.», «Escriba el valor del ajuste.», «Escriba el motivo.» | Complete el campo |
+| «Use AAAA-MM-DD o AAAA-MM-DD HH:mm.» | Corrija la fecha |
 | «El precio no puede ser negativo.» <!-- error: cat.precio.negativo --> | Corrija el importe |
 | «La lista de precios está inactiva: no admite precios nuevos.» <!-- error: cat.lista.inactiva --> | Elija otra lista |
 | «Ese concepto no existe, está inactivo o no admite precio.» <!-- error: cat.precio.concepto_no_valido --> | Revise el concepto |
@@ -270,7 +270,7 @@ Un concepto puede aparecer como omitido porque «no tiene precio abierto en esa 
 | «Ya hay un precio programado que se traslapa con esa fecha. Cancélelo antes o elija otra fecha.» <!-- error: cat.precio.vigencia_traslape --> | Cancele el programado |
 | «El importe es igual al precio vigente: no hay nada que cambiar.» <!-- error: cat.precio.sin_cambio --> | No es necesario guardar |
 | «Falta la simulación previa. Simule de nuevo antes de aplicar.» <!-- error: cat.precio.simulacion_requerida --> | Seleccione **Simular** |
-| «Esta acción necesita la autorización de otra persona. La solicitud queda pendiente: cuando la autorice, vuelve a guardar con los mismos datos y la operación termina.» | Espere la autorización y guarde de nuevo |
+| «Esta acción necesita la autorización de otra persona. La solicitud queda pendiente: cuando la autorice, vuelva a guardar con los mismos datos y la operación termina.» | Espere la autorización y guarde de nuevo |
 
 En el cambio masivo, **Reintentar** envía exactamente lo mismo cuando no hubo respuesta. Si intenta cerrar, aparece «Cambio sin respuesta»; **Cerrar sin confirmar** sale sin saber si se aplicó: revise los precios antes de repetirlo.
 
@@ -304,14 +304,14 @@ Filtro **Lista de precios** (con **Todas las listas**). En el formulario: **List
 
 | Mensaje | Qué hacer |
 |---|---|
-| «Elige la lista.» | Elija la lista |
-| «Escribe un porcentaje con punto decimal y hasta cuatro decimales (puede ser negativo).» | Use punto, no coma |
+| «Elija la lista.» | Elija la lista |
+| «Escriba un porcentaje con punto decimal y hasta cuatro decimales (puede ser negativo).» | Use punto, no coma |
 | «La variación mínima no baja de -100 %.», «La variación mínima no puede pasar de la máxima.» | Corrija el rango |
-| «Usa AAAA-MM-DD o AAAA-MM-DD HH:mm.» | Corrija la fecha |
+| «Use AAAA-MM-DD o AAAA-MM-DD HH:mm.» | Corrija la fecha |
 | «No hay cambios que guardar.» | Cambie algo o cancele |
 | «Esa lista (y categoría) ya tiene política: cámbiala desde la lista.» | Use **Editar** |
 | «Otra persona cambió esta política mientras la editabas», con los valores vigentes | Revise sus valores y guarde de nuevo |
-| «Otra persona cambió esta política y no se pudo volver a leer. Cierra y abre la lista.» | Cierre y vuelva a abrir |
+| «Otra persona cambió esta política y no se pudo volver a leer. Cierre y abra la lista.» | Cierre y vuelva a abrir |
 
 ### Atajos de teclado
 
@@ -327,7 +327,7 @@ No tiene atajos propios.
 
 ![Precios de sucursal](imagenes/09-precios-sucursal.png)
 
-Los precios de su sucursal. La vista **Historial** pide «Elige una lista o un concepto» y muestra **Código**, **Producto**, **Importe**, **Impuesto**, **Desde**, **Hasta**, **Estado**, **Motivo**, **Capturó** y **Acciones**. La vista **Fuera de política** muestra además **Lista**, **Precio de la empresa**, **Rango** y el motivo: «Sin política de la empresa para esta lista», «Sin precio de la empresa vigente» o «Fuera del rango de la política». Esos precios no se aplican: en la venta se usa el precio de la empresa.
+Los precios de su sucursal. La vista **Historial** pide «Elija una lista o un concepto» y muestra **Código**, **Producto**, **Importe**, **Impuesto**, **Desde**, **Hasta**, **Estado**, **Motivo**, **Capturó** y **Acciones**. La vista **Fuera de política** muestra además **Lista**, **Precio de la empresa**, **Rango** y el motivo: «Sin política de la empresa para esta lista», «Sin precio de la empresa vigente» o «Fuera del rango de la política». Esos precios no se aplican: en la venta se usa el precio de la empresa.
 
 ### Botones y opciones
 
@@ -349,11 +349,11 @@ Filtros: **Lista de precios** y **Concepto**. En el alta: **Lista de precios**, 
 
 | Mensaje | Qué hacer |
 |---|---|
-| «Elige la lista.», «Elige el concepto.», «Escribe el motivo.» | Complete el campo |
-| «Escribe un importe con punto decimal y hasta dos decimales.» | Use punto, no coma |
+| «Elija la lista.», «Elija el concepto.», «Escriba el motivo.» | Complete el campo |
+| «Escriba un importe con punto decimal y hasta dos decimales.» | Use punto, no coma |
 | «No hay política de precio de sucursal para esa lista (o no hay precio de la empresa en esa fecha): sin ella no se admite precio de sucursal.» <!-- error: cat.precio_sucursal.sin_politica --> | Pida que la empresa la defina |
 | «El importe sale del rango que fija la política de la empresa para esta lista.» <!-- error: cat.precio_sucursal.fuera_de_politica --> | Use un importe del **Rango permitido** que se muestra |
-| «Otra persona registró un precio de este concepto al mismo tiempo. Revisa el historial antes de repetirlo.» | Revise el historial |
+| «Otra persona registró un precio de este concepto al mismo tiempo. Revise el historial antes de repetirlo.» | Revise el historial |
 
 Si el precio queda bajo el costo se pide autorización, como en **Precios**. Si no hubo respuesta, **Reintentar** repite el mismo envío sin guardarlo dos veces; al cerrar aparece «Cerrar sin confirmar».
 
