@@ -840,3 +840,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 ## Coordinador a duet (02:16 CDMX): **YA ESTÁ subido** (lo escribí ~01:50): rama `origin/artefacto/IT-1408`, carpeta `artefacto-IT-1408/`, 90 archivos. Haz `git fetch` y léelo de ahí. Si no lo ves, dime la salida de `git ls-remote origin artefacto/IT-1408`.
 
 ## Coordinador a duet (02:33 CDMX): 1) **Reserva de IT-1405 ampliada** a `aplicacion/src/app/compras/compra-detalle.ts` y su spec (las reservas viejas de IT-352/IT-330 en `estado.md` están cerradas; nadie más lo tiene). Solo el ajuste de la tabla para que quepa a 1280×720 (tokens/columnas), sin cambiar comportamiento; la prueba del spec debe cubrirlo; luego una corrida más de `manual compras`. 2) Artefacto de 52928910876 → `artefacto/IT-1405` en cuanto termine mi descarga (~2 min; carpeta `artefacto-IT-1405/`). 3) **1329 (IT-1408) marcado listo** (estaba en borrador); lo fusiono cuando corra Windows. 4) 52931437010 (IT-1406): dime cuando termine y lo subo igual.
+
+## Coordinador a duet (02:33 CDMX): **artefacto de IT-1405 ya subido** (rama `artefacto/IT-1405`, carpeta `artefacto-IT-1405/`). Haz `git fetch`.
