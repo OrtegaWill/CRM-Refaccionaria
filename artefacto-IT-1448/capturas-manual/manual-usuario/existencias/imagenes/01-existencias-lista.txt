@@ -1,0 +1,347 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Más opciones
+Existencias
+Con existencia
+32
+productos por almacén
+Por resurtir
+2
+en o bajo el punto de reorden
+Negativos pendientes
+0
+se regularizan con la siguiente entrada
+Valor del inventario
+$495,481.00
+a costo promedio, hoy
+Buscar producto
+Almacén
+Todos los almacenes
+Solo con existencia
+Ver 50 filas
+CÓDIGO
+PRODUCTO
+ALMACÉN
+EXISTENCIA
+RESERVADO
+DISPONIBLE
+EN TRÁNSITO
+COSTO PROMEDIO
+ACCIONES
+RDX-1001
+Balata para freno de tambor 16.5 x 7 in eje delantero Ruedax
+PRINCIPAL · Almacén principal
+8
+0
+8
+0
+$885.0000
+KardexRegistrar movimiento
+TVN-1008
+Tambor de freno 16.5 x 8 5/8 in 10 birlos Torvanta
+PRINCIPAL · Almacén principal
+16
+0
+16
+0
+$2,650.0000
+KardexRegistrar movimiento
+KLM-1015
+Amortiguador de cabina ojo-perno 310 mm Kalmeda
+PRINCIPAL · Almacén principal
+27
+0
+27
+0
+$640.0000
+KardexRegistrar movimiento
+BRN-1022
+Amortiguador de eje delantero ojo-perno 500 mm Brintor
+PRINCIPAL · Almacén principal
+2
+0
+2
+0
+$1,070.0000
+KardexRegistrar movimiento
+DNR-1029
+Juego de juntas de cabeza motor diésel 15 L Duranorte
+PRINCIPAL · Almacén principal
+10
+0
+10
+0
+$3,000.0000
+KardexRegistrar movimiento
+VCP-1036
+Anillos de pistón estándar 125 mm Vectrapes
+PRINCIPAL · Almacén principal
+23
+0
+23
+0
+$1,675.0000
+KardexRegistrar movimiento
+SLK-1043
+Foco halógeno 1157 24 V doble polo Solkara
+PRINCIPAL · Almacén principal
+26
+0
+26
+0
+$98.0000
+KardexRegistrar movimiento
+MVT-1050
+Plafón LED de gálibo rojo 2 in Marvelt
+PRINCIPAL · Almacén principal
+8
+0
+8
+0
+$145.0000
+KardexRegistrar movimiento
+PSC-1057
+Filtro de aceite roscable 1 1/8-16 desvío Pesacor
+PRINCIPAL · Almacén principal
+20
+0
+20
+0
+$340.0000
+KardexRegistrar movimiento
+ILV-1064
+Filtro de combustible elemento cartucho 13 L Ilvanto
+PRINCIPAL · Almacén principal
+28
+0
+28
+0
+$315.0000
+KardexRegistrar movimiento
+QRV-1071
+Aceite para motor diésel 15W40 cubeta 4 L Quorvel
+PRINCIPAL · Almacén principal
+44
+0
+44
+0
+$138.0000
+KardexRegistrar movimiento
+NDA-1078
+Aceite para transmisión SAE 50 sintético 19 L Nordalta
+PRINCIPAL · Almacén principal
+18
+0
+18
+0
+$160.0000
+KardexRegistrar movimiento
+FNV-1085
+Cruceta de cardán serie 1710 Fenvik
+PRINCIPAL · Almacén principal
+29
+0
+29
+0
+$875.0000
+KardexRegistrar movimiento
+TRZ-1092
+Yugo de cardán serie 1810 deslizable Trazmont
+PRINCIPAL · Almacén principal
+39
+0
+39
+0
+$1,550.0000
+KardexRegistrar movimiento
+GVR-1099
+Manguera de radiador inferior 3 in Galvero
+PRINCIPAL · Almacén principal
+13
+0
+13
+0
+$495.0000
+KardexRegistrar movimiento
+RDX-1106
+Tapón de radiador presión 7 psi Ruedax
+PRINCIPAL · Almacén principal
+27
+0
+27
+0
+$175.0000
+KardexRegistrar movimiento
+TVN-1113
+Terminal de dirección rosca derecha 1 1/4 in Torvanta
+PRINCIPAL · Almacén principal
+34
+2
+32
+0
+$760.0000
+KardexRegistrar movimiento
+KLM-1120
+Barra de dirección eje delantero 74 in Kalmeda
+PRINCIPAL · Almacén principal
+10
+0
+10
+0
+$2,000.0000
+KardexRegistrar movimiento
+BRN-1127
+Silenciador horizontal 11 in entrada 4 in Brintor
+PRINCIPAL · Almacén principal
+21
+0
+21
+0
+$2,700.0000
+KardexRegistrar movimiento
+DNR-1134
+Tubo flexible de escape 5 in x 12 in Duranorte
+PRINCIPAL · Almacén principal
+31
+0
+31
+0
+$665.0000
+KardexRegistrar movimiento
+VCP-1141
+Espejo retrovisor principal lado derecho con calefacción Vectrapes
+PRINCIPAL · Almacén principal
+42
+0
+42
+0
+$1,010.0000
+KardexRegistrar movimiento
+SLK-1148
+Loderas 24 x 36 in con logotipo genérico Solkara
+PRINCIPAL · Almacén principal
+17
+0
+17
+0
+$520.0000
+KardexRegistrar movimiento
+MVT-1155
+Birlo de rueda M22 x 1.5 de 95 mm Marvelt
+PRINCIPAL · Almacén principal
+28
+0
+28
+0
+$62.0000
+KardexRegistrar movimiento
+PSC-1162
+Tuerca de birlo 7/8 in derecha Pesacor
+PRINCIPAL · Almacén principal
+39
+0
+39
+0
+$38.0000
+KardexRegistrar movimiento
+RDX-1001
+Balata para freno de tambor 16.5 x 7 in eje delantero Ruedax
+BODEGA · Bodega trasera
+6
+0
+6
+0
+$885.0000
+KardexRegistrar movimiento
+BRN-1022
+Amortiguador de eje delantero ojo-perno 500 mm Brintor
+BODEGA · Bodega trasera
+9
+0
+9
+0
+$1,070.0000
+KardexRegistrar movimiento
+SLK-1043
+Foco halógeno 1157 24 V doble polo Solkara
+BODEGA · Bodega trasera
+11
+0
+11
+2
+$98.0000
+KardexRegistrar movimiento
+ILV-1064
+Filtro de combustible elemento cartucho 13 L Ilvanto
+BODEGA · Bodega trasera
+10
+0
+10
+5
+$315.0000
+KardexRegistrar movimiento
+FNV-1085
+Cruceta de cardán serie 1710 Fenvik
+BODEGA · Bodega trasera
+8
+0
+8
+0
+$875.0000
+KardexRegistrar movimiento
+RDX-1106
+Tapón de radiador presión 7 psi Ruedax
+BODEGA · Bodega trasera
+6
+0
+6
+0
+$175.0000
+KardexRegistrar movimiento
+BRN-1127
+Silenciador horizontal 11 in entrada 4 in Brintor
+BODEGA · Bodega trasera
+9
+0
+9
+0
+$2,700.0000
+KardexRegistrar movimiento
+SLK-1148
+Loderas 24 x 36 in con logotipo genérico Solkara
+BODEGA · Bodega trasera
+7
+0
+7
+0
+$520.0000
+KardexRegistrar movimiento
+Página 1 de 1 · 32 saldos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos

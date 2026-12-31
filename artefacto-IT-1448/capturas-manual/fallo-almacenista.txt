@@ -1,0 +1,33 @@
+manual inventarios: negativos pendientes
+http://127.0.0.1:42187/
+locator.waitFor: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('app-negativos').locator('[role=row].fila:not(.encabezado)').filter({ hasText: 'Amortiguador de eje delantero ojo-perno 500 mm Brintor' }).first() to be visible
+
+
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+almacenista1
+Inicio
+Existen­cias
+Compras
+Catálogo
+Taller
+Reportes
+Buenos días
+Refaccionaria Sucursal Centro
+Productos por agotarse
+2
+en su punto de reorden
+Lo que pide atención hoy
+2 productos por agotarse
+Revise la sugerencia de compra.
+Ver sugerencia
+Accesos rápidos
+Existencias
+Taller
+Buscar cualquier cosa
+Ctrl+K
+Ctrl K Comandos

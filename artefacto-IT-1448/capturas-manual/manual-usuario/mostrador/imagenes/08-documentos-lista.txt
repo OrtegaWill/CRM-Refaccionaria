@@ -1,0 +1,145 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+cajero2
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Catálogo
+Clientes
+Crédito
+Taller
+Reportes
+Ventas
+Documentos
+Devoluciones
+Más opciones
+Documentos de venta
+Pendientes de cobro
+0
+documentos
+Folio
+Todos
+Confirmados
+Cancelados
+Desde (AAAA-MM-DD)
+Hasta (AAAA-MM-DD)
+Hoy
+Ayer
+Esta semana
+Este mes
+Solo pendientes de cobro
+Ver 50 filas
+FOLIO
+CLIENTE
+VENDEDOR
+TOTAL
+POR COBRAR
+ESTADO
+FECHA
+ACCIONES
+S1V-000017
+Diésel y Suspensiones Ocampo
+Miguel Ángel Torres Vega
+$2,930.00
+$0.00
+Confirmado
+2026-12-31 06:01
+Ver
+S1V-000016
+Ignacio Flores Castillo
+Miguel Ángel Torres Vega
+$2,250.00
+$0.00
+Confirmado
+2026-12-31 06:01
+Ver
+S1V-000015
+Constructora Peñasco Alto S.A. de C.V.
+Miguel Ángel Torres Vega
+$3,165.00
+$0.00
+Confirmado
+2026-12-31 06:01
+Ver
+S1V-000009
+Público en general
+Miguel Ángel Torres Vega
+$4,350.00
+$0.00
+Confirmado
+2026-12-31 06:01
+Ver
+S1V-000008
+Público en general
+Miguel Ángel Torres Vega
+$1,860.00
+$0.00
+Confirmado
+2026-12-31 06:01
+Ver
+S1V-000007
+Público en general
+Miguel Ángel Torres Vega
+$3,845.00
+$0.00
+Confirmado
+2026-12-31 06:01
+Ver
+S1V-000006
+Público en general
+Miguel Ángel Torres Vega
+$210.00
+$0.00
+Confirmado
+2026-12-31 06:01
+Ver
+S1V-000005
+Público en general
+Miguel Ángel Torres Vega
+$280.00
+$0.00
+Confirmado
+2026-12-31 06:01
+Ver
+S1V-000004
+Público en general
+Miguel Ángel Torres Vega
+$2,430.00
+$0.00
+Confirmado
+2026-12-31 06:01
+Ver
+S1V-000003
+Público en general
+Miguel Ángel Torres Vega
+$13,050.00
+$0.00
+Confirmado
+2026-12-31 06:01
+Ver
+S1V-000002
+Público en general
+Miguel Ángel Torres Vega
+$930.00
+$0.00
+Confirmado
+2026-12-31 06:01
+Ver
+S1V-000001
+Público en general
+Miguel Ángel Torres Vega
+$7,690.00
+$0.00
+Confirmado
+2026-12-31 06:01
+Ver
+Página 1 de 1 · 12 documentos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos

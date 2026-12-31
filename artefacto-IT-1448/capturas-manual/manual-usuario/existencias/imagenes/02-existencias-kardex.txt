@@ -1,0 +1,89 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Más opciones
+Existencias
+Con existencia
+32
+productos por almacén
+Por resurtir
+2
+en o bajo el punto de reorden
+Negativos pendientes
+0
+se regularizan con la siguiente entrada
+Valor del inventario
+$495,481.00
+a costo promedio, hoy
+Buscar producto
+Almacén
+PRINCIPAL · Almacén principal
+Solo con existencia
+Ver 50 filas
+CÓDIGO
+PRODUCTO
+ALMACÉN
+EXISTENCIA
+RESERVADO
+DISPONIBLE
+EN TRÁNSITO
+COSTO PROMEDIO
+ACCIONES
+SLK-1043
+Foco halógeno 1157 24 V doble polo Solkara
+PRINCIPAL · Almacén principal
+26
+0
+26
+0
+$98.0000
+KardexRegistrar movimiento
+Página 1 de 1 · 1 saldos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Kardex de Foco halógeno 1157 24 V doble polo Solkara
+
+SLK-1043 · Foco halógeno 1157 24 V doble polo Solkara · PRINCIPAL · Almacén principal
+
+Desde (AAAA-MM-DD)
+Hasta (AAAA-MM-DD)
+Tipo
+Todos
+Más recientes primero
+Aplicar
+Fecha	Tipo	Entrada	Salida	Costo unitario	Existencia	Origen	Usuario
+2026-12-31 06:01	Ajuste de entrada	37		$98.0000	37	inv.manual	Ramiro Elizondo Cantú
+2026-12-31 06:01	Salida venta		2	$98.0000	35	ven.documento_linea	Miguel Ángel Torres Vega
+2026-12-31 06:01	Salida venta		3	$98.0000	32	ven.documento_linea	José Luis Navarro Campos
+2026-12-31 06:01	Salida por traspaso		6	$98.0000	26	inv.traspaso_linea	Benito Ramírez Olguín
+Página 1 de 1 · 4 movimientos
+Primero
+Anterior
+Siguiente
+Último
+Cerrar
