@@ -1,4 +1,4 @@
-Latido: 2026-12-30 22:56 CDMX · estado: TRABAJANDO · hito: 727c c2 verificando; 1424 verificando; 1421 en revisión
+Latido: 2026-12-30 23:09 CDMX · estado: TRABAJANDO · hito: 1421 pasa revisión y se sube; 1424 en revisión; 727c c2 verificando
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2753,3 +2753,6 @@ Pantalla «Adoptar sucursal existente» y solo lectura; biblioteca portal 308/30
 
 ## Reporte 22:56 CDMX
 727c: c1, c2 (commits `344771769`, `2dee6e4e1`, en verificación) y c3 listas en local; falta unir c3, revisar y el único push. 1424: en verificación. 1421: `653d691e7` local, en revisión. Sin PR míos en CI ahora mismo.
+
+## IT-1421 PASA la revisión (23:09 CDMX): se sube ahora
+Las 14 tablas fallan una a una al meter una fecha real; agrego `com_devolucion`, que faltaba. **Aviso, fuera de la ficha:** `core_bitacora.creado_en` tiene 554 filas posteriores al fin del historial de la demo (posible reloj real en `Compartido/Datos/EscritorDeBitacora.cs:61`; causa sin verificar). ¿Ficha?
