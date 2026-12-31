@@ -1,4 +1,4 @@
-Latido: 2026-12-31 04:03 CDMX · estado: TRABAJANDO · hito: 1354 en revisión Sonnet y Opus; 1358 y 1422 en curso; 1420 subiendo
+Latido: 2026-12-31 04:07 CDMX · estado: TRABAJANDO · hito: Q-136 (1354 NO PASA: folios pueden repetirse); 1358 y 1422 en curso; 1420 subiendo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2836,3 +2836,8 @@ Es algo más amplio de lo que reporté: el multipart cortado (`IOException`) tam
 
 ## IT-1354 programada (04:03 CDMX), en revisión Sonnet y Opus
 Verde en local. Decisiones del programador que se revisan: prefijo acotado a 10, código de sucursal en `RFX` literal hasta 4 y compactado si es más largo, y marca `EMG` reservada.
+
+## **Q-136 (04:07 CDMX): IT-1354 NO PASA Opus: dos sucursales pueden emitir el mismo folio** · no se sube
+Con `RFX` solo caben 4 caracteres del código de sucursal; de 5 a 7 (hoy permitidos) se compactan y chocan: `SUC18`/`SUC67`, `SUR05`/`SUR37`, `NORTE13`/`NORTE26`, en todos los tipos de documento. Con códigos de hasta 4 no pasa.
+**Opciones:** (A) ampliar el prefijo a 15, con migraciones de CORE, VEN (4 tablas) y TAL, fuera de la reserva. (B) sin migraciones: el código que no quepa literal con la marca **conserva el formato de hoy, sin marca** (código entero), y nada se compacta. (C) posponer 1354 a después del demo.
+**Recomiendo B** si DEC-350 permite series sin marca; si exige la marca siempre, **C**. ¿Cuál?
