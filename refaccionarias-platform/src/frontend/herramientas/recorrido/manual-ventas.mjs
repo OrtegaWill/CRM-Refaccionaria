@@ -34,8 +34,6 @@ export const TEXTOS = Object.freeze({
   }),
   observacionesDelAnticipo: 'A cuenta del juego de frenos que pidió por encargo',
   observacionesDeLaDevolucion: 'El cliente regresó la pieza sin abrir',
-  // IT-1448: el ajuste que deja en positivo el producto de la captura 05 si otro capítulo lo dejó fuera de rango.
-  observacionesDelAjuste: 'Conteo de la semana en el almacén principal',
   autorizacion: 'Revisado por la gerencia',
   reglas: Object.freeze([
     { tipo: 'producto', nombre: 'Precio especial en birlos M22', porcentaje: 8, producto: 22 },
@@ -52,8 +50,11 @@ export const IMPORTE_DEL_ANTICIPO_NUEVO = '800.00';
 export const DIAS_VENCIDA = 10;
 
 /**
- * Qué producto del plan (`planDeSiembra().productos`, por índice) sirve a cada estado, con su cantidad. El 3 tiene solo 2 piezas
- * en el almacén de venta (sin existencia suficiente); los demás tienen de sobra. Ninguno de los tickets que se capturan usa los
+ * Qué producto del plan (`planDeSiembra().productos`, por índice) sirve a cada estado, con su cantidad. IT-1448: el de la
+ * captura 05 es el 0, con 8 piezas en el almacén de venta, y se piden 10 (sin existencia suficiente, pero en positivo). Era el
+ * 3, con 2 piezas, pero el capítulo de Inventarios lo deja en negativo (su `USO.negativo`) y, en una corrida con los dos, la
+ * captura decía «hay -3»; el 0 no lo vende ni lo ajusta ningún otro capítulo (Catálogo solo lo muestra). Los demás tienen de
+ * sobra. Ninguno de los tickets que se capturan usa los
  * productos de las reglas (22 y 23), para que el descuento que se ve sea solo el que se da a mano.
  */
 export const USO = Object.freeze({
@@ -64,7 +65,7 @@ export const USO = Object.freeze({
     [12, 1],
   ],
   descuento: 6,
-  sinExistencia: [3, 6],
+  sinExistencia: [0, 10],
   cotizacionNueva: [
     [21, 2],
     [15, 1],
@@ -132,21 +133,6 @@ export function diaDeLaSucursal(dias = 0, ahora = new Date()) {
 }
 
 // ——— Comprobación de estados por la API (AC-1298-3) ———
-
-/** IT-1448: la existencia que muestra la captura 05 (positiva y menor que lo pedido). */
-export const EXISTENCIA_DE_LA_CAPTURA_05 = 2;
-
-/**
- * IT-1448: el movimiento manual que deja `existencia` en `objetivo` cuando está fuera de 1..pide−1 (otro capítulo de la misma
- * corrida vendió o ajustó ese producto antes). `null` si ya está en rango.
- */
-export function ajusteDeLaCaptura05(existencia, pide, objetivo = EXISTENCIA_DE_LA_CAPTURA_05) {
-  const e = Number(existencia);
-  if (e > 0 && e < pide) return null;
-  return e < objetivo
-    ? { tipo: 'entrada_ajuste', cantidad: objetivo - e }
-    : { tipo: 'salida_ajuste', cantidad: e - objetivo };
-}
 
 /**
  * Lo que debe estar antes de fotografiar. `l` es lo leído por la API (ver `leerEstados`); devuelve la lista de problemas
@@ -452,31 +438,6 @@ export async function preparar(c, s, { estado, plan = planDeSiembra(), sql = sql
     cotizacionVencida: cotizacionVencida.id,
     anticipo: anticipo.id,
   };
-  // IT-1448: el producto de la captura 05, en positivo y menor que lo pedido (los capítulos que corren antes lo cambian).
-  const saldo = async () =>
-    Number(
-      (
-        (
-          await c.exigir([200], 'GET', `/inv/saldos?almacenId=${ids.almacen}&pagina=1&tamano=100`, {
-            token: t,
-          })
-        ).datos ?? []
-      ).find((x) => x.conceptoId === ids.sinExistencia.id)?.existencia ?? 0,
-    );
-  const ajuste = ajusteDeLaCaptura05(await saldo(), ie);
-  if (ajuste)
-    await c.exigir([201], 'POST', '/inv/movimientos', {
-      token: t,
-      cuerpo: {
-        tipo: ajuste.tipo,
-        conceptoId: ids.sinExistencia.id,
-        almacenId: ids.almacen,
-        cantidad: ajuste.cantidad,
-        ...(ajuste.tipo === 'entrada_ajuste' ? { costoUnitario: plan.productos[ip].costo } : {}),
-        motivoId: motivo('AJU').id,
-        observaciones: TEXTOS.observacionesDelAjuste,
-      },
-    });
   const estados = await leerEstados(c, t, tc, ids);
   const problemas = verificarEstados(estados);
   if (problemas.length)
