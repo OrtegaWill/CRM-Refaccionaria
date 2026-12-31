@@ -477,6 +477,8 @@ Encender `fis.facturar_credito` solo después de SPEC-FIS-003, esta, la de pendi
 13. ~~Agrupar y sustituir el `P`~~ **Decidido (DEC-356 punto 1):** `por_abono` como modo inicial y sin sustitución.
 14. Orden único de bloqueos: toda ruta que cambie una `fis_aplicacion` toma primero `ven_documento` (§5.1).
 
+**Nota DEC-359 (2026-12-30, borrador):** pregunta 30 del cuestionario. Varios abonos de una misma venta en el periodo con formas distintas **no se suman** (DEC-354 (3 bis), «no se programa»): si ese comprobante resulta el de mayor importe, la global (o la parte) queda «pendiente de elegir forma» y el responsable elige una de las formas usadas en esos abonos, con `fis.global.elegir_forma_pago` y bitácora (CP-FIS-522, SPEC-FIS-001 «Enmienda DEC-359»). La suma por clave se programa solo si el contador la acepta.
+
 ## 13. Aprobación
 
 | Aprobador | Fecha | Decisión |
