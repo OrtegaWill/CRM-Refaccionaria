@@ -25,7 +25,7 @@ public sealed partial class CierreTecnicoPruebas
         var entregada = await EntregarAsync(c, quien.Asesor, 1500m);
         Assert.True(entregada.Estado == HttpStatusCode.OK, entregada.Texto);
 
-        var vendedor = await e.UsuarioConLimitesAsync("vendedor", EscenarioVentas.Todos);
+        var vendedor = await e.UsuarioConLimitesAsync("vendedor", [.. EscenarioVentas.Todos, "rep.ventas.consultar"]); // AC-VEN-T10: lee una venta de otro
         var folio = (await e.ObtenerAsync(Orden(x), x.M.Asesor)).Propiedad("folio")!;
         var rutaDocumento = $"/api/v1/ven/documentos/{documento}";
         var historia = new[] { Orden(x), $"{Orden(x)}/bitacora", $"{Orden(x)}/recepcion", $"{Orden(x)}/lineas", $"{Orden(x)}/autorizaciones", $"{Orden(x)}/actividades" };

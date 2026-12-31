@@ -80,6 +80,7 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<TomarLineaBase>();
         servicios.AddScoped<SubirLineaBase>();
         servicios.AddScoped<AbandonarLineaBase>();
+        servicios.AddSingleton<IntentosDeConciliacion>(); // Último intento de cada día, en memoria (IT-1351).
         servicios.AddScoped<ConciliarDelDia>();
         servicios.AddScoped<LineaBaseEnElCentral>();
         servicios.AddScoped<RecibirConciliacion>();

@@ -12,7 +12,7 @@ namespace Plataforma.Ventas.Aplicacion;
 public sealed record ElementoDeDocumento(
     Guid Id, string Folio, string Estado, PersonaNombrada Cliente, PersonaNombrada Vendedor, decimal Total, decimal SaldoPorPagar, bool ACredito, DateTimeOffset CreadoEn, UnidadDelDocumento? Unidad = null);
 
-/// <summary>Filtros de <c>GET /ven/documentos</c>. <c>Desde</c> y <c>Hasta</c> son instantes; <c>DiaDesde</c> y <c>DiaHasta</c>, días completos en la zona de la sucursal; todos incluidos. <see cref="SoloDe"/> limita a los documentos de un vendedor (quien no tiene <c>rep.ventas.consultar</c> ve los suyos, salvo por folio exacto; duda T10).</summary>
+/// <summary>Filtros de <c>GET /ven/documentos</c>. <c>Desde</c> y <c>Hasta</c> son instantes; <c>DiaDesde</c> y <c>DiaHasta</c>, días completos en la zona de la sucursal; todos incluidos. <see cref="SoloDe"/> limita a los documentos de un vendedor (quien no tiene <c>rep.ventas.consultar</c> ve los suyos, salvo por folio exacto; DEC-351).</summary>
 public sealed record FiltroDeDocumentos(
     string? Folio, Guid? ClienteId, string? Estado, DateTimeOffset? Desde, DateTimeOffset? Hasta, bool? PendienteDeCobro, bool? ACredito, bool Ascendente, Guid? SoloDe,
     DateOnly? DiaDesde = null, DateOnly? DiaHasta = null, Guid? UnidadId = null);
