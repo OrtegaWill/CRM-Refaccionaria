@@ -1,0 +1,56 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Catálogo
+Conceptos
+Partes por vehículo
+Listas de precios
+Importación
+Más opciones
+Importación
+
+Elija el archivo de la plantilla y simule la carga: no se cambia nada hasta que aplique. Con más de 5000 filas la importación se procesa en segundo plano.
+
+Plantilla
+Descargar plantilla
+
+La importación solo acepta archivos .csv. Si trabaja en Excel: abra la plantilla, llene las filas y elija Archivo, Guardar como, «CSV UTF-8 (delimitado por comas)». No la guarde como libro de Excel (.xlsx).
+
+Columna	Qué lleva
+codigo	Código interno del concepto. Obligatorio; no se repite en el archivo.
+nombre	Nombre. Obligatorio en un concepto nuevo.
+tipo	«producto» o «servicio». Obligatorio en un concepto nuevo; no cambia después.
+unidad	Clave de la unidad de medida, tal como está en Clasificaciones. Obligatoria en un concepto nuevo.
+categoria	Clave de la categoría. Opcional.
+marca	Clave de la marca. Opcional.
+descripcion	Texto libre. Opcional.
+costo_referencia	Costo, con cuatro decimales como máximo. Solo si tiene el permiso de consultar costos.
+codigo_barras	Código de barras. Opcional.
+lista	Clave de la lista de precios. Va junto con «precio».
+precio	Precio en esa lista. Solo si tiene el permiso de administrar precios.
+impuesto	Claves de impuestos de la empresa separadas por «|» (sin tasas). Con claves, reemplazan los impuestos del concepto; «-» lo deja sin impuestos; vacía: un concepto nuevo recibe el impuesto por omisión de la empresa y uno existente no cambia.
+Si un concepto nuevo trae la celda impuesto vacía o el archivo no trae esa columna, recibe el impuesto por omisión de la empresa (parámetro cat.importacion.impuestos_por_omision, en Administración › Parámetros). Sin impuesto por omisión y con la columna presente, la fila del concepto nuevo marca error: escriba las claves o «-».
+Archivo de la plantilla (.csv)
+Simular
+Aplicar
+Importaciones anteriores
+
+Todavía no hay importaciones.
+
+Ctrl K Comandos

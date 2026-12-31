@@ -1,0 +1,56 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+cajero2
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Catálogo
+Clientes
+Crédito
+Taller
+Reportes
+Ventas
+Documentos
+Devoluciones
+Anticipos
+Más opciones
+Anticipos
+Folio
+ Solo con saldo
+Recibir anticipo
+Ver 50 filas
+FOLIO
+CLIENTE
+IMPORTE
+SALDO
+ESTADO
+RECIBIDO
+ACCIONES
+S1B-000001
+Elena Pérez Chávez
+$1,500.00
+$1,100.00
+Vigente
+2026-12-31 03:58
+Ver
+Página 1 de 1 · 1 anticipos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Recibir anticipo
+
+Cliente: Transportes Refrigerados del Bajío Norte S.A. de C.V.
+
+Elegir cliente
+Importe del anticipo
+Observaciones
+Folio de la orden de taller (opcional)
+Buscar orden
+Cancelar
+Continuar al cobro

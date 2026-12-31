@@ -1,0 +1,59 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Catálogo
+Conceptos
+Partes por vehículo
+Listas de precios
+Importación
+Precios de sucursal
+Más opciones
+Precios de sucursal
+Nuevo precio de sucursal
+Historial
+Fuera de política
+Lista de precios
+Buscar concepto
+Concepto
+Todos los conceptos
+Ver 50 filas
+CÓDIGO
+PRODUCTO
+IMPORTE
+IMPUESTO
+DESDE
+HASTA
+ESTADO
+MOTIVO
+CAPTURÓ
+ACCIONES
+RDX-1001
+Balata para freno de tambor 16.5 x 7 in eje delantero Ruedax
+$1,122.00
+Incluido
+2026-12-31 03:58
+Vigente
+Precio para flotillas de la zona
+Ramiro Elizondo Cantú
+Página 1 de 1 · 1 precios
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos

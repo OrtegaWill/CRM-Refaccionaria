@@ -1,0 +1,110 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Catálogo
+Conceptos
+Partes por vehículo
+Listas de precios
+Importación
+Más opciones
+Partes por vehículo
+Vehículo
+Tipo de parte
+Frenos
+Partes
+
+Vehículo: Travesa Cordillera 5 2021 · motor Diésel 13 L 450 hp
+
+Ver 50 filas
+CÓDIGO
+PRODUCTO
+OPCIÓN
+COMPATIBILIDAD
+DISPONIBLE
+ACCIÓN
+RDX-1001
+Balata para freno de tambor 16.5 x 7 in eje delantero Ruedax · Ruedax
+Original
+Aplica
+Delantera · Ambos
+Disponible: 14
+Disponible para vender
+Ficha
+Agregar a la cotización
+TVN-1171
+Balata para freno de tambor 16.5 x 7 in eje delantero Torvanta · Torvanta
+Original
+Verificar
+Delantera · Ambos
+Disponible: 4
+Disponible para vender
+Ficha
+Agregar a la cotización
+Página 1 de 1 · 2 partes
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Ficha de la parte
+
+RDX-1001 · Balata para freno de tambor 16.5 x 7 in eje delantero Ruedax · Ruedax
+
+Compatibilidad con el vehículo
+
+Vehículo evaluado: Travesa Cordillera 5 2021 · motor Diésel 13 L 450 hp
+
+AplicaAplicación revisada para este vehículo.
+
+Delantera · Ambos
+
+Disponible y precio
+
+Disponible: 14
+
+Se puede vender
+
+Agregar a la cotización
+Partes de referencia
+Número	Descripción	Tipo de parte	Opción
+RX-4707-D	Balata de tambor 16.5 x 7 eje delantero	Balatas	Original
+TB-2210	Balata de tambor 16.5 x 7 eje delantero	Balatas	Equivalente
+Números alternos
+BT-16570-D
+RX4707D-HD
+Alternativas y sustitutos
+Pieza	Relación	Opción	Disponible	Acciones
+TVN-1171 · Balata para freno de tambor 16.5 x 7 in eje delantero Torvanta	Equivalente	Original	Disponible: 4	
+Ficha
+Agregar a la cotización
+Aplicaciones
+Vehículo	Posición	Lado	Nota	Estado
+Halcora Altamar 12 2020 · motor Diésel 11 L 380 hp	Delantera	Ambos	Con eje delantero de 12 000 lb	
+Verificar: sin revisar
+Travesa Cordillera 5 2019 · motor Diésel 13 L 410 hp	Delantera	Ambos		
+Verificar: sin revisar
+Travesa Cordillera 5 2021 · motor Diésel 13 L 450 hp	Delantera	Ambos	Revisada contra el catálogo del proveedor	
+Revisada
+Travesa Cordillera 5 2021 · motor Diésel 13 L 450 hp	Delantera	Ambos		
+Verificar: sin revisar
+Página 1 de 1 · 4 aplicaciones
+Primero
+Anterior
+Siguiente
+Último

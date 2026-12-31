@@ -1,0 +1,57 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Catálogo
+Conceptos
+Partes por vehículo
+Listas de precios
+Importación
+Política por sucursal
+Más opciones
+Política por sucursal
+Nueva política
+Lista de precios
+Ver 50 filas
+LISTA
+CATEGORÍA
+MÍNIMO
+MÁXIMO
+DESDE
+ESTADO
+ACCIONES
+Precio de mostrador
+Frenos
+-5 %
+5 %
+2026-12-31 03:58
+Activa
+Editar
+Precio de mayoreo y flotillas
+Toda la lista
+-10 %
+8 %
+2026-12-31 03:58
+Activa
+Editar
+Página 1 de 1 · 2 políticas
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos

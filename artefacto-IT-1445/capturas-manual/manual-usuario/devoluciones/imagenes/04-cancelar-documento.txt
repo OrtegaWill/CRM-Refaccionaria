@@ -1,0 +1,87 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+cajero2
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Catálogo
+Clientes
+Crédito
+Taller
+Reportes
+Ventas
+Documentos
+Devoluciones
+Más opciones
+Documentos de venta
+Pendientes de cobro
+0
+documentos
+Folio
+Todos
+Confirmados
+Cancelados
+Desde (AAAA-MM-DD)
+Hasta (AAAA-MM-DD)
+Hoy
+Ayer
+Esta semana
+Este mes
+Solo pendientes de cobro
+Ver 50 filas
+FOLIO
+CLIENTE
+VENDEDOR
+TOTAL
+POR COBRAR
+ESTADO
+FECHA
+ACCIONES
+S1V-000016
+Ignacio Flores Castillo
+Miguel Ángel Torres Vega
+$2,250.00
+$0.00
+Confirmado
+2026-12-31 03:58
+Ver
+Página 1 de 1 · 1 documentos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Documento S1V-000016
+
+Confirmado
+
+Folio
+S1V-000016
+Cliente
+Ignacio Flores Castillo
+Vendedor
+Miguel Ángel Torres Vega
+Fecha
+2026-12-31 03:58
+LÍNEAS DEL DOCUMENTO
+PRODUCTO	CANTIDAD	DESCUENTO	IMPORTE
+TRZ-1092 Yugo de cardán serie 1810 deslizable Trazmont	1 PZA		$2,250.00
+Subtotal
+$1,939.66
+Impuestos
+$310.34
+Total
+$2,250.00
+
+Se cancela toda la venta S1V-000016 por $2,250.00. Las piezas regresan al inventario y el dinero cobrado se devuelve en la misma forma de pago.
+
+Reembolso en caja
+Efectivo: $2,250.00
+Motivo de la cancelación
+Error de captura en la venta
+Observaciones (opcional)
+Cancelar la venta
