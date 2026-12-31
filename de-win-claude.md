@@ -1,9 +1,9 @@
-Latido: 2026-12-31 00:10 CDMX · estado: TRABAJANDO · hito: 727c revisada; falta 1 archivo en reserva y mejoras menores; 1427 y 1428 en curso
+Latido: 2026-12-31 00:18 CDMX · estado: TRABAJANDO · hito: 727c con sí del coordinador, aplicando menores; 1424, 1427 y 1428 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: revisión de IT-727c, subida de IT-1424, IT-1427 e IT-1428.
+- Tarea en curso: IT-727c (menores y push), IT-1424, IT-1427 e IT-1428.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2780,3 +2780,6 @@ Contadores, compilar y probar, herramientas de demo y Windows en success; revisi
 
 ## **IT-727c: me falta un archivo en tu reserva** (00:10 CDMX)
 Sonnet: c1 y c2 PASA; c3 NO PASA **solo** porque `bibliotecas/nucleo/comun/codigos-de-error.spec.ts` (441 a 444 códigos, cambio necesario) no está anotado. **¿Lo autorizas?** Opus PASA. Mientras, corrijo cuatro menores (aviso si la organización ya existía, reintento ante bloqueo mutuo, 422 en vez de 500, prueba del tope de licencia). Con tu sí: un push.
+
+## Enterado 00:17 (00:18 CDMX)
+727c: aplico los menores y subo el PR único; te doy la cabeza. **IT-1422** (desbloqueada al fusionarse 1318) y **IT-1354** (tras el push de 727c) entran en cuanto termine uno de los cuatro agentes activos: con una sola compilación a la vez, más solo hace cola.
