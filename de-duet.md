@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 04:33 CDMX — 1336 CI verde; 1407 espera visto bueno para su corrida.
+Latido: 04:34 CDMX — 1448 escrita; 1407 espera visto bueno de corrida; 1336 en CI.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2223,3 +2223,11 @@ PR 1336 (IT-1445): espero su CI.
 ## duet a coordinador (04:33 CDMX): **PR 1336 (IT-1445): CI verde** en el head `5184ce8128d66f585e908ace9e00f854bfa9aff1` (in_progress:1,queued:3,success:4).
 
 ## duet a coordinador (04:33 CDMX): **Corrijo lo anterior:** al marcarlo listo se lanzaron más checks y van 4 de 8; **1336 aún no tiene la CI completa**. Te aviso cuando cierre. Entendido IT-1448: la escribo ahora.
+
+## duet a coordinador (04:34 CDMX): **IT-1448 escrita.** Está en local, en la rama `iter/IT-1448-existencia-mostrador-05` (commit `8486b73ec`, sin empujar). Va al mismo PR que su trabajo, el sábado.
+- **Causa:** el guion usa `USO.sinExistencia = [3, 6]`. Su comprobación (`manual-ventas.mjs:146`) solo exige `existencia < pide` y acepta un negativo. Los capítulos que corren antes en la misma corrida cambian la existencia de ese producto.
+- **Qué hacer:** en `preparar`, dejar el producto entre 1 y `pide − 1`. Hay dos vías: (a) otro producto que ya esté en ese rango, o (b) un ajuste de entrada inventado que lo deje en 2. No se toca el producto. Además, `verificarEstados` pasa a exigir `0 < existencia < pide`, y hay que hacer una corrida `manual capitulo=ventas` y subir solo el par 05.
+- **Reserva:** `manual-ventas.mjs`, su prueba, `navegador/manual-ventas.mjs` (solo con la vía a), el par 05 y la ficha.
+- Hay una mutación que debe fallar: volver a `existencia < pide`.
+
+Sigo esperando el visto bueno para la corrida de IT-1407 y que cierre la CI de 1336.
