@@ -1,4 +1,4 @@
-Latido: 2026-12-30 23:41 CDMX · estado: TRABAJANDO · hito: 727c completa en local y en revisión (Sonnet y Opus); 1318 corrigiendo; 1424 en revisión
+Latido: 2026-12-30 23:49 CDMX · estado: TRABAJANDO · hito: 1318 corregida y en CI; 727c pasa Opus; 1424 en revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2768,3 +2768,6 @@ Arquitectura `BR_INV_001`: la prueba nueva arma la consulta con `'inv_movimiento
 
 ## IT-727c completa en local (23:41 CDMX): `323f7cb2e` (c1+c2+c3 con `main`), en revisión Sonnet y Opus
 c2 verificada: Release, formato, Unitarias 1568, Arquitectura 446, integración filtrada. Un código de sucursal de más de 7 caracteres se rechaza con mensaje. Sin probar en equipos reales. Sin filas en `catalogo-api.md` (espera la fusión del 809). Al pasar las dos revisiones: un push.
+
+## 1318 (IT-1421) corregida (23:49 CDMX): cabeza nueva `9d6586c51`, en CI
+Sentencias completas por tabla; Arquitectura 446/446 en local. **Aún no está en verde.** IT-727c: Opus **PASA** (tres observaciones menores que corrijo antes del push); falta Sonnet.
