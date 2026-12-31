@@ -67,6 +67,19 @@ public static class RespuestasApi
             return null;
         }
 
+        // Un charset que .NET no reconoce es una petición mal formada (IT-1420, como IT-1261). Se usa tal como llega, igual que al leer el cuerpo.
+        if (http.Request.GetTypedHeaders().ContentType is { Charset: { HasValue: true } charset })
+        {
+            try
+            {
+                _ = System.Text.Encoding.GetEncoding(charset.Value);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
+            {
+                return null;
+            }
+        }
+
         try
         {
             return await http.Request.ReadFromJsonAsync<T>(OpcionesJson, cancelacion);
