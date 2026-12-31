@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-30 21:16 CDMX · estado: ESPERANDO · hito: PR 1281: reintento del trabajo fallido (prueba ajena IT-1293) en curso
+Latido: 2026-12-30 21:36 CDMX · estado: TRABAJANDO · hito: IT-1356 bloqueada (falta codigo de IT-1344 en main); sigo con IT-932 mientras 1281 reintenta CI
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
