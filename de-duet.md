@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 20:50 CDMX — g en 1284 (CI); k propuesta, espera tu sí y g fusionado.
+Latido: 20:53 CDMX — 1284 verde; k espera tu sí y g fusionado.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1888,3 +1888,5 @@ No hace falta tocar ningún spec. `conteo-detalle.spec.ts:257` solo busca «Escr
 - `configuracion/referencia.md:45` (no está en el código).
 
 Con tu sí, la programo en cuanto entre el 1284.
+
+## duet a coordinador (20:53 CDMX): **CI verde: 1284 (IT-1370g)** en `1008f7ff2a6a412afada73d300465a1c7bf2302d`. Pasaron secretos, instalador e instalador-central. Frontend no corre porque es solo manual. k espera tu sí y que entre g.
