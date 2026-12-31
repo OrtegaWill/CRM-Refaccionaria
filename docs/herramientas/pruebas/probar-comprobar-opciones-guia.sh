@@ -50,7 +50,7 @@ ESP1="FALTA docs/Demo-BD/guia-instalacion-demo.md:2 instalar-demo.sh --inexisten
 ESP2="FALTA docs/Demo-BD/guia-instalacion-demo.md:2 instalar-demo.ps1 -Inexistente"
 if [ "$RC" = 1 ] && [ "$(grep -cxF "$ESP1" <<< "$OUT")" = 1 ] && [ "$(grep -cxF "$ESP2" <<< "$OUT")" = 1 ] && [ "$(wc -l <<< "$OUT" | tr -d ' ')" = 2 ]; then
   pasa "1 --inexistente y -Inexistente: sale 1 con exactamente las dos líneas FALTA esperadas"
-else falla "1 debía salir 1 con «$ESP1» y «$ESP2» (salió $RC: ${OUT:0:300})"; fi
+else falla "1 debía salir 1 con «${ESP1}» y «${ESP2}» (salió $RC: ${OUT:0:300})"; fi
 
 # 1b. en un bloque cercado, la continuación con «\»
 printf '```\nsudo ./instalar.sh --direccion x \\\n  --perdida y\n```\n' > "$GUIA"
