@@ -150,15 +150,29 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
     {
         Assert.Equal("2026-09-24", (await Texto("SELECT DATE_FORMAT(MIN(fecha_local), '%Y-%m-%d') FROM ven_documento")));
         Assert.Equal("2026-09-30", (await Texto("SELECT DATE_FORMAT(MAX(fecha_local), '%Y-%m-%d') FROM ven_documento")));
-        foreach (var sentencia in new[]
+        // Fecha real = posterior al fin del historial. Cada tabla debe tener filas: así el «cero» no pasa por estar vacía.
+        // Sentencias completas, sin armar el nombre: la regla de BR-INV-001 (Arquitectura) lee los textos del código.
+        foreach (var (filas, conFechaReal) in new[]
         {
-            "SELECT COUNT(*) FROM ven_documento WHERE creado_en >= '2026-10-02'",
-            "SELECT COUNT(*) FROM pos_pago WHERE creado_en >= '2026-10-02'",
-            "SELECT COUNT(*) FROM pos_turno WHERE creado_en >= '2026-10-02'",
-            "SELECT COUNT(*) FROM inv_movimiento WHERE creado_en >= '2026-10-02'",
+            ("SELECT COUNT(*) FROM ven_documento", "SELECT COUNT(*) FROM ven_documento WHERE creado_en >= '2026-10-02'"),
+            ("SELECT COUNT(*) FROM pos_pago", "SELECT COUNT(*) FROM pos_pago WHERE creado_en >= '2026-10-02'"),
+            ("SELECT COUNT(*) FROM pos_turno", "SELECT COUNT(*) FROM pos_turno WHERE creado_en >= '2026-10-02'"),
+            ("SELECT COUNT(*) FROM inv_movimiento", "SELECT COUNT(*) FROM inv_movimiento WHERE creado_en >= '2026-10-02'"),
+            ("SELECT COUNT(*) FROM inv_ajuste", "SELECT COUNT(*) FROM inv_ajuste WHERE creado_en >= '2026-10-02'"),
+            ("SELECT COUNT(*) FROM com_compra", "SELECT COUNT(*) FROM com_compra WHERE creado_en >= '2026-10-02'"),
+            ("SELECT COUNT(*) FROM com_recepcion", "SELECT COUNT(*) FROM com_recepcion WHERE creado_en >= '2026-10-02'"),
+            ("SELECT COUNT(*) FROM com_devolucion", "SELECT COUNT(*) FROM com_devolucion WHERE creado_en >= '2026-10-02'"),
+            ("SELECT COUNT(*) FROM ven_devolucion", "SELECT COUNT(*) FROM ven_devolucion WHERE creado_en >= '2026-10-02'"),
+            ("SELECT COUNT(*) FROM ven_cancelacion", "SELECT COUNT(*) FROM ven_cancelacion WHERE creado_en >= '2026-10-02'"),
+            ("SELECT COUNT(*) FROM ven_cotizacion", "SELECT COUNT(*) FROM ven_cotizacion WHERE creado_en >= '2026-10-02'"),
+            ("SELECT COUNT(*) FROM tal_orden", "SELECT COUNT(*) FROM tal_orden WHERE creado_en >= '2026-10-02'"),
+            ("SELECT COUNT(*) FROM crm_tarea", "SELECT COUNT(*) FROM crm_tarea WHERE creado_en >= '2026-10-02'"),
+            ("SELECT COUNT(*) FROM crm_interaccion", "SELECT COUNT(*) FROM crm_interaccion WHERE creado_en >= '2026-10-02'"),
+            ("SELECT COUNT(*) FROM crm_oportunidad", "SELECT COUNT(*) FROM crm_oportunidad WHERE creado_en >= '2026-10-02'"),
         })
         {
-            Assert.Equal(0, await h.MySql.EscalarAsync(h.BaseA, sentencia));
+            Assert.True(await h.MySql.EscalarAsync(h.BaseA, filas) > 0, $"sin filas: {filas}");
+            Assert.Equal((conFechaReal, 0L), (conFechaReal, await h.MySql.EscalarAsync(h.BaseA, conFechaReal)));
         }
     }
 
