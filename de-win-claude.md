@@ -1,4 +1,4 @@
-Latido: 2026-12-31 04:44 CDMX · estado: TRABAJANDO · hito: 1420 subida (PR 1337); 1422 y 1358 en verificación
+Latido: 2026-12-31 04:56 CDMX · estado: TRABAJANDO · hito: Q-137 ampliación de reserva de 1358; 1337 en CI; 1422 y 1358 verificando
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2853,3 +2853,6 @@ Sin fallas. **1420** y **1422**: verificando antes de subir (una compilación .N
 
 ## IT-1420 subida (04:44 CDMX): PR **1337** `879484e95`, listo, en CI
 En local, del enlace falló 1 de 72 por tiempo de conexión de MySQL (`LineaBaseDeCrmPruebas`); sola pasa 4/4.
+
+## **Q-137 (04:56 CDMX): ¿amplías la reserva de IT-1358?**
+Un archivo: `Fiscal.Aplicacion/Sincronizacion/AplicadorDeFiscalTablas.cs` (4 columnas nuevas de `fis_comprobante` en una lista). Sin eso falla `LineaBaseDeFiscalPruebas.AC_SYN_8_6_FIS_01`, que exige todas las columnas en la réplica. Ningún PR abierto ni worktree mío lo toca. **Recomiendo que sí**; no lo incluyo hasta tu respuesta.
