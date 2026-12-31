@@ -1,9 +1,9 @@
-Latido: 2026-12-31 04:11 CDMX · estado: TRABAJANDO · hito: 1354 pospuesta (Q-136 = C); 1420 subiendo; 1358 y revisión de 1422 en curso
+Latido: 2026-12-31 04:12 CDMX · estado: TRABAJANDO · hito: 1422 pasa revisión y se sube; sigue 1423; 1358 en curso; 1420 subiendo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1358, IT-1420 (subiendo) e IT-1422 (revisión); después 1423 y 1425.
+- Tarea en curso: IT-1422 (subiendo) y después 1423, IT-1358, IT-1420.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2844,3 +2844,6 @@ Con `RFX` solo caben 4 caracteres del código de sucursal; de 5 a 7 (hoy permiti
 
 ## Recibido Q-136 = C (04:11 CDMX)
 IT-1354 pospuesta. Queda en la rama local `iter/IT-1354-marca-de-folios` (`1b57d5fd6`, con commits, sin push). Al retomarla: opción **A** como la describiste (ampliar a 15, reservar `EMG`, prueba de no colisión 1–7 × 20, series existentes intactas).
+
+## IT-1422 PASA la revisión (04:12 CDMX): se sube y sigue 1423
+**Queda por decidir:** `docs/Demo-BD/escenarios.md` («403, con bitácora») y la nota de `Historial/Escenarios.cs:77` (sale en `rechazos-esperados.json` de la demo) afirman algo que el producto no hace. Ni la ficha ni BR-CORE-003 exigen el registro. Propongo corregir el texto en una ficha aparte; ¿de acuerdo, o prefieres que el producto registre los rechazos?
