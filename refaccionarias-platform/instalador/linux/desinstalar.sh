@@ -21,7 +21,7 @@ if [ "$BORRAR" = 1 ] && [ -e "$CARPETA" ] && [ ! -f "$CARPETA/configuracion/para
   exit 2
 fi
 
-for u in "$SERVICIO-respaldo.timer" "$SERVICIO-respaldo.service" "$SERVICIO-renovar-certificado.timer" "$SERVICIO-renovar-certificado.service" "$SERVICIO.service" "$SERVICIO-mysql.service"; do
+for u in "$SERVICIO-respaldo.timer" "$SERVICIO-respaldo.service" "$SERVICIO-renovar-certificado.timer" "$SERVICIO-renovar-certificado.service" "$SERVICIO-certificado-publico.timer" "$SERVICIO-certificado-publico.service" "$SERVICIO-emisor.service" "$SERVICIO.service" "$SERVICIO-mysql.service"; do
   systemctl disable --now "$u" 2> /dev/null || true
   rm -f "/etc/systemd/system/$u"
 done
@@ -41,10 +41,19 @@ puerto_en_uso() {  # puerto: 0 lo usa otra instalación del equipo (aunque esté
   [ -n "$escucha" ]
 }
 cerrar_puertos() {
-  local registro="$CARPETA/configuracion/cortafuegos.abierto" gestor puerto servicio zona reglas uso cerrados=0 pendientes=0
+  local registro="$CARPETA/configuracion/cortafuegos.abierto" gestor puerto servicio zona z reglas uso cerrados=0 pendientes=0
   if [ -f "$registro" ]; then
     while read -r gestor puerto servicio zona <&3; do
       [[ "$puerto" =~ ^[0-9]+$ ]] && [ "$servicio" = "$SERVICIO" ] || { pendientes=1; continue; }
+      if [ "$gestor" = ufwdesde ]; then   # IT-1268: regla "ufw allow from <rango> to any port <puerto>"; el rango va en el campo de la zona
+        reglas="$(ufw show added 2> /dev/null || true)"
+        z="${zona%/32}"; z="${z%/128}"   # ufw muestra una IP sola sin /32 ni /128
+        if [ -n "$zona" ] && grep -qxF "ufw allow from $z to any port $puerto proto tcp comment '$SERVICIO'" <<< "$reglas" \
+           && ufw delete allow from "$zona" to any port "$puerto" proto tcp > /dev/null; then
+          echo "ufw: $zona ya no puede llegar al puerto $puerto."; cerrados=1; sed -i "\#^ufwdesde $puerto $servicio $zona\$#d" "$registro"
+        else pendientes=1; fi
+        continue
+      fi
       uso=0; puerto_en_uso "$puerto" || uso=$?
       if [ "$uso" = 0 ]; then
         echo "El puerto $puerto sigue en uso en este equipo (otra instalación u otro programa): no se cierra."; continue
@@ -105,7 +114,7 @@ quitar_linea_hosts || echo "AVISO: no se pudo quitar de $HOSTS la línea «# pla
 
 if [ "$BORRAR" = 1 ]; then
   rm -rf "$CARPETA"
-  userdel "$SERVICIO" 2> /dev/null || true; userdel "$SERVICIO-db" 2> /dev/null || true
+  userdel "$SERVICIO" 2> /dev/null || true; userdel "$SERVICIO-emisor" 2> /dev/null || true; userdel "$SERVICIO-db" 2> /dev/null || true
   echo "Se borró todo: $CARPETA."
 else
   # IT-155: con una actualización cortada, los archivos (también "previa", VERSION y HUELLA) son lo que la recuperación necesita: no se borra ninguno.

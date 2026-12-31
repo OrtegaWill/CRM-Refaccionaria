@@ -46,6 +46,36 @@ def listo(suite=200, inicio=14):
     return [check(n, "skipped", suite, inicio) for n in omitidos] + [check(WINDOWS, "success", suite, inicio)]
 
 
+FILTRO = "Filtro: ¿el PR toca el instalador?"
+INST_LINUX = ["Linux: instalar, reinstalar, actualizar, respaldar (MySQL instalar)",
+              "Linux: instalar, reinstalar, actualizar, respaldar (MySQL instalar, Ubuntu 24.04)",
+              "Linux: instalar, reinstalar, actualizar, respaldar (MySQL existente)",
+              "Linux: instalar, reinstalar, actualizar, respaldar (MySQL existente, Ubuntu 24.04)"]
+INST_WIN = ["Windows: instalar, reinstalar, actualizar (powershell)", "Windows: instalar, reinstalar, actualizar (pwsh)"]
+INST_MATRIZ = "Windows: instalar, reinstalar, actualizar (${{ matrix.shell }})"
+DEMO_LINUX = ["Linux: instalación DEMO de punta a punta"]
+DEMO_WIN = ["Windows: instalación DEMO de punta a punta (powershell)", "Windows: instalación DEMO de punta a punta (pwsh)"]
+DEMO_MATRIZ = "Windows: instalación DEMO de punta a punta (${{ matrix.shell }})"
+
+
+def flujo_borrador(linux, win, suite, inicio=10, **estado):
+    """Borrador de un flujo del instalador: su filtro y sus Linux en verde (salvo `estado[nombre]`), Windows omitido (DEC-109)."""
+    return ([check(FILTRO, "success", suite, inicio)] + [check(n, estado.get(n, "success"), suite, inicio) for n in linux]
+            + [check(n, "skipped", suite, inicio) for n in win])
+
+
+def flujo_listo(linux, win, matriz, suite, inicio=14, windows=None, cancelado=False):
+    """Corrida de «listo»: Linux omitidos y Windows en verde (o los que se den); `cancelado` = la matriz de Windows sin expandir, cancelada."""
+    comp = [check(FILTRO, "success", suite, inicio)] + [check(n, "skipped", suite, inicio) for n in linux]
+    if cancelado:
+        return comp + [check(matriz, "cancelled", suite, inicio)]
+    return comp + [check(n, "success", suite, inicio) for n in (win if windows is None else windows)]
+
+
+def completo(linux, win, matriz, s=600):
+    return flujo_borrador(linux, win, s) + flujo_listo(linux, win, matriz, s + 100)
+
+
 SEC_OK = [check(SECRETOS, "success", 900, 9)]
 TODO_CANCELADO = dict(elegir="cancelled", compilar="cancelled", probar="cancelled", contadores="cancelled",
                       grupo="cancelled", demo="cancelled")
@@ -79,6 +109,44 @@ CASOS = [
      [check(SECRETOS, "cancelled", 900, 9)] + borrador() + listo(), None),
     (19, "matriz sin expandir cancelada y repetida en verde", True,
      SEC_OK + [check(MATRIZ, "cancelled", 100, 10)] + borrador(suite=300, inicio=12) + listo(), None),
+    # IT-1356: el instalador y la demo exigen, por nombre exacto, sus Linux y sus dos Windows en verde (también con el PR en borrador).
+    (20, "instalador: borrador verde, sin listo", False, SEC_OK + flujo_borrador(INST_LINUX, INST_WIN, 600), None),
+    (21, "demo: borrador verde, sin listo", False, SEC_OK + flujo_borrador(DEMO_LINUX, DEMO_WIN, 600), None),
+    (22, "instalador: listo cancelado antes de expandir Windows", False,
+     SEC_OK + flujo_borrador(INST_LINUX, INST_WIN, 600) + flujo_listo(INST_LINUX, INST_WIN, INST_MATRIZ, 700, cancelado=True), None),
+    (23, "demo: listo cancelado antes de expandir Windows", False,
+     SEC_OK + flujo_borrador(DEMO_LINUX, DEMO_WIN, 600) + flujo_listo(DEMO_LINUX, DEMO_WIN, DEMO_MATRIZ, 700, cancelado=True), None),
+    (24, "instalador: falta (powershell)", False,
+     SEC_OK + flujo_borrador(INST_LINUX, INST_WIN, 600) + flujo_listo(INST_LINUX, INST_WIN, INST_MATRIZ, 700, windows=INST_WIN[1:]), None),
+    (25, "instalador: falta (pwsh)", False,
+     SEC_OK + flujo_borrador(INST_LINUX, INST_WIN, 600) + flujo_listo(INST_LINUX, INST_WIN, INST_MATRIZ, 700, windows=INST_WIN[:1]), None),
+    (26, "demo: falta un intérprete", False,
+     SEC_OK + flujo_borrador(DEMO_LINUX, DEMO_WIN, 600) + flujo_listo(DEMO_LINUX, DEMO_WIN, DEMO_MATRIZ, 700, windows=DEMO_WIN[:1]), None),
+    (27, "instalador: Linux verde solo en una corrida cancelada; listo con Windows verde", False,
+     SEC_OK + flujo_borrador(INST_LINUX, INST_WIN, 600) + [check(INST_MATRIZ, "cancelled", 600, 11)]
+     + flujo_listo(INST_LINUX, INST_WIN, INST_MATRIZ, 700), None),
+    (28, "demo: Linux verde solo en una corrida cancelada; listo con Windows verde", False,
+     SEC_OK + flujo_borrador(DEMO_LINUX, DEMO_WIN, 600) + [check(DEMO_MATRIZ, "cancelled", 600, 11)]
+     + flujo_listo(DEMO_LINUX, DEMO_WIN, DEMO_MATRIZ, 700), None),
+    (29, "instalador: listo cancelado y repetido en verde", True,
+     SEC_OK + flujo_borrador(INST_LINUX, INST_WIN, 600) + flujo_listo(INST_LINUX, INST_WIN, INST_MATRIZ, 700, cancelado=True)
+     + flujo_listo(INST_LINUX, INST_WIN, INST_MATRIZ, 800, inicio=16), None),
+    (30, "DEC-321: borrador y listo con todo omitido salvo el filtro", True,
+     SEC_OK + [check(FILTRO, "success", 600, 10)] + [check(n, "skipped", 600, 10) for n in INST_LINUX + INST_WIN]
+     + [check(n, "skipped", 700, 14) for n in INST_LINUX + INST_WIN], None),
+    (31, "instalador: borrador verde; listo con los dos Windows verdes y la corrida cancelada (matriz Linux), sin repetir", False,
+     SEC_OK + flujo_borrador(INST_LINUX, INST_WIN, 600)
+     + flujo_listo(INST_LINUX, INST_WIN, INST_MATRIZ, 700) + [check("Linux: otra matriz sin expandir ${{ matrix.so }}", "cancelled", 700, 14)], None),
+    (32, "instalador: uno de los cuatro Linux en rojo", False,
+     SEC_OK + flujo_borrador(INST_LINUX, INST_WIN, 600, **{INST_LINUX[2]: "failure"}) + flujo_listo(INST_LINUX, INST_WIN, INST_MATRIZ, 700), None),
+    (33, "instalador: falta uno de los cuatro Linux", False,
+     SEC_OK + [c for c in completo(INST_LINUX, INST_WIN, INST_MATRIZ) if c["name"] != INST_LINUX[3] or c["conclusion"] != "success"], None),
+    (34, "instalador completo: Linux, filtro y Windows en verde", True, SEC_OK + completo(INST_LINUX, INST_WIN, INST_MATRIZ), None),
+    (35, "demo completa: Linux y Windows en verde", True, SEC_OK + completo(DEMO_LINUX, DEMO_WIN, DEMO_MATRIZ), None),
+    (36, "demo: Linux en rojo", False,
+     SEC_OK + flujo_borrador(DEMO_LINUX, DEMO_WIN, 600, **{DEMO_LINUX[0]: "failure"}) + flujo_listo(DEMO_LINUX, DEMO_WIN, DEMO_MATRIZ, 700), None),
+    (37, "instalador y demo completos a la vez", True,
+     SEC_OK + completo(INST_LINUX, INST_WIN, INST_MATRIZ, 600) + completo(DEMO_LINUX, DEMO_WIN, DEMO_MATRIZ, 800), None),
 ]
 
 
@@ -103,6 +171,27 @@ def correr(checks, total):
 
 sys.stdout.reconfigure(encoding="utf-8")
 fallas = []
+
+
+def flujos_vigentes():
+    """AC-1356-3: los nombres exigidos existen en los flujos reales y la matriz de Windows sigue siendo [powershell, pwsh]."""
+    raiz = pathlib.Path(GUION).resolve().parent.parent.parent / ".github" / "workflows"
+    problemas = []
+    if not raiz.is_dir():
+        return ["no se encontró .github/workflows junto al guion"]
+    inst = (raiz / "instalador.yml").read_text(encoding="utf-8")
+    demo = (raiz / "instalador-demo.yml").read_text(encoding="utf-8")
+    for texto, archivo, plantillas in (
+        (inst, "instalador.yml", ['"Linux: instalar, reinstalar, actualizar, respaldar (MySQL ${{ matrix.mysql }}${{ matrix.so == \'ubuntu-24.04\' && \', Ubuntu 24.04\' || \'\' }})"',
+                                  '"Windows: instalar, reinstalar, actualizar (${{ matrix.shell }})"', "mysql: [instalar, existente]",
+                                  "so: [ubuntu-latest, ubuntu-24.04]", "shell: [powershell, pwsh]"]),
+        (demo, "instalador-demo.yml", ['"Linux: instalación DEMO de punta a punta"', '"Windows: instalación DEMO de punta a punta (${{ matrix.shell }})"',
+                                       "shell: [powershell, pwsh]"]),
+    ):
+        problemas += [f"{archivo} ya no contiene {p}" for p in plantillas if p not in texto]
+    return problemas
+
+
 for numero, descripcion, verde, checks, total in CASOS:
     try:
         linea = correr(checks, total)
@@ -115,5 +204,9 @@ for numero, descripcion, verde, checks, total in CASOS:
         fallas.append(numero)
     print(f"{'PASA ' if bien else 'FALLA'} {numero:2} {descripcion} (esperado {'verde' if verde else 'NO'}) "
           f"no_verdes={detalle[:120]}")
+problemas = flujos_vigentes()
+print(f"{'PASA ' if not problemas else 'FALLA'} AC-1356-3 los flujos reales conservan los nombres y la matriz que exige el guion {problemas or ''}")
+if problemas:
+    fallas.append("AC-1356-3")
 print(f"{len(CASOS) - len(fallas)} de {len(CASOS)} casos pasan; fallan: {fallas or 'ninguno'}")
 sys.exit(1 if fallas else 0)
