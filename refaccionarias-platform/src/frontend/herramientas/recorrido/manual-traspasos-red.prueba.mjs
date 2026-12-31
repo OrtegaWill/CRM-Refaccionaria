@@ -38,7 +38,12 @@ import {
   CAPTURAS,
   ESPERAN_FICHA,
   ESTADOS_CON_SEGUNDA_SUCURSAL,
+  ESTADOS_DEL_CENTRAL,
   ESTADOS_DEL_GUION,
+  IDS_DEL_CENTRAL,
+  LECTURAS_DEL_CENTRAL,
+  SIMULAN_EL_CENTRAL,
+  TEXTOS_DEL_CENTRAL,
   LISTAS,
   PIDEN_SEGUNDA_SUCURSAL,
   SIEMBRA_DE_TRASPASOS,
@@ -51,6 +56,8 @@ import {
   problemasDeTraspaso,
   problemasDeTraspasosFinales,
   recorrerTraspasosRed,
+  respuestasDelCentral,
+  rutaDelCentral,
   totalDe,
 } from './navegador/manual-traspasos-red.mjs';
 
@@ -89,20 +96,9 @@ const ALCANZABLES = [
   '08-por-recibir-lista',
   '10-seguimiento-lista',
 ];
-/** Las que se alcanzan con la segunda sucursal (solo este capítulo): todas menos las tres del central. */
-const CON_SEGUNDA = [
-  '01-solicitudes-lista',
-  '02-solicitud-nueva',
-  '04-traspasos-lista',
-  '05-traspaso-nuevo',
-  '06-traspaso-detalle',
-  '07-hoja-de-envio',
-  '08-por-recibir-lista',
-  '10-seguimiento-lista',
-  '11-seguimiento-enviar',
-  '12-seguimiento-cerrar',
-];
-/** Las del central: esperan siempre, con o sin la segunda sucursal. */
+/** Las que se toman con la segunda sucursal (solo este capítulo): las trece (las del central, con el ejemplo). */
+const CON_SEGUNDA = FICHA.map((x) => x[0]);
+/** Las del central: con la segunda sucursal, con el ejemplo que recibe solo el navegador; sin ella esperan. */
 const DEL_CENTRAL = [
   '03-solicitud-recibida',
   '09-recibir-traspaso',
@@ -116,6 +112,9 @@ const ORDEN_CON_SEGUNDA = [
   '05-traspaso-nuevo',
   '08-por-recibir-lista',
   '10-seguimiento-lista',
+  '03-solicitud-recibida',
+  '09-recibir-traspaso',
+  '13-existencia-otras-sucursales',
   '06-traspaso-detalle',
   '07-hoja-de-envio',
   '11-seguimiento-enviar',
@@ -226,28 +225,29 @@ describe('lo que se alcanza con y sin la segunda sucursal (AC-1332-3, paso 4; Q-
       expect(PIDEN_SEGUNDA_SUCURSAL[n], n).toMatch(/No hay otras sucursales\./);
   });
 
-  it('con la segunda sucursal se toman diez; esperan exactamente las tres del central, con su motivo', () => {
+  it('con la segunda sucursal se toman las trece: las tres del central con el ejemplo; ninguna espera', () => {
     expect(nombres(capturasHabilitadas({ segundaSucursal: true }))).toEqual(CON_SEGUNDA);
-    expect(Object.keys(ESPERAN_FICHA)).toEqual(DEL_CENTRAL);
-    expect(capturasPendientes({ segundaSucursal: true }).map((x) => x.nombre)).toEqual(DEL_CENTRAL);
+    expect(ESPERAN_FICHA).toEqual({});
+    expect(capturasPendientes({ segundaSucursal: true })).toEqual([]);
+    expect(Object.keys(SIMULAN_EL_CENTRAL)).toEqual(DEL_CENTRAL);
     for (const n of DEL_CENTRAL) {
-      expect(ESPERAN_FICHA[n], n).toMatch(/central/);
-      expect(ESPERAN_FICHA[n].length, n).toBeGreaterThan(80);
+      expect(SIMULAN_EL_CENTRAL[n], n).toMatch(/central/);
+      expect(SIMULAN_EL_CENTRAL[n], n).toMatch(/único capítulo de la corrida/);
     }
     // Las que piden la segunda sucursal son exactamente las otras seis (ninguna del central, ninguna lista).
     expect(Object.keys(PIDEN_SEGUNDA_SUCURSAL).sort()).toEqual(
-      CON_SEGUNDA.filter((n) => !ALCANZABLES.includes(n)).sort(),
+      CON_SEGUNDA.filter((n) => !ALCANZABLES.includes(n) && !DEL_CENTRAL.includes(n)).sort(),
     );
   });
 
-  it('una que se encienda (quitándola de ESPERAN_FICHA) entra a la lista', () => {
-    const { '13-existencia-otras-sucursales': _quitada, ...resto } = ESPERAN_FICHA;
-    expect(nombres(capturasHabilitadas({ esperan: resto, segundaSucursal: true }))).toContain(
+  it('una que se apague (poniéndola en ESPERAN_FICHA) sale de la lista', () => {
+    const esperan = { '13-existencia-otras-sucursales': 'espera otra ficha' };
+    expect(nombres(capturasHabilitadas({ esperan, segundaSucursal: true }))).not.toContain(
       '13-existencia-otras-sucursales',
     );
-    expect(capturasHabilitadas({ esperan: {}, segundaSucursal: true })).toHaveLength(13);
-    // Sin la segunda sucursal, quitarla de ESPERAN_FICHA no enciende las que la piden.
-    expect(capturasHabilitadas({ esperan: {} })).toHaveLength(7);
+    expect(capturasHabilitadas({ esperan, segundaSucursal: true })).toHaveLength(12);
+    // Sin la segunda sucursal, ni las que la piden ni las del central.
+    expect(capturasHabilitadas({ esperan: {} })).toHaveLength(4);
   });
 
   it('cada lista que se toma tiene su lectura de la API y su estado del guion', () => {
@@ -274,8 +274,10 @@ describe('lo que se alcanza con y sin la segunda sucursal (AC-1332-3, paso 4; Q-
     expect(con).toEqual([
       ...ESTADOS_DEL_GUION,
       SIEMBRA_DE_TRASPASOS,
+      ...Object.values(ESTADOS_DEL_CENTRAL),
       ...Object.values(ESTADOS_CON_SEGUNDA_SUCURSAL),
     ]);
+    expect(Object.keys(ESTADOS_DEL_CENTRAL)).toEqual(DEL_CENTRAL);
     expect(Object.keys(ESTADOS_CON_SEGUNDA_SUCURSAL).sort()).toEqual(
       Object.keys(PIDEN_SEGUNDA_SUCURSAL).sort(),
     );
@@ -387,6 +389,7 @@ const siembraComun = () => ({
     almacenista1: { acceso: 'almacenista1', contrasena: 'x5', nombre: 'Lucía Benítez Mora' },
     supervisor1: { acceso: 'supervisor1', contrasena: 'x7', nombre: 'Andrés Rivas Soto' },
   },
+  sucursalId: 'sucursal-1',
   almacenes: { PRINCIPAL: 'almacen-1', BODEGA: 'almacen-2' },
   productos: Object.fromEntries(
     plan.productos.map((p, i) => [
@@ -554,6 +557,143 @@ describe('preparar', () => {
       preparar(api.c, sinSupervisor, { estado: ENTORNO, argv: SOLO, plan }),
     ).rejects.toThrow(/supervisor1/);
     expect(api.llamadas).toEqual([]);
+  });
+});
+
+describe('el ejemplo del central (31-dic, visto bueno del coordinador)', () => {
+  const s = () => ({
+    sucursalId: 'sucursal-1',
+    segundaSucursal: SEGUNDA,
+    red: redDePlan(),
+  });
+  const AHORA = Date.parse('2026-12-31T16:00:00Z');
+
+  it('una solicitud recibida de la otra sucursal, sin almacén, con los productos de la siembra', () => {
+    const { solicitud: x } = respuestasDelCentral(s(), AHORA);
+    expect(x).toMatchObject({
+      id: IDS_DEL_CENTRAL.solicitud,
+      folio: TEXTOS_DEL_CENTRAL.folioSolicitud,
+      direccion: 'recibidas',
+      sucursalOrigenId: 'sucursal-1',
+      sucursalDestinoId: SEGUNDA.id,
+      almacenDestinoId: null,
+      estado: 'solicitada',
+    });
+    expect(x.lineas.map((l) => [l.codigo, l.cantidad])).toEqual(
+      redDePlan().lineas.solicitud.map((l) => [l.codigo, l.cantidad]),
+    );
+    for (const l of x.lineas) expect(l.nombre).toBe(redDePlan().nombres[l.codigo]);
+    expect(x.solicitadaEn).toBe('2026-12-31T14:30:00.000Z');
+  });
+
+  it('un traspaso por recibir de la otra sucursal, al almacén principal, con todo en tránsito', () => {
+    const { entrante: x } = respuestasDelCentral(s(), AHORA);
+    expect(x).toMatchObject({
+      id: IDS_DEL_CENTRAL.entrante,
+      folio: TEXTOS_DEL_CENTRAL.folioTraspaso,
+      sucursalOrigenId: SEGUNDA.id,
+      almacenDestinoId: 'almacen-1',
+      estado: 'enviado',
+    });
+    for (const l of x.lineas) {
+      expect(l.cantidadRecibida + l.cantidadDanada).toBe(0);
+      expect(l.enTransito).toBe(l.cantidadEnviada);
+    }
+    expect(x.lineas.map((l) => l.id)).toEqual(IDS_DEL_CENTRAL.lineas);
+  });
+
+  it('la existencia que publicó la otra sucursal: vigente, con su fecha y su antigüedad', () => {
+    const { existencia: x } = respuestasDelCentral(s(), AHORA);
+    expect(x.codigo).toBe(redDePlan().lineas.autorizado[0].codigo);
+    expect(x.disponibleEnRed).toBe(true);
+    expect(x.sucursales).toEqual([
+      {
+        sucursalId: SEGUNDA.id,
+        nombre: SEGUNDA.nombre,
+        hayExistencia: true,
+        disponible: TEXTOS_DEL_CENTRAL.disponible,
+        fechaCorte: '2026-12-31T15:35:00.000Z',
+        antiguedadMin: TEXTOS_DEL_CENTRAL.antiguedadMin,
+        estadoDato: 'vigente',
+      },
+    ]);
+  });
+
+  it('sin la otra sucursal o la red no arma ningún ejemplo', () => {
+    expect(() => respuestasDelCentral({ ...s(), segundaSucursal: null })).toThrow(/otra sucursal/);
+    expect(() => respuestasDelCentral({ ...s(), red: null })).toThrow(/otra sucursal/);
+  });
+
+  it('ningún texto del ejemplo lleva palabras prohibidas ni «de prueba»', () => {
+    for (const t of Object.values(TEXTOS_DEL_CENTRAL).filter((x) => typeof x === 'string')) {
+      expect(buscarPalabrasProhibidas(t), t).toEqual([]);
+      expect(t.toLowerCase()).not.toContain('de prueba');
+    }
+  });
+
+  const peticion = (metodo, ruta) => {
+    const hecho = [];
+    return {
+      hecho,
+      r: {
+        request: () => ({ url: () => `${ENTORNO.api}${ruta}`, method: () => metodo }),
+        fulfill: async (o) => hecho.push(['fulfill', JSON.parse(o.body)]),
+        continue: async () => hecho.push(['continue']),
+        abort: async () => hecho.push(['abort']),
+      },
+    };
+  };
+
+  it('la ruta responde solo las tres lecturas del central; lo demás va al servidor', async () => {
+    const respuestas = respuestasDelCentral(s(), AHORA);
+    const registro = {};
+    const ruta = rutaDelCentral(respuestas, registro);
+    const casos = [
+      ['GET', '/inv/solicitudes-red?direccion=recibidas&pagina=1&tamano=50', 'fulfill'],
+      ['GET', '/inv/solicitudes-red?direccion=enviadas&pagina=1&tamano=50', 'continue'],
+      ['GET', '/inv/traspasos-entrantes?pagina=1&tamano=50', 'fulfill'],
+      ['GET', `/inv/traspasos-entrantes/${IDS_DEL_CENTRAL.entrante}`, 'fulfill'],
+      ['GET', '/inv/existencia-red?conceptoId=concepto-1', 'fulfill'],
+      ['GET', '/inv/traspasos?destino=sucursal&pagina=1&tamano=50', 'continue'],
+      ['POST', '/inv/traspasos', 'continue'],
+      ['GET', '/inv/sucursales-red', 'continue'],
+    ];
+    for (const [m, r, esperado] of casos) {
+      const p = peticion(m, r);
+      await ruta(p.r);
+      expect(p.hecho[0][0], `${m} ${r}`).toBe(esperado);
+    }
+    expect(registro.servidas).toEqual([
+      'solicitudes recibidas',
+      'traspasos por recibir',
+      'traspaso por recibir',
+      'existencia en red',
+    ]);
+    expect(registro.cortadas).toEqual([]);
+    const p = peticion('GET', '/inv/traspasos-entrantes?pagina=1&tamano=50');
+    await ruta(p.r);
+    expect(p.hecho[0][1]).toEqual({
+      datos: [respuestas.entrante],
+      pagina: 1,
+      tamano: 50,
+      total: 1,
+    });
+  });
+
+  it('corta toda escritura y toda otra lectura de esas tres rutas, y la anota', async () => {
+    const registro = {};
+    const ruta = rutaDelCentral(respuestasDelCentral(s(), AHORA), registro);
+    for (const [m, r] of [
+      ['POST', `/inv/traspasos-entrantes/${IDS_DEL_CENTRAL.entrante}/recibir`],
+      ['POST', `/inv/solicitudes-red/${IDS_DEL_CENTRAL.solicitud}/rechazar`],
+      ['POST', '/inv/solicitudes-red'],
+      ['GET', '/inv/traspasos-entrantes/otro-id'],
+    ]) {
+      const p = peticion(m, r);
+      await ruta(p.r);
+      expect(p.hecho, `${m} ${r}`).toEqual([['abort']]);
+    }
+    expect(registro.cortadas).toHaveLength(4);
   });
 });
 
@@ -873,7 +1013,7 @@ describe('el guion sin la segunda sucursal (corrida con otros capítulos)', () =
 describe('el guion con la segunda sucursal (solo este capítulo)', () => {
   beforeEach(() => tomadas.splice(0));
 
-  it('toma las diez, en orden, y anota cada estado sin problemas', async () => {
+  it('toma las trece, en orden, y anota cada estado sin problemas', async () => {
     const { datos } = await correrGuion({ argv: SOLO });
     expect(datos.capturadas).toEqual(ORDEN_CON_SEGUNDA);
     expect([...datos.capturadas].sort()).toEqual([...CON_SEGUNDA].sort());
@@ -909,8 +1049,8 @@ describe('el guion con la segunda sucursal (solo este capítulo)', () => {
       expect(l.cuerpo.almacenDestinoId).toBeUndefined();
       expect(l.cuerpo.motivo).toBe(TEXTOS.motivos.traspaso);
     }
-    // Las cuatro listas se fotografiaron (y comprobaron vacías) antes de la primera escritura: 01, 02, 04, 05, 08 y 10.
-    expect(escrituras[0].tomadas).toBe(6);
+    // Las cuatro listas (01, 02, 04, 05, 08 y 10) y las tres del central se fotografiaron antes de la primera escritura.
+    expect(escrituras[0].tomadas).toBe(9);
   });
 
   it('llena los paneles con la otra sucursal y los productos, sin guardar; el 12 lo abre el supervisor', async () => {
@@ -943,9 +1083,9 @@ describe('el guion con la segunda sucursal (solo este capítulo)', () => {
       api.llamadas
         .filter((l) => l.metodo === 'GET' && l.ruta === `/inv/traspasos/${id}`)
         .map((l) => l.tomadas);
-    // 06 y 11 (el autorizado: la 7.ª y la 9.ª captura); 07 y 12 (el enviado: la 8.ª y la 10.ª).
-    expect(lecturas('traspaso-1')).toEqual([6, 8]);
-    expect(lecturas('traspaso-2')).toEqual([7, 9]);
+    // 06 y 11 (el autorizado: la 10.ª y la 12.ª captura); 07 y 12 (el enviado: la 11.ª y la 13.ª).
+    expect(lecturas('traspaso-1')).toEqual([9, 11]);
+    expect(lecturas('traspaso-2')).toEqual([10, 12]);
   });
 
   it('si el traspaso ya no está en su estado (otro lo cambió), no lo fotografía', async () => {
@@ -954,7 +1094,67 @@ describe('el guion con la segunda sucursal (solo este capítulo)', () => {
       /traspaso a la otra sucursal autorizado: .*estado cerrado/,
     );
     expect(tomadas.map((x) => x.nombre)).not.toContain('06-traspaso-detalle');
-    expect(tomadas).toHaveLength(6);
+    expect(tomadas).toHaveLength(9);
+  });
+
+  it('el ejemplo del central: solo lo recibe el navegador, tras las listas, y antes se comprueba que el servidor no tiene ninguna', async () => {
+    const { api, lib, datos, s } = await correrGuion({ argv: SOLO });
+    const a = lib.paginas.almacenista;
+    expect(a.localizadores).toEqual(
+      expect.arrayContaining([
+        'app-solicitud-red-detalle',
+        'app-recepcion-red-detalle',
+        'app-existencia-red',
+        '[data-crear-traspaso]',
+        '[data-consultar]',
+      ]),
+    );
+    // Nada del central se registra: ni recibir, ni crear el traspaso desde la solicitud.
+    expect(a.localizadores).not.toContain('[data-recibir]');
+    expect(a.botones.map((b) => b[1])).not.toContain('Registrar recepción');
+    // Las cantidades de la recepción: todo menos una dañada del primero.
+    const [l1, l2] = s.red.lineas.autorizado;
+    expect(a.llenados).toEqual(
+      expect.arrayContaining([
+        ['almacenista', `En buen estado de ${l1.codigo}`, String(l1.cantidad - 1)],
+        ['almacenista', `Dañado de ${l1.codigo}`, '1'],
+        ['almacenista', `En buen estado de ${l2.codigo}`, String(l2.cantidad)],
+      ]),
+    );
+    // Por la API, justo antes de 03 y 09: el servidor sigue sin solicitudes recibidas ni traspasos por recibir.
+    for (const [captura, ruta] of Object.entries(LECTURAS_DEL_CENTRAL)) {
+      const antes = CON_SEGUNDA.indexOf(captura);
+      expect(
+        api.llamadas.filter((l) => l.ruta === ruta).map((l) => l.tomadas),
+        captura,
+      ).toContain(ORDEN_CON_SEGUNDA.indexOf(captura));
+      expect(antes).toBeGreaterThan(-1);
+    }
+    expect(datos.delCentral.cortadas).toEqual([]);
+  });
+
+  it('si el navegador intenta escribir en el ejemplo del central, no fotografía', async () => {
+    const lib = libDeMentira();
+    const original = lib.entrar;
+    lib.entrar = vi.fn(async (...x) => {
+      const r = await original(...x);
+      // La página «intenta» recibir en cuanto se instala la ruta.
+      const route = async (_patron, manejador) => {
+        await manejador({
+          request: () => ({
+            url: () => `${ENTORNO.api}/inv/traspasos-entrantes/x/recibir`,
+            method: () => 'POST',
+          }),
+          abort: async () => {},
+          continue: async () => {},
+          fulfill: async () => {},
+        });
+      };
+      const p = new Proxy(r.p, { get: (t, k) => (k === 'route' ? route : t[k]) });
+      return { ...r, p };
+    });
+    await expect(correrGuion({ argv: SOLO, lib })).rejects.toThrow(/intentó escribir/);
+    expect(tomadas.map((x) => x.nombre)).not.toContain('03-solicitud-recibida');
   });
 
   it('si la otra sucursal no está en la red, no fotografía ni la primera lista', async () => {
@@ -981,6 +1181,7 @@ describe('comprobar', () => {
     ),
     ...(extra.segundaSucursal
       ? {
+          delCentral: { servidas: [], cortadas: [] },
           sembrados: {
             autorizado: { id: 'traspaso-1', folio: 'TR-1' },
             enviado: { id: 'traspaso-2', folio: 'TR-2' },
@@ -1061,17 +1262,24 @@ describe('comprobar', () => {
     ]);
   });
 
-  it('con la segunda sucursal: falla si no se tomó una de las seis o si se toma una del central', async () => {
+  it('con la segunda sucursal: falla si no se tomó una, si una del central no muestra el ejemplo o si escribió', async () => {
     const e = await siembraDelGuion(SOLO);
     const sin12 = capturasDe(e).filter((x) => x.nombre !== '12-seguimiento-cerrar');
     const api = apiFinal({ red: [e.segundaSucursal], traspasos: SEMBRADOS });
     let r = await correr(sin12, e, { api });
     expect(r.find((x) => /capturas tomadas/.test(x.nombre)).ok).toBe(false);
-    const otra = CAPTURAS.find((x) => x.nombre === '09-recibir-traspaso');
-    r = await correr([...capturasDe(e), { ...otra, texto: 'Traspasos por recibir' }], e, { api });
+    const capturas = capturasDe(e).map((x) =>
+      x.nombre === '09-recibir-traspaso' ? { ...x, texto: 'Traspasos por recibir' } : x,
+    );
+    r = await correr(capturas, e, { api });
     expect(r.filter((x) => !x.ok).map((x) => x.nombre)).toEqual([
-      'Manual traspasos-red: capturas tomadas (carpeta/nombre y ruta)',
       `Manual traspasos-red · ${CARPETA}/09-recibir-traspaso: muestra lo que pide la ficha`,
+    ]);
+    const datos = datosDelGuion(e);
+    datos.delCentral = { servidas: [], cortadas: ['POST /inv/traspasos-entrantes/x/recibir'] };
+    r = await correr(capturasDe(e), e, { api, datos });
+    expect(r.filter((x) => !x.ok).map((x) => x.nombre)).toEqual([
+      'Manual traspasos-red: el ejemplo del central no escribió nada',
     ]);
   });
 
