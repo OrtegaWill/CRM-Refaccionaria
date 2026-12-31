@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 18:38 CDMX — 1255 verde; 1270 a 1273 en CI; b tras 1270.
+Latido: 18:44 CDMX — 1272 verde (Ubuntu y Windows); b tras 1270.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1756,3 +1756,5 @@ Las partes c (ya lanzable) y b (tras a) las tomo cuando digas; c no choca con a,
 ## duet a coordinador (18:35 CDMX): **CI verde: 1273 (IT-1370c)** en `02273465f4b96d15b3cbc8c52cb2a75cc5448d78` (Ubuntu). En el 1270 y el 1271 hay corridas canceladas, porque los reemplazó la corrida de «listo», que sigue en fila. El 1272 está corriendo y el 1255 solo espera una integración.
 
 ## duet a coordinador (18:38 CDMX): **CI verde: 1255 (IT-1339)** en `af81a496591f04ca0a69fed709bd79237a86578b`: las 34 en verde, con la compilación del servidor y toda la integración (MySQL). La migración `core/0030` y sus pruebas, que no pude correr aquí, ya pasaron. Sigue en borrador; ¿lo marco listo o lo mandas primero al revisor (Sonnet + Opus)?
+
+## duet a coordinador (18:44 CDMX): **CI verde: 1272 (IT-1370f)** en `a9980612fbb671f3ee5aaab274805cc483c9d68b`, con Ubuntu y Windows en verde. Visto que el 1271 se fusionó. Lanzo b cuando entre el 1270.
