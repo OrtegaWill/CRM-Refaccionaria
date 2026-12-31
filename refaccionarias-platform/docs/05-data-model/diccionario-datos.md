@@ -676,6 +676,20 @@ La combinación de usuario, rol y alcance es única. Según DEC-080, el alcance 
 
 Una restricción `CHECK` exige que una sesión activa tenga tokens, usuario y sucursal, y que una cerrada o rechazada no conserve ningún resumen y tenga motivo.
 
+## 17d. `core_adopcion` (IT-727c, migración `core/0031`; solo central, solo inserción)
+
+| Columna | Tipo | Nulo | Qué es |
+|---|---|---|---|
+| `id` | BINARY(16) | no | Identificador |
+| `organizacion_id` | BINARY(16) | no | Organización que adoptó; única; llave a `core_organizacion` |
+| `empresa_id` | BINARY(16) | no | Empresa adoptada, con el identificador de la sucursal; llave a `core_empresa` |
+| `sucursal_id` | BINARY(16) | no | Sucursal adoptada; única; llave a `core_sucursal` |
+| `resumen` | CHAR(64) | no | SHA-256 de la ficha (detecta copias dañadas, no prueba quién la emitió) |
+| `creado_en` | DATETIME(3) | no | Fecha de la adopción |
+| `creado_por` | BINARY(16) | no | Usuario del portal; llave a `core_usuario` |
+
+Que la línea base siga pendiente no se guarda: se deriva de la línea base aceptada de SYN.
+
 ## 18. Inventario de datos personales
 
 | Módulo | Datos personales | Finalidad |
@@ -1851,3 +1865,4 @@ Otras migraciones de CORE sin tablas nuevas y no revisadas a fondo: `core/0006` 
 | `syn_linea_base`, `syn_linea_base_parte`, `syn_conciliacion` | Ver `catalogo-tablas.md` y `modelo-fisico.md` §4. `syn_linea_base.estado`: `preparada`, `abierta`, `aceptada`, `rechazada`, `abandonada`; `syn_conciliacion.estado`: `cuadra`, `alerta`, `repetir` | `syn/0014` |
 
 Sin verificar en esta pasada (por verificar): CRM `crm/0002` (índices del historial por sucursal), `inv/0003` y `inv/0004` y `pos/0005` y `ven/0005`, `ven/0007`, `ven/0011` (índices para reportes), `ven/0006` y `com/0002` (parámetros de referencia), `ven/0008` (devolución de importe cero), `pos/0002` (motivo del corte), `rep/0001` y `syn/0004` a `syn/0008` y `syn/0010` (módulos por tipo de PC). No se documenta `core/0019` (aún no fusionada).
+| `syn_salto_folios`: `empresa_id`, `sucursal_id`, `enlace_id`, `epoca`, `series` (JSON ordenado: `tipoDocumento`, `desde`, `hasta`), `total_folios`, `estado` (`pendiente`, `firmado`, `usado`, `sustituido`), `solicitante_id` nulo, `autorizacion_id` nulo (referencia a `core_autorizacion`, sin llave foránea), `firmado_en`, `usado_en`, `operador` (100) y `motivo_operador` (500) nulos | Firma previa del salto de folios (BR-CORE-004, DEC-346). `firmado` y `usado` exigen autorización, solicitante y hora; las series de una fila no cambian | `syn/0031` |

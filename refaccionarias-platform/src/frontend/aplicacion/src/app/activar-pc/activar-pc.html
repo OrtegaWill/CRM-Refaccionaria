@@ -5,12 +5,12 @@
     @if (!contextoSeguro) {
       <ui-aviso tono="advertencia" titulo="Falta la dirección segura" data-sin-contexto-seguro>
         Esta computadora debe abrir la aplicación por la dirección segura del servidor (la que
-        empieza con https://). Pide esa dirección al administrador y ábrela desde aquí; desde esta
+        empieza con https://). Pida esa dirección al administrador y ábrala desde aquí; desde esta
         dirección no se puede activar.
       </ui-aviso>
     } @else {
       <p class="texto">
-        Pide al administrador un código de 8 dígitos para esta computadora. Vale 15 minutos y se usa
+        Pida al administrador un código de 8 dígitos para esta computadora. Vale 15 minutos y se usa
         una sola vez.
       </p>
       @if (error(); as texto) {

@@ -98,13 +98,14 @@ grep -q "IP privada" "$T/terminal.txt" || falla "el 3 de un dominio privado deb�
 pasa "§8.5 los casos de falla salen con 2 o 3 y no crean nada"
 
 # ---------------------------------------------------------------- CA-13: instalación local
-inst --red local --dominio "$DOM" --mysql instalar
+inst --red local --dominio "${DOM^^}" --mysql instalar   # IT-1345: con mayúsculas; el central lo normaliza a minúsculas
 [ "$RC" -eq 4 ] || { tail -25 "$T/terminal.txt" >&2; falla "CA-13: la instalación local debía salir con 4 (solo los avisos sin clave de firma y sin respaldo) y salió $RC"; }
 extra="$(grep '^AVISO:' "$T/terminal.txt" | grep -v 'Sin clave de firma\|Sin destino de respaldo\|sshd\|SSH\|unattended' || true)"
 [ -z "$extra" ] || falla "CA-13: avisos inesperados: $extra"
 ! grep -q 'Certificado de PRUEBA' "$T/terminal.txt" || falla "CA-13: el certificado de la autoridad no es de prueba y no debía avisarlo"
 AUT="$C/pki/autoridad-central.crt"; CRT="$C/pki/central.crt"
 [ -s "$AUT" ] && [ -s "$CRT" ] || falla "CA-13: faltan la autoridad o el certificado"
+grep -qx "DOMINIO=$DOM" "$C/configuracion/parametros-instalacion.env" || falla "IT-1345: el dominio dado con mayúsculas debía guardarse en minúsculas"
 CAC=(--cacert "$AUT" --resolve "$DOM:443:127.0.0.1")
 cuerpo="$(curl -sS --max-time 20 "${CAC[@]}" "https://$DOM/api/v1/salud")" || falla "CA-13: la salud no responde validada con la autoridad (sin -k)"
 grep -q '"modo":"central"' <<< "$cuerpo" || falla "CA-13: la salud no dice modo=central"

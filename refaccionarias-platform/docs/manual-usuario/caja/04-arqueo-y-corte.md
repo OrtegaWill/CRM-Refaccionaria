@@ -32,7 +32,7 @@ Después del corte ya no puede cobrar con ese turno.
 | «No se puede cerrar el turno mientras una operación de dinero no esté confirmada: podría registrarse después del corte.» | Hay algo sin confirmar. | Resuélvalo donde indica el aviso. |
 | «Ese corte ya estaba registrado.» <!-- error: pos.corte.ya_registrado --> | Ya se hizo. | Revise el turno. |
 | «El turno ya no está en un estado que permita esta acción.» <!-- error: pos.turno.transicion_invalida --> | Cambió el turno. | Actualice la pantalla. |
-| «Dejaste» y el número de documentos «pendientes de cobro. Cóbralos o cancélalos con autorización.» | Quedaron pendientes. | Cóbrelos o cancélelos. |
+| «Usted dejó» y el número de documentos «pendientes de cobro. Cóbrelos o cancélelos con autorización.» | Quedaron pendientes. | Cóbrelos o cancélelos. |
 
 ## Relacionado
 

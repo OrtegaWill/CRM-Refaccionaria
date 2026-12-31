@@ -81,7 +81,7 @@ Folio, Área, Estado, Solicitante y Registrada. Estados: Registrada, En atenció
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Registrar requisición** | Abre y guarda la captura | Pedir mercancía | Requisiciones | «Agrega al menos un producto a la requisición.» |
+| **Registrar requisición** | Abre y guarda la captura | Pedir mercancía | Requisiciones | «Agregue al menos un producto a la requisición.» |
 | **Cancelar requisición** | Cancela con motivo | Registrada | Requisiciones | Revise el estado |
 | **Rechazar requisición** | Rechaza con motivo | Registrada | Compras | Revise el estado |
 | **Volver** | Deja el panel de motivo | Antes de confirmar | — | — |
@@ -108,7 +108,7 @@ Folio, Proveedor, Estado, Recepción, Importe sin impuestos y Creada. Estados: B
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Crear orden** | Guarda en borrador | Pedido nuevo | Compras y costos | «Agrega al menos un producto a la orden.» |
+| **Crear orden** | Guarda en borrador | Pedido nuevo | Compras y costos | «Agregue al menos un producto a la orden.» |
 | **Cambiar de origen (quita los productos)** | Elige otro origen | Se equivocó de origen | Compras | — |
 | **Confirmar la orden** | Autoriza | Borrador | Compras y costos | Pide autorización si pasa del límite |
 | **Enviar la orden** | La envía y nace la compra | Autorizada | Compras | Revise el estado |
@@ -193,7 +193,7 @@ Folio del proveedor, Tipo, Proveedor, Fecha, Total, Estado y Registrado. Estados
 
 ### Campos y filtros
 
-**Tipo** y **Estado** en la lista. En la captura: **Tipo de documento**, **Proveedor**, **Folio del proveedor**, **Fecha del documento (AAAA-MM-DD)**, **Vence (AAAA-MM-DD)**, **Subtotal**, **Impuestos (escribe 0 si no hay)**, **Observaciones (opcional)** y las casillas de recepciones o devoluciones.
+**Tipo** y **Estado** en la lista. En la captura: **Tipo de documento**, **Proveedor**, **Folio del proveedor**, **Fecha del documento (AAAA-MM-DD)**, **Vence (AAAA-MM-DD)**, **Subtotal**, **Impuestos (escriba 0 si no hay)**, **Observaciones (opcional)** y las casillas de recepciones o devoluciones.
 
 ### Atajos de teclado
 

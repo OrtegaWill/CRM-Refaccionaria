@@ -41,7 +41,7 @@ La tabla marca **Menor costo** y **Menor plazo**. Las cotizaciones vencidas apar
 ## Si algo sale mal
 
 - «La cotización ya está descartada.»
-- «Escribe un número entero de días, desde cero.»
+- «Escriba un número entero de días, desde cero.»
 - «No hay cotizaciones para comparar.» Registre al menos una cotización vigente o vencida de lo elegido.
 
 ## Relacionado

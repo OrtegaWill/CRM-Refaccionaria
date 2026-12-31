@@ -26,7 +26,7 @@ Quien puede consultar existencias. <!-- permiso: inv.existencia.consultar -->
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «No tienes permiso para consultar los negativos» | Su rol no permite consultar. | Pida el permiso al administrador. |
+| «No tiene permiso para consultar los negativos» | Su rol no permite consultar. | Pida el permiso al administrador. |
 
 ## Relacionado
 

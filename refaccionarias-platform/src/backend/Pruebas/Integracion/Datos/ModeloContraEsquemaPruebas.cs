@@ -29,6 +29,8 @@ public sealed class ModeloContraEsquemaPruebas(MySqlDesechable mysql) : PruebaDe
         "core_credencial_central", "core_sesion_emergencia",
         // Historial de accesos de PC en el central (core/0028, IT-690): SQL directo; lo cubre HistorialDeAccesosPruebas.
         "core_acceso_de_sucursal",
+        // Adopción de la sucursal en el central (core/0031, IT-727c): SQL directo; lo cubre AdopcionEnElPortalPruebas.
+        "core_adopcion",
     ];
 
     private static async Task<IReadOnlyList<string>> CompararAsync(EscenarioCore escenario)

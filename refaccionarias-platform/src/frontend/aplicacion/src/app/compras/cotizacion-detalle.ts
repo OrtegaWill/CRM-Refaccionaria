@@ -44,7 +44,7 @@ type Respuesta = ResultadoApi<Cotizacion>;
         }
         @if (envio.porConfirmar()) {
           <ui-aviso tono="advertencia" titulo="No sabemos si se descartó" data-por-confirmar>
-            No se recibió respuesta. Reintenta: se repite el mismo envío y no se duplica.
+            No se recibió respuesta. Reintente: se repite el mismo envío y no se duplica.
           </ui-aviso>
         }
         <p data-estado>

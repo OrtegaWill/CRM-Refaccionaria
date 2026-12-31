@@ -35,13 +35,13 @@ public sealed class PortalEstadoDeSucursalesPruebas(MySqlDesechable mysql) : Pru
 
     private static string CodigoDeError((HttpStatusCode, JsonElement Cuerpo, EncabezadosDeRespuesta) r) => r.Cuerpo.GetProperty("codigo").GetString()!;
 
-    private async Task<EscenarioCentral> CentralAsync()
+    private async Task<EscenarioCentral> CentralAsync(Action<IServiceCollection>? servicios = null)
     {
         var c = await EscenarioCentral.CrearAsync(MySql, RutaDeMigracionesDelProducto, ajustes: new Dictionary<string, string?>
         {
             ["Plataforma:Portal:IteracionesContrasena"] = "1000",
             ["Plataforma:Sincronizacion:Enlace:VersionMinima"] = "1.0.0",
-        });
+        }, servicios: servicios);
         foreach (var sql in new[]
         {
             $"INSERT INTO core_organizacion (id, nombre, creado_en) VALUES (UUID_TO_BIN('{OrganizacionB}'), 'Organización Ficticia', UTC_TIMESTAMP(3))",
@@ -202,6 +202,42 @@ public sealed class PortalEstadoDeSucursalesPruebas(MySqlDesechable mysql) : Pru
             Assert.Equal(2, lista.Count);
             Assert.Equal("conError", lista[SucursalA.ToString()]);
             Assert.Equal("sinEnlace", lista[OtraSucursalA.ToString()]);
+        }
+    }
+
+    /// <summary>IT-1319 (SPEC-SYN-002 §8.10; SC-039): la conciliación que cuadra quita el «con error» de la conciliación, y solo ese.</summary>
+    [Fact(Timeout = 300_000)]
+    public async Task AC_1319_7_al_cuadrar_la_conciliacion_la_sucursal_deja_de_verse_con_error()
+    {
+        await using var c = await CentralAsync(ModuloDeVentasDePrueba.Servicios(new()));
+        _ = await c.EjecutarSqlAsync(ModuloDeVentasDePrueba.TablaDeVentas);
+        var n = (await CuentaAsync(c, OrganizacionA, "dueno.a@ficticia.invalid")).Navegador;
+        var (_, token, servidor) = await c.EnlaceConTokenAsync(SucursalA);
+        using (servidor)
+        {
+            async Task ConciliarAsync(int ventas, string esperado)
+            {
+                var r = await c.ConTokenAsync(
+                    "conciliaciones", token, $"{{\"dia\":\"2026-11-29\",\"modulos\":[{{\"modulo\":\"pruebad\",\"totales\":{{\"ventas\":{ventas},\"importe\":0}}}}]}}");
+                Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+                Assert.Equal(esperado, r.Cuerpo.GetProperty("estado").GetString());
+            }
+
+            Assert.Equal(HttpStatusCode.OK, (await c.ConTokenAsync("latido", token, Latido(c, "1.2.0", 0))).Estado);
+            await ConciliarAsync(1, "alerta");
+            var conAlerta = await EstadoAsync(n, SucursalA);
+            Assert.Equal(("conError", "alerta_conciliacion"), (Estado(conAlerta), conAlerta.GetProperty("alerta").GetString()));
+
+            await ConciliarAsync(0, "cuadra");
+            Assert.Equal("alDia", Estado(await EstadoAsync(n, SucursalA)));
+
+            // Con otra causa (desfase marcado) sigue con error aunque la conciliación cuadre.
+            await ConciliarAsync(1, "alerta");
+            _ = await c.EjecutarSqlAsync($"UPDATE syn_estado_sucursal SET marca_desfase = 1 WHERE sucursal_id = UUID_TO_BIN('{SucursalA}')");
+            await ConciliarAsync(0, "cuadra");
+            var conDesfase = await EstadoAsync(n, SucursalA);
+            Assert.Equal("conError", Estado(conDesfase));
+            Assert.Equal(JsonValueKind.Null, conDesfase.GetProperty("alerta").ValueKind);
         }
     }
 

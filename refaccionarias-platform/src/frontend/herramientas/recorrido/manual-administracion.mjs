@@ -66,9 +66,9 @@ export const TEXTOS = Object.freeze({
     diasDeLaExportacion: 120,
     // Un día sin ventas para «Reporte sin datos»: antes de la instalación del recorrido.
     diasSinDatos: 60,
-    // Agrupado por día (el de fábrica), el reporte trae una fila por cada día del periodo aunque no haya ventas (corridas
-    // 52731375678 y 52734399378: 1 fila). Agrupado por vendedor solo trae los vendedores que vendieron: un día sin ventas
-    // queda vacío y se ve «No hay movimientos del…».
+    // Desde IT-1338 (DEC-346), agrupado por día (el de fábrica) tampoco trae filas de días sin movimiento; antes traía una
+    // por cada día (corridas 52731375678 y 52734399378: 1 fila). La captura sigue agrupando por vendedor, que solo trae a
+    // quienes vendieron: un día sin ventas queda vacío y se ve «No hay movimientos del…».
     agruparSinDatos: Object.freeze({ clave: 'vendedor', etiqueta: 'Vendedor' }),
     agruparDeFabrica: 'Día',
   }),

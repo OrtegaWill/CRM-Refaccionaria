@@ -45,7 +45,7 @@ Unidad por documento, no por línea (DV2-17). La referencia a TER es por contrat
 - `POST /ven/documentos` y cotizaciones aceptan `unidadId?`. VEN pregunta a TER por contrato: unidad activa y propietario actual = cliente del documento.
 - Errores: 422 `ven.unidad.requerida` (cliente con `exige_unidad` y sin unidad); 422 `ven.unidad.no_es_del_cliente`; 422 `ven.unidad.inactiva`.
 - `GET /ven/consumos-por-unidad?clienteId&unidadId?&desde&hasta` (`ven.documento.consultar`): documentos confirmados, importe, saldo por pagar (de FIN si está), sin costo.
-- FIS: `POST /fis/comprobantes/consolidado` `{ clienteId, documentoIds[] }` (`fis.factura.emitir`). Errores: `fis.documento.ya_facturado`, `fis.documento.otro_cliente`, `fis.documento.en_factura_global`, `fis.receptor.sin_datos` (no se bloquea la venta, solo esta factura). Detalle por unidad en el comprobante: según DV2-18 y lo que permita el proveedor; **no se inventan claves ni campos del SAT**. **Enmienda DEC-296 (2026-12-21):** los datos de la unidad que existan van en la descripción de cada concepto (en el consolidado, la unidad de cada documento), también en los documentos que nacen del taller, que guardan la unidad de su orden; sin claves ni campos SAT nuevos. Construcción: IT-750.
+- FIS: `POST /fis/comprobantes/consolidado` `{ clienteId, documentoIds[] }` (`fis.factura.emitir`). Errores: `BR-FIS-002`, `fis.documento.otro_cliente`, `fis.documento.en_factura_global`, `fis.receptor.sin_datos` (no se bloquea la venta, solo esta factura). Detalle por unidad en el comprobante: según DV2-18 y lo que permita el proveedor; **no se inventan claves ni campos del SAT**. **Enmienda DEC-296 (2026-12-21):** los datos de la unidad que existan van en la descripción de cada concepto (en el consolidado, la unidad de cada documento), también en los documentos que nacen del taller, que guardan la unidad de su orden; sin claves ni campos SAT nuevos. Construcción: IT-750.
 - Eventos: `ven.documento.confirmado` lleva `unidadId` (campo opcional nuevo).
 
 ## 6. Flujos
@@ -128,7 +128,7 @@ Entonces hay un comprobante y los tres quedan facturados
 
 # AC-V2-12 — BR-FIS-002
 Cuando se pide otro consolidado con uno de esos documentos
-Entonces responde 409 fis.documento.ya_facturado
+Entonces responde 409 BR-FIS-002
 
 # AC-V2-13 — FR-FIS-012
 Cuando se pide un consolidado con documentos de C y de D

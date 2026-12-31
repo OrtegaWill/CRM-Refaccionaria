@@ -384,7 +384,7 @@ describe('Importación con plantilla (IT-024; SPEC-CAT-001 §5.1 y §6.2)', () =
       .expectOne(I)
       .flush({ codigo: 'cat.importacion.simulacion_obsoleta' }, { status: 422, statusText: 'x' });
     await asentar(m.f);
-    expect(m.el.querySelector('[data-error]')?.textContent).toContain('Simula de nuevo');
+    expect(m.el.querySelector('[data-error]')?.textContent).toContain('Simule de nuevo');
     expect((m.el.querySelector('[data-aplicar]') as HTMLButtonElement).disabled).toBe(true);
   });
 

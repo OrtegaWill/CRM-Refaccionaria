@@ -12,6 +12,7 @@ y la clave de firma de versiones. El central **nunca timbra**: no lleva datos fi
   - Ubuntu 24.04 o posterior: `libaio1t64` y `libnuma1`. El paquete no trae el nombre `libaio.so.1` que pide MySQL: el instalador crea el enlace
     `libaio.so.1 -> libaio.so.1t64` en `/usr/lib/x86_64-linux-gnu` si no existe. La desinstalación no lo quita.
   - Compruébelo después de instalar con `ldd <carpeta>/mysql/bin/mysqld`: no debe decir «not found».
+- El nombre (`--dominio`) no distingue mayúsculas: el instalador lo guarda en minúsculas (la sucursal también lo pasa a minúsculas al enlazarse).
 - El DNS del dominio debe apuntar a este equipo y el **puerto 80 debe estar abierto** para que la emisión automática del certificado (ACME) funcione; el 443 sirve el portal.
 - Con un MySQL existente (`--mysql existente`) hace falta el cliente de MySQL 8.4 y un administrador, solo para la primera vez.
 
@@ -139,3 +140,38 @@ Las tres unidades de larga vida corren con refuerzos de systemd. Se comprueba co
   Guarde la clave aparte del destino del respaldo.
 - **R-6, sin rotación en caliente:** las llaves del portal no se pueden rotar con el servicio en marcha; perder la adicional invalida las contraseñas del portal.
 - **Sin clave de firma el central no publica versiones.** Perderla obliga a reconfigurar todas las sucursales: por eso la custodia de las dos copias cifradas.
+
+## Adoptar una sucursal que ya opera (IT-727c)
+
+Una sucursal instalada por su cuenta tiene sus propios identificadores de organización, empresa y sucursal. El central los toma de su **ficha de adopción**; no cree a mano la empresa ni la sucursal en el portal.
+
+1. En la sucursal: `comando.sh ficha-de-adopcion > ficha.json` (ver `instalador/LEEME.md`). Lleve el archivo al central.
+2. **Solo si en este central ya existe la organización de ese cliente con otro identificador:** hay que reinstalar el central borrando todo (`sudo <carpeta>/desinstalar.sh --borrar-todo --confirmo-borrar-todo`; con `--mysql existente`, borre además la base en ese MySQL) e instalar **sin** `--admin-correo` ni `--organizacion`. Repetir la instalación sin borrar conserva la base y no sirve. **Borra todo sin vuelta atrás: se confirma por escrito ese día.** Si la organización del cliente aún no existe, no hace falta.
+3. `sudo <carpeta>/comando.sh invitar-administrador --correo <correo> --ficha - < ficha.json`. Crea la organización con el identificador de la ficha y muestra la invitación una sola vez. Si la organización ya existía, el comando lo avisa y la invitación da acceso de administrador a ella: la ficha no prueba su origen, así que confirme que es la del cliente antes de entregarla.
+4. El administrador acepta la invitación en el portal y usa «Adoptar sucursal existente»: pega la ficha, revisa y confirma.
+5. En el portal, código de enlace en modo `adoptar`; en la sucursal, `enlazar-central` y `subir-linea-base`.
+6. Aceptada la línea base se abre la edición en el portal; al publicar la primera versión, la propiedad de los datos pasa al central.
+
+**Desde que se adopta hasta que se acepta la línea base no se captura nada en el portal para esa empresa, tampoco catálogo ni precios:** si choca, la línea base no se acepta y se repite.
+
+## Prueba de punta a punta (IT-1267)
+`pruebas/probar-red-local-extremo.sh --combinacion A|B1|B2|C1 [--por-ip] --paquete-central P --paquete-sucursal P` monta un central y una sucursal reales en contenedores con systemd (Docker; una combinación de red por corrida: A una red, B1 dos redes y un router, B2 con reenvío de puerto y filtro por origen, C1 central público con raíz de prueba). Comprueba, con «falla antes» incluido: instalar los dos, la huella, `confiar-central`, `--probar`, el enlace, dos latidos, un evento, la renovación del certificado y `humo-central.sh`. Los identificadores del central se siembran por SQL (D-1: el portal aún no los crea). La corre la CI (`instalador-central.yml`, trabajo `extremo`, solo con el PR listo). Matriz y guía: `docs/guias/instalacion-central-linux.md`.
+
+## Cómo se conecta la sucursal con el central (matriz de redes)
+
+| Caso | Qué pone usted | Qué prueba la integración continua |
+|---|---|---|
+| **A.** Central y sucursal en la misma red | Nombre del central en el DNS o en el equipo de la sucursal (`confiar-central --ip-central`); IP fija o reservada | Una red, de punta a punta |
+| **B1.** Redes distintas con una VPN o un router que enruta | La ruta de ida y de vuelta (o la VPN) y que el 443 del central sea alcanzable | Dos redes y un router; sin la ruta, `confiar-central` falla en el paso 2 |
+| **B2.** Un router que traduce direcciones (DNAT) y filtra por origen | Un reenvío de un puerto del router (p. ej. el 8443) al 443 del central, y el filtro que deja pasar solo a las sucursales | Con el reenvío, funciona; hacia otro servidor, falla en el paso 3; desde un equipo ajeno el puerto no abre |
+| **C1.** Central público con un certificado de una autoridad pública | Dominio, certificado y llave | Con una raíz de prueba en el almacén del sistema |
+| **C2, C3** | — | Todavía no disponible (IT-1268) |
+
+**Probar el filtro (B2).** Desde un equipo que **no** sea una sucursal, abra una conexión al puerto del router (`bash -c '</dev/tcp/<router>/<puerto>'` con `timeout`): no debe abrir.
+
+## Si cambia la IP del central (§4.1)
+- **La sucursal entra por el nombre:** basta que el DNS (o la línea que dejó `confiar-central --ip-central`) apunte a la IP nueva; repita `confiar-central.sh --archivo … --huella … --nombre <nombre> --ip-central <ip-nueva>` y `--probar`. La autoridad no cambia.
+- **La sucursal entra por IP (`--ip`):** la autoridad y el certificado solo admiten la IP con que se instaló y el instalador se niega a repetir con otra. Hay que reinstalar el central con la IP nueva (autoridad nueva), entregar la **huella nueva por otro medio** y repetir `confiar-central` en cada sucursal. **Asigne al central una IP fija o reservada** para no llegar aquí.
+
+## El portal en las PC
+Quien administre desde una PC debe confiar en la autoridad de ese equipo: copie **solo** el certificado público y corra `sudo ./confiar-pc.sh autoridad-central.crt --huella <huella>` (del paquete de la sucursal; siempre con `--huella`, solo en las PC que lo administran). Firefox usa su propio almacén de certificados: impórtela allí aparte.

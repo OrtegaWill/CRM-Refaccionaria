@@ -123,6 +123,7 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | `syn_linea_base` | `abierta_sucursal` (generada: una `preparada` o `abierta` por sucursal) | SPEC-SYN-002 §8.6 |
 | `syn_linea_base_parte` | `linea_base_id, numero` | SPEC-SYN-002 §8.6 paso 4 |
 | `syn_conciliacion` | `sucursal_id, dia, modulo` (una por día y módulo; se actualiza al repetir) | SPEC-SYN-002 §8.10 |
+| `syn_salto_folios` | `abierta_sucursal` (generada: sucursal si `estado` es `pendiente` o `firmado`; syn/0031) | SPEC-SYN-002 §8.9; DEC-346 |
 | `syn_cambio` | `sucursal_id, cursor_cambio` (cursor consecutivo por sucursal destino, de `syn_cambio_contador` bloqueado) | SPEC-SYN-002 §8.8 |
 | `syn_orden_recibida` | `id` (el de la orden en el central: se guarda y ejecuta una sola vez) | SPEC-SYN-002 §10 |
 | `syn_emergencia` | `sucursal_abierta` (generada: una `emergencia` o `conciliando` por sucursal); `sucursal_id, epoca`; `orden_id` | SPEC-SYN-005 §4; ADR-015 punto 1 |

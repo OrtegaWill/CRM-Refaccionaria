@@ -37,9 +37,9 @@ export const MENSAJES_TER: Readonly<Record<string, string>> = {
   'ter.importacion.archivo_demasiado_grande':
     'El archivo supera el máximo de 50,000 filas o 5 MB. Divídalo en varias cargas.',
   'ter.importacion.simulacion_requerida':
-    'Antes de aplicar hay que simular este archivo. Simula de nuevo.',
+    'Antes de aplicar hay que simular este archivo. Simule de nuevo.',
   'ter.importacion.simulacion_obsoleta':
-    'El archivo ya no es el que se simuló. Simula de nuevo antes de aplicar.',
+    'El archivo ya no es el que se simuló. Simule de nuevo antes de aplicar.',
   'ter.importacion.con_errores': 'El archivo tiene errores: no se aplicó nada.',
   'core.datos_invalidos': 'Revise los datos: alguno no es válido.',
   'ter.importacion.coincidencia_ambigua':

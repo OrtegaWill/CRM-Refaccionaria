@@ -32,7 +32,7 @@ Esta guía es obligatoria para todo capítulo del manual. El guion `herramientas
 - **Botones y opciones:** en **negritas** y con el texto exacto de la pantalla, con sus mayúsculas: «Seleccione **Abrir turno**». Si un botón está en el menú **Más opciones**, dígalo: «Abra **Más opciones** y seleccione **Exportar**».
 - **Rutas de menú:** con el signo «>» entre cada nivel: **Caja > Mi turno**.
 - **Dirección de una pantalla:** cuando ayude, entre comillas invertidas, tal como la usa el sistema: `/caja/turno`. El guion comprueba que exista.
-- **Mensajes del sistema:** entre comillas «», idénticos a la pantalla, letra por letra, con su punto final. Al lado, invisible para el lector, el comentario con su clave: `«Agrega al menos un producto.» <!-- error: ven.documento.sin_lineas -->`. El guion compara el texto con el del código.
+- **Mensajes del sistema:** entre comillas «», idénticos a la pantalla, letra por letra, con su punto final. Al lado, invisible para el lector, el comentario con su clave: `«Agregue al menos un producto.» <!-- error: ven.documento.sin_lineas -->`. El guion compara el texto con el del código.
 - **Permisos:** con el nombre que se ve en **Administración > Roles**, y al lado el comentario con su clave: `necesita el permiso para cancelar ventas <!-- permiso: ven.venta.cancelar -->`. La clave nunca se escribe en el texto visible.
 - **Pasos:** numerados, uno por acción, en forma de usted. Si un paso tiene captura, la imagen va justo después del paso.
 - **Si algo sale mal:** mensaje exacto → qué significa → qué hacer.

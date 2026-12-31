@@ -104,6 +104,10 @@ export class TableroDeInicio {
   protected readonly saludo = signal(saludo(undefined));
   protected readonly lugar = signal('');
   protected readonly cargando = signal(true);
+  /** IT-1357: detrás del cuadro «Cambie su contraseña» no se pide nada, así que no se dice «Revisando…». */
+  protected readonly revisando = computed(
+    () => this.cargando() && !this.sesion.debeCambiarContrasena(),
+  );
   private readonly indicadoresSueltos = signal<Readonly<Record<string, Indicador>>>({});
   private readonly atencionSuelta = signal<Readonly<Record<string, Atencion>>>({});
 
@@ -261,7 +265,7 @@ export class TableroDeInicio {
       this.atender({
         id: 'entregar',
         titulo: plural(listas, 'unidad lista para entregar', 'unidades listas para entregar'),
-        texto: 'Avisa al cliente para que pase por ella.',
+        texto: 'Avise al cliente para que pase por ella.',
         boton: 'Ver taller',
         ruta,
       });

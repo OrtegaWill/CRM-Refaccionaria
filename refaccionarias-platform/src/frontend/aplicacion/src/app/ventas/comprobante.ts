@@ -105,15 +105,15 @@ const FORMATOS = [
       @if (fallaImpresion()) {
         <ui-aviso tono="advertencia" data-falla-impresion>
           @if (datos.clase === 'abono') {
-            No se pudo imprimir. El abono sigue registrado: reintenta o reimprime desde Abonos.
+            No se pudo imprimir. El abono sigue registrado: reintente o reimprima desde Abonos.
           } @else if (datos.clase === 'reembolsoVenta') {
-            No se pudo imprimir. El reembolso ya está registrado: reintenta o reimprime desde
+            No se pudo imprimir. El reembolso ya está registrado: reintente o reimprima desde
             Ventas.
           } @else if (datos.clase) {
-            No se pudo imprimir. El anticipo ya está registrado: reintenta o reimprime desde
+            No se pudo imprimir. El anticipo ya está registrado: reintente o reimprima desde
             Anticipos.
           } @else {
-            No se pudo imprimir. La venta ya está registrada: reintenta o reimprime desde Ventas.
+            No se pudo imprimir. La venta ya está registrada: reintente o reimprima desde Ventas.
           }
         </ui-aviso>
       }

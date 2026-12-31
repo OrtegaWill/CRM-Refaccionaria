@@ -69,6 +69,7 @@ public sealed class SincronizacionModulo : IModulo
 
         // Escritura cerrada (IT-511, SPEC-SYN-002 §5): CORE y CAT preguntan si el central administra los datos de empresa.
         servicios.AddScoped<IPropiedadDeLosDatos, PropiedadDeLosDatos>();
+        servicios.AddScoped<ILineaBaseDeAdopcion, LineaBaseDeAdopcion>(); // IT-727c.
         servicios.AddScoped<IConteoDePcs, ConteoDePcs>();
         servicios.TryAddScoped<ConsultarEstadoDeSucursales>(); // El central lo registra también; aquí solo para que el contrato de frescura se resuelva.
         servicios.AddScoped<IFrescuraDeSucursales, FrescuraDeSucursales>(); // IT-761: frescura para el portal (INV y REP no leen tablas de SYN).
@@ -79,6 +80,7 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<TomarLineaBase>();
         servicios.AddScoped<SubirLineaBase>();
         servicios.AddScoped<AbandonarLineaBase>();
+        servicios.AddSingleton<IntentosDeConciliacion>(); // Último intento de cada día, en memoria (IT-1351).
         servicios.AddScoped<ConciliarDelDia>();
         servicios.AddScoped<LineaBaseEnElCentral>();
         servicios.AddScoped<RecibirConciliacion>();
@@ -125,6 +127,7 @@ public sealed class SincronizacionModulo : IModulo
         // Modo emergencia B (IT-609): las PCs llegan al central (evento y línea base); el central emite el desafío de emergencia e implementa la identidad
         // de la PC y la emergencia abierta que pide CORE para la sesión de emergencia.
         servicios.AddScoped<IAplicadorDeEvento, AplicadorDePcs>();
+        servicios.AddScoped<IAplicadorDeEvento, AplicadorDeSaltosDeFolios>(); // IT-1324: el central conoce los eventos del salto de folios.
         servicios.AddScoped<ReenviarPcs>(); // IT-647: reenvío único de las PCs de una sucursal ya enlazada.
         servicios.AddScoped<IExportadorDeLineaBase, ExportadorDeLineaBaseDePcs>();
         servicios.AddScoped<IIdentidadDeEmergencia, IdentidadDeEmergenciaEnSyn>();
@@ -168,5 +171,6 @@ public sealed class SincronizacionModulo : IModulo
         RutasDeDispositivos.Mapear(grupo);
         RutasDeActivacion.Mapear(grupo);
         RutasDeVersionesDeLaSucursal.Mapear(grupo);
+        RutasDeSaltosDeFolios.Mapear(grupo);
     }
 }

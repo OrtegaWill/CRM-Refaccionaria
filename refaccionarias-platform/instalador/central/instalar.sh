@@ -130,6 +130,8 @@ CERT_MODO="acme"; [ "$RED" != local ] || CERT_MODO="autoridad"
 if [ "$(valor_guardado CERTIFICADO)" = archivo ] && [ "$CAMBIAR_RED" = 0 ] && { [ "$RED" = local ] || [ -z "$CORREO_CERT" ]; }; then CERT_MODO="archivo"; fi
 
 [ -n "$DOMINIO" ] || uso "Falta --dominio"
+# IT-1345: un nombre de equipo no distingue mayúsculas y la sucursal lo pasa a minúsculas; si el central lo guardara con mayúsculas, la autoridad y el certificado llevarían otro nombre y nadie podría enlazarse.
+DOMINIO="${DOMINIO,,}"
 if [ "$RED" = publico ]; then
   [ -z "$IP_DADA" ] || uso "--ip solo se admite con --red local"
   [[ "$DOMINIO" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]] && [[ "$DOMINIO" == *.* ]] && ! es_ip "$DOMINIO" || uso "--dominio no es un nombre de dominio válido"

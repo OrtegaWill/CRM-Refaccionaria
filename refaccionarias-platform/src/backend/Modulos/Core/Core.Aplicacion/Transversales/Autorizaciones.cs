@@ -144,6 +144,8 @@ internal static class FilasDeAutorizacion
 /// El lado de los módulos (<see cref="IAutorizaciones"/>): pedir una autorización cuando una operación se sale de la política y consumirla
 /// cuando la operación se reenvía con <c>autorizacionId</c> (SPEC-CORE-002 §6.1, BR-CORE-004). La solicitud se guarda en su propia
 /// transacción: la operación original se revierte y la solicitud queda. Consumir bloquea la fila: una autorización sirve una sola vez.
+/// <para><b>Orden de bloqueo (IT-1238):</b> toda fila existente de <c>core_autorizacion</c> se bloquea primero por su llave primaria y después sus índices. Por eso se busca sin bloqueo
+/// y solo se bloquea por <c>id</c>; un <c>FOR UPDATE</c> o <c>FOR SHARE</c> que busque por un índice secundario invierte el orden y se bloquea mutuamente con aprobar o consumir.</para>
 /// </summary>
 public sealed class ServicioDeAutorizaciones(
     IConexionOperacion operacion,
@@ -211,33 +213,41 @@ public sealed class ServicioDeAutorizaciones(
     private async Task<Resultado<Guid>> ExigirSinIdentificadorAsync(
         PeticionDeAutorizacion peticion, SesionActual sesion, string unidad, decimal valor, DateTimeOffset ahora, CancellationToken cancelacion)
     {
-        const string Igual =
-            "FROM core_autorizacion WHERE empresa_id = @e AND sucursal_id = @s AND solicitante_id = @u AND accion = @a AND documento_tipo = @dt AND documento_id = @di "
-            + "AND valor_solicitado = @v AND unidad = @un AND vence_en > @ahora AND estado = ";
-        (string, object?)[] parametros =
-        [
-            ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@u", sesion.UsuarioId), ("@a", peticion.Accion), ("@dt", peticion.DocumentoTipo),
-            ("@di", peticion.DocumentoId), ("@v", valor), ("@un", unidad), ("@ahora", ahora),
-        ];
-        var aprobadas = await sql.ListarAsync("SELECT id " + Igual + "'aprobada' ORDER BY solicitada_en, id LIMIT 1 FOR UPDATE", l => l.GetGuid(0), cancelacion, parametros);
-        if (aprobadas is [var aprobada])
+        // Una sola lectura para las dos: si alguien aprueba mientras tanto, se ve pendiente o aprobada, nunca ninguna. Va sin bloqueo para no invertir el orden (ver la clase);
+        // el uso único lo garantiza ConsumirAsync, que bloquea por llave primaria y vuelve a exigir «aprobada» sobre lo último confirmado.
+        for (var intento = 0; intento < 3; intento++)
         {
-            return await ConsumirAsync(aprobada, sesion, ahora, cancelacion);
+            var vigentes = await sql.ListarAsync(
+                "SELECT id, estado, descripcion, detalles FROM core_autorizacion WHERE empresa_id = @e AND sucursal_id = @s AND solicitante_id = @u AND accion = @a AND documento_tipo = @dt "
+                + "AND documento_id = @di AND valor_solicitado = @v AND unidad = @un AND vence_en > @ahora AND estado IN ('aprobada', 'pendiente') "
+                + "ORDER BY estado = 'aprobada' DESC, solicitada_en, id LIMIT 1",
+                l => (Id: l.GetGuid(0), Estado: l.GetString(1), Descripcion: l.IsDBNull(2) ? FilasDeAutorizacion.DescripcionPorOmision : l.GetString(2),
+                    Detalles: FilasDeAutorizacion.LeerDetalles(l.IsDBNull(3) ? null : l.GetString(3))),
+                cancelacion,
+                ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@u", sesion.UsuarioId), ("@a", peticion.Accion), ("@dt", peticion.DocumentoTipo),
+                ("@di", peticion.DocumentoId), ("@v", valor), ("@un", unidad), ("@ahora", ahora));
+            if (vigentes is not [var vigente])
+            {
+                throw new RequiereAutorizacionException(await SolicitarAsync(peticion, sesion, cancelacion));
+            }
+
+            if (vigente.Estado == "pendiente")
+            {
+                // Lo guardado al pedir, no lo de este intento: la solicitud es la misma (DEC-137).
+                throw new RequiereAutorizacionException(
+                    new SolicitudDeAutorizacion(vigente.Id, peticion.Accion, peticion.MotivoRequerido, peticion.ValorSolicitado, peticion.Unidad, peticion.LimiteUsuario, vigente.Descripcion, vigente.Detalles, peticion.ReservadoParaQuienAutoriza));
+            }
+
+            var consumida = await ConsumirAsync(vigente.Id, sesion, ahora, cancelacion);
+            if (consumida.EsCorrecto)
+            {
+                return consumida;
+            }
+
+            // Otra operación la usó entre la lectura y el bloqueo: ya no cuenta, se busca de nuevo.
         }
 
-        var pendientes = await sql.ListarAsync(
-            "SELECT id, descripcion, detalles " + Igual + "'pendiente' ORDER BY solicitada_en, id LIMIT 1",
-            l => (Id: l.GetGuid(0), Descripcion: l.IsDBNull(1) ? FilasDeAutorizacion.DescripcionPorOmision : l.GetString(1), Detalles: FilasDeAutorizacion.LeerDetalles(l.IsDBNull(2) ? null : l.GetString(2))),
-            cancelacion,
-            parametros);
-        if (pendientes is [var pendiente])
-        {
-            // Lo guardado al pedir, no lo de este intento: la solicitud es la misma (DEC-137).
-            throw new RequiereAutorizacionException(
-                new SolicitudDeAutorizacion(pendiente.Id, peticion.Accion, peticion.MotivoRequerido, peticion.ValorSolicitado, peticion.Unidad, peticion.LimiteUsuario, pendiente.Descripcion, pendiente.Detalles, peticion.ReservadoParaQuienAutoriza));
-        }
-
-        throw new RequiereAutorizacionException(await SolicitarAsync(peticion, sesion, cancelacion));
+        return Resultado.Fallo<Guid>(ErroresTransversales.AutorizacionNoValida());
     }
 
     public async Task<ResolucionDeAutorizacion?> ResolucionAsync(Guid autorizacionId, CancellationToken cancelacion) =>
@@ -269,7 +279,7 @@ public sealed class ServicioDeAutorizaciones(
     /// Deja una sola solicitud pendiente por persona, acción, documento, valor y unidad, aunque lleguen varias peticiones iguales a la vez: la
     /// garantía es el índice único de <c>clave_pendiente</c> (core/0007). Quien pierde la carrera recibe la solicitud que ganó, con el mismo
     /// identificador. Una pendiente vencida se marca «vencida» antes de insertar para que no impida la nueva; se busca y se marca por clave
-    /// primaria, sin bloqueos de rango, y la lectura de la ganadora es con bloqueo compartido (lee lo último confirmado).
+    /// primaria, sin bloqueos de rango. La ganadora también se lee sin bloqueo: ya confirmó (el índice único esperó por ella) y en lectura confirmada se ve.
     /// </summary>
     private async Task<SolicitudDeAutorizacion> SolicitarAsync(PeticionDeAutorizacion p, SesionActual sesion, CancellationToken cancelacion)
     {
@@ -323,7 +333,7 @@ public sealed class ServicioDeAutorizaciones(
                     {
                         // Otra petición igual ganó: se devuelve su solicitud, la misma para todas.
                         var ganadora = await propiaSql.ListarAsync(
-                            $"SELECT id FROM core_autorizacion WHERE {MismaClave} AND estado = 'pendiente' AND vence_en > @ahora ORDER BY solicitada_en, id LIMIT 1 FOR SHARE",
+                            $"SELECT id FROM core_autorizacion WHERE {MismaClave} AND estado = 'pendiente' AND vence_en > @ahora ORDER BY solicitada_en, id LIMIT 1",
                             l => l.GetGuid(0), ct, [.. clave, ("@ahora", ahora)]);
                         if (ganadora is [var existente])
                         {
@@ -443,8 +453,9 @@ public sealed class ResolverAutorizacion(
     {
         var sesion = contexto.SesionRequerida;
         var ahora = reloj.Ahora;
+        // Solo la solicitud: sin «OF a» también bloquearía a la persona que la pidió, cuya fila usan todas sus operaciones (IT-1238).
         var filas = await sql.ListarAsync(
-            FilasDeAutorizacion.Seleccion + "WHERE a.id = @id AND a.empresa_id = @e AND a.sucursal_id = @s FOR UPDATE",
+            FilasDeAutorizacion.Seleccion + "WHERE a.id = @id AND a.empresa_id = @e AND a.sucursal_id = @s FOR UPDATE OF a",
             FilasDeAutorizacion.Mapa, ct, ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@ahora", ahora));
         if (filas is not [var solicitud])
         {

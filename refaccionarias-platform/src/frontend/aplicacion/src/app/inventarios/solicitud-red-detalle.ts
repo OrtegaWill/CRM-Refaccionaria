@@ -248,7 +248,7 @@ export class SolicitudRedDetalle {
   protected async rechazar(): Promise<void> {
     const motivo = await pedirMotivo(this.superposicion, {
       titulo: 'Rechazar solicitud',
-      mensaje: 'Explica por qué no se puede surtir; la sucursal que pidió lo verá.',
+      mensaje: 'Explique por qué no se puede surtir; la sucursal que pidió lo verá.',
       textoConfirmar: 'Confirmar rechazo',
       obligatorio: true,
       destructiva: true,

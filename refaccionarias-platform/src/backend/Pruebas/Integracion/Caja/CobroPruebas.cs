@@ -383,7 +383,7 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
         Assert.Equal((100m, 100m, 1m), (c.Cuerpo.GetProperty("documento").GetProperty("total").GetDecimal(), c.Cuerpo.GetProperty("documento").GetProperty("lineas")[0].GetProperty("precioAplicado").GetDecimal(),
             c.Cuerpo.GetProperty("documento").GetProperty("lineas")[0].GetProperty("cantidad").GetDecimal()));
         var pago = c.Cuerpo.GetProperty("pagos")[0];
-        Assert.Equal(("efectivo", "Efectivo (valor de prueba)", 120m, 20m), (pago.GetProperty("formaPagoId").GetString(), pago.GetProperty("descripcion").GetString(), pago.GetProperty("importe").GetDecimal(), pago.GetProperty("cambio").GetDecimal()));
+        Assert.Equal(("efectivo", "Efectivo", 120m, 20m), (pago.GetProperty("formaPagoId").GetString(), pago.GetProperty("descripcion").GetString(), pago.GetProperty("importe").GetDecimal(), pago.GetProperty("cambio").GetDecimal()));
         Assert.Equal("C1", c.Cuerpo.GetProperty("caja").GetProperty("clave").GetString());
         Assert.DoesNotContain("costo", c.Texto, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(0, await e.ContarAsync("core_bitacora", "accion = 'pos.comprobante.reimpreso'"));
@@ -413,7 +413,7 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
         var cambio = await e.ReemplazarAsync($"/api/v1/cat/conceptos/{muelle}", m.T.Admin, new { nombre = "Muelle renombrado", codigo = "MUE-3H", version = concepto.Cuerpo.GetProperty("version").GetInt32() });
         Assert.True(cambio.Estado == HttpStatusCode.OK, cambio.Texto);
 
-        var venta = await e.ObtenerAsync($"/api/v1/ven/documentos/{documento}", m.T.Admin);
+        var venta = await e.ObtenerAsync($"/api/v1/ven/documentos/{documento}", m.Cajero);
         Assert.True(venta.Estado == HttpStatusCode.OK, venta.Texto);
         Assert.Equal("Muelle delantero 3 hojas", venta.Cuerpo.GetProperty("lineas")[0].GetProperty("descripcion").GetString());
         var reimpresion = await e.ObtenerAsync($"/api/v1/pos/comprobantes/{documento}?copia=true", m.Cajero);

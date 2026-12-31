@@ -81,12 +81,43 @@ public sealed class EsquemaCore002Pruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(["core|1", "syn|1"], await Leer(cadena, "SELECT codigo, obligatorio + 0 FROM core_modulo WHERE obligatorio = 1 ORDER BY codigo"));
         Assert.Equal(["MXN", "USD"], await Leer(cadena, "SELECT clave FROM core_moneda ORDER BY clave"));
         Assert.Equal(["3"], await Leer(cadena, "SELECT COUNT(*) FROM core_forma_pago WHERE empresa_id IS NULL"));
-        Assert.Equal(["0"], await Leer(cadena, "SELECT COUNT(*) FROM core_moneda WHERE descripcion NOT LIKE '%valor de prueba%'"));
+        // IT-1339: core/0030 quita «(valor de prueba)» de las monedas que sembró core/0005; ninguna lo conserva.
+        Assert.Equal(["0"], await Leer(cadena, "SELECT COUNT(*) FROM core_moneda WHERE descripcion LIKE '%valor de prueba%'"));
         // IT-436 (AV2): core/0018 suma el parámetro core.avisos.dias_leidos (sin valor por omisión) a los tres de core/0005. IT-597: syn/0018 suma syn.emergencia.minutos_sin_latido. IT-704: syn/0024 suma syn.version.confirmar_si_cambian_pct.
         Assert.Equal(["core.archivo.tamano_maximo_mb", "core.autorizacion.autoautorizacion_permitida", "core.autorizacion.vigencia_minutos", "core.avisos.dias_leidos", "syn.emergencia.minutos_sin_latido", "syn.version.confirmar_si_cambian_pct"], await Leer(cadena, "SELECT codigo FROM core_parametro_definicion ORDER BY codigo"));
         Assert.Equal(["false"], await Leer(cadena, "SELECT valor_por_omision FROM core_parametro_definicion WHERE codigo = 'core.autorizacion.autoautorizacion_permitida'"));
         Assert.Equal(["8"], await Leer(cadena, "SELECT COUNT(*) FROM core_rol_permiso rp JOIN core_rol r ON r.id = rp.rol_id WHERE r.es_semilla = 1"));
         Assert.Empty(await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos));
+    }
+
+    /// <summary>
+    /// AC-1339-3: con todas las migraciones, las ocho descripciones que sembró core/0005 son letra por letra las que deja core/0030 (se comparan
+    /// en el programa, en ordinal, no con la intercalación de la tabla) y ninguna fila de la plataforma dice «(valor de prueba)».
+    /// </summary>
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT1339_3_una_base_nueva_deja_los_datos_iniciales_de_core_con_acentos_y_sin_valor_de_prueba()
+    {
+        var cadena = await MySql.CrearBaseVaciaAsync();
+
+        var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos);
+
+        Assert.Contains("core:0030", aplicadas);
+        Assert.Equal(
+            [
+                "00000000-0000-7000-8000-000000c10001|core.autorizacion.autoautorizacion_permitida|Permite que quien solicita una excepción la autorice él mismo (BR-CORE-011). Apagado por omisión.",
+                "00000000-0000-7000-8000-000000c10002|core.autorizacion.vigencia_minutos|Minutos que vive una solicitud de autorización antes de vencer.",
+                "00000000-0000-7000-8000-000000c10003|core.archivo.tamano_maximo_mb|Tamaño máximo de un archivo cargado, en megabytes.",
+            ],
+            await Leer(cadena, "SELECT BIN_TO_UUID(id), codigo, descripcion FROM core_parametro_definicion WHERE modulo = 'core' AND codigo IN ('core.autorizacion.autoautorizacion_permitida', 'core.autorizacion.vigencia_minutos', 'core.archivo.tamano_maximo_mb') ORDER BY id"));
+        Assert.Equal(
+            ["00000000-0000-7000-8000-000000d10001|MXN|Peso mexicano", "00000000-0000-7000-8000-000000d10002|USD|Dólar estadounidense"],
+            await Leer(cadena, "SELECT BIN_TO_UUID(id), clave, descripcion FROM core_moneda WHERE empresa_id IS NULL ORDER BY id"));
+        Assert.Equal(
+            ["00000000-0000-7000-8000-000000d20001|efectivo|Efectivo", "00000000-0000-7000-8000-000000d20002|tarjeta|Tarjeta", "00000000-0000-7000-8000-000000d20003|transferencia|Transferencia"],
+            await Leer(cadena, "SELECT BIN_TO_UUID(id), clave, descripcion FROM core_forma_pago WHERE empresa_id IS NULL ORDER BY id"));
+        Assert.Equal(
+            ["0|0|0"],
+            await Leer(cadena, "SELECT (SELECT COUNT(*) FROM core_moneda WHERE empresa_id IS NULL AND descripcion LIKE '%(valor de prueba)%'), (SELECT COUNT(*) FROM core_forma_pago WHERE empresa_id IS NULL AND descripcion LIKE '%(valor de prueba)%'), (SELECT COUNT(*) FROM core_parametro_definicion WHERE descripcion LIKE '%(valor de prueba)%')"));
     }
 
     [Fact(Timeout = 120_000)]

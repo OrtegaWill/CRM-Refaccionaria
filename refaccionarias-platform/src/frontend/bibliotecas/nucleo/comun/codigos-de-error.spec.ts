@@ -17,6 +17,7 @@ import { MENSAJES_CORE } from '../administracion/core.mensajes';
 import { MENSAJE_REGLA_GENERICA, errorUi } from '../administracion/administracion.errores';
 import { MENSAJES_SALDO_INICIAL } from '../../../aplicacion/src/app/credito/comun-fin';
 import { MENSAJES_SYN } from '../dispositivo/syn.mensajes';
+import { MENSAJES_ORGANIZACION } from '../../portal/portal.mensajes';
 
 /**
  * P-19 (IT-382): todo código de error que el servidor puede devolver tiene un texto en español en el frontend.
@@ -128,6 +129,9 @@ const CODIGOS_DEL_SERVIDOR: readonly string[] = [
   'com.recepcion.no_corregible',
   'com.recepcion.sin_lineas',
   'com.recepcion.ya_registrada',
+  'core.adopcion.identificador_en_uso',
+  'core.adopcion.linea_base_pendiente',
+  'core.adopcion.organizacion_con_datos',
   'core.archivo.demasiado_grande',
   'core.archivo.disco_lleno',
   'core.archivo.entidad_no_permitida',
@@ -370,6 +374,7 @@ const CODIGOS_DEL_SERVIDOR: readonly string[] = [
   'syn.dispositivo.transicion_invalida',
   'syn.dispositivo.ya_activada',
   'syn.peticion_mal_formada',
+  'syn.salto_folios.transicion_invalida',
   'ter.clasificacion.clave_repetida',
   'ter.condicion.lista_no_existe',
   'ter.condicion.moneda_no_valida',
@@ -469,7 +474,7 @@ const CODIGOS_DEL_SERVIDOR: readonly string[] = [
   'ven.unidad.requerida',
 ];
 
-/** Mapas que el frontend usa por módulo, con los de los dos módulos de CORE y SYN. */
+/** Mapas que el frontend usa por módulo, con los de los dos módulos de CORE y SYN y los de organización del portal. */
 const MAPAS: readonly Readonly<Record<string, string>>[] = [
   MENSAJES_AUT,
   MENSAJES_CAT,
@@ -488,6 +493,7 @@ const MAPAS: readonly Readonly<Record<string, string>>[] = [
   MENSAJES_SALDO_INICIAL,
   MENSAJES_CORE,
   MENSAJES_SYN,
+  MENSAJES_ORGANIZACION,
 ];
 
 function textoDe(codigo: string): string | undefined {
@@ -501,9 +507,9 @@ function textoDe(codigo: string): string | undefined {
 }
 
 describe('P-19: todo código de error del contrato tiene mensaje en español', () => {
-  it('la lista del contrato no se achica sin querer (440 códigos únicos)', () => {
+  it('la lista del contrato no se achica sin querer (444 códigos únicos)', () => {
     expect(new Set(CODIGOS_DEL_SERVIDOR).size).toBe(CODIGOS_DEL_SERVIDOR.length);
-    expect(CODIGOS_DEL_SERVIDOR.length).toBe(440);
+    expect(CODIGOS_DEL_SERVIDOR.length).toBe(444);
   });
 
   it('los códigos sin texto, todos juntos (la lista debe quedar vacía)', () => {

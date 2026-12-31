@@ -42,7 +42,7 @@ Al elegir cliente: **Crédito activo** o **Crédito cancelado**, las marcas **Bl
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Cliente** | Busca y elige al cliente | Siempre | Administrar líneas de crédito <!-- permiso: fin.credito.administrar --> | Aviso con **Reintentar** |
+| **Cliente** | Busque y elija al cliente | Siempre | Administrar líneas de crédito <!-- permiso: fin.credito.administrar --> | Aviso con **Reintentar** |
 | **Asignar crédito** | Abre el formulario | Cliente sin crédito | El mismo | Vea [Dar crédito](01-dar-credito.md#si-algo-sale-mal) |
 | **Cambiar el crédito** / **Reactivar o cambiar el crédito** | Abre el formulario con lo vigente | Cliente con crédito | El mismo | Igual |
 | **Guardar cambios** | Guarda | Al terminar | El mismo | Igual |
@@ -101,7 +101,7 @@ Los abonos con **Folio**, **Cliente**, **Fecha**, **Importe**, **Registró**, **
 | **Imprimir comprobante** / **Imprimir** | Imprime el comprobante | Al terminar | Los mismos | «No se pudo imprimir el comprobante. El abono ya está registrado: vuelva a intentarlo.» |
 | **Reimprimir** | Imprime una copia (si la caja está activada) | Se perdió el comprobante | Los mismos | Aviso en la pantalla |
 | **Revertir** / **Revertir abono** | Revierte el abono completo | Capturado por error | Los mismos, más Autorizar la reversa <!-- permiso: fin.abono.autorizar_reversa --> para autorizar | Vea [Abonos](03-registrar-y-revertir-abonos.md#si-algo-sale-mal) |
-| **Consultar si la reversa quedó registrada** | Pregunta por una reversa sin respuesta | Tras un corte | Los mismos | «Sigue sin saberse si la reversa quedó registrada. No la repitas: consúltala de nuevo en un momento.» |
+| **Consultar si la reversa quedó registrada** | Pregunta por una reversa sin respuesta | Tras un corte | Los mismos | «Sigue sin saberse si la reversa quedó registrada. No la repita: consúltela de nuevo en un momento.» |
 | **Consultar si quedó registrado** / **Consultar si ya se registró** | Pregunta por un abono sin respuesta | Tras un corte | Los mismos | Sigue el aviso |
 | **Reintentar con los mismos datos** | Vuelve a enviar lo mismo | Tras un corte | Los mismos | Sigue el aviso |
 
@@ -158,7 +158,7 @@ La plantilla, el formulario de carga y la lista **Cargas de saldos iniciales** (
 | **Reintentar** | Repite el envío sin respuesta | Tras un corte | El mismo | Sigue el aviso |
 | Doble clic o **Enter** en una carga | Abre su detalle | Revisar | El mismo | Aviso con **Reintentar** |
 | **Anterior** / **Siguiente** | Cambia de página en el detalle | Cargas largas | El mismo | Igual |
-| **Revertir la carga** / **Revertir** | Revierte todo o una partida | Se cargó mal | El mismo, más la autorización de reversa | «Ya se aplicó algo sobre estos saldos. Primero revierte esos abonos o aplicaciones.» |
+| **Revertir la carga** / **Revertir** | Revierte todo o una partida | Se cargó mal | El mismo, más la autorización de reversa | «Ya se aplicó algo sobre estos saldos. Primero revierta esos abonos o aplicaciones.» |
 | **Cerrar** / **Cancelar** | Cierra o desiste | Al terminar | El mismo | — |
 
 ### Campos y filtros

@@ -28,13 +28,13 @@ El cajero, con **Abrir un turno de caja y ver las cajas de la sucursal**. <!-- p
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Elige la caja.» | Falta la caja. | Elíjala. |
-| «Escribe el fondo con punto decimal y dos decimales como máximo (puede ser 0).» | Fondo mal escrito. | Corríjalo. |
+| «Elija la caja.» | Falta la caja. | Elíjala. |
+| «Escriba el fondo con punto decimal y dos decimales como máximo (puede ser 0).» | Fondo mal escrito. | Corríjalo. |
 | «Esa caja ya tiene un turno abierto.» <!-- error: BR-POS-005 --> | Otra persona la abrió. | Elija otra. |
 | «Ya tiene un turno abierto.» <!-- error: pos.turno.usuario_con_turno_abierto --> | Ya abrió turno. | Use el que tiene. |
 | «La caja está desactivada.» <!-- error: pos.caja.inactiva --> | Caja inactiva. | Avise al administrador. |
 | «Esta PC está asignada a otra caja.» <!-- error: pos.caja.no_corresponde_a_la_terminal --> | La PC es de otra caja. | Elija la caja de esta PC. |
-| «Todavía no hay cajas configuradas. Pide al administrador que las dé de alta en Caja, Cajas. Sin una caja no se puede abrir un turno.» | No hay cajas. | Avise al administrador. |
+| «Todavía no hay cajas configuradas. Pida al administrador que las dé de alta en Caja, Cajas. Sin una caja no se puede abrir un turno.» | No hay cajas. | Avise al administrador. |
 
 ## Relacionado
 

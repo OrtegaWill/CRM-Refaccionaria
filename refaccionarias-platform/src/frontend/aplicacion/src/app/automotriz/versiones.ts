@@ -74,7 +74,7 @@ const ESTADOS: Readonly<Record<EstadoDeVersion, { texto: string; tono: TonoInsig
           <summary class="texto" data-abrir-carga><strong>Cargar una versión</strong></summary>
           <p class="texto" data-ayuda>
             Cargar un paquete no cambia nada a la vista: la versión queda lista y se activa después,
-            en un solo paso. Si la carga se interrumpe, reenvía el mismo archivo para continuar.
+            en un solo paso. Si la carga se interrumpe, reenvíe el mismo archivo para continuar.
           </p>
           @if (error(); as e) {
             <ui-aviso tono="peligro" data-error>
@@ -186,7 +186,7 @@ const ESTADOS: Readonly<Record<EstadoDeVersion, { texto: string; tono: TonoInsig
         </button>
       }
       @if (v.estado === 'incompleta') {
-        <span class="ayuda" data-reanudar>Reenvía el mismo archivo para continuar</span>
+        <span class="ayuda" data-reanudar>Reenvíe el mismo archivo para continuar</span>
       }
       @if (puedeDescartar(v)) {
         <button

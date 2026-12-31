@@ -104,7 +104,7 @@ export async function comprobar({ c, s, v, extra }) {
 
   // 0. Lo que la pantalla dijo ante el corte de red y ante el excedente.
   const dicePendiente = (x) =>
-    /No se recibió respuesta/.test(x ?? '') && /reintenta con los mismos datos/.test(x ?? '');
+    /No se recibió respuesta/.test(x ?? '') && /reintente con los mismos datos/.test(x ?? '');
   comprueba(
     'El corte de red al recibir ocurrió de verdad',
     D.corteDeRed?.cortado === true,

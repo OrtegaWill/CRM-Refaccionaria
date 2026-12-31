@@ -85,7 +85,7 @@ Ruta base `/api/v1/portal`. Existe solo en el anfitrión central. Convenciones d
 | Recuperar acceso | `POST /recuperaciones`; `POST /recuperaciones/confirmar` | Sin sesión; respuesta siempre igual |
 | Invitaciones | `GET`, `POST /invitaciones`; `DELETE /{id}`; `POST /invitaciones/aceptar` | `core.usuario.administrar` |
 | Organizaciones | `GET`, `POST /organizaciones`; `POST /{id}/suspender`, `/reactivar` | `core.plataforma.administrar` |
-| Empresas y sucursales | `GET`, `POST`, `PUT /empresas`, `/sucursales`; `POST /sucursales/{id}/codigo-enlace` `{ modo }`; `POST /sucursales/{id}/suspender-enlace`, `/revocar-enlace` | `core.sucursal.administrar`, `syn.enlace.administrar` |
+| Empresas y sucursales | `GET`, `POST`, `PUT /empresas`, `/sucursales`; `POST /sucursales/{id}/codigo-enlace` `{ modo }`; `POST /sucursales/{id}/suspender-enlace`, `/revocar-enlace`; `POST /sucursales/adoptar` `{ ficha }` | `core.sucursal.administrar`, `syn.enlace.administrar` |
 | Estado de sucursales | `GET /sucursales/estado`; `GET /sucursales/{id}/estado` | `syn.estado.consultar` |
 | PCs | `GET /sucursales/{id}/pcs`; `POST /pcs/{id}/suspender`, `/revocar` → 202 con la orden. Administración completa en «PCs desde el portal» (abajo) | `syn.dispositivo.administrar` |
 | Órdenes | `GET /ordenes?sucursalId&estado`; `DELETE /ordenes/{id}` mientras no se entregue | `syn.enlace.administrar` |
@@ -134,6 +134,7 @@ Ruta base `/api/v1/portal`. Existe solo en el anfitrión central. Convenciones d
 ### 7.1 Organización, empresas y sucursales
 - El operador crea la organización y **invita** a su administrador. Nunca le pone contraseña.
 - El administrador crea empresas y sucursales. La sucursal nace `por enlazar` y muestra su código de enlace y las instrucciones del instalador (SPEC-SYN-002 §8.6 y §8.7).
+- **Adoptar sucursal existente** (DEC-348, SC-041): para la sucursal que ya opera, el administrador de la organización no captura los datos; pega la ficha de adopción, los revisa y confirma. La empresa y la sucursal nacen con los identificadores de la ficha (SPEC-SYN-002 §8.6). La ficha debe ser de su organización; una ajena responde como inexistente. Hasta que se acepte la línea base, la empresa y la sucursal son de solo lectura y no se crean otras sucursales en esa empresa.
 - El portal no deja dos sucursales de la empresa con el mismo prefijo de folio para un tipo de documento.
 - Dar de baja una sucursal conserva su historia y corta el enlace. No borra nada.
 
@@ -178,7 +179,7 @@ Las fórmulas son las de SPEC-REP-001 §5: el portal **no inventa otra definici�
 | **Al día** | Llamó hace poco y no hay atraso | — |
 | **Sin conexión** | No llama desde hace más de `syn.monitoreo.minutos_sin_conexion` | Revisar internet o el servidor. La sucursal puede estar vendiendo con normalidad |
 | **Atrasada** | Llama, pero lo aplicado va detrás de lo generado más de lo permitido | Esperar o revisar la velocidad |
-| **Con error** | Hueco, operación en revisión, versión rechazada, reloj mal o servidor duplicado | Abrir el detalle |
+| **Con error** | Hueco, operación en revisión, versión rechazada, reloj mal, servidor duplicado o alerta de conciliación (SPEC-SYN-002 §8.10, SC-039) | Abrir el detalle |
 | **Actualización necesaria** | Su aplicación ya no alcanza la versión mínima | Actualizar con el instalador |
 
 Se ven además: versión, pendientes, espacio en disco, último respaldo correcto, desfase del reloj, versiones activas y PCs. El aviso fuera del portal (correo u otro canal) es la duda N4.
@@ -316,5 +317,6 @@ Además: prueba de carga con el volumen de NFR-ESC-02 en varias sucursales, acce
 | Dueño del producto (Ortega) | 2026-12-02 | Aprobada, DEC-140 |
 | Dueño del producto (Ortega) | 2026-12-29 | Enmienda DEC-342 (§8.7, puertos en red local) |
 | Coordinador (delegación DEC-265) | 2026-12-15 | Enmienda DEC-282/DEC-284 (por delegación DEC-265) y DEC-280/DEC-281/DEC-283 (PCs desde el portal) |
+| Dueño del producto (Ortega) | 2026-12-30 | Enmienda DEC-348 (§6 y §7.1, «Adoptar sucursal existente»; SC-041) |
 
 **Otros datos pendientes (solo Ortega, sin valor inventado):** las llaves de firma de versiones (la privada del central y la pública de confianza de cada sucursal; sin la pública, la sucursal rechaza toda versión) y si la oficina podrá poner precios de sucursal (cambiaría DV2-10).

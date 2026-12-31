@@ -282,7 +282,7 @@ import { CampoFecha, validarPeriodo } from '../administracion/compartido/campo-f
           </form>
         } @else if (archivo()) {
           <p class="ayuda" data-ayuda-simulacion>
-            Para aplicar, primero simula este archivo con esta fecha de corte, sin errores.
+            Para aplicar, primero simule este archivo con esta fecha de corte, sin errores.
           </p>
         }
       </section>

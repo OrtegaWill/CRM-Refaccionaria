@@ -24,7 +24,7 @@ export const MENSAJES_CAT: Readonly<Record<string, string>> = {
   'cat.lista.clave_repetida': 'Ya existe una lista de precios con esa clave.',
   'cat.lista.moneda_no_valida': 'La moneda de la lista no es válida.',
   'cat.lista.impuesto_no_modificable':
-    'La lista ya tiene precios: no se puede cambiar si incluyen impuesto. Crea otra lista.',
+    'La lista ya tiene precios: no se puede cambiar si incluyen impuesto. Cree otra lista.',
   'cat.lista.inactiva': 'La lista de precios está inactiva: no admite precios nuevos.',
   'cat.precio.negativo': 'El precio no puede ser negativo.',
   'cat.precio.vigencia_en_el_pasado': 'La vigencia no puede ser anterior a este momento.',
@@ -42,13 +42,13 @@ export const MENSAJES_CAT: Readonly<Record<string, string>> = {
   'cat.importacion.archivo_demasiado_grande': 'El archivo es demasiado grande.',
   'cat.importacion.fila_repetida': 'La misma clave aparece dos veces en el archivo.',
   'cat.precio.simulacion_requerida':
-    'Falta la simulación previa. Simula de nuevo antes de aplicar.',
+    'Falta la simulación previa. Simule de nuevo antes de aplicar.',
   'cat.precio.simulacion_obsoleta':
-    'Los datos cambiaron desde la simulación. Simula de nuevo antes de aplicar.',
+    'Los datos cambiaron desde la simulación. Simule de nuevo antes de aplicar.',
   'cat.importacion.simulacion_requerida':
-    'Falta la simulación previa. Simula de nuevo antes de aplicar.',
+    'Falta la simulación previa. Simule de nuevo antes de aplicar.',
   'cat.importacion.simulacion_obsoleta':
-    'El archivo o los datos cambiaron desde la simulación, o cambió el impuesto por omisión. Simula de nuevo antes de aplicar.',
+    'El archivo o los datos cambiaron desde la simulación, o cambió el impuesto por omisión. Simule de nuevo antes de aplicar.',
   'cat.impuesto.clave_repetida': 'Ya existe un impuesto con esa clave.',
   'cat.equivalencia.repetida': 'Esa equivalencia ya existe.',
   'cat.margen.alcance_no_valido':

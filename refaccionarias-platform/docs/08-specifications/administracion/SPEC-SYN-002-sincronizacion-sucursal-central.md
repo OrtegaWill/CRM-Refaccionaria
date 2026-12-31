@@ -129,7 +129,7 @@ HTTPS, JSON comprimido con gzip, ruta base `/api/v1/syn/enlace`. Errores con el 
 | Órdenes | `POST /ordenes/{id}/resultado` | `{ estado, detalle }` |
 | Conciliación | `POST /conciliaciones` | `{ dia, modulos: [ { modulo, totales } ] }` → `{ diferencias }` |
 
-**Identidad en el alta (DEC-293, IT-727a).** `identidad` es la de la base local de la sucursal (nula si no tiene organización). Con código `adoptar` el central exige que sea igual a la del enlace; con `nueva`, nula, igual, o parcial (`organizacionId` y `empresaId` nulos, solo `sucursalId`: la fila de su sucursal aún no llegó) con la misma sucursal del enlace. Si no se cumple responde 422 `syn.enlace.identidad_no_coincide` (solo después de validar el código; con un código inválido sigue el 422 uniforme `alta_no_valida`), no consume el código, cuenta el intento para el límite de 5 en 15 minutos y lo anota en la bitácora con las dos identidades. La sucursal vuelve a comparar la respuesta con su base y, si difiere, no guarda el enlace ni la llave. La adopción de identificadores (§8.6) no cambia con esto.
+**Identidad en el alta (DEC-293, IT-727a).** `identidad` es la de la base local de la sucursal (nula si no tiene organización). Con código `adoptar` el central exige que sea igual a la del enlace; con `nueva`, nula, igual, o parcial (`organizacionId` y `empresaId` nulos, solo `sucursalId`: la fila de su sucursal aún no llegó) con la misma sucursal del enlace. Si no se cumple responde 422 `syn.enlace.identidad_no_coincide` (solo después de validar el código; con un código inválido sigue el 422 uniforme `alta_no_valida`), no consume el código, cuenta el intento para el límite de 5 en 15 minutos y lo anota en la bitácora con las dos identidades. La sucursal vuelve a comparar la respuesta con su base y, si difiere, no guarda el enlace ni la llave. La adopción de identificadores se hace antes del alta, con la ficha de adopción (§8.6 paso 1); el alta solo comprueba que coincidan. Una sucursal adoptada cuya línea base no se ha aceptado solo admite códigos `adoptar`: pedir `nueva` responde 409 `core.adopcion.linea_base_pendiente`.
 
 **Sobre del evento.** Es el de `catalogo-api.md` §7 más `epoca` y `operacionId`:
 
@@ -272,10 +272,16 @@ Toda resolución pide nota y queda en bitácora (FR-SYN-009). «Descartar» exis
 
 La historia de E1 **no** se reconstruye con los eventos: los publicados hasta hoy no llevan lo necesario y se purgan a los 90 días. Sube como **línea base**, desde las tablas, que sí la tienen completa.
 
-1. En el portal se crea la organización y se genera un código de enlace con modo `adoptar`. El central toma los identificadores que ya usa la sucursal.
+1. **La identidad nace de la sucursal** (DEC-348, SC-041).
+   a. La sucursal emite su **ficha de adopción** (`ficha-de-adopcion`): organización, empresa y sucursal con sus identificadores y datos, y un resumen SHA-256 que detecta copias dañadas. No lleva secretos y no cambia nada.
+   b. En el central, `invitar-administrador --ficha` crea la organización con ese identificador e invita a su administrador.
+   c. En el portal, «Adoptar sucursal existente» crea la empresa y la sucursal con los identificadores de la ficha. No crea series de folio: llegan con la línea base. Nunca cambia un identificador ni un registro que ya exista.
+   d. Se genera el código de enlace con modo `adoptar`.
+
+   Se adopta **una sola** sucursal por organización, y la organización no debe tener otra empresa ni sucursal; las demás entran después como `nueva` (§8.7). Si el central ya tiene al cliente con otro identificador, se reinstala el central: borra todo sin vuelta atrás y se confirma por escrito el día que se haga; si la organización del cliente aún no existe en él, no hace falta. La ficha no caduca: las diferencias las corrige la línea base. Si los datos difieren, valen los de la sucursal: el portal los muestra en solo lectura, y no admite otra sucursal en esa empresa, hasta que se acepte la línea base (paso 5).
 2. La sucursal cierra la edición de datos de empresa (catálogo, precios, roles). **La venta sigue abierta.**
 3. Abre una lectura consistente y anota el **corte**: la última secuencia confirmada en esa misma lectura. Todo lo de secuencia menor o igual está en la línea base; lo demás va por eventos.
-4. Cada módulo exporta sus tablas en partes. Se sube con reanudación y con límite de velocidad, para no ahogar el internet del negocio.
+4. Cada módulo exporta sus tablas en partes. Se sube con reanudación y con límite de velocidad, para no ahogar el internet del negocio. El límite nace sin tope (DEC-348).
 5. El central carga y compara totales por módulo: documentos, importes, existencias, saldos y pagos. Si algo no cuadra, no se activa y se puede repetir.
 6. El administrador confirma. El central publica la versión 1 con esos datos, la sucursal la activa y la propiedad cambia. Empieza el envío desde corte + 1.
 
@@ -311,7 +317,9 @@ Con internet caído, la sucursal muestra lo último que recibió **con su fecha*
 1. El guion de restauración sube la **época** en uno. Una época marca «desde aquí el servidor empezó de nuevo».
 2. Al llamar al central, la época nueva cierra la anterior. El servidor viejo, si alguien lo enciende, recibe 409 `syn.lote.epoca` y no puede mezclar sus datos.
 3. El central devuelve **lo que la sucursal perdió**: los eventos posteriores al respaldo. La sucursal los aplica con los mismos aplicadores del central y recupera sus ventas, pagos, existencias y folios. La pérdida real baja de un día a lo que no alcanzó a enviarse.
-4. Sin internet, abre con **salto de folios** para no repetir los ya impresos, y recupera después. El salto deja un hueco autorizado y registrado (duda N5).
+4. Sin internet, abre con **salto de folios** para no repetir los ya impresos, y recupera después. El salto deja un hueco registrado y **autorizado antes de hacerse** (BR-CORE-004, DEC-346): el comando propone los folios por saltar, una persona de la sucursal con `syn.salto_folios.solicitar` pide la firma, otra con `syn.salto_folios.firmar` la da, y el comando solo salta exactamente lo firmado. Sin firma no se aplica nada. No hay firma posterior ni desde el central.
+
+**Límite conocido (DEC-348):** la venta no se bloquea entre la restauración y el salto. En ese lapso los folios nuevos pueden repetir los ya impresos, y una operación recuperada cuyo folio ya tomó una venta nueva queda en revisión. Se mitiga con un aviso en la pantalla «Saltos de folios» y con la bitácora del salto.
 
 **En el central.** Al restaurar, `recibidoHasta` regresa a un número menor. Las sucursales reenvían desde ahí, porque la purga respetó `purgable_hasta`.
 
@@ -320,6 +328,8 @@ Con internet caído, la sucursal muestra lo último que recibió **con su fecha*
 ### 8.10 Conciliación diaria
 
 Cada noche la sucursal envía los totales del día local cerrado: número e importe de ventas, cancelaciones y devoluciones; pagos por forma; movimientos por tipo; y existencia total por almacén. El central los compara con lo aplicado. Una diferencia sin eventos pendientes es una alerta. Es la prueba continua de «cero perdidas, cero duplicadas» (NFR-SIN-02).
+
+**Cómo se apaga (SC-039):** la alerta de conciliación se apaga sola cuando todos los días conciliados de la sucursal cuadran, también el que falló; que cuadre solo el siguiente no basta. El día en alerta se repite una vez cada 24 horas. Apagarla deja un renglón de bitácora. Las demás alertas no las tapa ni las apaga la conciliación.
 
 ## 9. Conflictos, versiones y excepciones
 
@@ -523,10 +533,12 @@ Los cuerpos de INV y TER se completan **sin subir la versión del evento**: nadi
 |---|---|---|
 | Dueño del producto (Ortega) | 2026-12-02 | Aprobada, DEC-140 |
 | Dueño del producto (Ortega) | 2026-12-29 | Enmienda DEC-342 (§10, certificado de un central en red local) |
+| Dueño del producto (Ortega) | 2026-12-30 | Enmienda DEC-346 y DEC-348 (§8.9, firma previa del salto de folios y límite conocido; SC-040) |
+| Dueño del producto (Ortega) | 2026-12-30 | Enmienda DEC-348 (§7.1 y §8.6, adopción de la sucursal que ya opera; SC-041) |
 | Coordinador (delegación DEC-265) | 2026-12-15 | Enmienda DEC-282/DEC-284 (por delegación DEC-265) y DEC-280/DEC-281/DEC-283 (órdenes de PC) |
 
 
-**Enmienda DEC-308 (2026-12-23, Ortega):** tras restaurar, cada serie de folios avanza al máximo recuperado más 100 (configurable); los saltados se registran como «no usados por restauración»; el salto corre solo y el gerente lo autoriza con registro (el central si no hay gerente).
+**Enmienda DEC-308 (2026-12-23, Ortega):** tras restaurar, cada serie de folios avanza al máximo recuperado más 100 (configurable); los saltados se registran como «no usados por restauración»; el salto corre solo y el gerente lo autoriza con registro (el central si no hay gerente). **Precisada por DEC-346 (2026-12-30, SC-040):** el salto ya no corre solo ni lo firma el central; la firma es previa y la da una persona de la sucursal distinta de quien la solicita, aunque la empresa permita la autoautorización.
 
 
 **Enmienda DEC-310 (2026-12-23, Ortega):** la restauración de la sucursal excluye el módulo fiscal (datos del receptor, certificados y documentos fiscales) hasta que el contador valide su tratamiento; los certificados nunca se copian ni reasignan en una restauración.

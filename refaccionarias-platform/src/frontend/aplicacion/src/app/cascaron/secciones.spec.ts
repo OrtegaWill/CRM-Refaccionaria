@@ -74,6 +74,7 @@ describe('Riel de Administración para quien solo tiene syn.version.confirmar (I
     expect(prefijosDe(administracion, { banderas: {} })).toEqual([
       'core.',
       'syn.version.confirmar',
+      'syn.salto_folios.solicitar',
     ]);
   });
 });
@@ -94,5 +95,24 @@ describe('Rutas de Administración para quien solo tiene syn.version.confirmar (
   it('AC2: con solo syn.version.confirmar no abre Usuarios', async () => {
     const r = await ir('/administracion/usuarios', ['syn.version.confirmar']);
     expect(r.url()).not.toBe('/administracion/usuarios');
+  });
+});
+
+describe('Saltos de folios: quién ve la sección (IT-1324, AC-15)', () => {
+  afterEach(limpiar);
+
+  it('con solo syn.salto_folios.solicitar, /administracion termina en saltos-de-folios', async () => {
+    const r = await ir('/administracion', ['syn.salto_folios.solicitar']);
+    expect(r.url()).toBe('/administracion/saltos-de-folios');
+  });
+
+  it('con solo syn.salto_folios.firmar no entra a Administración ni por la dirección', async () => {
+    const r = await ir('/administracion/saltos-de-folios', ['syn.salto_folios.firmar']);
+    expect(r.url()).not.toContain('saltos-de-folios');
+  });
+
+  it('con otro permiso de administración no abre saltos de folios por la dirección', async () => {
+    const r = await ir('/administracion/saltos-de-folios', ['core.usuario.administrar']);
+    expect(r.url()).toBe('/administracion/usuarios');
   });
 });

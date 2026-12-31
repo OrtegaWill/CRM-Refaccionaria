@@ -1,0 +1,40 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+almacenista1
+Inicio
+Existen­cias
+Compras
+Catálogo
+Taller
+Reportes
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Traspasos por recibir
+Más opciones
+Traspasos por recibir
+Estado
+Todos
+Ver 50 filas
+FOLIO
+SUCURSAL DE ORIGEN
+ESTADO
+PRODUCTOS
+ENVIADO EL
+
+No hay traspasos por recibir con ese filtro
+
+Aquí aparecen los envíos que otras sucursales le mandan, en cuanto llegan a esta sucursal.
+
+Actualizar
+Página 1 de 1 · 0 traspasos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos

@@ -27,12 +27,12 @@ Existencia inicial
 Más opciones
 Existencia inicial
 
-Elige el almacén y el archivo de la plantilla, o captura las líneas a mano, y simula la carga: no se cambia nada hasta que aplicas. Solo entra a productos sin movimientos en ese almacén.
+Elija el almacén y el archivo de la plantilla, o capture las líneas a mano, y simule la carga: no se cambia nada hasta que aplique. Solo entra a productos sin movimientos en ese almacén.
 
 Plantilla
 Descargar plantilla
 
-Solo se acepta un archivo .csv (UTF-8 o Windows-1252, hasta 5,000 filas). En Excel: Archivo, Guardar como, «CSV UTF-8 (delimitado por comas)». No lo guardes como libro de Excel (.xlsx).
+Solo se acepta un archivo .csv (UTF-8 o Windows-1252, hasta 5,000 filas). En Excel: Archivo, Guardar como, «CSV UTF-8 (delimitado por comas)». No lo guarde como libro de Excel (.xlsx).
 
 Columna	Qué lleva
 codigo	Código interno del producto, tal como está en el catálogo.
@@ -43,17 +43,17 @@ BODEGA · Bodega trasera
 Archivo de la plantilla (.csv)
 Capturar a mano
 
-Para pocos productos: escribe una línea por producto, sin usar archivo.
+Para pocos productos: escriba una línea por producto, sin usar archivo.
 
 Agregar línea
 Simular
 Aplicar
 
-Para aplicar, primero simula este archivo y este almacén sin errores.
+Para aplicar, primero simule este archivo y este almacén sin errores.
 
 Resultado de la simulación
 
-4 filas, 3 correctas, 1 con error. Movimientos creados: 0. Laura Méndez Ortiz, 2026-12-29 23:55.
+4 filas, 3 correctas, 1 con error. Movimientos creados: 0. Laura Méndez Ortiz, 2026-12-31 01:49.
 
 Fila	Columna	Error
 5	cantidad	Debe ser mayor que cero.

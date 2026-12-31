@@ -190,7 +190,7 @@ describe('Cambio masivo de precios (IT-024; SPEC-CAT-001 §5.1 y §8, DEC-116 CA
         .expectOne(MASIVO)
         .flush({ codigo: `cat.precio.${codigo}` }, { status: 422, statusText: 'x' });
       await asentar(m.f);
-      expect(panel().querySelector('[data-error]')?.textContent).toContain('Simula de nuevo');
+      expect(panel().querySelector('[data-error]')?.textContent).toContain('Simule de nuevo');
       expect((panel().querySelector('[data-aplicar]') as HTMLButtonElement).disabled).toBe(true);
     },
   );

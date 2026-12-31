@@ -116,7 +116,7 @@ describe('Venta a crédito en pantalla (IT-049; SPEC-VEN-001 §5.1 y §6.1, SPEC
     const m = await montar();
     await conProducto(m);
     expect(botonCredito(m)?.disabled).toBe(true);
-    expect(m.el.querySelector('[data-credito-publico]')?.textContent).toContain('elige un cliente');
+    expect(m.el.querySelector('[data-credito-publico]')?.textContent).toContain('elija un cliente');
     pulsar('c', document, { altKey: true });
     await asentar(m.f);
     m.ctl.expectNone(`${VEN}/documentos`);

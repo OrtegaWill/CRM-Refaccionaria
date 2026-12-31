@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
 using Plataforma.Sincronizacion.Aplicacion;
 using Plataforma.Sincronizacion.Contratos;
@@ -32,6 +33,12 @@ public static class Registro
         // Recuperación en la sucursal (IT-649, §8.9 punto 3): comando recuperar-del-central; baja y guarda lo perdido, no lo aplica.
         servicios.AddScoped<RecuperarDelCentral>();
 
+        // Aplicación de lo recuperado (IT-912, R6; §8.9 y DEC-304): comando aplicar-recuperacion; cada módulo aporta su IRestauradorDeEvento (R7, R8).
+        servicios.AddScoped<AplicacionDeLaRecuperacion>();
+        servicios.AddScoped<SaltosDeFolios>(); // IT-1324: la firma del salto (rutas de la sucursal).
+        servicios.AddScoped<OperacionPrestada>();
+        PermitirOperacionPrestada(servicios);
+
         // Puertos de CORE que SYN implementa (ADR-016): identificar la PC de la petición, probar su posesión y registrar su actividad.
         servicios.AddSingleton<IVerificadorDispositivo, VerificadorDeDispositivo>();
         servicios.AddScoped<IdentificarDispositivo>();
@@ -43,5 +50,19 @@ public static class Registro
         servicios.AddScoped<IAdmisionDeModulosPorDispositivo>(p => p.GetRequiredService<ConsultaDeDispositivos>());
         servicios.AddScoped<IDispositivoDeLaSucursal>(p => p.GetRequiredService<ConsultaDeDispositivos>());
         return servicios;
+    }
+
+    /// <summary>
+    /// La conexión de la operación sigue siendo la que registró el anfitrión, salvo en el alcance al que <see cref="AplicacionDeLaRecuperacion"/> le prestó la suya. Si el
+    /// anfitrión no la registró antes que los módulos no hay nada que envolver, y la aplicación sin confirmación se niega a correr en vez de escribir por otra conexión.
+    /// </summary>
+    private static void PermitirOperacionPrestada(IServiceCollection servicios)
+    {
+        if (servicios.LastOrDefault(d => d.ServiceType == typeof(IConexionOperacion))?.ImplementationFactory is not { } original)
+        {
+            return;
+        }
+
+        servicios.AddScoped<IConexionOperacion>(p => p.GetRequiredService<OperacionPrestada>().Actual ?? (IConexionOperacion)original(p));
     }
 }

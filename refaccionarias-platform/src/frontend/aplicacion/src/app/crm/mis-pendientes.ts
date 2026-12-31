@@ -98,8 +98,10 @@ export class MisPendientes {
   private readonly sesion = inject(SesionServicio);
   protected readonly fechaCorta = fechaCorta;
   protected readonly situacion = SITUACION;
+  // IT-1336, punto 2: con el cambio de contraseña obligatorio pendiente no se pinta (no dice «Cargando» sin cargar).
   protected readonly puedeVer = computed(
     () =>
+      !this.sesion.debeCambiarContrasena() &&
       this.sesion.permisosListos() &&
       puedeLeerCrm(this.sesion.permisos()) &&
       moduloAdmitido(this.sesion.modulosDeLaPc(), 'crm'),

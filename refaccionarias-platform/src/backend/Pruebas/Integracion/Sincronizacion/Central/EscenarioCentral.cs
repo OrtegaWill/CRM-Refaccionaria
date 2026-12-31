@@ -53,6 +53,9 @@ public sealed class RedSimulada(HttpMessageHandler central) : DelegatingHandler(
 
     public System.Collections.Concurrent.ConcurrentQueue<string> Rutas { get; } = new();
 
+    /// <summary>Como <see cref="Interceptar"/>, para las rutas que no son de <c>/eventos</c> (IT-1347: códigos simulados y días enviados a <c>/conciliaciones</c>).</summary>
+    public Func<HttpRequestMessage, HttpResponseMessage?>? InterceptarOtras { get; set; }
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Llamadas++;
@@ -72,6 +75,11 @@ public sealed class RedSimulada(HttpMessageHandler central) : DelegatingHandler(
         if (Cortada || CortarSi?.Invoke(request) == true)
         {
             throw new HttpRequestException("Red cortada (simulada).");
+        }
+
+        if (InterceptarOtras?.Invoke(request) is { } simulada)
+        {
+            return simulada;
         }
 
         var respuesta = await base.SendAsync(request, cancellationToken);
