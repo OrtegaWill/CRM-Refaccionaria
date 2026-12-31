@@ -11,6 +11,7 @@ FALLAS=0
 pasa() { echo "PASA   $*"; }
 falla() { echo "FALLA  $*" >&2; FALLAS=$((FALLAS + 1)); }
 salta() { echo "SALTA  $*"; }
+permiso() { stat -c %a "$1" 2> /dev/null || stat -f %Lp "$1"; }   # GNU y BSD/macOS
 
 # --- entradas sintéticas
 V=9.9.9-prueba
@@ -68,7 +69,7 @@ correr "$PAQ" "$T/m2.json"; rechaza "2 huellaMigraciones de otra carpeta" 1 "res
 # 3. claves con forma de secreto
 for clave in contrasenaInicial token llaveApi; do
   manifiesto "$T/m3.json" "m['$clave'] = 'x'"
-  correr "$PAQ" "$T/m3.json"; rechaza "3 clave «$clave»" 1 "parece un secreto"
+  correr "$PAQ" "$T/m3.json"; rechaza "3 clave «${clave}»" 1 "parece un secreto"
 done
 
 # 4. valor con forma de llave privada
@@ -101,12 +102,12 @@ S0="$T/sal1"; R="$S0/instalacion-demo-$V-linux-x64.tar.gz"
 if [ -f "$R" ] && [ -f "$R.sha256" ] && ( cd "$S0" && sha256sum -c "$(basename "$R").sha256" > /dev/null 2>&1 ); then pasa "9a sale instalacion-demo-$V-linux-x64.tar.gz con su .sha256 (sha256sum -c lo acepta)"
 else falla "9a no salió el paquete o su suma no cuadra"; fi
 mkdir "$T/des"; tar -xzf "$R" -C "$T/des" 2> /dev/null
-[ "$(find "$T/des" -mindepth 1 -maxdepth 1 | wc -l)" = 1 ] && [ -d "$T/des/instalacion-demo-$V-linux-x64" ] && pasa "9b una sola raíz instalacion-demo-$V-linux-x64/" || falla "9b la raíz del paquete no es la esperada"
+[ "$(find "$T/des" -mindepth 1 -maxdepth 1 | wc -l | tr -d ' ')" = 1 ] && [ -d "$T/des/instalacion-demo-$V-linux-x64" ] && pasa "9b una sola raíz instalacion-demo-$V-linux-x64/" || falla "9b la raíz del paquete no es la esperada"
 P9="$T/des/instalacion-demo-$V-linux-x64"
 [ "$(cat "$P9/HUELLA" 2> /dev/null)" = "$(bash "$I/comun/huella.sh" "$P9")" ] && pasa "9c HUELLA igual a huella.sh recalculada" || falla "9c HUELLA no coincide con la recalculada"
 faltan=""; for f in demo/demo.sql.gz demo/manifiesto-demo.json demo/instalar-demo.sh demo/lib/demo-comun.sh demo/LEEME-demo.md demo/preparador; do [ -e "$P9/$f" ] || faltan="$faltan $f"; done
 [ -z "$faltan" ] && pasa "9d están demo/{demo.sql.gz,manifiesto-demo.json,instalar-demo.sh,lib/demo-comun.sh,LEEME-demo.md,preparador/}" || falla "9d faltan:$faltan"
-[ "$(stat -c %a "$P9/demo/instalar-demo.sh")" = 755 ] && [ "$(stat -c %a "$P9/demo/preparador/Plataforma.Herramientas.PreparadorDemo")" = 755 ] && pasa "9e instalar-demo.sh y el preparador con permiso 755" || falla "9e permisos distintos de 755"
+[ "$(permiso "$P9/demo/instalar-demo.sh")" = 755 ] && [ "$(permiso "$P9/demo/preparador/Plataforma.Herramientas.PreparadorDemo")" = 755 ] && pasa "9e instalar-demo.sh y el preparador con permiso 755" || falla "9e permisos distintos de 755"
 mkdir "$T/orig2"; tar -xzf "$PAQ" -C "$T/orig2"
 [ "$(sha256sum "$PAQ" | cut -d' ' -f1)" = "$SUMA_PAQ" ] && [ "$(bash "$I/comun/huella.sh" "$T/orig2/plataforma-$V-linux-x64")" = "$(cat "$T/orig2/plataforma-$V-linux-x64/HUELLA")" ] && [ -z "$(find "$T/orig2" -path '*/demo*')" ] && pasa "9f el paquete de origen no cambió (misma suma, sin demo/, su HUELLA sigue valiendo)" || falla "9f el paquete de origen cambió"
 
