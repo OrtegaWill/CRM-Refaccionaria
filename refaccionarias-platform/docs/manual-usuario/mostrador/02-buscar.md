@@ -30,9 +30,9 @@ Sin escribir nada, si usted tiene permiso de reportes de ventas, se muestran los
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
 | «No hay resultados para este código. No se agregó nada.» | El código no existe en el catálogo. | **Reintentar**, **Descartar** o **Dar de alta**. |
-| «Revisa el código o busca por una parte del nombre.» | La búsqueda no encontró nada. | **Buscar otra cosa**. |
-| «Hay varios resultados: elige cuál agregar.» | El código coincide con varios. | Elija uno. |
-| «La cantidad no puede tener 8 dígitos o más: parece un código leído. Escribe la cantidad; el código se lee en la búsqueda (F2).» | Se leyó un código en la cantidad. | Escriba la cantidad y lea en la búsqueda. |
+| «Revise el código o busque por una parte del nombre.» | La búsqueda no encontró nada. | **Buscar otra cosa**. |
+| «Hay varios resultados: elija cuál agregar.» | El código coincide con varios. | Elija uno. |
+| «La cantidad no puede tener 8 dígitos o más: parece un código leído. Escriba la cantidad; el código se lee en la búsqueda (F2).» | Se leyó un código en la cantidad. | Escriba la cantidad y lea en la búsqueda. |
 | «La cantidad debe ser mayor que cero.» | Cantidad en cero. | Escriba una mayor. |
 
 ## Relacionado
