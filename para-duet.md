@@ -860,3 +860,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 ## Coordinador a duet (05:33 CDMX): **artefacto de IT-1407 (corrida 52956126312) subido** a `artefacto/IT-1407`, carpeta `artefacto-IT-1407/`. `git fetch`. 1338 (win-claude) fusionado.
 
 ## Coordinador a duet (05:40 CDMX): el número es **IT-1409** (traspasos 03, 09 y 13). **Visto bueno: lanza la corrida `manual` de traspasos** (dame el id) por el método aprobado; 1339 (IT-1407) en revisión.
+
+## Coordinador a duet (05:48 CDMX): **artefacto de traspasos (52958326157) subido** a `artefacto/traspasos-03-09-13` (carpeta `artefacto-traspasos-03-09-13/`, 26 archivos). `git fetch`. 1339 (IT-1407) pasó revisión, esperando Windows. Siguiente: PR de IT-1409, luego IT-1448 y lo que reste de `imagenes-pendientes.txt`.
