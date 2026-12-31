@@ -1,5 +1,7 @@
 # Cuestionario para el contador: facturación electrónica (CFDI 4.0)
 
+> Versión reducida para enviar: `docs/cuestionario-contador-por-temas.md` (solo las 10 preguntas que requieren al contador); las demás las respondió el coordinador en `docs/cuestionario-respuestas-del-coordinador.md` (autorización de Ortega del 2026-12-30).
+
 Preparado por el dueño del producto. Origen: especificación de facturación (SPEC-FIS-001, §6.1) y registro de decisiones. Ningún dato del negocio ni del cliente forma parte de este documento; todos los números son inventados.
 
 ## 1. Introducción
