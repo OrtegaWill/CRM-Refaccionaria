@@ -147,7 +147,7 @@ Una sucursal instalada por su cuenta tiene sus propios identificadores de organi
 
 1. En la sucursal: `comando.sh ficha-de-adopcion > ficha.json` (ver `instalador/LEEME.md`). Lleve el archivo al central.
 2. **Solo si en este central ya existe la organización de ese cliente con otro identificador:** hay que reinstalar el central borrando todo (`sudo <carpeta>/desinstalar.sh --borrar-todo --confirmo-borrar-todo`; con `--mysql existente`, borre además la base en ese MySQL) e instalar **sin** `--admin-correo` ni `--organizacion`. Repetir la instalación sin borrar conserva la base y no sirve. **Borra todo sin vuelta atrás: se confirma por escrito ese día.** Si la organización del cliente aún no existe, no hace falta.
-3. `sudo <carpeta>/comando.sh invitar-administrador --correo <correo> --ficha - < ficha.json`. Crea la organización con el identificador de la ficha y muestra la invitación una sola vez.
+3. `sudo <carpeta>/comando.sh invitar-administrador --correo <correo> --ficha - < ficha.json`. Crea la organización con el identificador de la ficha y muestra la invitación una sola vez. Si la organización ya existía, el comando lo avisa y la invitación da acceso de administrador a ella: la ficha no prueba su origen, así que confirme que es la del cliente antes de entregarla.
 4. El administrador acepta la invitación en el portal y usa «Adoptar sucursal existente»: pega la ficha, revisa y confirma.
 5. En el portal, código de enlace en modo `adoptar`; en la sucursal, `enlazar-central` y `subir-linea-base`.
 6. Aceptada la línea base se abre la edición en el portal; al publicar la primera versión, la propiedad de los datos pasa al central.

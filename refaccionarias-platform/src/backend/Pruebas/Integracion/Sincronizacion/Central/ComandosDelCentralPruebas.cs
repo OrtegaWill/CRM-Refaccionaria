@@ -392,8 +392,10 @@ public sealed class ComandosDelCentralPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(1L, await NumeroAsync(admin, $"SELECT COUNT(*) FROM core_organizacion WHERE id = UUID_TO_BIN('{organizacion}') AND nombre = 'Organización Ficticia de Ficha'"));
         Assert.Equal(1L, await NumeroAsync(admin, $"SELECT COUNT(*) FROM core_invitacion WHERE organizacion_id = UUID_TO_BIN('{organizacion}') AND tipo = 'organizacion'"));
 
-        // Repetirlo solo invita.
+        // Repetirlo solo invita, y lo avisa: la ficha no prueba su origen.
+        Assert.DoesNotContain("ya existía", salida.ToString(), StringComparison.Ordinal);
         Assert.Equal(ComandosDelCentral.Correcto, await InvitarAsync(ficha, Correo));
+        Assert.Contains("AVISO: la organización " + organizacion + " ya existía", salida.ToString(), StringComparison.Ordinal);
         Assert.Equal(1L, await NumeroAsync(admin, "SELECT COUNT(*) FROM core_organizacion"));
         Assert.Equal(2L, await NumeroAsync(admin, "SELECT COUNT(*) FROM core_invitacion"));
 

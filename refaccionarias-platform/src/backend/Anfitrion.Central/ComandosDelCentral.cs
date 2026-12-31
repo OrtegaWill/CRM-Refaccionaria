@@ -193,6 +193,13 @@ public static class ComandosDelCentral
             {
                 await salida.WriteLineAsync("Organización creada: " + ficha.Organizacion.Id);
             }
+            else if (adopcion.EsCorrecto)
+            {
+                // El resumen de la ficha no prueba de dónde viene: quien ejecuta el comando confirma que la organización es la del cliente.
+                await salida.WriteLineAsync(
+                    "AVISO: la organización " + ficha.Organizacion.Id + " ya existía: no se creó nada y esta invitación da acceso de administrador a ella. "
+                    + "La ficha no prueba su origen: confirme que la organización es la del cliente antes de entregar la invitación.");
+            }
 
             resultado = adopcion.EsCorrecto ? Plataforma.Compartido.Resultado.Correcto(adopcion.Valor.Invitacion) : Plataforma.Compartido.Resultado.Fallo<InvitacionEmitida>(adopcion.Error!);
         }

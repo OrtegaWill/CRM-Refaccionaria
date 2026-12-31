@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Plataforma.Compartido.Datos;
 using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Contratos;
 
@@ -31,7 +32,8 @@ internal static class RutasDeAdopcionDelPortal
         return objeto;
     }
 
-    private static async Task<IResult> AdoptarAsync(HttpContext http, IPermisosDelPortal permisos, AdoptarSucursal caso, CancellationToken cancelacion)
+    private static async Task<IResult> AdoptarAsync(
+        HttpContext http, IPermisosDelPortal permisos, IConexionOperacion operacion, AdoptarSucursal caso, CancellationToken cancelacion)
     {
         var sesion = http.SesionDePortal()!;
         if (!permisos.EnOrganizacion(sesion, PermisosDeCore.SucursalAdministrar))
@@ -45,7 +47,9 @@ internal static class RutasDeAdopcionDelPortal
             return RutasComunes.PeticionMalFormada(http);
         }
 
-        var resultado = await caso.EjecutarAsync(sesion.OrganizacionId, ficha, new(sesion.UsuarioId, null), cancelacion);
+        // Puede cruzarse con el alta de una empresa de la misma organización y MySQL cortar a una de las dos (1213): se repite completa.
+        var resultado = await ReintentoDeOperacion.EjecutarAsync(
+            operacion, "core.sucursal.adoptar", (_, c) => caso.EjecutarAsync(sesion.OrganizacionId, ficha, new(sesion.UsuarioId, null), c), null, cancelacion);
         if (!resultado.EsCorrecto)
         {
             return RutasComunes.ErrorDeRegla(http, resultado.Error!);

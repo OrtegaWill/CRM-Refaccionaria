@@ -593,7 +593,7 @@ Estado al 30 de diciembre de 2026. Para una sucursal que ya opera, el central **
 
 1. En la sucursal: `sudo /opt/plataforma/comando.sh ficha-de-adopcion > ficha.json` (Windows, como administrador: `C:\Plataforma\comando.ps1 ficha-de-adopcion | Out-File -Encoding ascii ficha.json`). Solo lee.
 2. **Solo si en este central ya existe la organización de ese cliente con otro identificador:** reinstale el central borrando todo (sección 15; con un MySQL existente, borre además la base ahí) y sin `--admin-correo` ni `--organizacion`. **Se borra todo sin vuelta atrás: se confirma por escrito ese día.** Si la organización del cliente aún no existe, no hace falta.
-3. En el central: `sudo /opt/plataforma-central/comando.sh invitar-administrador --correo <correo> --ficha - < ficha.json`.
+3. En el central: `sudo /opt/plataforma-central/comando.sh invitar-administrador --correo <correo> --ficha - < ficha.json`. Si avisa que la organización ya existía, confirme que es la del cliente antes de entregar la invitación: la ficha no prueba su origen y la invitación da acceso de administrador.
 4. En el portal: aceptar la invitación, «Adoptar sucursal existente», pegar la ficha, revisar y confirmar; después, código de enlace en modo `adoptar`.
 5. En la sucursal: `enlazar-central` y `subir-linea-base`.
 

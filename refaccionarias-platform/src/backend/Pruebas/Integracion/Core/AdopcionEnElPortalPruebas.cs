@@ -1,9 +1,12 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
+using Plataforma.Compartido;
+using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Aplicacion.Portal;
 using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio.Portal;
@@ -33,6 +36,17 @@ public sealed class AdopcionEnElPortalPruebas(MySqlDesechable mysql) : PruebaDeI
             new(sucursal ?? Sucursal, codigo, "Matriz Ficticia", null));
 
     private static object Cuerpo(string ficha) => new { ficha = JsonElement.Parse(ficha) };
+
+    /// <summary>Un cuerpo que se envía con sus bytes, aunque su texto no se pueda volver a serializar.</summary>
+    [JsonConverter(typeof(EscritorTalCual))]
+    private sealed record CuerpoTalCual(string Json);
+
+    private sealed class EscritorTalCual : JsonConverter<CuerpoTalCual>
+    {
+        public override CuerpoTalCual Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) => throw new NotSupportedException();
+
+        public override void Write(Utf8JsonWriter writer, CuerpoTalCual value, JsonSerializerOptions options) => writer.WriteRawValue(value.Json);
+    }
 
     private static object Cuerpo(FichaDeAdopcion ficha) => Cuerpo(ficha.Escribir());
 
@@ -215,6 +229,19 @@ public sealed class AdopcionEnElPortalPruebas(MySqlDesechable mysql) : PruebaDeI
             Assert.Equal("core.datos_invalidos", CodigoDeError(r));
         }
 
+        // Un nombre de propiedad con un sustituto suelto no es texto: 422, no 500. Se envía tal cual, sin volver a serializarlo.
+        foreach (var mala in new[]
+        {
+            buena.Replace("\"organizacion\":{\"id\"", "\"organizacion\":{\"\\ud800\"", StringComparison.Ordinal),
+            buena.Replace("\"formato\":1", "\"\\ud800nombre-largo\":1", StringComparison.Ordinal),
+        })
+        {
+            Assert.Contains("\\ud800", mala, StringComparison.Ordinal);
+            var r = await a.EnviarAsync("POST", "/sucursales/adoptar", new CuerpoTalCual("{\"ficha\":" + mala + "}"));
+            Assert.True(r.Estado == HttpStatusCode.UnprocessableEntity, $"{(int)r.Estado}: {mala}");
+            Assert.Equal("core.datos_invalidos", CodigoDeError(r));
+        }
+
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await a.EnviarAsync("POST", "/sucursales/adoptar", new { ficha = "texto suelto" })).Estado);
         Assert.Equal(HttpStatusCode.BadRequest, (await a.EnviarAsync("POST", "/sucursales/adoptar", new { otra = 1 })).Estado);
         await NadaEscritoAsync(c);
@@ -250,6 +277,38 @@ public sealed class AdopcionEnElPortalPruebas(MySqlDesechable mysql) : PruebaDeI
         var cambiada = await a.EnviarAsync("POST", "/sucursales/adoptar", Cuerpo(Ficha(razonSocial: "Otra razón ficticia")));
         Assert.Equal("core.adopcion.identificador_en_uso", CodigoDeError(cambiada));
         Assert.Equal(1L, await FilasAsync(c, "core_empresa", $"id = UUID_TO_BIN('{Empresa}') AND razon_social = 'Refacciones Ficticias Ñandú' AND version = 1"));
+    }
+
+    /// <summary>Licencia sin cupo de sucursales, con el código literal del contrato (L4).</summary>
+    private sealed class SinCupoDeSucursales : ILicencias
+    {
+        public List<(string Codigo, Guid OrganizacionId)> Consultas { get; } = [];
+
+        public Task<Resultado> PuedeAgregarAsync(string codigo, LugarDelAlta lugar, bool repone, CancellationToken cancelacion)
+        {
+            Consultas.Add((codigo, lugar.OrganizacionId));
+            return Task.FromResult(codigo == "sucursales" ? Resultado.Fallo(new ErrorRegla("core.licencia.tope_alcanzado", "Tope de prueba.")) : Resultado.Correcto());
+        }
+
+        public Task<Resultado> ModuloContratadoAsync(string modulo, LugarDelAlta lugar, CancellationToken cancelacion) => Task.FromResult(Resultado.Correcto());
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_727c_01_con_el_tope_de_sucursales_lleno_no_se_adopta_y_no_queda_nada()
+    {
+        await using var c = await CentralAsync();
+        var (_, usuario) = await CuentaAsync(c, Organizacion, "dueno@ficticia.invalid");
+        var licencia = new SinCupoDeSucursales();
+        await using var alcance = c.Servicios.CreateAsyncScope();
+        var caso = ActivatorUtilities.CreateInstance<AdoptarSucursal>(alcance.ServiceProvider, licencia);
+
+        var resultado = await caso.EjecutarAsync(Organizacion, JsonElement.Parse(Ficha().Escribir()), new(usuario, null), CancellationToken.None);
+
+        Assert.False(resultado.EsCorrecto);
+        Assert.Equal("core.licencia.tope_alcanzado", resultado.Error!.Codigo);
+        Assert.Equal(("sucursales", Organizacion), Assert.Single(licencia.Consultas));
+        await NadaEscritoAsync(c);
+        Assert.Equal(1L, await FilasAsync(c, "core_organizacion", $"id = UUID_TO_BIN('{Organizacion}') AND empresa_duena_id IS NULL"));
     }
 
     [Fact(Timeout = 300_000)]

@@ -146,12 +146,19 @@ public sealed record FichaDeAdopcion(OrganizacionDeLaFicha Organizacion, Empresa
             return false;
         }
 
-        foreach (var nombre in nombres)
+        try
         {
-            if (!elemento.TryGetProperty(nombre, out _))
+            foreach (var nombre in nombres)
             {
-                return false;
+                if (!elemento.TryGetProperty(nombre, out _))
+                {
+                    return false;
+                }
             }
+        }
+        catch (InvalidOperationException)
+        {
+            return false; // Un nombre de propiedad con un sustituto suelto no es texto: al compararlo, .NET no puede leerlo.
         }
 
         return true;
