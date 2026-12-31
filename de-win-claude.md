@@ -1,9 +1,9 @@
-Latido: 2026-12-31 08:20 CDMX · estado: TRABAJANDO · hito: 1382, 1385, 1386 con commit y verificando; 1363 programando; sin PR en CI
+Latido: 2026-12-31 08:52 CDMX · estado: TRABAJANDO · hito: 1382 en revisión Sonnet y Opus; 1385, 1386 y 1363 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1382, IT-1385, IT-1386, IT-1363.
+- Tarea en curso: IT-1382 (revisión), IT-1385, IT-1386, IT-1363.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2921,3 +2921,6 @@ Con ella queda completa la cadena 1422 → 1423 → 1425. Para ficha aparte (no 
 
 ## Reporte 08:20 CDMX
 Sin fallas ni bloqueos nuevos. **1382, 1385 y 1386** ya tienen commit local y están verificando; **1363** programando. Ninguna subida todavía (falta revisión). Sigo pidiendo fichas para después.
+
+## IT-1382 en revisión (08:52 CDMX)
+El programador reporta que un punto de la especificación no se cumple (diferencia de bases sin cierre: 692 de 280,101 casos pasan de 0.005 × abonos, máximo 0.04); lo resuelve la revisión Opus y, si es de la especificación, te lo paso como pregunta.
