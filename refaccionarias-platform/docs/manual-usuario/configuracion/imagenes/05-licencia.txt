@@ -1,0 +1,58 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Administración
+Usuarios
+Autorizaciones
+Bitácora
+Licencia
+Más opciones
+Licencia
+Estado
+Activa
+Número
+1
+Organización
+ORG-XXXX-0000
+Contacto
+Proveedor de la licencia (dato ilustrativo)
+Derechos
+Derechos de la licencia y su uso
+Derecho	Alcance	Usado	Tope	Modalidad	Hasta	Estado
+Módulo pos	Empresa	Sin dato	No aplica	Renta	2027-12-01	
+Vigente
+Módulo inv	Empresa	Sin dato	No aplica	Renta	2027-12-01	
+Vigente
+Límite pcs	Empresa	1	5	Renta	2027-12-01	
+Vigente
+Reloj del servidor
+Lectura
+Normal
+Fecha efectiva
+2026-12-31
+Última hora confiable
+31/12/26, 07:01
+Mayor hora vista
+31/12/26, 07:01
+Días operados desde la hora confiable
+0
+Cargar un archivo de licencia
+Archivo de licencia 
+Ctrl K Comandos
+Nota del manual: los datos de esta pantalla son inventados para ilustrarla; no son de una licencia ni de una versión de precios reales.

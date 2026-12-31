@@ -1,0 +1,38 @@
+Refaccionaria Centro
+En línea
+Sin respaldo
+Comandos
+Ctrl K
+supervisor1
+Inicio
+Venta
+Ventas
+Caja
+Existen­cias
+Compras
+Catálogo
+Clientes
+Crédito
+Segui­mien­to
+Taller
+Reportes
+Admi­nis­tra­ción
+Administración
+Usuarios
+Autorizaciones
+Bitácora
+Versiones en espera
+Más opciones
+Versiones en espera
+Actualizar
+
+Umbral de confirmación: 10 %.
+
+Versión 1 de Empresa
+Proporción: 12.5 %
+25 de 200 precios cambian
+En espera desde 31/12/26, 05:01
+Confirmar
+Rechazar
+Ctrl K Comandos
+Nota del manual: los datos de esta pantalla son inventados para ilustrarla; no son de una licencia ni de una versión de precios reales.
