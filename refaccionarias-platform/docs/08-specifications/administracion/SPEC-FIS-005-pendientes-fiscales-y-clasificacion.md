@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | FIS (lee VEN por C1; VEN guarda solo un dato neutro; no cambia FIN ni POS) |
 | Entrega | E1 ampliada; requisito de FIS-COB-2 (SPEC-FIS-004 §11.2) y de SPEC-FIS-003 |
-| Estado | **Borrador: requiere aprobación de Ortega y validación del contador antes del timbrado productivo.** No se programa (regla dura 1, DEC-032). Lo marcado **PROPUESTA** es del coordinador. Sin timbrado (DEC-295, DEC-310, DEC-311) |
+| Estado | **Aprobada (DEC-361, delegación de Ortega 2026-12-30)** por el coordinador, con las enmiendas DEC-360; antes: Borrador. Sin timbrado productivo (DEC-295, DEC-310, DEC-311); el código fiscal va a `integra/fiscal-fases` y no entra a `main` antes del demo del 2027-01-04 |
 | Depende de | SPEC-FIS-001 (§6.1 puntos 6, 7 y 9), SPEC-FIS-004 (§4.3, `fis_operacion`), SPEC-VEN-001 (confirmación de la venta), SPEC-VEN-003 (§5.1, C1) |
 | Decisiones | DEC-353 puntos 1 (D-3), 4 (D-1), 7 y 13 d; DEC-356 punto 5; DEC-355 y DEC-357 (solo como contexto); **DEC-360** (1), (3), (7) y (8) |
 | Enmienda DEC-360 (2026-12-30; **Aprobada** por Ortega; no se programa sin su autorización expresa) | Pendientes de tratamiento fiscal en la lista (§6.4): productos sin tratamiento (bloquean solo la global del periodo) y globales `cancelada_pendiente_de_reexpedir`. D6: `fis.operacion.reclasificar` para Administrador de empresa, Gerente de sucursal y Administrativo. D7: «pidió factura» obligatoria al cobrar, «No» por omisión, sin bloquear la venta. §12 cerrado, con `fis.operacion.dias_para_completar_datos` (solo aviso). Casos CP-FIS-545 a 547 |
