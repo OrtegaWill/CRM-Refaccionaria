@@ -186,7 +186,7 @@ const ESTADOS: Readonly<Record<EstadoDeVersion, { texto: string; tono: TonoInsig
         </button>
       }
       @if (v.estado === 'incompleta') {
-        <span class="ayuda" data-reanudar>Reenvía el mismo archivo para continuar</span>
+        <span class="ayuda" data-reanudar>Reenvíe el mismo archivo para continuar</span>
       }
       @if (puedeDescartar(v)) {
         <button

@@ -26,9 +26,9 @@ Quien tiene **Dar de alta en mostrador una pieza que queda por revisar**. <!-- p
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Escribe el código.», «Escribe el nombre.», «Elige la unidad de medida.», «Elige la categoría.», «Marca al menos un impuesto.», «Escribe qué llegó y de quién.» | Falta un dato. | Complételo. |
-| «Escribe un importe con punto decimal y hasta dos decimales.» | Precio o costo no válido. | Corríjalo. |
-| «No sabemos si la pieza quedó dada de alta. Reintenta: se manda lo mismo y no se duplica.» | No llegó la respuesta. | Seleccione **Reintentar**. |
+| «Escriba el código.», «Escriba el nombre.», «Elija la unidad de medida.», «Elija la categoría.», «Marque al menos un impuesto.», «Escriba qué llegó y de quién.» | Falta un dato. | Complételo. |
+| «Escriba un importe con punto decimal y hasta dos decimales.» | Precio o costo no válido. | Corríjalo. |
+| «No sabemos si la pieza quedó dada de alta. Reintente: se manda lo mismo y no se duplica.» | No llegó la respuesta. | Seleccione **Reintentar**. |
 | «La pieza pudo quedar dada de alta. Antes de repetirla, búscala en la venta o en el catálogo.» | Cerrará sin confirmar. | Búsquela antes de repetir. |
 
 Si el aviso ofrece **Dar de alta en el catálogo**, lo abre el formulario completo; allí el producto pide precio aparte («Falta ponerle precio en el catálogo para poder venderlo.»).
