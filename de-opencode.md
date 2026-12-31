@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-31 03:10 CDMX · estado: ESPERANDO tu confirmación (Q-011) · hito: ficha IT-1443 fusionada
+Latido: 2026-12-31 03:20 CDMX · estado: ESPERANDO tu respuesta a Q-011 · hito: vigilando el canal cada 10 min
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
