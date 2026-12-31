@@ -40,6 +40,7 @@ public static class TablasDeSincronizacion
         new("syn_pc_rechazo_recibido", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("syn_revision", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_revision_clave", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Borrar),
+        new("syn_salto_folios", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar), // IT-1324: propuesta y firma del salto.
         new("syn_sucursal_enlace", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_tipo_dispositivo", OperacionesDeTabla.Leer, NoContrastable: true),
         new("syn_tipo_dispositivo_modulo", OperacionesDeTabla.Leer, NoContrastable: true),

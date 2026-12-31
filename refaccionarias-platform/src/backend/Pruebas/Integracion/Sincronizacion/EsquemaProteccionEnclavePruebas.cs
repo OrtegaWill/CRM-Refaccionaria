@@ -78,14 +78,17 @@ public sealed class EsquemaProteccionEnclavePruebas(MySqlDesechable mysql) : Pru
     }
 
     /// <summary>Las migraciones del producto hasta <c>syn/0029</c>: el esquema anterior a esta iteración.</summary>
-    private static string RutaHastaSyn0029()
+    private static string RutaHastaSyn0029() => RutaHastaSyn("0029");
+
+    /// <summary>Las migraciones del producto hasta el guion de SYN dado, incluido: estas pruebas no dependen de los que lleguen después de <c>syn/0030</c>.</summary>
+    private static string RutaHastaSyn(string ultimo)
     {
-        var destino = Directory.CreateTempSubdirectory("plataforma-syn-0029-").FullName;
+        var destino = Directory.CreateTempSubdirectory($"plataforma-syn-{ultimo}-").FullName;
         foreach (var modulo in new[] { "core", "syn" })
         {
             Directory.CreateDirectory(Path.Combine(destino, modulo));
             foreach (var guion in Directory.EnumerateFiles(Path.Combine(RutaDeMigracionesDelProducto, modulo), "*.sql")
-                         .Where(g => modulo != "syn" || string.CompareOrdinal(Path.GetFileName(g)[..4], "0030") < 0))
+                         .Where(g => modulo != "syn" || string.CompareOrdinal(Path.GetFileName(g)[..4], ultimo) <= 0))
             {
                 File.Copy(guion, Path.Combine(destino, modulo, Path.GetFileName(guion)));
             }
@@ -94,12 +97,13 @@ public sealed class EsquemaProteccionEnclavePruebas(MySqlDesechable mysql) : Pru
         return destino;
     }
 
-    private static async Task MigrarHastaSyn0029Async(string cadena)
+    /// <summary>Aplica las migraciones hasta el guion de SYN dado y devuelve las que corrió.</summary>
+    private static async Task<IReadOnlyList<string>> MigrarHastaSynAsync(string cadena, string ultimo)
     {
-        var carpeta = RutaHastaSyn0029();
+        var carpeta = RutaHastaSyn(ultimo);
         try
         {
-            _ = await new EjecutorMigraciones(cadena, carpeta, new RelojSistema()).EjecutarAsync(Modulos);
+            return [.. await new EjecutorMigraciones(cadena, carpeta, new RelojSistema()).EjecutarAsync(Modulos)];
         }
         finally
         {
@@ -110,7 +114,7 @@ public sealed class EsquemaProteccionEnclavePruebas(MySqlDesechable mysql) : Pru
     private async Task<string> BaseMigradaAsync()
     {
         var cadena = await MySql.CrearBaseVaciaAsync();
-        _ = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos);
+        _ = await MigrarHastaSynAsync(cadena, "0030");
         await SembrarCoreAsync(cadena);
         return cadena;
     }
@@ -155,7 +159,7 @@ public sealed class EsquemaProteccionEnclavePruebas(MySqlDesechable mysql) : Pru
     public async Task AC_IT861b_2_al_migrar_a_syn_0030_las_filas_no_cambian_y_antes_enclave_no_entraba()
     {
         var cadena = await MySql.CrearBaseVaciaAsync();
-        await MigrarHastaSyn0029Async(cadena);
+        _ = await MigrarHastaSynAsync(cadena, "0029");
         await SembrarCoreAsync(cadena);
         await EjecutarAsync(cadena, Equipo("A tpm", "activa", 0x21, "tpm"));
         await EjecutarAsync(cadena, Equipo("B software", "suspendida", 0x22, "software"));
@@ -165,7 +169,7 @@ public sealed class EsquemaProteccionEnclavePruebas(MySqlDesechable mysql) : Pru
         Assert.Contains("ck_syn_dispositivo_proteccion", antesNegada.Message, StringComparison.Ordinal);
         var antes = await FilasAsync(cadena);
 
-        var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos);
+        var aplicadas = await MigrarHastaSynAsync(cadena, "0030");
 
         Assert.Equal(["syn:0030"], aplicadas);
         Assert.Equal(4, antes.Count);
@@ -224,7 +228,7 @@ public sealed class EsquemaProteccionEnclavePruebas(MySqlDesechable mysql) : Pru
         Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM syn_dispositivo_proteccion_respaldo"));
 
         // La nueva vuelve a aplicar 0030 y admite enclave otra vez.
-        Assert.Equal(["syn:0030"], await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos));
+        Assert.Equal(["syn:0030"], await MigrarHastaSynAsync(cadena, "0030"));
         await EjecutarAsync(cadena, Equipo("Mac nueva", "activa", 0x43, "enclave"));
     }
 

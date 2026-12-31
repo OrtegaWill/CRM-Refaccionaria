@@ -10,7 +10,7 @@ Lo que tienen en común:
 - En las listas, las flechas, **Inicio** y **Fin** mueven la fila; **Enter**, doble clic o el folio abren el detalle. **Esc** cierra los paneles.
 - Para elegir un producto: en **Buscar producto** se escribe el código, el código de barras o el nombre, y se elige en **Producto**.
 - Las cantidades se escriben con punto decimal y sin separador de miles; con una coma, la pantalla pide el punto decimal.
-- Un panel con captura sin guardar pregunta antes de cerrarse: **Captura sin guardar**, «Hay una captura sin guardar. Si sales ahora se pierde. ¿Salir y descartarla?», con **Salir y descartar**.
+- Un panel con captura sin guardar pregunta antes de cerrarse: **Captura sin guardar**, «Hay una captura sin guardar. Si sale ahora se pierde. ¿Salir y descartarla?», con **Salir y descartar**.
 - Ninguna de estas pantallas tiene menú **Más opciones**.
 - Ninguna muestra costos, salvo el **Costo de envío** al recibir, con el permiso de costos.
 

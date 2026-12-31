@@ -48,7 +48,7 @@ export interface DatosDeCambioPropietario {
       }
       @if (envio.porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
-          No sabemos si el cambio se guardó. Reintenta: se envía lo mismo y no se aplica dos veces.
+          No sabemos si el cambio se guardó. Reintente: se envía lo mismo y no se aplica dos veces.
         </ui-aviso>
       }
       @if (!puedeBuscar) {

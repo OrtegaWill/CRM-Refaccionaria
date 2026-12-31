@@ -321,7 +321,7 @@ describe('Saldos iniciales de cartera (IT-225; SPEC-FIN-001 §14)', () => {
       { status: 422, statusText: 'x' },
     );
     await asentar(m.f);
-    expect(el(m, '[data-error]').textContent).toContain('Simula otra vez');
+    expect(el(m, '[data-error]').textContent).toContain('Simule otra vez');
     expect(el(m, '[data-aplicar]')).toBeNull();
   });
 

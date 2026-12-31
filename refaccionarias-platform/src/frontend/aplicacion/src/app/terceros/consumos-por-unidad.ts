@@ -86,7 +86,7 @@ import { CampoFecha } from '../administracion/compartido/campo-fecha';
         }
         @if (hayMasUnidades()) {
           <p class="ayuda" data-mas-unidades>
-            No se ofrecen todas las unidades del cliente; para las demás consulta todas.
+            No se ofrecen todas las unidades del cliente; para las demás consulte todas.
           </p>
         }
         <app-campo-fecha
