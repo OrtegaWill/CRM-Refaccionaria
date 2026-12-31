@@ -48,7 +48,7 @@ Para anular un conteo abierto o cerrado, seleccione **Cancelar conteo** y escrib
 | «Un producto ya está en otro conteo abierto de este almacén.» <!-- error: inv.conteo.producto_en_otro_conteo --> | Hay otro conteo pendiente. | Termine, autorice o cancele el otro. |
 | «Escanee o escriba un código.» | El campo está vacío. | Lea el código. |
 | «No se encontró ese código. Revise el código o escanéelo de nuevo.» | El código no corresponde. | Vuelva a leerlo. |
-| «Escribe una cantidad válida; el cero también se escribe.» | Cantidad no válida. | Corríjala. |
+| «Escriba una cantidad válida; el cero también se escribe.» | Cantidad no válida. | Corríjala. |
 | «No se puede cerrar un conteo sin ninguna captura.» <!-- error: inv.conteo.sin_capturas --> | No ha guardado nada. | Capture y guarde. |
 | «El conteo no se cerró: hay productos capturados sin registro de hasta qué movimientos se contaron. Vuelva a capturarlos o cancele el conteo.» <!-- error: inv.conteo.recaptura_requerida --> | Falta recontar algunos. | Cuente otra vez la cantidad total de cada uno y guarde. |
 | «Quien contó no puede autorizar las diferencias de su propio conteo.» <!-- error: inv.conteo.autorizacion_del_contador --> | Usted contó. | Pida a otra persona que autorice. |
