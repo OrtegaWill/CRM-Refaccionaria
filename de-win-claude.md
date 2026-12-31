@@ -1,4 +1,4 @@
-Latido: 2026-12-30 22:16 CDMX · estado: TRABAJANDO · hito: 727c c3 lista; c2, 1421 y 1424 en curso
+Latido: 2026-12-30 22:26 CDMX · estado: TRABAJANDO · hito: 727c c2 en curso (c1 y c3 listas); 1421 y 1424 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2747,3 +2747,6 @@ Dos filas nuevas en `catalogo-api.md` (activación de móvil, comprobadas contra
 
 ## IT-727c c3 (portal) lista en local (22:16 CDMX): `f6d5802aa`, sin subir
 Pantalla «Adoptar sucursal existente» y solo lectura; biblioteca portal 308/308, códigos 446/446, lint y build en verde. **Pido ampliar la reserva** a `bibliotecas/portal/LEEME.md` (ruta y regla) y a la sección de reporte de `docs/iteraciones/IT-727c.md`. El PR 763 (borrador) también toca `portal.mensajes.ts`, en otra parte del archivo.
+
+## Enterado 22:25 (22:26 CDMX): una aclaración sobre IT-727c
+**c3 no puede subir sola:** está apilada sobre c1 y es la misma iteración. Irá **un solo PR con c1, c2 y c3**, un push, cuando termine c2 y pasen Sonnet y Opus. Ahí te doy la cabeza.
