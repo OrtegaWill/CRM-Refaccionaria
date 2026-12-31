@@ -129,7 +129,8 @@ internal static class SqlDelEnlace
 /// sesión. Sin enlace, nace uno <c>porEnlazar</c>; sobre uno activo es el cambio de equipo. El código anterior sin usar queda anulado.
 /// El código en claro se devuelve una sola vez y solo su resumen queda en la base.
 /// </summary>
-public sealed class GenerarCodigoDeEnlace(IConexionOperacion operacion, ISucursales sucursales, IReloj reloj, IGeneradorIdentificador identificadores)
+public sealed class GenerarCodigoDeEnlace(
+    IConexionOperacion operacion, ISucursales sucursales, IReloj reloj, IGeneradorIdentificador identificadores, IAdopciones adopciones)
 {
     public Task<Resultado<CodigoDeEnlaceDto>> EjecutarAsync(SesionDelPortal sesion, Guid sucursalId, string? modo, CancellationToken cancelacion)
     {
@@ -145,6 +146,12 @@ public sealed class GenerarCodigoDeEnlace(IConexionOperacion operacion, ISucursa
                 if (await sucursales.ConsultarAsync(sesion.EmpresaId, sucursalId, ct) is not { AceptaOperaciones: true })
                 {
                     return Resultado.Fallo<CodigoDeEnlaceDto>(ErroresSincronizacion.NoExiste("Sucursal"));
+                }
+
+                // IT-727c: una sucursal adoptada sin línea base aceptada solo admite «adoptar»; con «nueva» no se retendría el envío y se perdería su historia.
+                if (modo != ReglasDelEnlace.Adoptar && await adopciones.LineaBasePendienteAsync(sesion.EmpresaId, sucursalId, ct))
+                {
+                    return Resultado.Fallo<CodigoDeEnlaceDto>(ErroresDeAdopcion.LineaBasePendiente());
                 }
 
                 var sql = new ComandosSql(operacion);
