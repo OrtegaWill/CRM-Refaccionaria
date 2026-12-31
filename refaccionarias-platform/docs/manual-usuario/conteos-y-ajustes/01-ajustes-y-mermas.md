@@ -43,7 +43,7 @@ Si aparece **No sabemos si quedó registrada**, no la capture de nuevo. Seleccio
 | «Elija el almacén.» | Falta el almacén. | Elíjalo. |
 | «Elija un motivo.» | Falta el motivo. | Elíjalo. |
 | «Agregue al menos una línea.» <!-- error: inv.ajuste.sin_lineas --> | No hay productos. | Agregue uno. |
-| «Hay un producto elegido sin agregar: agrégalo o quítalo antes de solicitar.» | Quedó un producto a medias. | Agréguelo o seleccione **Quitar el producto elegido**. |
+| «Hay un producto elegido sin agregar: agréguelo o quítelo antes de solicitar.» | Quedó un producto a medias. | Agréguelo o seleccione **Quitar el producto elegido**. |
 | «Ese ajuste ya estaba registrado y no se duplicó. Revíselo en la lista: si lo que usted capturó es distinto, haga una solicitud nueva.» <!-- error: inv.ajuste.ya_registrado --> | Ya había entrado. | Revise la lista. |
 | «No hay existencia disponible suficiente y la sucursal no permite existencia negativa.» <!-- error: BR-INV-006 --> | La salida no alcanza. | Revise la cantidad. |
 | «La autorización no es válida o venció. Vuelva a intentarlo.» <!-- error: core.autorizacion.no_valida --> | No se pudo usar la autorización. | Pídala otra vez. |

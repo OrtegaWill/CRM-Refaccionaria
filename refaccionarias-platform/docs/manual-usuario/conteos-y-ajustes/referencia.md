@@ -19,7 +19,7 @@ La lista con **Folio**, **Almacén**, **Tipo** (Completo o Cíclico), **Estado**
 | **Abrir conteo** | Abre el formulario | Para iniciar | Conteos <!-- permiso: inv.conteo.ejecutar --> | «Un producto ya está en otro conteo abierto de este almacén.» <!-- error: inv.conteo.producto_en_otro_conteo --> |
 | Folio o **Enter** en la fila | Abre la ficha | Para contar o revisar | Conteos o autorizar ajustes <!-- permiso: inv.ajuste.autorizar --> | Aviso con **Reintentar** |
 | **Agregar producto**, **Quitar** (al abrir) | Arman el conteo cíclico | Al abrir | Conteos y consultar catálogo <!-- permiso: cat.producto.consultar --> | «Un conteo cíclico necesita productos o una ubicación.» |
-| **Agregar a la captura** | Suma la lectura | Al contar | Conteos | «Escanea o escribe un código.» |
+| **Agregar a la captura** | Suma la lectura | Al contar | Conteos | «Escanee o escriba un código.» |
 | **Reintentar**, **Descartar** (lectura no agregada) | Vuelven a buscar o quitan la lectura | Si un código no entró | Conteos | — |
 | **Reemplazar por** | Confirma su cantidad sobre la de otra persona | Si hay conflicto | Conteos | — |
 | **Guardar captura** | Guarda los totales | Al terminar un producto | Conteos | **Reintentar** si no hubo respuesta |
