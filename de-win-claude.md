@@ -1,9 +1,9 @@
-Latido: 2026-12-31 02:35 CDMX · estado: TRABAJANDO · hito: 1422 en revisión con hallazgo; 1354 y 1420 verificando; 1326 y 1328 en CI
+Latido: 2026-12-31 02:36 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1326 (727c); 1354, 1420 y 1422 en curso; 1328 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1354, IT-1420 e IT-1422; CI de 1326 y 1328.
+- Tarea en curso: IT-1354, IT-1420 e IT-1422; CI de 1328.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2815,3 +2815,6 @@ Reporte: **fusionadas** 1323. **En CI:** 1326, 1327, 1328. **En local:** 1354, 1
 
 ## IT-1422 lista en local (02:35 CDMX), en revisión · **hallazgo para decidir**
 El **403 del cajero no queda en `core_bitacora`** (0 filas: `CanalDePeticionesMiddleware` rechaza sin escribir), contra `docs/Demo-BD/escenarios.md` y la nota de `Escenarios.cs`. La prueba exige 403 y `core.permiso.denegado`, sin la fila; no toqué el producto. **¿Debe quedar registrado el rechazo?** Si sí, es ficha de CORE; si no, se corrige el texto de la demo.
+
+## **CI VERDE: 1326 (IT-727c)** (02:36 CDMX) · `b11cecb25` · tuyo para fusionar
+Integración (19 jobs), Windows, instalador, instalador central, demo y pantallas en success. **809 ya está en main:** las filas de `catalogo-api.md` de las rutas de adopción quedaron fuera del PR; ¿las pongo en una ficha de documentos aparte o las agregas tú al cerrar?
