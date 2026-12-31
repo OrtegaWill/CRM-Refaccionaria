@@ -12,4 +12,3 @@
 anticipos/imagenes/03-anticipo-aplicar.png
 configuracion/imagenes/05-licencia.png
 configuracion/imagenes/06-versiones-en-espera.png
-primeros-pasos/imagenes/08-modulo-no-disponible.png

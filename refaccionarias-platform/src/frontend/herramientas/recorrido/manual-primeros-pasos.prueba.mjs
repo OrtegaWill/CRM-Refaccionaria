@@ -33,9 +33,11 @@ import { FORMA_DE_NOMBRE } from './navegador/captura-manual.mjs';
 import {
   CAPTURAS,
   CONSOLA_403,
+  CON_PC,
   DAGA_CON_VISTO_BUENO,
   ESPERAN_FICHA,
   OTRA_PC,
+  capturasDeLaCorrida,
   capturasHabilitadas,
   capturasPendientes,
   recorrerPrimerosPasos,
@@ -112,6 +114,27 @@ describe('la lista de capturas (AC-1312-1)', () => {
     ]);
     const porCarpeta = (c) => capturasHabilitadas().filter((x) => x.carpeta === c).length;
     expect(CARPETAS.map(porCarpeta)).toEqual([8, 4]);
+  });
+
+  it('IT-1407 (AC-1407-2): con la bandera de PCs solo 08; sin ella 08 sigue pendiente con su motivo', () => {
+    expect(CON_PC).toEqual(['08-modulo-no-disponible']);
+    expect(nombres(capturasDeLaCorrida({ pcConParDeClaves: true }))).toEqual([
+      '08-modulo-no-disponible',
+    ]);
+    expect(capturasDeLaCorrida({ pcConParDeClaves: false })).toEqual(capturasHabilitadas());
+    expect(capturasDeLaCorrida()).toEqual(capturasHabilitadas());
+    expect(ESPERAN_FICHA['08-modulo-no-disponible']).toMatch(/pcConParDeClaves/);
+    // 05-licencia y 06-versiones-en-espera siguen apagadas en los dos casos.
+    for (const pcConParDeClaves of [true, false]) {
+      const tomadas = nombres(capturasDeLaCorrida({ pcConParDeClaves }));
+      expect(tomadas).not.toContain('05-licencia');
+      expect(tomadas).not.toContain('06-versiones-en-espera');
+    }
+  });
+
+  it('la PC sembrada es de almacén (no admite Venta) y su nombre no lleva palabras prohibidas', () => {
+    expect(TEXTOS.pc).toEqual({ nombre: 'Almacén de la sucursal', tipo: 'almacen' });
+    expect(buscarPalabrasProhibidas(TEXTOS.pc.nombre)).toEqual([]);
   });
 
   it('con todas encendidas se tomarían las 15', () => {
@@ -314,6 +337,9 @@ function apiDeMentira({ yaAvisado = false, sinRol = false, adminSinCrm = false }
       return [200, { datos: [{ clave: 'ENT', descripcion: 'Existencia inicial' }] }];
     if (camino === '/core/series') return [200, { datos: [{ prefijo: 'V' }] }];
     if (camino === '/core/modulos') return [200, [{ codigo: 'core', nombre: 'Núcleo' }]];
+    if (metodo === 'POST' && camino === '/syn/dispositivos') return [201, { id: id(), ...cuerpo }];
+    if (metodo === 'POST' && /^\/syn\/dispositivos\/[^/]+\/codigo$/.test(camino))
+      return [201, { codigo: '12345678' }];
     return [500, { ruta }];
   };
   /** La base: solo lo que este capítulo pide (cambiar la fecha, escribir el aviso, quitar la marca, contar). */
@@ -437,6 +463,28 @@ describe('preparar', () => {
     expect(escrituras.filter((r) => /parametros|roles|modulos|series/.test(r))).toEqual([]);
   });
 
+  it('IT-1407: sin la bandera no registra ninguna PC; con ella, la de almacén con su código', async () => {
+    const sin = apiDeMentira();
+    const x = await preparar(sin.c, siembraComun(), {
+      estado: ENTORNO,
+      sql: sin.sql,
+      pcConParDeClaves: false,
+    });
+    expect(sin.llamadas.some((l) => l.ruta.startsWith('/syn/'))).toBe(false);
+    expect(x).not.toHaveProperty('pc');
+    expect(x).not.toHaveProperty('pcConParDeClaves');
+    const con = apiDeMentira();
+    const y = await preparar(con.c, siembraComun(), {
+      estado: ENTORNO,
+      sql: con.sql,
+      pcConParDeClaves: true,
+    });
+    const alta = con.llamadas.find((l) => l.ruta === '/syn/dispositivos');
+    expect(alta.cuerpo).toEqual({ nombre: 'Almacén de la sucursal', tipo: 'almacen' });
+    expect(y.pc).toEqual({ nombre: 'Almacén de la sucursal', codigo: '12345678' });
+    expect(y.pcConParDeClaves).toBe(true);
+  });
+
   it('falla si un estado no se alcanza (AC-1312-3): sin avisos en la bandeja', async () => {
     const api = apiDeMentira({ yaAvisado: true });
     await expect(
@@ -521,6 +569,7 @@ function paginaDeMentira(registro) {
   p.goto = async (u) => registro.push(['goto', u]);
   p.keyboard = { press: async (k) => registro.push(['tecla', k]) };
   p.route = async (patron, f) => registro.push(['route', patron, f]);
+  p.close = async () => {};
   return p;
 }
 function navegadorDeMentira(registro) {
@@ -595,7 +644,7 @@ describe('el guion', () => {
     }
   });
 
-  it('con las apagadas encendidas toma las 15', async () => {
+  it('con 05 y 06 encendidas toma las 14; 08 sin la PC de almacén falla (la terminal de desarrollo abre todo)', async () => {
     const datos = {};
     const registro = [];
     await recorrerPrimerosPasos({
@@ -603,9 +652,41 @@ describe('el guion', () => {
       siembra: siembraDelGuion(),
       datos,
       lib: libDeMentira(registro),
-      capturas: capturasHabilitadas({ esperan: {} }),
+      capturas: capturasHabilitadas({ esperan: { '08-modulo-no-disponible': 'x' } }),
     });
-    expect(datos.capturadas).toHaveLength(15);
+    expect(datos.capturadas).toHaveLength(14);
+    await expect(
+      recorrerPrimerosPasos({
+        navegador: navegadorDeMentira([]),
+        siembra: siembraDelGuion(),
+        datos: {},
+        lib: libDeMentira([]),
+        capturas: capturasHabilitadas({ esperan: {} }),
+      }),
+    ).rejects.toThrow(/PC de almacén/);
+  });
+
+  it('IT-1407: con la PC de almacén activa el navegador, entra el supervisor y toma solo 08', async () => {
+    const datos = {};
+    const registro = [];
+    const lib = libDeMentira(registro);
+    const pc = { nombre: 'Almacén de la sucursal', codigo: '12345678' };
+    await recorrerPrimerosPasos({
+      navegador: navegadorDeMentira(registro),
+      siembra: { ...siembraDelGuion(), pc },
+      datos,
+      lib,
+    });
+    expect(datos.pcActivada).toBe(pc.nombre);
+    expect(datos.capturadas).toEqual(['08-modulo-no-disponible']);
+    expect(tomadas.map((o) => o.nombre)).toEqual(['08-modulo-no-disponible']);
+    expect(tomadas[0].ruta).toBe('/modulo-no-admitido');
+    // Una sola computadora (la que se activa), una sola dirección abierta, y entra el supervisor (no el encargado).
+    expect(registro.filter((x) => x[0] === 'goto')).toEqual([['goto', `${lib.base}/`]]);
+    expect(lib.entrar.mock.calls.map((x) => [x[1], x[2]])).toEqual([
+      ['supervisor-almacen', { acceso: 'supervisor1', contrasena: 'x' }],
+    ]);
+    expect(lib.irA).not.toHaveBeenCalled();
   });
 
   it('con una apagada, salta su paso y toma las demás', async () => {
@@ -725,6 +806,29 @@ describe('comprobar', () => {
     expect(capturas.some((x) => x.texto.includes('\u00AD'))).toBe(true);
     const r = await correr(capturas);
     expect(r.filter((x) => !x.ok)).toEqual([]);
+  });
+
+  it('IT-1407: con la bandera, solo 08 y el navegador activado como la PC de almacén', async () => {
+    const pc = { nombre: 'Almacén de la sucursal', codigo: '12345678' };
+    const e = { ...extra(), pc, pcConParDeClaves: true };
+    const capturas = capturasDe(e, capturasDeLaCorrida({ pcConParDeClaves: true }));
+    const correrCon = async (datos) => {
+      const desde = resultados.length;
+      await comprobar({ v: { datos: { capturas, ...datos } }, extra: e });
+      return resultados.slice(desde);
+    };
+    expect((await correrCon({ pcActivada: pc.nombre })).filter((x) => !x.ok)).toEqual([]);
+    const sinActivar = await correrCon({});
+    expect(sinActivar.filter((x) => !x.ok).map((x) => x.nombre)).toEqual([
+      'Manual primeros pasos: el navegador se activó como la PC de almacén',
+    ]);
+    // Las 12 de siempre no valen en esa corrida.
+    const desde = resultados.length;
+    await comprobar({
+      v: { datos: { capturas: capturasDe(e), pcActivada: pc.nombre } },
+      extra: e,
+    });
+    expect(resultados.slice(desde).find((x) => /capturas tomadas/.test(x.nombre)).ok).toBe(false);
   });
 
   it('falla si falta una captura (mutación: quitarla del guion)', async () => {
