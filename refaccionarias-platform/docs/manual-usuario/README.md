@@ -43,7 +43,7 @@ Cada capítulo se enlaza aquí cuando se publica.
 
 Cada capítulo trae su archivo `referencia.md` con una sección por pantalla. Se enlaza aquí junto con su capítulo.
 
-- [Referencia de primeros pasos y pantalla com?n](primeros-pasos/referencia.md)
+- [Referencia de primeros pasos y pantalla común](primeros-pasos/referencia.md)
 - [Referencia de Caja](caja/referencia.md)
 - [Referencia de venta de mostrador](mostrador/referencia.md)
 - [Referencia de Cotizaciones](cotizaciones/referencia.md)
@@ -52,15 +52,15 @@ Cada capítulo trae su archivo `referencia.md` con una sección por pantalla. Se
 - [Referencia de Existencias](existencias/referencia.md)
 - [Referencia de conteos y ajustes](conteos-y-ajustes/referencia.md)
 - [Referencia de Compras](compras/referencia.md)
-- [Referencia de Cat?logo](catalogo/referencia.md)
-- [Referencia de b?squeda por veh?culo](busqueda-por-vehiculo/referencia.md)
+- [Referencia de Catálogo](catalogo/referencia.md)
+- [Referencia de búsqueda por vehículo](busqueda-por-vehiculo/referencia.md)
 - [Referencia de Clientes](clientes/referencia.md)
-- [Referencia de cr?dito y cobranza](credito-y-cobranza/referencia.md)
+- [Referencia de crédito y cobranza](credito-y-cobranza/referencia.md)
 - [Referencia de cuentas por pagar](cuentas-por-pagar/referencia.md)
 - [Referencia de Seguimiento comercial](seguimiento/referencia.md)
 - [Referencia de Reportes](reportes/referencia.md)
-- [Referencia de Administraci?n](administracion/referencia.md)
-- [Referencia de Configuraci?n](configuracion/referencia.md)
+- [Referencia de Administración](administracion/referencia.md)
+- [Referencia de Configuración](configuracion/referencia.md)
 - [Referencia de Taller](taller/referencia.md)
 - [Referencia de traspasos entre sucursales](traspasos-entre-sucursales/referencia.md)
 
