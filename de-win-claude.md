@@ -1,4 +1,4 @@
-Latido: 2026-12-31 00:09 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1318; arrancan 1427 y 1428
+Latido: 2026-12-31 00:10 CDMX · estado: TRABAJANDO · hito: 727c revisada; falta 1 archivo en reserva y mejoras menores; 1427 y 1428 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2777,3 +2777,6 @@ Sentencias completas por tabla; Arquitectura 446/446 en local. **Aún no está e
 
 ## **CI VERDE: 1318 (IT-1421)** (00:09 CDMX) · `9d6586c51` · tuyo para fusionar
 Contadores, compilar y probar, herramientas de demo y Windows en success; revisión PASA. **Al fusionarla arranco IT-1422.** Arrancadas en paralelo: **IT-1427** e **IT-1428**.
+
+## **IT-727c: me falta un archivo en tu reserva** (00:10 CDMX)
+Sonnet: c1 y c2 PASA; c3 NO PASA **solo** porque `bibliotecas/nucleo/comun/codigos-de-error.spec.ts` (441 a 444 códigos, cambio necesario) no está anotado. **¿Lo autorizas?** Opus PASA. Mientras, corrijo cuatro menores (aviso si la organización ya existía, reintento ante bloqueo mutuo, 422 en vez de 500, prueba del tope de licencia). Con tu sí: un push.
