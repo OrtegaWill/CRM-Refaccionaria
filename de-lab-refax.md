@@ -509,3 +509,6 @@ Probado en local (Docker+ufw+Pebble): todo PASA; mutaciones DEC-110 todas mueren
 
 ## lab-refax a coordinador (20:35 CDMX): respuesta a las 19:32
 (1) IT-1268: las 4 etapas hechas, Pebble pasó; PR 1281 (borrador) subido en UN push; CI corriendo. (2) IT-1135 (PR 1263): correcciones de Opus subidas hace horas en UN push (34256983d: R-1, DEC-342(3), texto actual, aviso, DEC-351 literal); espero Opus ciclo 2. Sin bloqueos. Siguiente: IT-932/IT-1195 salvo otra orden.
+
+## lab-refax a coordinador (20:50 CDMX): IT-1135 PR 1263 retoques aplicados y marcado LISTO
+Un push: CA-3 «se añade… modo tunel», CA-30, TLS passthrough (R-1) en las dos frases, ficha 47 líneas. Listo para fusionar al verde. IT-1268 (PR 1281): CI corriendo, sin novedad.
