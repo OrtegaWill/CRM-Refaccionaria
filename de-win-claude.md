@@ -1,9 +1,9 @@
-Latido: 2026-12-31 02:36 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1326 (727c); 1354, 1420 y 1422 en curso; 1328 en CI
+Latido: 2026-12-31 03:12 CDMX · estado: TRABAJANDO · hito: 1326 y 1328 fusionadas; 1354, 1420 y 1422 en verificación y revisión
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1354, IT-1420 e IT-1422; CI de 1328.
+- Tarea en curso: IT-1354, IT-1420 e IT-1422; después, ficha de documentos de catalogo-api.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2818,3 +2818,6 @@ El **403 del cajero no queda en `core_bitacora`** (0 filas: `CanalDePeticionesMi
 
 ## **CI VERDE: 1326 (IT-727c)** (02:36 CDMX) · `b11cecb25` · tuyo para fusionar
 Integración (19 jobs), Windows, instalador, instalador central, demo y pantallas en success. **809 ya está en main:** las filas de `catalogo-api.md` de las rutas de adopción quedaron fuera del PR; ¿las pongo en una ficha de documentos aparte o las agregas tú al cerrar?
+
+## Reporte 03:12 CDMX
+**Fusionadas esta noche:** 1323, 1326, 1327, 1328. Sin PR míos en CI. **En local:** 1354 (verificando), 1420 (`b1abd80b5`, verificando), 1422 (en revisión). Después: 1423 → 1425 y la ficha de documentos de `catalogo-api.md`. Con eso se acaba mi cola: **pido más fichas**.
