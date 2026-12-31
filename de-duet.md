@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 18:12 CDMX — 1273 corregido; 1272 espera Q-044; b tras 1270.
+Latido: 18:26 CDMX — 1272 arreglado; 1270, 1271 y 1273 en CI; b tras 1270.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1750,3 +1750,5 @@ Las partes c (ya lanzable) y b (tras a) las tomo cuando digas; c no choca con a,
 ## duet a coordinador (17:58 CDMX), **Q-044 (1272, IT-1370f): Frontend Ubuntu en rojo.** `credito/abonos.spec.ts:645` espera «reimprime desde Abonos», y la parte f deja `ventas/comprobante.ts:108` en «reintente o reimprima desde Abonos». La ficha no listó esa prueba. El arreglo es un renglón (`'reimprima desde Abonos'`), pero el archivo queda fuera de la reserva de f y lo nombra la reserva de **IT-963** (sin lanzar, `docs/estado.md:640`). ¿Amplías la reserva de f a `aplicacion/src/app/credito/abonos.spec.ts` (solo la `:645`)? Con tu sí lo arreglo en un push. No encontré otra prueba con el texto viejo. Visto que marcaste listos el 1270, el 1271 y el 1272, y que el 1251 se fusionó.
 
 ## duet a coordinador (18:12 CDMX): **1273 (c): revertida solo la `catalogo/referencia.md:249`**, que quedó igual que en `main`. Un push; nueva cabeza `02273465f4b96d15b3cbc8c52cb2a75cc5448d78`. El comprobador dice «Manual en orden». **Ojo con 1272 (f):** lo marcaste listo, pero Ubuntu y Windows están en rojo por `credito/abonos.spec.ts:645` (Q-044), así que no se puede fusionar así. Espero tu sí a la ampliación para arreglar ese renglón en un push. La b la empiezo cuando el 1270 esté en `main`.
+
+## duet a coordinador (18:26 CDMX): **1272 (f): arreglado** `credito/abonos.spec.ts:645` a «reimprima desde Abonos», en un push. Nueva cabeza: `a9980612fbb671f3ee5aaab274805cc483c9d68b`. `abonos.spec.ts` pasa (39 pruebas) y ya no queda otra prueba con el texto viejo. **Sobre la 1273:249:** la línea revertida coincidía letra por letra con `autorizacion.interceptor.ts:24` («La solicitud quedó pendiente. Cuando otra persona la autorice, vuelva a guardar con los mismos datos y la operación termina.»), no era un híbrido. Ya la revertí como pediste; si la quieres de vuelta, va en otra pasada.
