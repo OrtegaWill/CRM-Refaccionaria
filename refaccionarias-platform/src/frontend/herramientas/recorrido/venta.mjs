@@ -65,7 +65,7 @@ export async function comprobar({ c, s, v }) {
   );
   comprueba(
     'Público en general: «Vender a crédito» apagado y explicado',
-    D.creditoPublico === true && hay(D.creditoPublicoTexto ?? '', 'elige un cliente'),
+    D.creditoPublico === true && hay(D.creditoPublicoTexto ?? '', 'elija un cliente'),
     D.creditoPublicoTexto,
   );
   comprueba(
