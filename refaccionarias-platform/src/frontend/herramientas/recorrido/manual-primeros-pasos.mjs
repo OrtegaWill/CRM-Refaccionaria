@@ -31,10 +31,11 @@ import {
   exigirEntornoDesechable as exigirEnManual,
 } from './manual.mjs';
 import { PARECE_CORREO, planDeSiembra, textosDelPlan } from './sembrar-manual.mjs';
+import { banderasDelRecorrido } from './banderas-recorrido.mjs';
 import {
   CAPTURAS,
   DAGA_CON_VISTO_BUENO,
-  capturasHabilitadas,
+  capturasDeLaCorrida,
 } from './navegador/manual-primeros-pasos.mjs';
 
 /** Textos que siembra o escribe este capítulo (todos inventados; la prueba los revisa con la regla 1). */
@@ -52,7 +53,31 @@ export const TEXTOS = Object.freeze({
   ]),
   // Lo que se escribe en la ventana de comandos para filtrar la lista.
   filtroDeComandos: 'ca',
+  // IT-1407 (solo con la bandera de PCs): la PC que es el navegador; su tipo no admite Venta.
+  pc: Object.freeze({ nombre: 'Almacén de la sucursal', tipo: 'almacen' }),
 });
+
+/** Si la copia de esta corrida lleva `pcConParDeClaves` (la misma decisión que `recorrido.mjs` al compilarla). */
+export const conBanderaDePcs = (argv = process.argv.slice(2)) =>
+  banderasDelRecorrido(['manual'], argv).pcConParDeClaves;
+
+/**
+ * IT-1407: registra la PC de almacén del navegador y genera su código de activación (vale 15 minutos: el guion lo usa en
+ * seguida). Devuelve lo que el guion necesita en `siembra.pc`.
+ */
+export async function registrarPc(c, t) {
+  const P = TEXTOS.pc;
+  const pc = await c.exigir([201], 'POST', '/syn/dispositivos', {
+    token: t,
+    cuerpo: { nombre: P.nombre, tipo: P.tipo },
+  });
+  const { codigo } = await c.exigir([201], 'POST', `/syn/dispositivos/${pc.id}/codigo`, {
+    token: t,
+  });
+  if (!/^\d{8}$/.test(String(codigo ?? '')))
+    throw new Error('Manual primeros pasos: el código de activación de la PC no tiene 8 dígitos');
+  return { nombre: P.nombre, codigo };
+}
 
 /** Lo que la tarea programada de CRM escribe en la bandeja por cada tarea (`Recordatorios.cs` y `RevisarTareas.cs`). */
 export const AVISOS_DE_TAREA = Object.freeze({
@@ -250,7 +275,13 @@ const claveAlAzar = () => randomBytes(6).toString('base64url').slice(0, 8);
 export async function preparar(
   c,
   s,
-  { estado, plan = planDeSiembra(), sql = sqlDelEntorno, contrasenaNueva = claveAlAzar() } = {},
+  {
+    estado,
+    plan = planDeSiembra(),
+    sql = sqlDelEntorno,
+    contrasenaNueva = claveAlAzar(),
+    pcConParDeClaves = conBanderaDePcs(),
+  } = {},
 ) {
   exigirEntornoDesechable(estado);
   const t = s.admin;
@@ -311,7 +342,11 @@ export async function preparar(
   if (problemas.length)
     throw new Error('Manual primeros pasos: estados no alcanzados: ' + problemas.join(' | '));
 
+  // IT-1407: con la bandera de PCs, la PC de almacén (después de comprobar lo demás: si algo falló, no se registra).
+  const pc = pcConParDeClaves ? await registrarPc(c, t) : null;
+
   return {
+    ...(pc ? { pc, pcConParDeClaves: true } : {}),
     encargado: {
       acceso: E.acceso,
       temporal: alta.contrasenaTemporal,
@@ -357,7 +392,7 @@ export function textosEsperados(extra) {
       ...(extra.avisos ?? []),
     ],
     '07-pc-no-autorizada': ['Esta PC no está autorizada', 'Cerrar sesión'],
-    '08-modulo-no-disponible': ['Esta PC no abre', 'Volver al inicio'],
+    '08-modulo-no-disponible': ['Esta PC no abre Venta', 'Volver al inicio'],
     '09-pantalla-bloqueada': ['Pantalla bloqueada', 'Contraseña', 'Desbloquear', 'Cerrar sesión'],
     '01-parametros': [
       'Parámetros',
@@ -376,7 +411,15 @@ export function textosEsperados(extra) {
 
 export async function comprobar({ v, extra }) {
   const capturas = v.datos?.capturas ?? [];
-  const esperadas = capturasHabilitadas();
+  // IT-1407: con la bandera de PCs (lo dice `preparar`), solo 08, en la PC de almacén.
+  const conPc = extra.pcConParDeClaves === true;
+  const esperadas = capturasDeLaCorrida({ pcConParDeClaves: conPc });
+  if (conPc)
+    igual(
+      'Manual primeros pasos: el navegador se activó como la PC de almacén',
+      todo(v.datos?.pcActivada ?? null),
+      todo(extra.pc?.nombre ?? null),
+    );
   // AC-1312-1 en la corrida: exactamente las capturas habilitadas, con su carpeta y su ruta. Los nombres se repiten entre
   // carpetas (01-…): la clave lleva la carpeta.
   const clave = (x) => `${x.carpeta}/${x.nombre} ${x.ruta}`;
