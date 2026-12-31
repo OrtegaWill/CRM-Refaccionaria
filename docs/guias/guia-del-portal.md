@@ -185,9 +185,9 @@ Mensajes:
   «Escribe la zona horaria (Región/Ciudad).»
 - «Ya hay una empresa con ese identificador fiscal.»
 - «Otra persona cambió esto mientras lo editabas. Se cargó la versión nueva; tus datos siguen escritos: revísalos y
-  guarda otra vez.» Si ocurre, revisa lo que escribiste y guarda de nuevo.
-- «Ya no existe o no está a tu alcance. Actualiza la lista.»
-- «No hay empresas a tu alcance» y «No se pudieron cargar las empresas».
+  guarde otra vez.» Si ocurre, revise lo que escribió y guarde de nuevo.
+- «Ya no existe o no está a su alcance. Actualice la lista.»
+- «No hay empresas a su alcance» y «No se pudieron cargar las empresas».
 
 ## 5. Sucursales y enlace (`sucursales`)
 
@@ -196,7 +196,7 @@ Pantalla «Sucursales». Filtra por empresa; cada fila muestra código, nombre, 
 Crear y editar:
 
 - «Nueva sucursal» pide: «Empresa de la sucursal», «Código», «Nombre» y «Zona horaria (vacía: la de la empresa)».
-- Mensajes de captura: «Elige la empresa de la sucursal.», «Escribe el código de la sucursal.» y «Escribe el nombre
+- Mensajes de captura: «Elija la empresa de la sucursal.», «Escriba el código de la sucursal.» y «Escriba el nombre
   de la sucursal.»
 - «Ya hay una sucursal con ese código en la empresa.»
 - El conflicto de edición («Otra persona cambió esto…») se maneja igual que en empresas.
@@ -224,7 +224,7 @@ Revocar:
 
 1. El portal pide confirmación en pantalla: «¿Revocar el enlace de …?», con «Sí, revocar».
 2. Luego pide repetir el segundo factor.
-3. Si lo cancelas: «No se revocó el enlace: no se repitió el segundo factor.» No se revoca ni se da por hecho.
+3. Si lo cancela: «No se revocó el enlace: no se repitió el segundo factor.» No se revoca ni se da por hecho.
 4. Si se revocó: «Se revocó el enlace de ….»
 
 Permiso: lo decide el servidor en cada acción. Segundo factor repetido: solo al revocar.
@@ -246,23 +246,23 @@ Estados y qué hacer (SPEC-SYN-003 §7.5):
 | «Atrasada» | Llama, pero lo aplicado va detrás de lo generado más de lo permitido | «Esperar o revisar la velocidad.» |
 | «Con error» | Hay un hueco, una operación en revisión, versión rechazada, reloj mal o servidor duplicado | «Abrir el detalle.» (la cola de revisión, sección 8, es el siguiente paso) |
 | «Actualización necesaria» | Su aplicación ya no alcanza la versión mínima | «Actualizar con el instalador.» |
-| «Sin enlazar» | La sucursal existe pero no tiene enlace con el central | Sin sugerencia: genera un código de enlace (sección 5) |
+| «Sin enlazar» | La sucursal existe pero no tiene enlace con el central | Sin sugerencia: genere un código de enlace (sección 5) |
 
 Datos por sucursal: «Última llamada», «Versión», «Pendientes», «Disco», «Último respaldo», «Desfase del reloj» (con
 «(reloj mal)» si se marcó), «Alerta» y «Revisiones abiertas». Lo que la sucursal no informó se muestra como dato
 faltante, no como cero.
 
-Estados vacíos y errores: «No hay sucursales a tu alcance», «No se pudieron cargar los estados» (con «Reintentar»).
+Estados vacíos y errores: «No hay sucursales a su alcance», «No se pudieron cargar los estados» (con «Reintentar»).
 
 Permiso: el de consultar el estado de sucursales. Segundo factor repetido: no.
 
 ## 7. PCs y órdenes (`pcs-y-ordenes`)
 
-Pantalla «PCs y órdenes». Eliges una sucursal («Elige una sucursal») y ves sus PCs y las órdenes que el central le
+Pantalla «PCs y órdenes». Elige una sucursal («Elija una sucursal») y ve sus PCs y las órdenes que el central le
 mandó.
 
 Importante: desde el portal no se cambia la PC directamente. Cada acción crea una **orden** para la sucursal, y la
-sucursal la ejecuta **cuando se conecte**. Por eso, tras la mayoría de las acciones verás: «Queda pendiente de que la
+sucursal la ejecuta **cuando se conecte**. Por eso, tras la mayoría de las acciones verá: «Queda pendiente de que la
 sucursal se conecte.»
 
 Arriba aparecen los totales por estado: Activas, Pendientes, Suspendidas y Revocadas. Estados de una PC: «Pendiente de
@@ -277,7 +277,7 @@ registradas.»
 Todas las acciones sobre PCs (suspender, revocar, reactivar, dar de alta, generar otro código, renombrar, asignar caja y
 ver el historial) piden el mismo permiso, «administrar PCs», que hoy trae el administrador de empresa. El portal no
 distingue «solo suspender» para el gerente de sucursal: esa diferencia está decidida, pero el servidor aún no la aplica.
-Cada sección del portal responde por separado: si una sección no te deja, ves el aviso de falta de permiso
+Cada sección del portal responde por separado: si una sección no le deja, ve el aviso de falta de permiso
 solo en esa sección.
 
 ### 7.2 Dar de alta una PC
@@ -286,9 +286,9 @@ Botón «Alta de PC» (sobre la tabla de la sucursal elegida). El diálogo pide 
 «Generar código» el portal pide repetir el segundo factor y genera un **código de activación que vale 15 minutos**.
 
 - Antes de generar, el portal revisa si la sucursal está conectada. Si está «Sin conexión» o no se pudo saber, avisa con
-  la hora en que vencerá el código y te deja continuar: «No se pudo saber si la sucursal está conectada: el código
+  la hora en que vencerá el código y le deja continuar: «No se pudo saber si la sucursal está conectada: el código
   podría vencer antes de que se conecte.»
-- El código aparece en un diálogo «Código de alta de la PC …», con cuenta atrás. «Se muestra una sola vez. Anótalo
+- El código aparece en un diálogo «Código de alta de la PC …», con cuenta atrás. «Se muestra una sola vez. Anótelo
   ahora: al cerrar ya no se puede volver a ver.» Se cierra con «Ya lo anoté, cerrar» o con Escape.
 - Al cerrar, el aviso es que la PC **queda por crear**, nunca que ya está creada: «La PC queda por crear hasta que la
   sucursal se conecte y se active con el código.» La fila aparece en «Por crear».
@@ -296,18 +296,18 @@ Botón «Alta de PC» (sobre la tabla de la sucursal elegida). El diálogo pide 
 
 Mensajes:
 
-- «Escribe el nombre de la PC, de 1 a 100 caracteres.» y «Elige el tipo de la PC.»
+- «Escriba el nombre de la PC, de 1 a 100 caracteres.» y «Elija el tipo de la PC.»
 - «Ya hay una PC con ese nombre en la sucursal (o un alta pendiente).»
-- «Elige un tipo de PC de la lista.» y «Revisa el nombre y el tipo de la PC.»
-- «Esta alta ya se había generado y su código no se puede volver a mostrar. Genera otro código.»
+- «Elija un tipo de PC de la lista.» y «Revise el nombre y el tipo de la PC.»
+- «Esta alta ya se había generado y su código no se puede volver a mostrar. Genere otro código.»
 - «La sucursal rechazó el alta: ya tiene todas las PCs de su licencia.»
-- «La sucursal rechazó el código por repetido. Genera otro código.»
+- «La sucursal rechazó el código por repetido. Genere otro código.»
 - «No se generó el código: no se repitió el segundo factor.»
-- «El código ya venció. Genera otro código.»
+- «El código ya venció. Genere otro código.»
 
 ### 7.3 Generar otro código
 
-Si el código venció o no lo anotaste, la PC pendiente (o la alta vencida en «Por crear») tiene «Generar otro código».
+Si el código venció o no lo anotó, la PC pendiente (o la alta vencida en «Por crear») tiene «Generar otro código».
 Pide repetir el segundo factor. El anterior deja de servir. Si la PC ya no está en un estado que lo permita: «La PC ya
 no está en un estado que permita generar un código.»
 
@@ -321,18 +321,18 @@ Botón «Suspender» en la fila. **No pide segundo factor.** Crea una orden que 
 Botón «Revocar» (rojo). El portal pregunta «¿Revocar la PC …?» y explica: la PC deja de operar en cuanto la sucursal se
 conecte y **no se puede volver a activar**. Con «Sí, revocar» pide repetir el segundo factor. «No revocar» cancela.
 
-- Si cancelas el factor: «No se revocó la PC: no se repitió el segundo factor.»
+- Si cancela el factor: «No se revocó la PC: no se repitió el segundo factor.»
 
 ### 7.6 Reactivar una PC
 
-Solo para PCs suspendidas. Diálogo «¿Reactivar la PC …?». Pide repetir el segundo factor. Si no lo repites: «No se
+Solo para PCs suspendidas. Diálogo «¿Reactivar la PC …?». Pide repetir el segundo factor. Si no lo repite: «No se
 reactivó la PC: no se repitió el segundo factor.»
 
 ### 7.7 Renombrar una PC
 
 Disponible en PCs pendientes, activas y suspendidas. Diálogo «Renombrar la PC …». **No pide segundo factor.**
 
-- «Escribe un nombre de 1 a 100 caracteres.»
+- «Escriba un nombre de 1 a 100 caracteres.»
 - «Ya hay otra PC con ese nombre en la sucursal.»
 
 ### 7.8 Asignar caja a una PC
@@ -342,10 +342,10 @@ sin turno abierto y sin otra PC asignada (o la que ya es de esa PC). Para dejar 
 
 Mensajes:
 
-- «No se puede cambiar la caja: tiene un turno abierto. Ciérralo primero.» y «La caja tiene un turno abierto: ciérralo
+- «No se puede cambiar la caja: tiene un turno abierto. Ciérrelo primero.» y «La caja tiene un turno abierto: ciérrelo
   antes de cambiarla.»
 - «Esa caja ya tiene otra PC asignada.» y «La caja está inactiva.»
-- «No se pudieron leer las cajas de la sucursal. Actualiza la lista.»
+- «No se pudieron leer las cajas de la sucursal. Actualice la lista.»
 
 ### 7.9 Historial de una PC
 
@@ -355,11 +355,11 @@ Botón «Historial» en la fila. Abre un panel en la misma pantalla con los acce
 
 ### 7.10 Mensajes comunes de las acciones de PC
 
-- «La PC no está en un estado que permita esa acción. Actualiza la lista.»
+- «La PC no está en un estado que permita esa acción. Actualice la lista.»
 - «La licencia ya no permite activar más PCs.»
 - «La sucursal no reconoció esa PC en su lista.»
-- «No se confirmó si se hizo. Revisa la lista antes de repetir la acción.» (red caída o error del servidor: no se
-  sabe si la orden se creó; revisa «Órdenes» antes de repetir).
+- «No se confirmó si se hizo. Revise la lista antes de repetir la acción.» (red caída o error del servidor: no se
+  sabe si la orden se creó; revise «Órdenes» antes de repetir).
 
 ### 7.11 Órdenes
 
@@ -407,7 +407,7 @@ Acciones por fila (ambas piden una nota):
 - **Descartar**: «Nota del descarte»; confirma con «Confirmar descarte». Resultado: «La operación se descartó.»
   «Descartar» se ofrece siempre; decide el servidor.
 
-La nota es obligatoria y de 500 caracteres como máximo: «Escribe una nota que explique la decisión.» y «La nota admite
+La nota es obligatoria y de 500 caracteres como máximo: «Escriba una nota que explique la decisión.» y «La nota admite
 500 caracteres como máximo.» Los rechazos del servidor sobre la revisión se muestran con el texto del servidor.
 
 Permiso: lo decide el servidor. Segundo factor repetido: no. Si el nombre de la sucursal no está disponible por falta de
@@ -450,19 +450,19 @@ tiene su propia política, **gana la de la categoría** sobre la de la lista.
 
 Mensajes:
 
-- «Elige la lista.», «Escribe el porcentaje: no hay valor por omisión.»
-- «Escribe un porcentaje con punto decimal y hasta cuatro decimales (puede ser negativo).»
+- «Elija la lista.», «Escriba el porcentaje: no hay valor por omisión.»
+- «Escriba un porcentaje con punto decimal y hasta cuatro decimales (puede ser negativo).»
 - «La variación mínima no baja de -100 %.» y «La variación mínima no puede pasar de la máxima.»
-- «Usa AAAA-MM-DD o AAAA-MM-DD HH:mm.»
+- «Use AAAA-MM-DD o AAAA-MM-DD HH:mm.»
 - «No hay cambios que guardar.»
-- «No se confirmó si la política quedó guardada. Revisa la lista antes de repetir el cambio.»
-- Sin permiso de cambio: «No tienes permiso para cambiar la política de precios: la vista queda en solo lectura.» y no
+- «No se confirmó si la política quedó guardada. Revise la lista antes de repetir el cambio.»
+- Sin permiso de cambio: «No tiene permiso para cambiar la política de precios: la vista queda en solo lectura.» y no
   aparecen «Nueva política» ni «Cambiar».
 - «No hay políticas de precio de sucursal» y «No se pudieron cargar las políticas».
 
 ### 10.2 Pestaña «Precios de sucursal»
 
-Se elige la sucursal (obligatoria; «Elige una sucursal para ver sus precios.»). Lista los precios propios que la sucursal
+Se elige la sucursal (obligatoria; «Elija una sucursal para ver sus precios.»). Lista los precios propios que la sucursal
 tiene registrados y la fecha en que el central los conoció. La casilla «Solo fuera de política (según el borrador)»
 filtra los que no cumplen la política, con el motivo: «Sin política de la empresa para esta lista», «Sin precio de la
 empresa del que sacar el rango» o «Fuera del rango de la política», junto con el precio de la empresa.
@@ -485,12 +485,12 @@ la sucursal se conecte»). «Actualizar» recarga.
 
 **Abrir emergencia** («Abrir emergencia en …»):
 
-1. Escribes el «Motivo (obligatorio)», de hasta 500 caracteres.
+1. Escriba el «Motivo (obligatorio)», de hasta 500 caracteres.
 2. El portal advierte: «La sucursal dejará de vender en cuanto se conecte; solo se podrá vender de contado desde las PCs
    autorizadas.»
 3. «Abrir emergencia» pide repetir el segundo factor. «No abrir» cancela.
 
-Mensajes: «Escribe el motivo de la emergencia.», «El motivo admite 500 caracteres como máximo.», «No se abrió la
+Mensajes: «Escriba el motivo de la emergencia.», «El motivo admite 500 caracteres como máximo.», «No se abrió la
 emergencia: no se repitió el segundo factor.», «La sucursal se conectó hace poco; revise su servidor antes de abrir.»,
 «Falta capturar los minutos sin conexión para permitir la emergencia.» y «Ya hay una emergencia abierta. Se actualizó la
 lista.»
@@ -510,7 +510,7 @@ que se podrá vender en emergencia. Estados: «Activa» y «De baja».
   portal aún no tiene lista de usuarios): «Guardar credencial» pide repetir el segundo factor. La contraseña solo
   existe en el diálogo y nunca se muestra después.
 - «Dar de baja»: **no** pide segundo factor.
-- Mensajes: «Escribe la contraseña de emergencia.», «Escribe el identificador del usuario.» y «No se guardó la
+- Mensajes: «Escriba la contraseña de emergencia.», «Escriba el identificador del usuario.» y «No se guardó la
   credencial: no se repitió el segundo factor.»
 
 Permiso: lo decide el servidor. Esta función se apoya en SPEC-SYN-005 en lo ya construido; lo no construido está en la
@@ -520,7 +520,7 @@ Permiso: lo decide el servidor. Esta función se apoya en SPEC-SYN-005 en lo ya 
 
 Pantalla «Versiones». Reúne tres cosas: las versiones publicadas, «Qué cambia» el borrador y «Publicar el borrador».
 
-Filtros: «Empresa» (por omisión «Según tu sesión») y «Ámbito» (Empresa o Automotriz). «Actualizar» recarga.
+Filtros: «Empresa» (por omisión «Según su sesión») y «Ámbito» (Empresa o Automotriz). «Actualizar» recarga.
 
 ### 12.1 Versiones publicadas
 
@@ -548,14 +548,14 @@ referencia solo se ve con el permiso correspondiente.
 
 Si falta algo, aparece «Faltan datos para publicar» con la lista de faltantes; mientras existan, no se puede publicar.
 
-La pantalla guarda una **huella del borrador** de lo que viste. Al publicar se manda esa huella: así se publica
-exactamente lo que revisaste.
+La pantalla guarda una **huella del borrador** de lo que vio. Al publicar se manda esa huella: así se publica
+exactamente lo que revisó.
 
 ### 12.3 Publicar el borrador
 
 Sección «Publicar el borrador».
 
-1. Escribe la «Nota de la versión (obligatoria)», hasta 500 caracteres. Hay contador.
+1. Escriba la «Nota de la versión (obligatoria)», hasta 500 caracteres. Hay contador.
 2. «Publicar» abre «¿Publicar a todas las sucursales?» con un resumen («Contra la versión N, X precios cambian (P %).»).
 3. «Sí, publicar» pide repetir el segundo factor. «No publicar» cancela.
 4. Éxito: «Versión N publicada.» Si ya estaba: «Ya estaba publicada como versión N.»
@@ -565,18 +565,18 @@ publicar mientras falten datos.» (hay faltantes).
 
 Mensajes:
 
-- «Escribe una nota: es obligatoria.» y «La nota tiene más de 500 caracteres.»
-- «El borrador cambió mientras lo revisabas; vuelve a ver las diferencias.» (alguien guardó otro cambio; se recargan las
+- «Escriba una nota: es obligatoria.» y «La nota tiene más de 500 caracteres.»
+- «El borrador cambió mientras usted lo revisaba; vuelva a ver las diferencias.» (alguien guardó otro cambio; se recargan las
   diferencias y se vuelve a empezar).
 - «Faltan datos para publicar.»
-- «El central no tiene clave para firmar versiones. Avisa al administrador.»
-- «Revisa los datos.»
-- «No tienes permiso para publicar versiones. Pídelo al administrador.»
+- «El central no tiene clave para firmar versiones. Avise al administrador.»
+- «Revise los datos.»
+- «No tiene permiso para publicar versiones. Pídalo al administrador.»
 - «No se publicó: no se repitió el segundo factor.»
-- «No hubo respuesta: puede que sí haya quedado. Repite el mismo envío; si ya estaba, se te dirá.» El botón pasa a
+- «No hubo respuesta: puede que sí haya quedado. Repita el mismo envío; si ya estaba, se le dirá.» El botón pasa a
   «Repetir el mismo envío». Es seguro repetirlo: la huella evita que se publique dos veces.
-- Sin permiso para ver: «No tienes permiso para ver las versiones. Pídelo al administrador.» y «No tienes permiso para
-  ver qué cambia. Pídelo al administrador.»
+- Sin permiso para ver: «No tiene permiso para ver las versiones. Pídalo al administrador.» y «No tiene permiso para
+  ver qué cambia. Pídalo al administrador.»
 
 Qué ocurre después: la versión nueva se firma y queda disponible para todas las sucursales. Cada sucursal la aplica
 cuando se conecta; mientras tanto aparece «Esperando confirmación en la sucursal». La existencia de la versión se ve en
@@ -588,28 +588,28 @@ En cada versión publicada, el botón «Restaurar» (se habilita cuando ya se ca
 
 1. «¿Restaurar la versión N?» explica: «Restaurar publica de nuevo el contenido de esta versión con un número nuevo. No
    cambia el borrador: las diferencias siguientes mostrarán lo que se deshizo.»
-2. Escribe la «Nota de la restauración (obligatoria)».
+2. Escriba la «Nota de la restauración (obligatoria)».
 3. «Sí, restaurar» pide repetir el segundo factor. «No restaurar» cancela.
 4. Éxito: «Versión N restaurada como versión M.» Si ya estaba: «Ya estaba publicada como versión M.»
 
-Mensajes: «Escribe una nota: es obligatoria.», «No se restauró: no se repitió el segundo factor.» y los mismos errores de
-servidor de la sección 12.3 (sin permiso, «Ya no existe o no está a tu alcance.», sin respuesta).
+Mensajes: «Escriba una nota: es obligatoria.», «No se restauró: no se repitió el segundo factor.» y los mismos errores de
+servidor de la sección 12.3 (sin permiso, «Ya no existe o no está a su alcance.», sin respuesta).
 
 Restaurar no borra versiones ni toca el borrador: crea una versión nueva con el contenido de la elegida.
 
 ## 14. Invitar administradores (`invitar`)
 
-Pantalla «Invitar administrador». Escribes el «Correo» de la persona y pulsas «Invitar». Pide repetir el segundo factor.
+Pantalla «Invitar administrador». Escriba el «Correo» de la persona y pulse «Invitar». Pide repetir el segundo factor.
 
-El portal muestra «Invitación creada» con el código **una sola vez**: «Se muestra una sola vez» y «Vence …». Entrégalo a
-esa persona por un canal que uses normalmente; ella lo escribe en «Aceptar invitación» (sección 2). «Invitar a otra
+El portal muestra «Invitación creada» con el código **una sola vez**: «Se muestra una sola vez» y «Vence …». Entréguelo a
+esa persona por un canal que use normalmente; ella lo escribe en «Aceptar invitación» (sección 2). «Invitar a otra
 persona» limpia la pantalla.
 
 Mensajes:
 
-- «Escribe el correo de la persona que invitas.»
+- «Escriba el correo de la persona que invita.»
 - «No se envió la invitación: no se repitió el segundo factor.»
-- Sin permiso: «No tienes permiso para esta acción. Pídelo al administrador.»
+- Sin permiso: «No tiene permiso para esta acción. Pídalo al administrador.»
 
 El portal **no envía correo**: el código se entrega a mano.
 
@@ -624,8 +624,8 @@ Para evitar sorpresas, esto no existe hoy en el portal:
 - **Existencia en red.** No hay consulta de existencias entre sucursales. Se está construyendo aparte.
 - **Tableros y reportes.** No hay tableros ni exportaciones.
 - **Acceso de soporte.** El portal no tiene un flujo para autorizar a soporte a entrar a los datos de una organización.
-- **Recuperación por correo.** Si pierdes la contraseña o todos tus códigos, no hay «Olvidé mi contraseña». La
-  recuperación se pide a otro administrador de tu organización.
+- **Recuperación por correo.** Si pierde la contraseña o todos sus códigos, no hay «Olvidé mi contraseña». La
+  recuperación se pide a otro administrador de su organización.
 - **Llave de acceso (WebAuthn).** El segundo factor es solo la aplicación de códigos (más los códigos de recuperación).
 - **Código QR.** El secreto del segundo factor se agrega a mano o con el enlace.
 - **Emisión de licencias.** El portal no emite ni administra licencias; solo avisa cuando una alta choca con el límite.
