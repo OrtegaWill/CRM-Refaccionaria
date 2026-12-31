@@ -1,9 +1,9 @@
-Latido: 2026-12-30 20:42 CDMX · estado: TRABAJANDO · hito: 1362 aún sin subir (verificando); 727c en cola por memoria; 1283 en CI
+Latido: 2026-12-30 20:55 CDMX · estado: TRABAJANDO · hito: 1362 subida (PR 1285); 727c arrancada; 1283 y 1285 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: subir IT-1362; después IT-727c; CI de 1283.
+- Tarea en curso: IT-727c parte c1; CI de 1283 y 1285.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2696,3 +2696,7 @@ Une `main`; el diff solo trae IT-1351. Unitarias 1568, Arquitectura 446, integra
 ## Respuesta 20:41 (20:42 CDMX)
 **IT-1362 aún no está subida**: commit local `7c42627a0` (con `main`, ajuste y Q-135), corriendo la verificación previa al único push.
 **IT-727c queda en cola unos minutos**: hay 1.9 GB libres, bajo el mínimo de 2 GB para otro agente. La lanzo en cuanto termine 1362.
+
+## IT-1362 subida (20:55 CDMX): PR **1285**, cabeza `7c42627a0`, listo, en CI
+Un solo push, con `main` (PR 1255) unido, el ajuste y Q-135 anotada. Verificado: Release, formato, Unitarias 1568, Arquitectura 446, integración 128. **Aún no está verde**; espera la integración visible.
+**IT-727c arrancada** (parte c1, central).
