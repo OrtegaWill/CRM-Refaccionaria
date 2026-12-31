@@ -29,8 +29,8 @@ En cada línea se aplica un solo descuento, el mayor. Los descuentos no se suman
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Escribe el nombre de la regla.», «Elige el producto.», «Elige la categoría.» | Falta un dato. | Complételo. |
-| «Escribe la fecha como AAAA-MM-DD.» | Fecha mal escrita. | Corrija. |
+| «Escriba el nombre de la regla.», «Elija el producto.», «Elija la categoría.» | Falta un dato. | Complételo. |
+| «Escriba la fecha como AAAA-MM-DD.» | Fecha mal escrita. | Corrija. |
 | «La fecha final no puede ser anterior a la inicial.» | Fechas invertidas. | Corrija. |
 | «La regla ya se usó en ventas: la nueva vigencia debe seguir cubriendo esas fechas.» <!-- error: ven.regla.vigencia_en_uso --> | No puede recortar fechas ya usadas. | Ajuste la vigencia. |
 | «El producto o la categoría no existe o está inactivo.» <!-- error: ven.regla.referencia_no_valida --> | Referencia inválida. | Elija otra. |

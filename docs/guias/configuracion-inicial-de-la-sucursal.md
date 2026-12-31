@@ -16,7 +16,7 @@
 | **Todas las series de folio** de la sucursal (prefijo con el código de sucursal, longitud por omisión) | `PrimeraConfiguracion.cs:108-112`, `Core.Aplicacion/Transversales/SeriesDeSucursal.cs:17-48` |
 | Catálogos del SAT (si salió con código 0; con 4, repetir `comando cargar-catalogos-fiscales`) | `instalador/LEEME.md` «Modos de instalación» |
 | Código de activación de la primera PC (15 min, un solo uso) y respaldo programado (si se dieron `--respaldo-*`) | `instalador/LEEME.md` «Qué hace, en orden» y «Respaldo programado» |
-| Semillas de la plataforma: 12 roles semilla, monedas MXN y USD, formas de pago `efectivo`, `tarjeta`, `transferencia` (las tres dicen «valor de prueba»), tipos de PC, el cliente «Público en general», definiciones de parámetros con su valor por omisión | `core/0003`, `core/0012`, `core/0016` (roles); `core/0005_…sql:426-433` (monedas y formas de pago); `syn/0001_…sql:38-43` (tipos de PC); `ter/0001_…sql:345-349` (público en general) |
+| Semillas de la plataforma: 12 roles semilla, monedas MXN y USD, formas de pago `efectivo`, `tarjeta`, `transferencia` (con su nombre llano desde `core/0030`), tipos de PC, el cliente «Público en general», definiciones de parámetros con su valor por omisión | `core/0003`, `core/0012`, `core/0016` (roles); `core/0005_…sql:426-433` y `core/0030` (monedas y formas de pago); `syn/0001_…sql:38-43` (tipos de PC); `ter/0001_…sql:345-349` (público en general) |
 
 **Lo que NO trae una base limpia y hay que cargar:** usuarios, PCs adicionales, almacenes,
 cajas, **motivos** (catálogo vacío), unidades de medida, categorías, marcas, impuestos, listas
@@ -114,7 +114,7 @@ Fuente: inserciones en `core_parametro_definicion` de `database/migrations/{ven,
 - **Dónde:** `/administracion/catalogos` (monedas, formas de pago, motivos, divisiones territoriales).
 - **Importación:** no. Plantilla: `06-motivos-y-formas-de-pago.xlsx`.
 - **Obligatorio:** sí (al menos motivos de inventario, caja, cancelación y devolución).
-- **Pregunta:** ¿qué formas de pago acepta (las tres semilla son «valor de prueba»)? ¿Qué motivos usa hoy para mermas, cancelaciones y retiros de caja?
+- **Pregunta:** ¿qué formas de pago acepta (las tres semilla son de la plataforma: efectivo, tarjeta y transferencia)? ¿Qué motivos usa hoy para mermas, cancelaciones y retiros de caja?
 
 ### 2.6 Paso 6 — Almacenes y ubicaciones
 - **Qué:** almacenes `vendible` o `noVendible` (`Inventarios.Aplicacion/Almacenes.cs:96`) y, opcional, ubicaciones con nivel `zona|pasillo|anaquel|nivel|posicion` (`Almacenes.cs:34`).
@@ -239,7 +239,7 @@ Fuente: inserciones en `core_parametro_definicion` de `database/migrations/{ven,
 3. **Una fila = un precio en una lista**: varias listas implican varios archivos con el mismo código.
 4. **No hay saldos iniciales de proveedores** (por pagar): definir cómo se cargan.
 5. **Motivos vacíos** en base limpia: ¿se siembra un juego mínimo o lo define siempre el cliente?
-6. **Formas de pago semilla dicen «valor de prueba»**; también monedas y algunos parámetros: confirmar con el negocio.
+6. ~~**Formas de pago semilla dicen «valor de prueba»**; también monedas y algunos parámetros~~. Resuelto por IT-1339 (`core/0030`): se ven con su nombre llano y con acentos.
 7. **Taller y facturación apagados** en la instalación limpia (`entorno.ts`): encenderlos en productiva no tiene comando ni opción del instalador (solo la demo escribe `banderas.json`). Falta decidir el mecanismo. Además, el PAC no está elegido.
 8. **Paquete automotriz exige UTF-8 estricto y coma**; los otros importadores aceptan Windows-1252 y punto y coma. Excel en español puede guardar con `;`: conviene unificar o documentarlo en pantalla.
 9. La **apertura** solo entra a productos sin movimientos: el orden (existencia inicial antes de la primera compra o venta) es obligatorio, no recomendado.

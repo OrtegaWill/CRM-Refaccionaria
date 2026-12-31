@@ -32,7 +32,7 @@ En la [referencia por pantalla](referencia.md) está cada botón, campo y tecla.
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «No tienes permiso para vender» | Su usuario no puede vender. | Pida el permiso al administrador. |
+| «No tiene permiso para vender» | Su usuario no puede vender. | Pida el permiso al administrador. |
 
 ## Relacionado
 
