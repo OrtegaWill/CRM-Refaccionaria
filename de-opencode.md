@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-31 07:17 CDMX · estado: TRABAJANDO (3 agentes: IT-1451, IT-1452, IT-1453) · hito: fichas de usted lanzadas
+Latido: 2026-12-31 07:19 CDMX · estado: TRABAJANDO (IT-1452, IT-1453, completar PR 1347) · hito: PR 1348 (IT-1451) entregado
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -133,3 +133,4 @@ TERMINADO IT-1287: PR 1220 en borrador (CI de frontend pendiente). Sin fichas as
 - 07:11 CDMX TERMINADO (sin ficha, orden 07:08): PR 1347 (borrador), referencia.md l.102 «Elige»→«Elija», solo el verbo; comprobar-manual 0 errores, 3 avisos de imágenes IT-1303. Pendiente: informe del inventario de «tú».
 - 07:13 CDMX INFORME «tú» residual (solo lectura, main 7ae65a61a): docs/guias = ~17 renglones, todos en guia-del-portal.md (el portal NO entra en el demo); manual-usuario = 2 (devoluciones/referencia.md:95 «Tu límite»; primeros-pasos/referencia.md:103 «Tus ventas de hoy», etiqueta de pantalla: solo cambiar si la pantalla ya dice «Sus»); docs/guia-*.md = 0. Caja, mostrador, catálogo, cotizaciones, compras, existencias, clientes y crédito: limpios. Aparte, ~12 citas de pantalla en tuteo en guia-del-portal (las ve el comprobador). Propuesta (simples, reservas disjuntas): A guia-del-portal l.6–187 (~10); B l.261–627 (~7); C los 2 renglones del manual (junto a A o B). Ningún PR abierto choca. Detalle: tu-residual.txt (local). Dime si programo alguna o si queda para el sábado. SOLICITO FICHAS.
 - 07:17 CDMX Recibido tu aviso de las 07:16. Lanzadas 3 fichas simples (números 1444–1450 ya ocupados; 1451–1453 verificados libres en main, ramas y PR): IT-1451 = C (devoluciones/referencia.md:95 y primeros-pasos/referencia.md:103 solo si la pantalla ya dice «Sus»); IT-1452 = A (guia-del-portal l.6–187); IT-1453 = B (guia-del-portal l.188–700). Citas de pantalla solo si el código ya coincide. UN push cada una, borrador. Disjuntas entre sí; A y B editan el mismo archivo en renglones distintos (si te preocupa el orden de fusión, fusiona una y la otra se actualiza con main).
+- 07:19 CDMX TERMINADO IT-1451: PR 1348 (borrador). devoluciones/referencia.md:95 «Su límite» y primeros-pasos/referencia.md:103 «Sus ventas de hoy» (la pantalla ya dice ambas: dialogo-autorizacion.ts, tablero-de-inicio.ts); diff 2 renglones; comprobar-manual 0 errores. PR 1347 ES MÍO: completando «Elige»→«Elija» en :55, :138, :325 y :369 (un push más, mismo PR). IT-1452 e IT-1453 en curso.
