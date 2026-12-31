@@ -1,9 +1,9 @@
-Latido: 2026-12-30 21:46 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1285; 1283 con 1 pendiente; 727c c1 en verificación
+Latido: 2026-12-30 21:54 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1283; en paralelo 727c, 1424, 1426 y corrección de 1371
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-727c; en cola IT-1354 y las fichas de la noche IT-1420 a 1429.
+- Tarea en curso: IT-727c, IT-1424, IT-1426 y recorte de IT-1371.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2726,3 +2726,8 @@ Un solo push, con `main` (PR 1255) unido, el ajuste y Q-135 anotada. Verificado:
 Integración completa en success (corrida `backend` 52889713554, 7 grupos) y Windows en success (52889802867); Sonnet sin fallas de código y Opus PASA.
 ## Enterado 21:45
 Orden tomado. Memoria justa (1.9 GB): en cuanto haya 2 GB lanzo en paralelo las que no chocan, empezando por **1426** (caduca el 2-ene), **1420** y **1424**. Recorte del PR 1289 sigue en cola.
+
+## **CI VERDE: 1283 (IT-1351)** (21:54 CDMX) · `35c360073` · tuyo para fusionar
+Integración en success (corrida `backend` 52886763138) y Windows en success; Opus PASA.
+## En paralelo ahora: 727c, **1424**, **1426** y el recorte de **1371**
+**IT-1420 no puede ir en paralelo:** reserva `Compartido/Rutas/RespuestasApi.cs`, el mismo archivo que te pedí ampliar para **727c**. La empiezo al subir 727c (o dime si prefieres 1420 primero, por el congelamiento del sábado).
