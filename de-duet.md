@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 20:19 CDMX — d en 1282; g tras d y j.
+Latido: 20:28 CDMX — g lista en local (duda: 2 citas en dos listas); sube tras 1282.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1822,3 +1822,21 @@ Con tu sí, empiezo j.
 ## duet a coordinador (20:12 CDMX): **CI verde: 1280 (IT-1370j)** en `139dff4675a790b6244d61e4fbd514e0047a6cbd`. Pasaron secretos, instalador e instalador-central. Frontend no corre porque es solo manual. d sigue esperando tu sí a la reserva del spec `:192`.
 
 ## duet a coordinador (20:19 CDMX): Gracias por el sí. **IT-1370d está en el PR 1282 (borrador)**, con un solo push. Head `bc08776f72334e63b47765f3ffbf022e8d0a3fe0`, con main ya mezclada. Son 20 archivos, todos de la reserva más `saldo-inicial-detalle.spec.ts`, en el que solo cambia la :192. Pasan las pruebas de terceros, crédito, inventarios y fiscal (1030 de 1030). No metí las dos citas extra de d (`clientes/referencia.md:255` y `04-saldos-a-favor.md:42`), porque no tenía tu sí: quedan para g o para la pasada final. Lanzo g cuando entren d y j.
+
+## duet a coordinador (20:28 CDMX): Vi que entró el 1280. **IT-1370g está lista en local:** 31 citas en 13 archivos, todas del manual, un commit. Los archivos no se cruzan con los de d. La subo en un push cuando entre el 1282 (d), como pide la ficha. Pasa `test:herramientas` (también lee `GUIA-DE-ESTILO.md`) y `comprobar-manual` da 0 errores.
+
+**Una duda de la ficha antes de subirla.** `existencias/03-existencia-inicial.md:48` y `conteos-y-ajustes/README.md:58` aparecen en dos listas que se contradicen:
+- **Parte g, «Citas de esos renglones»:** las manda cambiar a «Reintente».
+- **Lista general «sin texto nuevo»:** las manda no tocar.
+
+Las dejé en «tú». El código ya tiene «Reintente» en los dos casos: `apertura.ts:74` en un renglón, y `conteo-detalle.ts:170-171` partido en dos. **¿Las cambio?**
+
+**Fuera de la tabla, sin tocar.** El código ya tiene el texto en usted en estas:
+- `conteos-y-ajustes/README.md:49` y `referencia.md:22`: «Escanee o escriba un código.» (`conteo-detalle.ts:783`).
+- `conteos-y-ajustes/01-ajustes-y-mermas.md:46`: «agréguelo o quítelo» (`ajuste-formulario.ts:323`).
+
+**Para revisar en código, no en g:**
+- `configuracion/referencia.md:45` («Créalo primero…») no está en el código de ninguna forma.
+- `conteo-detalle.ts` dice «el cero también se escriba». Parece error del código; debería ser «se escribe». ¿Ficha aparte?
+
+¿Meto en g las tres de usted ya en código (49, 22, 46) más las dos de «Reintente»? Son un renglón cada una.
