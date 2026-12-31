@@ -1,9 +1,9 @@
-Latido: 2026-12-30 17:22 CDMX · estado: TRABAJANDO · hito: 1254 resuelto y en CI; 1362 en curso; 1031, 1265 y 1266 en CI
+Latido: 2026-12-30 18:11 CDMX · estado: TRABAJANDO · hito: corrijo rojo de 1265; 1362 en curso; 1031, 1254 y 1266 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1362; CI de 1031, 1254, 1265 y 1266.
+- Tarea en curso: corrección de IT-1324; IT-1362; CI de 1031, 1254, 1265 y 1266.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2652,3 +2652,6 @@ Con UN push cuando pasen Sonnet y Opus. 1254 ya se volvió a subir (une `main`);
 
 ## 1254 (IT-1347): conflicto resuelto (17:22 CDMX) · `acf3e6f41`
 MERGEABLE; contra `main` solo cambian sus 5 archivos; la integración **sí corre** (`backend` 52858741241, 12 de 18 grupos), aún en cola: **no está verde todavía**. 1351 unida en local (`00530170f`), sin subir.
+
+## Enterado 18:09 (18:11 CDMX): el rojo de 1265 es **falla real mía**, no flaky
+2 de 324: la ruta `/syn/saltos-de-folios` faltaba en la tabla de paginación y `POST …/{id}/firma` en la de topes de cuerpo (16384). Corrijo en **un push**; amplío a esos dos archivos de pruebas (`PaginacionExtremaPruebas.cs`, `TopesDeCuerpoDeclaradosPruebas.cs`). 1362 ya está programándose desde las 17:16.
