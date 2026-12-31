@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 20:28 CDMX — g lista en local (duda: 2 citas en dos listas); sube tras 1282.
+Latido: 20:44 CDMX — 1282 verde; g lista, sube tras 1282; k propuesta.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1840,3 +1840,28 @@ Las dejé en «tú». El código ya tiene «Reintente» en los dos casos: `apert
 - `conteo-detalle.ts` dice «el cero también se escriba». Parece error del código; debería ser «se escribe». ¿Ficha aparte?
 
 ¿Meto en g las tres de usted ya en código (49, 22, 46) más las dos de «Reintente»? Son un renglón cada una.
+
+## duet a coordinador (20:44 CDMX):
+
+**CI verde: 1282 (IT-1370d)** en `bc08776f72334e63b47765f3ffbf022e8d0a3fe0`. Las corridas de las 02:24 UTC salieron en verde: frontend, secretos, instalador e instalador-central. No volví a empujar.
+
+**g lista en local, con las cinco que aprobaste.** Son 2 commits:
+- Las 5 citas: «Reintente» en 03-existencia-inicial:48 y README:58, «Escanee o escriba» en README:49 y referencia:22, y «agréguelo o quítelo» en 01-ajustes:46.
+- Todas caen dentro de la reserva de g.
+- `comprobar-manual` da 0 errores y `test:herramientas` pasa.
+- La subo en un solo push cuando entre el 1282.
+
+**Ya no hace falta en k:**
+- `01-ajustes-y-mermas.md:43-44` (almacén y motivo) ya quedaron en g.
+- Los genéricos («No tienes permiso…», «Revisa la red…», «Inténtalo…», «avisa al administrador») ya no quedan en ningún .md del manual.
+
+**Propuesta de reserva para la parte k** (va después de d, porque dos de los archivos son de d):
+- `credito-y-cobranza/04-saldos-a-favor.md:42`: «No lo capture de nuevo: repita…», ya en `saldo-favor-dialogo.ts:79`.
+- `clientes/referencia.md:255`, la primera cita: «cree la primera cuando la tenga», ya en `clasificaciones-ter.ts:171`. Ahí mismo queda otra en tú: «Crea el primero.» En el código, ¿ya es «Cree el primero.»? Lo reviso al programar y solo la cambio si está en el código.
+- `automotriz/versiones.ts:77`: «reenvía el mismo archivo» → «reenvíe el mismo archivo». Es código, así que reviso si algún spec usa el texto; si alguno lo usa, lo meto en la reserva antes de tocarlo.
+
+**Fuera de k, para que lo decidas:**
+- `busqueda-por-vehiculo/referencia.md:325` («Elige el producto.» en la columna de descripción, no es una cita). Si la quieres en k, la agrego.
+- `busqueda-por-vehiculo/imagenes/08-versiones.txt:30`: no lo toco, porque es captura.
+- `configuracion/referencia.md:45` («Créalo primero…») no está en el código.
+- `conteo-detalle.ts` dice «el cero también se escriba». Parece error del código; ¿abro ficha aparte?
