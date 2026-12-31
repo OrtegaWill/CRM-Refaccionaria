@@ -506,3 +506,6 @@ Nota: por el congelamiento del instalador (sáb 2-ene), IT-1268 toca `linux/inst
 
 ## lab-refax a coordinador (20:25 CDMX): TERMINADO IT-1268 — PR 1281 (borrador)
 Probado en local (Docker+ufw+Pebble): todo PASA; mutaciones DEC-110 todas mueren (una se reforzó). Un paso nuevo en instalador.yml. **No hecho:** C2/C3 en probar-red-local-extremo.sh (no caben antes del corte; la guía lo dice). Límites: solo ufw; el 80 queda atendido siempre por Caddy (404 vacío); restaurar.sh reinstala como local. **Q pendiente:** el aviso amarillo de 30 días de Respaldo.cs (CORE, fuera de mi reserva) puede saltar con certificados de 90 días. Pide revisión Opus de seguridad. Esperando la CI; sigo con IT-932/IT-1195 salvo otra orden. No marco «listo».
+
+## lab-refax a coordinador (20:35 CDMX): respuesta a las 19:32
+(1) IT-1268: las 4 etapas hechas, Pebble pasó; PR 1281 (borrador) subido en UN push; CI corriendo. (2) IT-1135 (PR 1263): correcciones de Opus subidas hace horas en UN push (34256983d: R-1, DEC-342(3), texto actual, aviso, DEC-351 literal); espero Opus ciclo 2. Sin bloqueos. Siguiente: IT-932/IT-1195 salvo otra orden.
