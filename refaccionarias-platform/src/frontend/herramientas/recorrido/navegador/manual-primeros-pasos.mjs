@@ -19,9 +19,15 @@
 // Apagadas con su motivo (`ESPERAN_FICHA`): `08-modulo-no-disponible` (la terminal de desarrollo abre todos los módulos: hace falta
 // una PC con un tipo que no admita uno, como el recorrido `equipo`), `05-licencia` (el entorno no tiene llaves raíz de licencia:
 // ninguna licencia se instala) y `06-versiones-en-espera` (una versión en espera llega del central, que el recorrido no tiene).
-// Sus pasos quedan escritos para encenderlas cuando el entorno lo permita. No importa `playwright-core` ni `lib.mjs` al cargarse,
+// Sus pasos quedan escritos para encenderlas cuando el entorno lo permita.
+//
+// IT-1407: con `--capitulo primeros-pasos` (solo ese) la copia lleva `pcConParDeClaves` y `preparar` deja en `siembra.pc` una PC
+// de tipo almacén, que no admite Venta. Con la bandera la aplicación pide activar la computadora antes de iniciar sesión, así que
+// esa corrida toma SOLO `08-modulo-no-disponible` (`CON_PC`): el navegador se activa como esa PC, entra el supervisor y abre Venta
+// a mano. Las demás capturas del capítulo se toman en la corrida sin la bandera y no cambian. No importa `playwright-core` ni `lib.mjs` al cargarse,
 // para probarlo en Node (`manual-primeros-pasos.prueba.mjs`).
 import { capturaManual, rutaCoincide } from './captura-manual.mjs';
+import { activarComoPc } from './manual-administracion.mjs';
 
 const PP = 'primeros-pasos';
 const CFG = 'configuracion';
@@ -81,7 +87,7 @@ export const DAGA_CON_VISTO_BUENO = Object.freeze([]);
  */
 export const ESPERAN_FICHA = Object.freeze({
   '08-modulo-no-disponible':
-    'la terminal de desarrollo del recorrido abre todos los módulos: hace falta una PC activada con un tipo que no admita uno (como en el recorrido equipo)',
+    'la terminal de desarrollo del recorrido abre todos los módulos: se toma en la corrida con pcConParDeClaves (--capitulo primeros-pasos), en una PC de almacén (IT-1407)',
   '05-licencia':
     'el entorno del recorrido no tiene llaves raíz de licencia: ninguna licencia se instala y la pantalla dice «Sin licencia»',
   '06-versiones-en-espera':
@@ -93,6 +99,18 @@ export function capturasHabilitadas({ daga = DAGA_CON_VISTO_BUENO, esperan = ESP
   return CAPTURAS.filter(
     (x) => (!x.daga || daga.includes(x.nombre)) && !Object.hasOwn(esperan, x.nombre),
   );
+}
+
+/** IT-1407: lo único que se toma con la bandera de PCs (`siembra.pc`). */
+export const CON_PC = Object.freeze(['08-modulo-no-disponible']);
+
+/**
+ * Las capturas de la corrida: con la bandera de PCs, solo las de `CON_PC`; sin ella, las habilitadas (08 sigue en
+ * `ESPERAN_FICHA` con su motivo).
+ */
+export function capturasDeLaCorrida({ pcConParDeClaves = false, daga, esperan } = {}) {
+  if (pcConParDeClaves) return CAPTURAS.filter((x) => CON_PC.includes(x.nombre));
+  return capturasHabilitadas({ daga, esperan });
 }
 
 /** Las que quedan pendientes (preparadas y apagadas), con su motivo. */
@@ -164,7 +182,7 @@ export async function recorrerPrimerosPasos({
   siembra: s,
   datos,
   lib,
-  capturas = capturasHabilitadas(),
+  capturas = capturasDeLaCorrida({ pcConParDeClaves: Boolean(s.pc) }),
 }) {
   const { entrar, irA, paso, observado } = lib;
   const habilitadas = new Map(capturas.map((x) => [x.nombre, x]));
@@ -181,6 +199,29 @@ export async function recorrerPrimerosPasos({
   };
   const E = s.encargado;
   const conEncargado = { acceso: E.acceso, contrasena: E.nueva };
+
+  // IT-1407: con la bandera de PCs, solo el módulo que la PC no abre, en una PC de almacén activada en el navegador.
+  if (s.pc) {
+    if (!hay('08-modulo-no-disponible')) return;
+    let entrada;
+    await paso('manual primeros pasos: el navegador se activa como una PC de almacén', async () => {
+      entrada = await activarComoPc(navegador, s.pc, { base: lib.base, registrar: lib.registrar });
+      datos.pcActivada = s.pc.nombre;
+    });
+    await paso('manual primeros pasos: módulo que la PC no abre', async () => {
+      const m = await entrar(entrada, 'supervisor-almacen', s.supervisor);
+      // La dirección escrita a mano, sin recargar (recargar perdería la sesión), como en el recorrido `equipo`.
+      await m.p.evaluate(() => {
+        history.pushState({}, '', '/venta');
+        dispatchEvent(new PopStateEvent('popstate'));
+      });
+      await m.p.waitForURL((u) => rutaCoincide('/modulo-no-admitido', u.href));
+      await m.p.locator('app-modulo-no-admitido ui-estado-vacio').waitFor();
+      await tomar(m.p, '08-modulo-no-disponible');
+      await m.ctx.close();
+    });
+    return;
+  }
 
   // ——— Primeros pasos: la primera entrada de `encargado1`, en una computadora sin sesión ———
   const primera = await abrirSinSesion(navegador, 'encargado', lib);
@@ -341,19 +382,11 @@ export async function recorrerPrimerosPasos({
     }
   });
 
-  await paso('manual primeros pasos: módulo que la PC no abre', async () => {
-    if (!hay('08-modulo-no-disponible')) return;
-    const m = await entrar(navegador, 'encargado-almacen', conEncargado);
-    // La dirección escrita a mano, sin recargar (recargar perdería la sesión), como en el recorrido `equipo`.
-    await m.p.evaluate(() => {
-      history.pushState({}, '', '/venta');
-      dispatchEvent(new PopStateEvent('popstate'));
-    });
-    await m.p.waitForURL((u) => rutaCoincide('/modulo-no-admitido', u.href));
-    await m.p.locator('app-modulo-no-admitido ui-estado-vacio').waitFor();
-    await tomar(m.p, '08-modulo-no-disponible');
-    await m.ctx.close();
-  });
+  // La terminal de desarrollo abre todos los módulos: 08 solo se toma con la PC de almacén (arriba).
+  if (hay('08-modulo-no-disponible'))
+    throw new Error(
+      'Manual primeros pasos: la captura 08 pide la PC de almacén sembrada (siembra.pc)',
+    );
 }
 
 export async function recorrer({ navegador, siembra, datos }) {

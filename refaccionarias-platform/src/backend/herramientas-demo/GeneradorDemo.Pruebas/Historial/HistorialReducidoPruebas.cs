@@ -59,7 +59,7 @@ public sealed class HistorialReducido : IAsyncLifetime
             """);
         var errores = new StringWriter();
         using var limite = new CancellationTokenSource(TimeSpan.FromMinutes(8));
-        // m6: la primera corrida sobre A se corta a media jornada; la segunda la reanuda desde ese día y la tercera (día completo) no hace nada.
+        // m6: la primera corrida sobre A se corta a media jornada; la segunda la reanuda desde ese día y la tercera (días completos) no rehace ningún día, pero registra otra PC del generador y marca otro aviso como leído.
         var interrumpida = new Generador(new Opciones(BaseA, 7, Dias, Fin, volumen, SalidaA, false, null), MySql.Cadena, TextWriter.Null, errores) { InterrupcionDePrueba = Interrupcion };
         try
         {
@@ -207,7 +207,7 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
         Assert.True(distintas.Count == 0, "conteos.json distinto: " + string.Join("; ", distintas));
         // Las excluidas quedan acotadas a lo que explica su motivo.
         Assert.Equal(2, a["syn_dispositivo"] - b["syn_dispositivo"]);
-        Assert.InRange(a["core_aviso_lectura"] - b["core_aviso_lectura"], 0, 1);
+        Assert.Equal(1, a["core_aviso_lectura"] - b["core_aviso_lectura"]);
 
         Assert.Equal(await ConteosDelHistorial.TotalesPorDiaAsync(h.MySql.CadenaDe(h.BaseA), default), await ConteosDelHistorial.TotalesPorDiaAsync(h.MySql.CadenaDe(h.BaseB), default));
         Assert.Equal(h.VentasAntesDeReanudar, a["ven_documento"]);

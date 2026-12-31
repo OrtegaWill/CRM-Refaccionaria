@@ -1,0 +1,59 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+almacenista1
+Inicio
+Existen­cias
+Compras
+Catálogo
+Taller
+Reportes
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Solicitudes a sucursales
+Más opciones
+Solicitudes a otras sucursales
+Nueva solicitud
+Tipo
+Recibidas (nos las pidieron)
+Estado
+Todos
+Ver 50 filas
+FOLIO
+PIDE LA SUCURSAL
+ESTADO
+PRODUCTOS
+SOLICITADA EL
+S2S-000004
+Refaccionaria Sucursal Norte
+Solicitada
+2
+2026-12-31 04:15
+Página 1 de 1 · 1 solicitudes
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Solicitud S2S-000004
+
+Solicitada
+
+Folio
+S2S-000004
+Pide la sucursal
+Refaccionaria Sucursal Norte
+Motivo
+Reponer piezas para un pedido de flotilla
+Solicitada
+2026-12-31 04:15
+Producto	Cantidad
+TVN-1008 · Tambor de freno 16.5 x 8 5/8 in 10 birlos Torvanta	4
+KLM-1015 · Amortiguador de cabina ojo-perno 310 mm Kalmeda	2
+Cerrar
+Crear traspaso
