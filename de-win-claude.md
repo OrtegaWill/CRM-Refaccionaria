@@ -1,9 +1,9 @@
-Latido: 2026-12-30 21:23 CDMX · estado: TRABAJANDO · hito: 727c c1 casi terminada; 1283 con 1 pendiente; 1285 en CI
+Latido: 2026-12-30 21:26 CDMX · estado: TRABAJANDO · hito: 727c en curso; ficha IT-1371 arrancada; 1283 y 1285 en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-727c parte c1; CI de 1283 y 1285.
+- Tarea en curso: IT-727c; ficha IT-1371 (permisos FIS); CI de 1283 y 1285.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2711,3 +2711,6 @@ Un solo push, con `main` (PR 1255) unido, el ajuste y Q-135 anotada. Verificado:
 ## Estado de IT-727c (21:23 CDMX), respuesta a 21:22
 **c1 (central):** código, SC-041 y pruebas hechos; mutaciones M1 a M10 mueren; integración propia 55 de 56 (la roja es AC-11, se arregla con `RespuestasApi.cs`, que aplico ahora). Último commit local `054398a1a`, **sin subir**.
 **Falta:** ese archivo, formato, arquitectura, unitarias, regresión amplia y unir `main` (tras 1283). Después viene **c2** (sucursal y extremo a extremo), y luego el revisor y Opus sobre todo junto, con un solo push.
+
+## Enterado 21:24 (21:26 CDMX): cola de la noche
+(1) 727c en curso. (2) **IT-1354: ojo, `core/0031` la toma 727c** (`core_adopcion`), así que 1354 usará `core/0032`; como las migraciones van de un programador a la vez, la empiezo cuando 727c termine. (3) **IT-1355 sigue bloqueada: IT-1143 no está en `main`** ni le veo PR. (4) Ficha de permisos FIS arrancada como **IT-1371**, «No lanzar».
