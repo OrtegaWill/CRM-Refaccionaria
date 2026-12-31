@@ -15,6 +15,8 @@ export interface Empresa {
   readonly preciosConImpuesto: boolean;
   readonly activo: boolean;
   readonly version: number;
+  /** Solo en las listas: la adoptada sin línea base aceptada es de solo lectura (SPEC-SYN-002 §8.6; IT-727c). */
+  readonly lineaBasePendiente?: boolean;
 }
 
 /** Cuerpo de `POST /empresas`; `PUT /empresas/{id}` lo manda completo con `version` (el servidor valida todo). */
@@ -38,6 +40,39 @@ export interface Sucursal {
   readonly version: number;
   readonly zonaHoraria: string | null;
   readonly zonaEfectiva: string | null;
+  /** Solo en las listas: adoptada sin línea base aceptada (solo lectura y solo código `adoptar`). */
+  readonly lineaBasePendiente?: boolean;
+}
+
+/**
+ * Ficha de adopción que emite la sucursal (`FichaDeAdopcion` en `Core.Contratos/Adopcion.cs`; IT-727c, SC-041). El portal
+ * la enseña y la manda tal cual: el resumen lo comprueba el servidor.
+ */
+export interface FichaDeAdopcion {
+  readonly formato: number;
+  readonly organizacion: { readonly id: string; readonly nombre: string };
+  readonly empresa: {
+    readonly id: string;
+    readonly razonSocial: string;
+    readonly identificadorFiscal: string;
+    readonly moneda: string;
+    readonly zonaHoraria: string;
+    readonly preciosConImpuesto: boolean;
+  };
+  readonly sucursal: {
+    readonly id: string;
+    readonly codigo: string;
+    readonly nombre: string;
+    readonly zonaHoraria: string | null;
+  };
+  readonly resumen: string;
+}
+
+/** `POST /sucursales/adoptar`: 201 si se adoptó ahora; 200 con lo mismo si esa ficha ya estaba adoptada (`creada` falso). */
+export interface SucursalAdoptada {
+  readonly creada: boolean;
+  readonly empresa: Empresa;
+  readonly sucursal: Sucursal;
 }
 
 /** Cuerpo de `POST /sucursales`. */

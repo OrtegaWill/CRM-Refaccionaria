@@ -32,6 +32,7 @@ internal static class RutasDeEmpresasDelPortal
         grupo.MapGet("/sucursales", ListarSucursalesAsync);
         grupo.MapPost("/sucursales", CrearSucursalAsync).WithMetadata(limite);
         grupo.MapPut("/sucursales/{id:guid}", EditarSucursalAsync).WithMetadata(limite);
+        RutasDeAdopcionDelPortal.Mapear(grupo); // IT-727c.
     }
 
     /// <summary>Traduce el alcance a su respuesta, o nulo si está permitido.</summary>
@@ -44,7 +45,8 @@ internal static class RutasDeEmpresasDelPortal
 
     private static OrigenDelCambio Origen(SesionDePortal sesion) => new(sesion.UsuarioId, null);
 
-    private static async Task<IResult> ListarEmpresasAsync(HttpContext http, IPermisosDelPortal permisos, ConsultasDeOrganizacion consultas, CancellationToken cancelacion)
+    private static async Task<IResult> ListarEmpresasAsync(
+        HttpContext http, IPermisosDelPortal permisos, ConsultasDeOrganizacion consultas, Adopciones adopciones, CancellationToken cancelacion)
     {
         var sesion = http.SesionDePortal()!;
         var visibles = new List<EmpresaDto>();
@@ -56,7 +58,8 @@ internal static class RutasDeEmpresasDelPortal
             }
         }
 
-        return RutasComunes.Json(new { elementos = visibles });
+        var pendiente = await adopciones.DeLaOrganizacionAsync(sesion.OrganizacionId, cancelacion);
+        return RutasComunes.Json(new { elementos = visibles.Select(e => RutasDeAdopcionDelPortal.ConLineaBase(e, pendiente?.EmpresaId == e.Id)) });
     }
 
     private static async Task<IResult> CrearEmpresaAsync(HttpContext http, IPermisosDelPortal permisos, CrearEmpresa caso, CancellationToken cancelacion)
@@ -97,7 +100,7 @@ internal static class RutasDeEmpresasDelPortal
 
     /// <summary>Las sucursales del alcance con el permiso; <c>empresaId</c> solo filtra (una empresa ajena: 404).</summary>
     private static async Task<IResult> ListarSucursalesAsync(
-        HttpContext http, Guid? empresaId, IPermisosDelPortal permisos, ConsultasDeOrganizacion consultas, CancellationToken cancelacion)
+        HttpContext http, Guid? empresaId, IPermisosDelPortal permisos, ConsultasDeOrganizacion consultas, Adopciones adopciones, CancellationToken cancelacion)
     {
         var sesion = http.SesionDePortal()!;
         if (empresaId is { } filtro && (await permisos.EnEmpresaAsync(sesion, filtro, Permiso, cancelacion)).Acceso == AccesoDelPortal.NoExiste)
@@ -116,7 +119,8 @@ internal static class RutasDeEmpresasDelPortal
             }
         }
 
-        return RutasComunes.Json(new { elementos = visibles });
+        var pendiente = await adopciones.DeLaOrganizacionAsync(sesion.OrganizacionId, cancelacion);
+        return RutasComunes.Json(new { elementos = visibles.Select(s => RutasDeAdopcionDelPortal.ConLineaBase(s, pendiente?.SucursalId == s.Id)) });
     }
 
     private static async Task<IResult> CrearSucursalAsync(HttpContext http, IPermisosDelPortal permisos, CrearSucursal caso, CancellationToken cancelacion)

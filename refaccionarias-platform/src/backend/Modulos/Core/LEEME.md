@@ -10,6 +10,13 @@
 - **Archivos para otros módulos:** `IArchivosVinculados.ObtenerAsync` (K12, IT-087) devuelve, de los identificadores pedidos, los vinculados a esa entidad y de la empresa de la sesión (y de su sucursal, salvo entidad declarada `Empresa`, DEC-212), con `Resumen` (SHA-256 en hexadecimal, minúsculas). No comprueba permiso ni existencia de la entidad: lo hace quien llama. `IArchivosGenerados` guarda sin vínculo, así que sus archivos nunca salen por aquí.
 - **Alcance del archivo (DEC-212, N-11, IT-287):** cada `IEntidadConArchivos` declara `Alcance` (`Empresa` o `Sucursal`, sin valor por omisión). `GET /core/archivos` y `/{id}` filtran siempre por empresa y por sucursal solo si la entidad es de sucursal; un vínculo a una entidad no declarada cuenta como de sucursal. `core_archivo.sucursal_id` sigue guardando quien lo subió. `IArchivosVinculados` (K12, IT-292) aplica la misma regla; `Sucursal` es el valor 0 del enum.
 
+## Adopción de una sucursal que ya opera (IT-727c, SC-041)
+
+- **Ficha** (`Core.Contratos/Adopcion.cs`, `FichaDeAdopcion`): JSON en ASCII con formato 1 y `Resumen` (SHA-256 de su forma canónica). Organización, empresa y sucursal con los identificadores del servidor de la sucursal. La emite el comando `ficha-de-adopcion` del anfitrión de la sucursal (solo lee).
+- **Central:** `invitar-administrador --ficha -` crea la organización con el identificador de la ficha; `AdoptarSucursal` (`POST /api/v1/portal/sucursales/adoptar`, cuerpo `{ "ficha": … }`) crea empresa y sucursal **sin series de folio** y deja la marca en `core_adopcion` (core/0031). Repetir la misma ficha no escribe nada. Un identificador ya usado no se toma ni se cambia.
+- **Solo lectura hasta la línea base** (`IAdopciones` / `Adopciones`): sin línea base aceptada (la responde SYN por `ILineaBaseDeAdopcion`; sin quien responda, sigue pendiente) el portal no deja escribir en esa empresa y no hay código `nueva`.
+- **Trampas:** una sucursal con código de más de 7 caracteres (DEC-143) no se puede adoptar: `ficha-de-adopcion` se niega. La organización de la ficha que no es la de la sesión responde como inexistente.
+
 ## Verificación tras migrar o restaurar (IT-127)
 
 El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (solo lectura): huérfanas entre tablas `core_` y series de folios que retrocedieron; ofrece `ISeriesParaVerificacion` a los demás. Mientras haya módulos sin verificación, el comando termina con «Resultado: PASA (parcial: hay módulos sin revisar).» y código 0 (D-31); los guiones del instalador buscan «Resultado: PASA». Una tabla o relación nueva se agrega a su lista.

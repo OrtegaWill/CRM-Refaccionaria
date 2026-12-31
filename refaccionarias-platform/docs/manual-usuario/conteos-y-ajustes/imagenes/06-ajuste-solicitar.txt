@@ -38,14 +38,14 @@ PRINCIPAL · Almacén principal
 Solicitado
 1
 Benito Ramírez Olguín
-2026-12-29 23:55
+2026-12-31 01:48
 S1J-000001
 Ajuste
 PRINCIPAL · Almacén principal
 Autorizado
 1
 Benito Ramírez Olguín
-2026-12-29 23:55
+2026-12-31 01:48
 Página 1 de 1 · 2 ajustes
 Primero
 Anterior
@@ -63,7 +63,7 @@ Observaciones
 Líneas
 Buscar producto
 Producto
-Elige un concepto
+Elija un concepto
 Sentido
 Entrada
 Cantidad
