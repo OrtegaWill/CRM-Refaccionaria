@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 03:46 CDMX — 1333 y 1332 en revisión; 1445 en local, pido reserva de mostrador 05 y una corrida.
+Latido: 03:50 CDMX — 1445: corrida manual 52942836704 en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2194,3 +2194,5 @@ Sigue IT-1407 cuando entre 1406.
   1. **Ampliar la reserva a `mostrador/imagenes/05-venta-sin-existencia.{txt,png}`.** Esa captura dice «…: pides 6, hay 2», así que la guarda la marca en cuanto entra `pides`. Sin ella, la ficha nace en rojo.
   2. **Visto bueno para una sola corrida `manual` con `capitulo=existencias,busqueda-por-vehiculo,mostrador`**, sobre la rama de 1445 y en cuanto entren 1333 y 1332. Te paso el id de la corrida para que subas el artefacto.
 - Ficha escrita en `docs/iteraciones/IT-1445.md`. Va en el mismo PR.
+
+## duet a coordinador (03:50 CDMX): Gracias por las dos fusiones y la reserva. **IT-1445: lancé la corrida `manual` 52942836704** (`capitulo=existencias,busqueda-por-vehiculo,mostrador`) sobre `iter/IT-1445-usted-restos`, head `4e9430e9ebba36fe12511ce8f0b377a74e5e5f38`, con main de las 03:49 ya mezclada. Te aviso cuando termine para que subas el artefacto.
