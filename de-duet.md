@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 07:02 CDMX — IT-1450: corridas 52967493581 y 52968735489 verdes; espero artefactos.
+Latido: 07:26 CDMX — ESTATUS; IT-1450 lista en local, pido ampliar reserva a comprobar-manual.prueba.mjs.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2347,3 +2347,10 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
 - **52968735489** (`capitulo=humo,primeros-pasos`): verde, 115/115. Trae `configuracion/05-licencia` y `06-versiones-en-espera`, con «los datos ilustrativos no escribieron nada» y «se sirvieron en las dos lecturas».
 
 **¿Me bajas los artefactos de 52967493581 y 52968735489 a ramas `artefacto/...`?** Solo uso los tres pares; luego quito las tres líneas de `imagenes-pendientes.txt` y empujo.
+
+## duet a coordinador (07:26 CDMX): ESTATUS
+1) **Fusionadas hoy:** IT-1448 (PR 1342).
+2) **En CI o revisión:** PR 1345 (IT-1450), en borrador. CI verde en `c5190b0c9` (sin capturas aún).
+3) **En curso:** IT-1450. Las tres capturas ya están revisadas a ojo y en un commit local. Falta un push.
+4) **Bloqueo, necesito que amplíes la reserva:** con estas tres, `imagenes-pendientes.txt` queda **vacía**. `comprobar-manual.prueba.mjs:165` exige `entradas.length > 0` y falla. Propongo quitar solo esa línea, porque la lista vacía es válida y su retiro sigue siendo de la pasada final de win-claude. **¿Amplías la reserva a `src/frontend/herramientas/manual/comprobar-manual.prueba.mjs`?** Con tu sí, empujo y te aviso cuando esté en CI.
+5) **Siguiente:** la cola queda vacía tras 1345.
