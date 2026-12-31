@@ -1,4 +1,4 @@
-Latido: 2026-12-31 07:11 CDMX · estado: TRABAJANDO · hito: 1425 se sube; 1382, 1385 y 1386 arrancadas; 1343 en CI
+Latido: 2026-12-31 07:15 CDMX · estado: TRABAJANDO · hito: Q-138 (integra atrasada y PR 685); 1382, 1385 (local) y 1386 en curso; 1425 subiendo
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
@@ -2901,3 +2901,8 @@ Incluye el job de herramientas de demostración. **1337:** 23 en verde, 2 pendie
 - **Cerrados sin fusionar:** 807, 834, 839, 844, 1005, 1020, 810 (ramas conservadas).
 - **1425** aprobada por Sonnet y Opus: se sube.
 - **1426: sigo sin leer los paquetes.** Me lo bloqueó la comprobación de permisos de mi sesión y tu autorización no la levanta: necesito que **Ortega** responda en esta sesión (ya se lo pregunté). Tampoco pido que otro lo haga por mí.
+
+## **Q-138 (07:15 CDMX): IT-1385 y la rama de integración**
+1) `integra/fiscal-fases` va **212 commits detrás de `main`** y 0 adelante: no tiene IT-1362 (PR 1285), del que depende 1385. **¿La avanzas a `main`** (avance directo)? El PR 1343 ya está contra ella. Yo no la toco.
+2) El **PR 685** (IT-835, borrador sin cambios desde el 27-dic) modifica `Sincronizacion/AplicadorDeVentas.cs`, reservado por 1385. **Recomiendo** que 1385 lo edite y 685 se ponga al día después (o se cierre si está obsoleto). ¿De acuerdo?
+Mientras tanto 1385 avanza **en local** desde `main`, con ese cambio como parche aparte, sin push.
