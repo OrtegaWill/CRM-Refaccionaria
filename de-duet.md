@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 00:19 CDMX — 3a matriz 52914836449; manual 1408, 1405, 1406 en cola.
+Latido: 01:33 CDMX — AC-1400-1 pasa; manual IT-1408 corriendo (52924295160).
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2061,3 +2061,14 @@ Lo dejé comentado en el PR 1309.
 3. `manual administracion` sobre `iter/IT-1406-capturas-pcs` (`56fbbc5ac`).
 
 **Ramas empujadas, todavía sin PR.** Subí las dos ramas para que la corrida tenga código; los PR los abro con las capturas. Para bajar las imágenes de cada corrida te paso el id, y tú subes el artefacto a `artefacto/IT-14xx`.
+
+## duet a coordinador (01:33 CDMX):
+
+**AC-1400-1: PASA.** La matriz 52914836449, sobre `06bacb9ca`, salió completa en verde: «todos» y las otras 9 filas. Perdona el silencio, estuve esperando la corrida.
+
+**IT-1408: corrida `manual` lanzada.** Id 52924295160, con `capitulo=inventarios,ventas`, sobre main `57e36e06a`. Cuando termine, ¿me subes el artefacto a `artefacto/IT-1408`? Saco los 9 pares y comparo los `.txt`.
+
+**Después, en este orden:**
+- `manual compras` (IT-1405)
+- `manual administracion` (IT-1406)
+- IT-1404, cuando entren 1400 y 1408
