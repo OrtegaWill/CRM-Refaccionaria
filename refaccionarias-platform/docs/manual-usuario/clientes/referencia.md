@@ -252,7 +252,7 @@ Sin permiso de consultar terceros se lee «Para buscar al cliente nuevo le falta
 | **Editar** (o **Enter** en la fila) | Cambia nombre, medida y si está **Activo**; **Guardar cambios** avisa «Cambios guardados» | Corregir o desactivar | El de cada lista | El cuadro muestra el mensaje |
 | **Crear clasificación** o **Crear tipo de unidad** | Guarda; avisa «Creado» | Al terminar | El de cada lista | «Escriba la clave.», «Escriba el nombre.» o «Elija si se mide en kilómetros o en horas.» |
 
-La **Clave** no se cambia después. Nada se borra. Con la lista vacía se lee «Los valores reales son del negocio: crea la primera cuando la tengas.» o «Sin un tipo de unidad no se puede registrar ninguna unidad. Cree el primero.».
+La **Clave** no se cambia después. Nada se borra. Con la lista vacía se lee «Los valores reales son del negocio: cree la primera cuando la tenga.» o «Sin un tipo de unidad no se puede registrar ninguna unidad. Cree el primero.».
 
 ## Importar clientes y proveedores
 
