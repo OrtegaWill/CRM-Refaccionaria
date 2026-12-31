@@ -253,7 +253,7 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
           <tbody>
             @for (l of c.lineas; track l.id) {
               <tr data-linea>
-                <td>{{ l.codigo }} · {{ l.nombre }}</td>
+                <td class="parte">{{ l.codigo }} · {{ l.nombre }}</td>
                 <td class="cifra">{{ cant(l.cantidad) }}</td>
                 <td class="cifra">{{ cant(l.recibida) }}</td>
                 <td class="cifra">{{ cant(l.danada) }}</td>
@@ -427,6 +427,21 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
     '../administracion/compartido/estilos.css',
     '../ter-cat/estilos.css',
     './estilos.css',
+  ],
+  styles: [
+    `
+      /*
+       * Que la tabla de productos quepa en el panel a 1280×720 sin desplazar a lo ancho, aun con Costo e Importe (IT-1405):
+       * relleno compacto, como las tablas del panel lateral, y el producto parte un código o nombre largo.
+       */
+      .tabla-simple[data-lineas]:not(.tabla-recibiendo) th,
+      .tabla-simple[data-lineas]:not(.tabla-recibiendo) td {
+        padding-inline: var(--space-2);
+      }
+      .tabla-simple[data-lineas] td.parte {
+        overflow-wrap: anywhere;
+      }
+    `,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

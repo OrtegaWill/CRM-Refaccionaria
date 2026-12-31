@@ -75,6 +75,12 @@ export const EXCEPCIONES = [
     motivo: 'Tercera persona («la comparación no elige»), no imperativo de tú.',
   },
   {
+    archivo: '../../docs/manual-usuario/compras/imagenes/06-comparacion.txt',
+    texto: 'no elige proveedor ni crea',
+    motivo:
+      'Captura del mismo texto de cotizacion-comparacion.ts: tercera persona, no imperativo de tú.',
+  },
+  {
     archivo: 'aplicacion/src/app/inventarios/conteo-detalle.ts',
     texto: 'Si escribe una cantidad,',
     motivo: 'Presente de «usted» («si [usted] escribe»), no imperativo de tú.',
