@@ -309,8 +309,8 @@ Filtro **Lista de precios** (con **Todas las listas**). En el formulario: **List
 | «La variación mínima no baja de -100 %.», «La variación mínima no puede pasar de la máxima.» | Corrija el rango |
 | «Use AAAA-MM-DD o AAAA-MM-DD HH:mm.» | Corrija la fecha |
 | «No hay cambios que guardar.» | Cambie algo o cancele |
-| «Esa lista (y categoría) ya tiene política: cámbiala desde la lista.» | Use **Editar** |
-| «Otra persona cambió esta política mientras la editabas», con los valores vigentes | Revise sus valores y guarde de nuevo |
+| «Esa lista (y categoría) ya tiene política: cámbiela desde la lista.» | Use **Editar** |
+| «Otra persona cambió esta política mientras usted la editaba: ahora va de …», con los valores vigentes | Revise sus valores y guarde de nuevo |
 | «Otra persona cambió esta política y no se pudo volver a leer. Cierre y abra la lista.» | Cierre y vuelva a abrir |
 
 ### Atajos de teclado

@@ -42,7 +42,7 @@ El vendedor, con **Calcular y confirmar ventas, aplicar saldo a favor y recupera
 |---|---|---|
 | «No tiene un turno abierto. Ábralo en Caja para poder cobrar.» | No puede cobrar sin turno. | Seleccione **Ir a Caja** o deje la venta pendiente. |
 | «Su turno es de un día anterior. Haga el corte en Caja y abra uno nuevo antes de cobrar.» | El turno quedó abierto de otro día. | Haga el corte y abra uno nuevo. |
-| «El ticket está vacío: agrega un producto antes de cobrar.» | No hay líneas. | Agregue un producto. |
+| «El ticket está vacío: agregue un producto antes de cobrar.» | No hay líneas. | Agregue un producto. |
 | «El total todavía se está calculando. Vuelva a cobrar en un momento.» | Aún calcula. | Espere y repita. |
 | «El total cambió desde que usted lo vio. Revise el nuevo total y vuelva a cobrar.» <!-- error: ven.calculo.desactualizado --> | Cambió un precio o descuento. | Revise el total con el cliente. |
 | «Falta elegir el almacén del que sale la venta. Pida a quien administra que lo elija en Administración, Parámetros.» <!-- error: ven.almacen.no_definido --> | Falta configurar. | Avise al administrador. |
