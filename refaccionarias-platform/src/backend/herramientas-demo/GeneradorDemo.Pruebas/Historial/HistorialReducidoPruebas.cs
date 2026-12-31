@@ -312,6 +312,47 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
         }
     }
 
+    // M2 de SPEC-DEMO-001 §10 (IT-1425): marcas propias de una llave privada. El PEM, de cualquier tipo, lleva «PRIVATE KEY»; el PKCS#8 en Base64 de un par
+    // P-256, como el de las PC del generador, empieza siempre igual.
+    private const string MarcaDePem = "PRIVATE KEY";
+    private const string InicioDePkcs8DeP256 = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg";
+
+    [Fact(Timeout = 600_000)]
+    public async Task CP_DEMO_206_M2_Ninguna_llave_privada_en_el_registro_el_manifiesto_ni_el_volcado()
+    {
+        // Control: las dos marcas reconocen una llave como las de las PC del generador; sin esto, el «no aparece» de abajo no diría nada.
+        using (var clave = PcEnMemoria.NuevaClave())
+        {
+            Assert.True(clave.ExportPkcs8PrivateKeyPem().Contains(MarcaDePem, StringComparison.Ordinal), "la marca de PEM no reconoce la llave");
+            Assert.True(Convert.ToBase64String(clave.ExportPkcs8PrivateKey()).StartsWith(InicioDePkcs8DeP256, StringComparison.Ordinal), "el inicio de PKCS#8 no reconoce la llave");
+        }
+
+        Assert.Equal(0, h.CodigoVolcar);
+        // Cada corrida reescribe generacion.log: el de A es el de la repetición sobre la base ya completa y el de B, el de una corrida entera. Se miran los dos.
+        foreach (var (donde, salida) in new[] { ("generacion.log de A", h.SalidaA), ("generacion.log de B", h.SalidaB) })
+        {
+            var registro = await File.ReadAllTextAsync(Path.Combine(salida, "generacion.log"));
+            Assert.Contains("\"paso\":\"pc.generador\"", registro, StringComparison.Ordinal); // la corrida activó una PC: hubo llave
+            SinLlavePrivada(donde, registro);
+        }
+
+        SinLlavePrivada("manifiesto", await File.ReadAllTextAsync(Path.Combine(h.SalidaA, Volcador.ArchivoDeManifiesto)));
+
+        await using var archivo = File.OpenRead(Path.Combine(h.SalidaA, Volcador.ArchivoDeVolcado));
+        await using var gz = new System.IO.Compression.GZipStream(archivo, System.IO.Compression.CompressionMode.Decompress);
+        using var lector = new StreamReader(gz);
+        var volcado = await lector.ReadToEndAsync();
+        Assert.Contains("INSERT INTO `syn_dispositivo` ", volcado, StringComparison.Ordinal); // el volcado trae las PC
+        SinLlavePrivada("volcado", volcado);
+    }
+
+    /// <summary>Con <c>Assert.False</c> y no con <c>DoesNotContain</c>: la falla no debe repetir la llave en la salida de la CI.</summary>
+    private static void SinLlavePrivada(string donde, string texto)
+    {
+        Assert.False(texto.Contains(MarcaDePem, StringComparison.Ordinal), donde + ": lleva el PEM de una llave privada");
+        Assert.False(texto.Contains(InicioDePkcs8DeP256, StringComparison.Ordinal), donde + ": lleva una llave privada PKCS#8 en Base64");
+    }
+
     /// <summary>La carpeta <c>refaccionarias-platform</c> (la que tiene <c>database/migrations</c> e <c>instalador</c>).</summary>
     private static string Raiz()
     {
