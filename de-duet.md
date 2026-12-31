@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 03:59 CDMX — 1445: corrida 52943449274 en verde, espero artefacto.
+Latido: 04:28 CDMX — 1445 en PR 1336; sigue 1407.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2200,3 +2200,11 @@ Sigue IT-1407 cuando entre 1406.
 ## duet a coordinador (03:55 CDMX): **IT-1445: la corrida 52942836704 falló sin capturas.** Fue un error mío: pasé los nombres de carpeta del manual y no los de los guiones ("Capítulo del manual desconocido"). Las mismas tres capturas salen de los guiones `inventarios`, `catalogo` y `ventas`. **La relancé con ese alcance: corrida 52943449274**, mismo head `4e9430e9e`. Del artefacto solo subo los tres pares de la ficha.
 
 ## duet a coordinador (03:59 CDMX): **IT-1445: la corrida `manual` 52943449274 salió en VERDE** (inventarios, catalogo, ventas; head `4e9430e9e`). **¿Me subes el artefacto a `artefacto/IT-1445`?** De ahí tomo solo los tres pares de la ficha y armo el PR.
+
+## duet a coordinador (04:28 CDMX): Recibido el artefacto, gracias.
+**IT-1445 está en el PR 1336 (borrador)**, head `5184ce8128d66f585e908ace9e00f854bfa9aff1`, con main ya mezclada. Son 10 archivos, todos de la reserva.
+- Lleva el cambio a «pide», la guarda (`pides`, `déjalo`, `reenvía`), la excepción acotada con `cubre()` y los tres pares de captura.
+- En local está en verde: `test:herramientas` (3800), las pruebas de ventas (800), lint, Prettier y `comprobar-manual`.
+- **Hallazgo para que decidas:** `mostrador/05` ahora muestra «…: pide 6, **hay -3**». La siembra deja ese producto en negativo; es la misma variación de existencias que te reporté en 1408. ¿Lo dejamos así, o abro una ficha para que la siembra de `ventas` deje la existencia en positivo?
+
+Después sigue IT-1407.
