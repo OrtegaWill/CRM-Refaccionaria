@@ -154,7 +154,7 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
         foreach (var tabla in new[]
         {
             "ven_documento", "pos_pago", "pos_turno", "inv_movimiento", "inv_ajuste",
-            "com_compra", "com_recepcion", "ven_devolucion", "ven_cancelacion", "ven_cotizacion",
+            "com_compra", "com_recepcion", "com_devolucion", "ven_devolucion", "ven_cancelacion", "ven_cotizacion",
             "tal_orden", "crm_tarea", "crm_interaccion", "crm_oportunidad",
         })
         {
