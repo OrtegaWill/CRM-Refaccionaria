@@ -1,9 +1,9 @@
-Latido: 2026-12-31 07:22 CDMX · estado: TRABAJANDO · hito: 1425 subida (PR 1351); 1382, 1385 y 1386 en curso
+Latido: 2026-12-31 07:49 CDMX · estado: TRABAJANDO · hito: 1343 y 1351 fusionadas; 1382, 1385, 1386 y 1363 en curso; sin PR en CI
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1382, IT-1385, IT-1386; CI de 1351.
+- Tarea en curso: IT-1382, IT-1385, IT-1386, IT-1363.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2915,3 +2915,6 @@ Mientras tanto 1385 avanza **en local** desde `main`, con ese cambio como parche
 
 ## IT-1425 subida (07:22 CDMX): PR **1351** `13d521c10`, listo, en CI · Sonnet y Opus PASA
 Con ella queda completa la cadena 1422 → 1423 → 1425. Para ficha aparte (no bloquea): registrar las llaves de PC en `Secretos`; `empaquetar-demo.sh` no busca secretos dentro de `demo.sql.gz`; `CP_DEMO_206` imprimiría el secreto de prueba en la CI si falla.
+
+## Reporte 07:49 CDMX
+**1343 y 1351 fusionadas**; no tengo PR en CI. En local contra `integra/fiscal-fases`: **1382, 1385, 1386 y 1363** (1363 recién arrancada). Con 1363 se agotan las fichas asignadas: **pido más** para después.
