@@ -55,7 +55,7 @@ La solicitud llega a la otra sucursal por el central. Ahí aparece en el **Tipo*
    ![Detalle de una solicitud recibida con Crear traspaso](imagenes/03-solicitud-recibida.png)
 
 3. Para surtirla, seleccione **Crear traspaso**. Se abre **Traspaso para la solicitud {folio}** con los productos y cantidades que se pidieron; siga en [Enviar un traspaso a otra sucursal](02-enviar-un-traspaso-a-otra-sucursal.md#crear-el-traspaso-desde-una-solicitud). Al crear el traspaso, la solicitud queda **Atendida**.
-4. Si no se puede surtir, seleccione **Rechazar solicitud**. Aparece **Rechazar solicitud** con el texto «Explica por qué no se puede surtir; la sucursal que pidió lo verá.» Escriba el **Motivo** y seleccione **Confirmar rechazo**. Aparece «Solicitud rechazada».
+4. Si no se puede surtir, seleccione **Rechazar solicitud**. Aparece **Rechazar solicitud** con el texto «Explique por qué no se puede surtir; la sucursal que pidió lo verá.» Escriba el **Motivo** y seleccione **Confirmar rechazo**. Aparece «Solicitud rechazada».
 
 ## Si algo sale mal
 
@@ -76,7 +76,7 @@ La solicitud llega a la otra sucursal por el central. Ahí aparece en el **Tipo*
 | «La sucursal elegida no es válida: debe ser otra sucursal activa de su empresa.» <!-- error: inv.traspaso.sucursal_no_valida --> | La sucursal ya no está activa o es la suya. | Elija otra. |
 | «Otra persona cambió esta solicitud mientras usted trabajaba. Cierre esta ventana: la lista se vuelve a leer y verá lo nuevo.» | Alguien más la canceló, la rechazó o la atendió. | Seleccione **Cerrar** y revise la solicitud en la lista. |
 
-Si intenta cerrar el panel con productos capturados, aparece **Captura sin guardar**: «Hay una captura sin guardar. Si sales ahora se pierde. ¿Salir y descartarla?» **Salir y descartar** cierra sin guardar.
+Si intenta cerrar el panel con productos capturados, aparece **Captura sin guardar**: «Hay una captura sin guardar. Si sale ahora se pierde. ¿Salir y descartarla?» **Salir y descartar** cierra sin guardar.
 
 ## Relacionado
 

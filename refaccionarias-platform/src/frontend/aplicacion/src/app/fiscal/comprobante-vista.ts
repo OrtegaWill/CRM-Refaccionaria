@@ -37,7 +37,7 @@ import { ESTADOS_DE_COMPROBANTE, TIPOS_DE_COMPROBANTE } from './comprobante-comu
           @if (c.estado === 'pendiente') {
             Se timbrará sola; puede seguir vendiendo.
           } @else {
-            Se envió y aún no se sabe si se timbró. No la repitas: se confirma sola.
+            Se envió y aún no se sabe si se timbró. No la repita: se confirma sola.
           }
         </ui-aviso>
       }

@@ -183,14 +183,14 @@ export const MENSAJES_SALDO_INICIAL: Readonly<Record<string, string>> = {
     'El archivo es demasiado grande: hasta 5,000 filas y 5 MB. Divídalo en varios.',
   'fin.saldo_inicial.simulacion_requerida': 'Antes de aplicar hay que simular este archivo.',
   'fin.saldo_inicial.simulacion_obsoleta':
-    'La simulación ya no sirve para este archivo y esta fecha de corte. Simula otra vez.',
+    'La simulación ya no sirve para este archivo y esta fecha de corte. Simule otra vez.',
   'fin.saldo_inicial.totales_requeridos': 'Escriba los totales de control del sistema anterior.',
   'fin.saldo_inicial.totales_no_cuadran':
     'Los totales de control no coinciden con la suma del archivo. No se escribió nada.',
   'fin.saldo_inicial.con_errores':
     'El archivo tiene filas con error. No se escribió ninguna partida.',
   'fin.saldo_inicial.con_aplicaciones':
-    'Ya se aplicó algo sobre estos saldos. Primero revierte esos abonos o aplicaciones.',
+    'Ya se aplicó algo sobre estos saldos. Primero revierta esos abonos o aplicaciones.',
   'fin.saldo_inicial.fecha_corte_no_valida': 'La fecha de corte no puede ser posterior a hoy.',
 };
 
