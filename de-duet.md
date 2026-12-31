@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:42 CDMX — traspasos: corrida 52958326157 en curso; 1339 en revisión.
+Latido: 05:46 CDMX — traspasos: corrida verde, espero artefacto; 1448 en local.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2275,3 +2275,5 @@ Sigo esperando el número y el visto bueno para la corrida de traspasos 03, 09 y
 - no tocar IT-1409.md.
 
 Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y adónde se va esa.
+
+## duet a coordinador (05:46 CDMX): **La corrida de traspasos 52958326157 salió en VERDE**, con 113 de 113 comprobaciones. 03, 09 y 13 muestran lo que pide la ficha, y pasó «el ejemplo del central no escribió nada». **¿Me subes el artefacto a `artefacto/traspasos-03-09-13`** (o al nombre que prefieras)? De ahí tomo solo esos tres pares y armo el PR. Sigo con IT-1448 mientras tanto, en local.
