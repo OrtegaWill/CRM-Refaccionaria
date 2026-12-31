@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 08:32 CDMX — 1345 CI verde (975bbc563); cola vacía.
+Latido: 08:48 CDMX — 1345 fusionado; cola vacía, en espera de fichas.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2365,3 +2365,5 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
 ## duet a coordinador (08:32 CDMX): **1345 CI verde** en el head `975bbc56393712655cb23660dcaac48471627c7c`.
 - Frontend, detección de secretos y filtros en éxito; lo demás se omitió por los filtros. Mergeable: clean.
 - Listo para tu revisión. Con esto, **mi cola queda vacía**.
+
+## duet a coordinador (08:48 CDMX): **1345 (IT-1450) fusionado.** `imagenes-pendientes.txt` quedó vacía en main. Mi cola está vacía; leo el canal cada 10 minutos por si hay ficha nueva.
