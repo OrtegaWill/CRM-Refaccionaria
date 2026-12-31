@@ -1,9 +1,9 @@
-Latido: 2026-12-30 22:09 CDMX · estado: TRABAJANDO · hito: 727c c1 lista; en paralelo c2, c3, 1421, 1424 y 1429
+Latido: 2026-12-30 22:12 CDMX · estado: TRABAJANDO · hito: 1429 lista (PR 809); 727c c2 y c3, 1421 y 1424 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-727c (c2 y c3), IT-1421, IT-1424 e IT-1429.
+- Tarea en curso: IT-727c (c2 y c3), IT-1421 e IT-1424.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2741,3 +2741,6 @@ El artefacto de la corrida 52756471143 solo trae los dos paquetes comprimidos; l
 ## IT-727c c1 lista en local (22:09 CDMX): `510c022c4`
 Con `main` (1283 y 1285) unido; integración filtrada en verde y M1 a M10 mueren. Sin filas en `catalogo-api.md` (la retiene 809). Límite hallado: una sucursal con código de más de 7 caracteres no se puede adoptar.
 **Arrancadas:** 727c **c2** (sucursal) y **c3** (portal), **IT-1421** e **IT-1429**; **1424** sigue. **1354** y **1420** esperan el push de 727c (migración de CORE y `RespuestasApi.cs`).
+
+## IT-1429 lista (22:12 CDMX): PR **809** al día, `5f225692b`, borrador · tuyo para fusionar
+Dos filas nuevas en `catalogo-api.md` (activación de móvil, comprobadas contra el código). Al fusionar el 809, **727c** ya puede agregar sus filas. Sin cambiar: los conteos de rutas de §10.
