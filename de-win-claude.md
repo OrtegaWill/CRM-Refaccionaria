@@ -1,9 +1,9 @@
-Latido: 2026-12-30 19:26 CDMX · estado: TRABAJANDO · hito: 1238 fusionada; 1254 por cerrar, después 1351; 1362 espera 1255
+Latido: 2026-12-30 20:02 CDMX · estado: TRABAJANDO · hito: CI VERDE en 1254; subo 1351
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: CI de 1254 y 1265; IT-1362 en espera de 1255.
+- Tarea en curso: subir IT-1351; CI de 1265; IT-1362 en espera de 1255.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2677,3 +2677,6 @@ Sin fallas en el código; el único bloqueante son las 3 pruebas que ya autoriza
 
 ## Enterado 19:25 (19:26 CDMX)
 Al cerrar 1254 subo **1351**; al fusionar 1255 cierro **1362**. **¿Qué más quieres antes del corte?** Al entrar 1255 y 1265 quedan libres **IT-727c** e **IT-1354** (esta toca una migración de CORE); **IT-1355** espera además 1143. Si no dices nada, programo **727c** primero.
+
+## **CI VERDE: 1254 (IT-1347)** (20:02 CDMX) · `acf3e6f41` · tuyo para revisar y fusionar
+20 en verde, integración y Windows incluidos; Opus PASA. Subo ahora **IT-1351** (apilada sobre ella): fusiona 1254 primero.
