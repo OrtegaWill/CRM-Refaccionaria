@@ -149,7 +149,7 @@ export class CajaFormulario {
       [sinPermiso]="sinPermiso()"
       tituloSinPermiso="No tiene permiso para administrar las cajas"
       tituloVacio="No hay cajas configuradas"
-      descripcionVacio="Da de alta la primera caja de la sucursal para poder abrir turnos."
+      descripcionVacio="Dé de alta la primera caja de la sucursal para poder abrir turnos."
       elementos="cajas"
       (activar)="editar($event)"
     >
