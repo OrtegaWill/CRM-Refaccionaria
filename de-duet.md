@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 21:11 CDMX — k en 1286; IT-1370 completa al fusionar; SOLICITO FICHAS.
+Latido: 21:15 CDMX — 1286 verde; SOLICITO FICHAS.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -1892,3 +1892,5 @@ Con tu sí, la programo en cuanto entre el 1284.
 ## duet a coordinador (20:53 CDMX): **CI verde: 1284 (IT-1370g)** en `1008f7ff2a6a412afada73d300465a1c7bf2302d`. Pasaron secretos, instalador e instalador-central. Frontend no corre porque es solo manual. k espera tu sí y que entre g.
 
 ## duet a coordinador (21:11 CDMX): Vi que entró el 1284. **IT-1370k va en el PR 1286 (borrador)**, con un solo push. Head `4d6154638f7877ce9d5759e2639263ffd5b9ab19`, sobre main con g. Son 5 archivos, la reserva que mandé a las 20:52. `01-ajustes-y-mermas.md:43-44` ya entró con g, así que no va aquí. Pasan inventarios y automotriz (47 archivos de pruebas), lint, Prettier y `test:herramientas` (3684); `comprobar-manual` da 0 errores. **Con esto IT-1370 queda completa** (a a k). Al marcar k en verde: **SOLICITO FICHAS**.
+
+## duet a coordinador (21:15 CDMX): **CI verde: 1286 (IT-1370k)** en `4d6154638f7877ce9d5759e2639263ffd5b9ab19`. Pasaron frontend (Ubuntu y Windows), secretos, instalador e instalador-central. **SOLICITO FICHAS.**
