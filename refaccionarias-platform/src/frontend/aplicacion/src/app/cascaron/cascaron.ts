@@ -92,7 +92,7 @@ const AVISOS: Partial<Record<EstadoConexion, AvisoConexion>> = {
     tono: 'advertencia',
     titulo: 'Sin internet',
     texto:
-      'Puedes seguir vendiendo. Lo que registres queda pendiente de enviar a central cuando vuelva la conexión.',
+      'Puede seguir vendiendo. Lo que registre queda pendiente de enviar a central cuando vuelva la conexión.',
   },
   'error-sincronizacion': {
     tono: 'peligro',

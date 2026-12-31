@@ -27,7 +27,7 @@ Las reservas las consulta quien puede consultar existencias. <!-- permiso: inv.e
 
 | Mensaje exacto | Qué significa | Qué hacer |
 |---|---|---|
-| «Escribe el motivo.» | Falta el motivo. | Escríbalo. |
+| «Escriba el motivo.» | Falta el motivo. | Escríbalo. |
 | «La reserva ya fue consumida o liberada.» <!-- error: inv.reserva.transicion_invalida --> | Ya no está activa. | Revise la lista actualizada. |
 | «La reserva no existe.» <!-- error: inv.reserva.no_existe --> | No se encontró. | Actualice la lista. |
 
