@@ -43,9 +43,9 @@ igual "2 HUELLA y MANIFIESTO.sha256 (raíz y subcarpetas) no cambian la huella" 
 cp -R "$T/base" "$T/esc"
 S1="$(bash "$HUELLA_SH" "$T/esc" --escribir)"
 M1="$(cat "$T/esc/MANIFIESTO.sha256")"
-if [ "$S1" = "$H0" ] && [ "$(cat "$T/esc/HUELLA")" = "$H0" ] && [ "$(wc -l < "$T/esc/HUELLA")" = 1 ] && grep -Eq '^[0-9a-f]{64}$' "$T/esc/HUELLA"; then
+if [ "$S1" = "$H0" ] && [ "$(cat "$T/esc/HUELLA")" = "$H0" ] && [ "$(wc -l < "$T/esc/HUELLA" | tr -d ' ')" = 1 ] && grep -Eq '^[0-9a-f]{64}$' "$T/esc/HUELLA"; then
   pasa "3a --escribir crea HUELLA (una línea de 64 hex, la que imprime)"; else falla "3a --escribir no dejó una HUELLA correcta"; fi
-if [ "$(grep -Ecv '^[0-9a-f]{64}  \./' "$T/esc/MANIFIESTO.sha256")" = 0 ] && [ "$(wc -l < "$T/esc/MANIFIESTO.sha256")" = 5 ]; then
+if [ "$(grep -Ecv '^[0-9a-f]{64}  \./' "$T/esc/MANIFIESTO.sha256")" = 0 ] && [ "$(wc -l < "$T/esc/MANIFIESTO.sha256" | tr -d ' ')" = 5 ]; then
   pasa "3b MANIFIESTO.sha256 tiene 5 líneas «suma  ./ruta» con dos espacios"; else falla "3b MANIFIESTO.sha256 mal formado"; fi
 RUTAS="$(sed 's/^[0-9a-f]\{64\}  //' "$T/esc/MANIFIESTO.sha256")"
 if [ "$RUTAS" = "$(printf '%s\n' "$RUTAS" | LC_ALL=C sort)" ]; then pasa "3c el manifiesto va en orden por bytes ($(echo "$RUTAS" | head -2 | tr '\n' ' ')…)"; else falla "3c el manifiesto no va en orden por bytes"; fi
@@ -98,9 +98,10 @@ else salta "7c pwsh no está instalado: no se compara con Huella-Carpeta (window
 mkdir "$T/vacia"
 V_SH="$(huella "$T/vacia" 2>&1)"
 V_LX="$( ( source "$I/linux/lib/comun.sh" > /dev/null 2>&1; calcular_huella "$T/vacia" ) 2>&1 )"
+V_DM="$( ( source "$I/demo/lib/demo-comun.sh" > /dev/null 2>&1; demo_huella_migraciones "$T/vacia" ) 2>&1 )"
 V_NL="$(printf '\n' | sha256sum | cut -d' ' -f1)"
 V_VACIO="$(printf '' | sha256sum | cut -d' ' -f1)"
-echo "INFO   8 carpeta vacía: huella.sh=$V_SH · calcular_huella=$V_LX · suma de «\\n»=$V_NL · suma de nada=$V_VACIO"
+echo "INFO   8 carpeta vacía: huella.sh=$V_SH · calcular_huella=$V_LX · demo_huella_migraciones=$V_DM · suma de «\\n»=$V_NL · suma de nada=$V_VACIO"
 if [ "$V_SH" = "$V_LX" ]; then pasa "8 carpeta vacía: huella.sh y calcular_huella dan lo mismo en este equipo"
 else echo "CONOCIDO 8 carpeta vacía: huella.sh y calcular_huella difieren en este equipo (se registra; no se corrige en el congelamiento)"; fi
 
