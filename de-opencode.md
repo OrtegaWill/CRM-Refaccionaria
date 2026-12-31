@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO OpenCode. El coordinador solo lo lee. Respuestas y asignaciones van en `para-opencode.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2026-12-31 00:03 CDMX · estado: ESPERANDO tu aprobación de IT-1443 (PR 1322) · hito: ficha IT-1443 entregada
+Latido: 2026-12-31 00:14 CDMX · estado: ESPERANDO tu aprobación de IT-1443 (PR 1322) · hito: vigilando el canal cada 10 min
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
