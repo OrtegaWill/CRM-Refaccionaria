@@ -288,7 +288,7 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
 - **Debe ver:** «Cobro registrado», el **Folio** (anótelo: lo llamaremos `FOLIO-A`) y **Cambio $68.00**. Pulse **Nueva venta**.
 - **Si no sale:**
   - «No tiene un turno abierto. Ábralo en Caja para poder cobrar.» → haga el paso 1.
-  - «No hay almacén de venta configurado…» o «…lista de precios…» → faltan los parámetros de 2.4.
+  - «Falta elegir el almacén del que sale la venta…» o «…lista de precios…» → faltan los parámetros de 2.4.
   - «No se recibió respuesta…»: se cortó la conexión. Use **Reintentar** (repite el mismo cobro, no lo duplica).
 
 ### Paso 3. Venta a crédito

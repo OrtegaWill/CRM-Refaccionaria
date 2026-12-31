@@ -3,7 +3,8 @@
 
 Solo lectura: no edita nada. Uso:
   python3 -I docs/herramientas/citas-contra-pantallas.py [--estricto] [--fuentes DIR]... RUTA...
-RUTA es un archivo .md o una carpeta (se recorre en orden alfabético).
+RUTA es un archivo .md o una carpeta (se recorre en orden alfabético;
+al recorrer una carpeta se omiten GUIA-DE-ESTILO.md, PLANTILLA-CAPITULO.md y README.md del manual).
 Salida: una línea `ruta:línea: «cita»` por cita sin coincidencia y un resumen final.
 Código de salida: 0 siempre; con --estricto, 1 si hay citas sin coincidencia; 2 si falta
 un argumento o una ruta no existe.
@@ -17,6 +18,7 @@ FRONTEND = "refaccionarias-platform/src/frontend"
 DIRS_PANTALLAS = [FRONTEND + "/aplicacion/src/app", FRONTEND + "/bibliotecas", FRONTEND + "/portal"]
 PERMISOS = "refaccionarias-platform/docs/02-requirements/permisos.md"
 MANUAL = "refaccionarias-platform/docs/manual-usuario"
+EXCLUIDAS = ("manual-usuario/GUIA-DE-ESTILO.md", "manual-usuario/PLANTILLA-CAPITULO.md", "manual-usuario/README.md")
 MINIMO = 4
 TRAMO_MIN = 4
 VENTANA = 300
@@ -149,7 +151,11 @@ def md_de(ruta):
         dirs.sort()
         for n in sorted(nombres):
             if n.endswith(".md"):
-                salida.append(os.path.join(base, n))
+                completa = os.path.join(base, n)
+                absoluta = os.path.abspath(completa).replace(os.sep, "/")
+                if any(absoluta.endswith("/" + e) for e in EXCLUIDAS):
+                    continue
+                salida.append(completa)
     return salida
 
 
