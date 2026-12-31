@@ -58,6 +58,12 @@ export const MENSAJES_FIS: Readonly<Record<string, string>> = {
   'fis.global.periodo_no_valido':
     'El periodo no corresponde a la periodicidad: con diaria es un solo día; con mensual, un mes completo.',
   'fis.global.sin_documentos': 'Ninguna venta del periodo entra a la global.',
+  'fis.global.sin_cobros':
+    'El periodo no tuvo ningún cobro: no hay factura global que emitir en cero.',
+  'fis.forma_pago.empate_sin_seleccion':
+    'Hay empate en la forma de pago: elija una de las empatadas.',
+  'fis.forma_pago.seleccion_no_valida':
+    'La forma de pago elegida no está entre las empatadas. Vuelva a revisar la propuesta.',
   'fis.global.periodo_ya_emitido':
     'El periodo ya tiene factura global. Las ventas que llegaron después quedan en «ventas sin comprobante».',
   'fis.global.propuesta_desactualizada':

@@ -18,12 +18,20 @@ namespace Plataforma.Fiscal.Aplicacion.Globales;
 
 /// <summary>Respuesta de <c>GET /globales/propuesta</c> (SPEC-FIS-001 §6.1 punto 6). <c>documentos</c> + <c>excluidos</c> = ventas del periodo.</summary>
 public sealed record PropuestaDeGlobalDto(
-    string Periodicidad, DateOnly Desde, DateOnly Hasta, bool Cerrado, int Documentos, decimal Total, int Partes, string? FormaPago, IReadOnlyList<ExcluidoDto> Excluidos);
+    string Periodicidad, DateOnly Desde, DateOnly Hasta, bool Cerrado, int Documentos, decimal Total, int Partes, string? FormaPago, IReadOnlyList<ExcluidoDto> Excluidos,
+    IReadOnlyList<FormaDeParteDto> FormasPorParte);
+
+/// <summary>La forma de una parte (DEC-354): con <see cref="FormaPagoPendiente"/>, alguien elige una de las <see cref="OpcionesFormaPago"/> antes de que esa parte se emita.</summary>
+public sealed record FormaDeParteDto(int Parte, int Documentos, decimal Total, string? FormaPago, bool FormaPagoPendiente, IReadOnlyList<OpcionDeFormaDePago> OpcionesFormaPago);
+
+/// <summary>La forma que se elige para una parte con empate.</summary>
+public sealed record EleccionDeForma(int? Parte, string? FormaPago);
 
 public sealed record ExcluidoDto(Guid DocumentoId, string Folio, string Motivo);
 
 /// <summary>Cuerpo de <c>POST /globales</c>.</summary>
-public sealed record PeticionDeGlobal(Guid? GlobalId, DateOnly? Desde, DateOnly? Hasta, decimal? TotalEsperado, int? DocumentosEsperados);
+public sealed record PeticionDeGlobal(
+    Guid? GlobalId, DateOnly? Desde, DateOnly? Hasta, decimal? TotalEsperado, int? DocumentosEsperados, IReadOnlyList<EleccionDeForma?>? FormasElegidas = null);
 
 /// <summary>La global emitida, con sus partes en orden; <see cref="YaExistia"/> si el identificador ya se había usado.</summary>
 public sealed record EmisionDeGlobal(bool YaExistia, Guid GlobalId, IReadOnlyList<ComprobanteDto> Partes);
@@ -51,10 +59,14 @@ public sealed class FacturaGlobal(
     IEnumerable<IProveedorTimbrado> proveedores,
     SolicitarComprobante solicitud,
     IConceptos conceptos,
-    LecturaDeComprobantes lectura)
+    LecturaDeComprobantes lectura,
+    IPermisos permisos)
 {
     public const string TipoDeFolio = "fis.global";
     public const string Tipo = "global";
+
+    /// <summary>La acción de bitácora al elegir la forma de una global con empate (DEC-354).</summary>
+    public const string AccionFormaElegida = "fis.global.forma_elegida";
     private const int Lote = 500;
     private const string PuntoDeGuardado = "fis_global";
     private static readonly JsonSerializerOptions OpcionesEvento = new(JsonSerializerDefaults.Web);
@@ -119,9 +131,23 @@ public sealed class FacturaGlobal(
             errores.Add(new DetalleError("documentosEsperados", "Es obligatorio."));
         }
 
-        return errores.Count > 0
-            ? Resultado.Fallo<EmisionDeGlobal>(ErroresFiscales.DatosInvalidos(errores))
-            : await operacion.EjecutarAsync(ct => EmitirEnTransaccionAsync(sesion, p, p.GlobalId!.Value, ct), cancelacion);
+        var elecciones = p.FormasElegidas ?? [];
+        if (elecciones.Any(e => e is not { Parte: > 0 } || string.IsNullOrWhiteSpace(e.FormaPago)) || elecciones.DistinctBy(e => e?.Parte).Count() != elecciones.Count)
+        {
+            errores.Add(new DetalleError("formasElegidas", "Cada elección lleva la parte y la forma de pago, una sola vez por parte."));
+        }
+
+        if (errores.Count > 0)
+        {
+            return Resultado.Fallo<EmisionDeGlobal>(ErroresFiscales.DatosInvalidos(errores));
+        }
+
+        if (elecciones.Count > 0 && !await permisos.TieneAsync(PermisosDeFiscal.GlobalElegirFormaPago, cancelacion))
+        {
+            return Resultado.Fallo<EmisionDeGlobal>(ErroresFiscales.PermisoDenegado());
+        }
+
+        return await operacion.EjecutarAsync(ct => EmitirEnTransaccionAsync(sesion, p, p.GlobalId!.Value, ct), cancelacion);
     }
 
     private async Task<Resultado<EmisionDeGlobal>> EmitirEnTransaccionAsync(SesionActual sesion, PeticionDeGlobal p, Guid globalId, CancellationToken ct)
@@ -145,13 +171,12 @@ public sealed class FacturaGlobal(
 
         if (calculo.Partes.Count == 0)
         {
-            return Resultado.Fallo<EmisionDeGlobal>(ErroresDeGlobal.SinDocumentos());
+            return Resultado.Fallo<EmisionDeGlobal>(calculo.TieneCobros ? ErroresDeGlobal.SinDocumentos() : ErroresDeGlobal.SinCobros());
         }
 
         // Una venta tardía en un periodo con global viva chocaría con sus partes y la propuesta nueva sería la misma: se dice la causa. Cómo ampararla está por definir (F5).
-        if (await sql.ContarAsync(
-            "SELECT COUNT(*) FROM fis_comprobante WHERE empresa_id = @e AND global_viva_sucursal = @s AND periodo_desde = @desde AND periodo_hasta = @hasta",
-            ct, ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@desde", Utiles.Dia(calculo.Propuesta.Desde)), ("@hasta", Utiles.Dia(calculo.Propuesta.Hasta))) > 0)
+        // Las partes que se retuvieron por un empate no son tardías: se emiten aquí.
+        if (calculo.HayGlobalViva && !calculo.SonRetenidas)
         {
             return Resultado.Fallo<EmisionDeGlobal>(ErroresDeGlobal.PeriodoYaEmitido());
         }
@@ -160,6 +185,35 @@ public sealed class FacturaGlobal(
         {
             return Resultado.Fallo<EmisionDeGlobal>(ErroresDeGlobal.PropuestaDesactualizada(calculo.Propuesta));
         }
+
+        // La forma (DEC-354): una elección solo vale para una parte con empate y entre sus empatadas. La parte empatada sin elección se retiene; las demás salen.
+        var elegidas = new Dictionary<int, string>();
+        foreach (var eleccion in p.FormasElegidas ?? [])
+        {
+            var opciones = calculo.Partes.FirstOrDefault(x => x.Numero == eleccion!.Parte)?.Forma?.Opciones.Select(o => o.Clave).ToList() ?? [];
+            if (!opciones.Contains(eleccion!.FormaPago!, StringComparer.Ordinal))
+            {
+                return Resultado.Fallo<EmisionDeGlobal>(ErroresFiscales.FormaPagoSeleccionNoValida(opciones));
+            }
+
+            elegidas[eleccion.Parte!.Value] = eleccion.FormaPago!;
+        }
+
+        var porEmitir = calculo.Partes.Where(x => x.Forma is not { Pendiente: true } || elegidas.ContainsKey(x.Numero)).ToList();
+        if (porEmitir.Count == 0)
+        {
+            var empates = calculo.Propuesta.FormasPorParte.Where(x => x.FormaPagoPendiente).ToList();
+            return Resultado.Fallo<EmisionDeGlobal>(ErroresFiscales.FormaPagoEmpate(
+                [.. empates.SelectMany(x => x.OpcionesFormaPago).Select(o => o.Clave).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)], empates));
+        }
+
+        if (porEmitir.FirstOrDefault(x => x.SinForma is not null) is { SinForma: { } sinForma })
+        {
+            return Resultado.Fallo<EmisionDeGlobal>(sinForma);
+        }
+
+        var retenidas = PartesRetenidas.Escribir(
+            [.. calculo.Partes.Except(porEmitir).Select(x => new ParteRetenida(x.Numero, [.. x.Ventas.Select(v => v.Documento.Documento.Id)]))]);
 
         if (calculo.Emisor.Proveedor is null || !proveedores.Any(x => string.Equals(x.Clave, calculo.Emisor.Proveedor, StringComparison.Ordinal)))
         {
@@ -183,9 +237,11 @@ public sealed class FacturaGlobal(
         var origen = Utiles.Origen(sesion, ahora);
         var es = new (string, object?)[] { ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId) };
         var ids = new List<Guid>();
-        for (var n = 0; n < calculo.Partes.Count; n++)
+        for (var n = 0; n < porEmitir.Count; n++)
         {
-            var parte = calculo.Partes[n];
+            var (numeroDeParte, parte) = (porEmitir[n].Numero, porEmitir[n].Ventas);
+            var elegida = elegidas.GetValueOrDefault(numeroDeParte);
+            var formaPago = elegida ?? porEmitir[n].Forma!.Forma!;
             var comprobanteId = n == 0 ? globalId : identificadores.Nuevo();
             var folio = await folios.SiguienteAsync(sesion.SucursalId, TipoDeFolio, ct);
             if (!folio.EsCorrecto)
@@ -193,15 +249,9 @@ public sealed class FacturaGlobal(
                 return Resultado.Fallo<EmisionDeGlobal>(folio.Error!);
             }
 
-            var forma = await solicitud.FormaDePagoAsync(sesion, SeleccionDeGlobal.MayorImporte(parte).Documento, null, ct);
-            if (!forma.EsCorrecto)
-            {
-                return Resultado.Fallo<EmisionDeGlobal>(forma.Error!);
-            }
-
             var serie = folio.Valor.Prefijo;
             var numero = folio.Valor.Texto.StartsWith(serie, StringComparison.Ordinal) ? folio.Valor.Texto[serie.Length..].TrimStart('-') : folio.Valor.Texto;
-            var armado = ArmadorDeGlobal.Armar(Encabezado(calculo, serie, numero, forma.Valor.Forma), [.. parte.Select(v => v.Venta)]);
+            var armado = ArmadorDeGlobal.Armar(Encabezado(calculo, serie, numero, formaPago), [.. parte.Select(v => v.Venta)]);
             if (armado.Error is { } error || armado.Excluidas.Count > 0)
             {
                 // La propuesta ya armó las mismas partes: si el armado cambia, la propuesta está desactualizada.
@@ -244,7 +294,9 @@ public sealed class FacturaGlobal(
             var sha = SHA256.HashData(xml);
             try
             {
-                await InsertarAsync(origen, es, comprobanteId, n + 1, serie, numero, forma.Valor.Forma, calculo, certificado?.Item1, certificado?.Item2, comprobante, parte, ct);
+                await InsertarAsync(
+                    origen, es, comprobanteId, numeroDeParte, serie, numero, formaPago, calculo, certificado?.Item1, certificado?.Item2, comprobante, parte,
+                    elegida is null ? null : sesion.UsuarioId, retenidas, ct);
             }
             catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
             {
@@ -269,17 +321,22 @@ public sealed class FacturaGlobal(
             {
                 ["desde"] = calculo.Propuesta.Desde.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 ["hasta"] = calculo.Propuesta.Hasta.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                ["parte"] = n + 1,
+                ["parte"] = numeroDeParte,
                 ["serie"] = serie,
                 ["folio"] = numero,
                 ["documentos"] = parte.Count,
                 ["total"] = comprobante.Total,
                 ["estado"] = "pendiente",
             }, ct);
+            if (elegida is not null)
+            {
+                await RegistrarEleccionAsync(sesion, origen, es, comprobanteId, porEmitir[n], elegida, ahora, ct);
+            }
+
             _ = await eventos.PublicarAsync(
                 new EventoNuevo(sesion.EmpresaId, sesion.SucursalId, EventosFiscales.Registrado, EventosFiscales.Version,
                     await Plataforma.Fiscal.Aplicacion.Sincronizacion.TablasDeFiscalReplicadas.ConFilasAsync(
-                        sql, sesion.EmpresaId, sesion.SucursalId, comprobanteId, EventosFiscales.Registrado, CuerpoRegistrado(comprobanteId, serie, numero, calculo, forma.Valor.Forma, comprobante, parte),
+                        sql, sesion.EmpresaId, sesion.SucursalId, comprobanteId, EventosFiscales.Registrado, CuerpoRegistrado(comprobanteId, serie, numero, calculo, formaPago, comprobante, parte),
                         ct), ahora),
                 ct);
             ids.Add(comprobanteId);
@@ -292,6 +349,27 @@ public sealed class FacturaGlobal(
         }
 
         return Resultado.Correcto(new EmisionDeGlobal(false, globalId, partes));
+    }
+
+    /// <summary>Quién eligió la forma, cuándo, entre qué y de qué comprobantes (DEC-354, BR-CORE-003): bitácora de CORE y la de FIS.</summary>
+    private async Task RegistrarEleccionAsync(
+        SesionActual sesion, (string, object?)[] origen, (string, object?)[] es, Guid comprobanteId, ParteDeGlobal parte, string elegida, DateTimeOffset ahora, CancellationToken ct)
+    {
+        var opciones = parte.Forma!.Opciones;
+        var claves = opciones.Select(o => o.Clave).ToList();
+        await registro.BitacoraAsync("fis_comprobante", comprobanteId, AccionFormaElegida, null, new Dictionary<string, object?>
+        {
+            ["parte"] = parte.Numero,
+            ["opciones"] = claves,
+            ["comprobantes"] = opciones.SelectMany(o => o.Comprobantes).Distinct().ToList(),
+            ["elegida"] = elegida,
+            ["usuarioId"] = sesion.UsuarioId,
+            ["momento"] = ahora,
+        }, ct);
+        _ = await sql.EjecutarAsync(
+            "INSERT INTO fis_bitacora (id, empresa_id, sucursal_id, comprobante_id, operacion, resultado, mensaje, creado_en, creado_por, dispositivo_id) " +
+            "VALUES (@id, @e, @s, @c, 'elegirForma', 'elegida', @msg, @ahora, @u, @dsp)",
+            ct, [.. origen, .. es, ("@id", identificadores.Nuevo()), ("@c", comprobanteId), ("@msg", $"{AccionFormaElegida}: {elegida} de {string.Join(", ", claves)}")]);
     }
 
     /// <summary>El identificador ya usado: se responde con las partes vivas de su tramo (o solo él, si ya no está vivo).</summary>
@@ -328,8 +406,11 @@ public sealed class FacturaGlobal(
 
     private sealed record EmisorLeido(string Rfc, string Nombre, string Regimen, string Ambiente, string? Proveedor);
 
+    /// <summary>Una parte con su número, sus ventas y su forma; <see cref="SinForma"/> dice por qué no se pudo medir (faltan claves o no se conocen los pagos).</summary>
+    private sealed record ParteDeGlobal(int Numero, IReadOnlyList<VentaIncluidaEnGlobal> Ventas, FormaDeParte? Forma, ErrorRegla? SinForma);
+
     private sealed record Calculo(
-        PropuestaDeGlobalDto Propuesta, IReadOnlyList<IReadOnlyList<VentaIncluidaEnGlobal>> Partes, EmisorLeido Emisor, string CodigoPostal, string Zona,
+        PropuestaDeGlobalDto Propuesta, List<ParteDeGlobal> Partes, bool HayGlobalViva, bool SonRetenidas, bool TieneCobros, EmisorLeido Emisor, string CodigoPostal, string Zona,
         Guid CatalogoId, string ClavePeriodicidad, string ClaveMes, string Anio, DateTime Fecha);
 
     private async Task<Resultado<Calculo>> CalcularAsync(SesionActual sesion, DateOnly desde, DateOnly hasta, CancellationToken ct)
@@ -384,16 +465,34 @@ public sealed class FacturaGlobal(
             docs, await AmparadosAsync(sesion, docs, ct), await ImpuestosAsync(sesion.EmpresaId, ct),
             await ObjetosAsync(sesion.EmpresaId, docs, version.Id, DateOnly.FromDateTime(local), ct));
         var excluidas = seleccion.Excluidas.Select(e => new ExcluidoDto(e.DocumentoId, e.Folio, e.Motivo)).ToList();
-        var calculo = new Calculo(null!, [], emisor, sucursal.Item1, sucursal.Item2, version.Id, clavePeriodicidad, mes, desde.Year.ToString(CultureInfo.InvariantCulture), fecha);
+        var calculo = new Calculo(null!, [], false, false, false, emisor, sucursal.Item1, sucursal.Item2, version.Id, clavePeriodicidad, mes, desde.Year.ToString(CultureInfo.InvariantCulture), fecha);
+
+        // Con una global viva del periodo, lo retenido por un empate conserva su número de parte y solo eso se puede emitir: lo demás llegó tarde (F5).
+        var vivas = await sql.ListarAsync(
+            "SELECT parte, global_partes_retenidas FROM fis_comprobante WHERE empresa_id = @e AND global_viva_sucursal = @s AND periodo_desde = @desde AND periodo_hasta = @hasta",
+            l => (Parte: l.GetInt32(0), Retenidas: Utiles.TextoONulo(l, 1)), ct, ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@desde", Utiles.Dia(desde)), ("@hasta", Utiles.Dia(hasta)));
+        var retenidas = PartesRetenidas.Pendientes(vivas);
 
         // Se arma cada parte para saber qué no pasa el validador (punto 10); lo excluido sale de la parte y se vuelve a partir.
         var incluidas = seleccion.Incluidas.ToList();
-        IReadOnlyList<IReadOnlyList<VentaIncluidaEnGlobal>> partes;
+        if (retenidas.Count > 0)
+        {
+            var esperadas = retenidas.SelectMany(r => r.Documentos).ToHashSet();
+            excluidas.AddRange(incluidas.Where(v => !esperadas.Contains(v.Documento.Documento.Id))
+                .Select(v => new ExcluidoDto(v.Documento.Documento.Id, v.Documento.Documento.Folio, ErroresDeGlobal.CodigoPeriodoYaEmitido)));
+            incluidas = [.. incluidas.Where(v => esperadas.Contains(v.Documento.Documento.Id))];
+        }
+
+        List<(int Numero, IReadOnlyList<VentaIncluidaEnGlobal> Ventas)> partes;
         while (true)
         {
-            partes = SeleccionDeGlobal.Partir(incluidas, maximo);
+            partes = retenidas.Count == 0
+                ? [.. SeleccionDeGlobal.Partir(incluidas, maximo).Select((ventas, n) => (n + 1, ventas))]
+                : [.. retenidas
+                    .Select(r => (r.Parte, (IReadOnlyList<VentaIncluidaEnGlobal>)[.. incluidas.Where(v => r.Documentos.Contains(v.Documento.Documento.Id))]))
+                    .Where(x => x.Item2.Count > 0)];
             var fuera = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var parte in partes)
+            foreach (var (_, parte) in partes)
             {
                 var armado = ArmadorDeGlobal.Armar(Encabezado(calculo, null, null, null), [.. parte.Select(v => v.Venta)]);
                 foreach (var x in armado.Excluidas)
@@ -417,20 +516,52 @@ public sealed class FacturaGlobal(
             incluidas = [.. incluidas.Where(v => !fuera.Contains(v.Venta.Folio))];
         }
 
-        // La forma es la que llevará cada parte (la de su venta mayor, S4). Si difieren entre partes, o alguna no se puede determinar, no se anuncia ninguna.
-        var formas = new HashSet<string?>(StringComparer.Ordinal);
-        foreach (var parte in partes)
+        // La forma es la que llevará cada parte (la de su comprobante mayor, S4 y DEC-354). Si difieren entre partes, o alguna no se puede determinar, no se anuncia ninguna.
+        var calculadas = new List<ParteDeGlobal>();
+        foreach (var (numero, ventas) in partes)
         {
-            var f = await solicitud.FormaDePagoAsync(sesion, SeleccionDeGlobal.MayorImporte(parte).Documento, null, ct);
-            _ = formas.Add(f.EsCorrecto ? f.Valor.Forma : null);
+            calculadas.Add(await ParteAsync(sesion, numero, ventas, ct));
         }
 
-        var forma = formas.Count == 1 ? formas.First() : null;
+        var formas = calculadas.Select(p => p.Forma?.Forma).Distinct(StringComparer.Ordinal).ToList();
+        var forma = formas.Count == 1 ? formas[0] : null;
 
         var hoy = DateOnly.FromDateTime(local);
         var propuesta = new PropuestaDeGlobalDto(
-            periodicidad!, desde, hasta, SeleccionDeGlobal.EstaCerrado(hasta, hoy), incluidas.Count, incluidas.Sum(v => v.Documento.Documento.Total), partes.Count, forma, excluidas);
-        return Resultado.Correcto(calculo with { Propuesta = propuesta, Partes = partes });
+            periodicidad!, desde, hasta, SeleccionDeGlobal.EstaCerrado(hasta, hoy), incluidas.Count, incluidas.Sum(v => v.Documento.Documento.Total), calculadas.Count, forma, excluidas,
+            [.. calculadas.Select(p => new FormaDeParteDto(
+                p.Numero, p.Ventas.Count, p.Ventas.Sum(v => v.Documento.Documento.Total), p.Forma?.Forma, p.Forma is { Pendiente: true }, p.Forma?.Opciones ?? []))]);
+        return Resultado.Correcto(calculo with
+        {
+            Propuesta = propuesta,
+            Partes = calculadas,
+            HayGlobalViva = vivas.Count > 0,
+            SonRetenidas = retenidas.Count > 0,
+            TieneCobros = SeleccionDeGlobal.TieneCobros(docs),
+        });
+    }
+
+    private async Task<ParteDeGlobal> ParteAsync(SesionActual sesion, int numero, IReadOnlyList<VentaIncluidaEnGlobal> ventas, CancellationToken ct)
+    {
+        var mayores = new List<(ComprobanteEmpatado, IReadOnlyList<string>)>();
+        foreach (var v in SeleccionDeGlobal.Mayores(ventas))
+        {
+            var medidas = await solicitud.MedirFormasAsync(sesion, v.Documento, ct);
+            if (!medidas.EsCorrecto)
+            {
+                return new ParteDeGlobal(numero, ventas, null, medidas.Error);
+            }
+
+            if (medidas.Valor.Ganadoras.Count == 0)
+            {
+                return new ParteDeGlobal(numero, ventas, null, ErroresFiscales.FormaPagoRequerida(medidas.Valor.Configuradas));
+            }
+
+            var d = v.Documento.Documento;
+            mayores.Add((new ComprobanteEmpatado(d.Id, d.Folio, d.Total), medidas.Valor.Ganadoras));
+        }
+
+        return new ParteDeGlobal(numero, ventas, ReglasDeFormaDePago.DeLaParte(mayores), null);
     }
 
     private static EncabezadoDeComprobante Encabezado(Calculo c, string? serie, string? folio, string? forma) =>
@@ -523,21 +654,23 @@ public sealed class FacturaGlobal(
 
     private async Task InsertarAsync(
         (string, object?)[] origen, (string, object?)[] es, Guid id, int parte, string serie, string folio, string forma, Calculo c, Guid? certificadoId, string? certificadoNumero,
-        Dominio.Armado.Comprobante comprobante, IReadOnlyList<VentaIncluidaEnGlobal> ventas, CancellationToken ct)
+        Dominio.Armado.Comprobante comprobante, IReadOnlyList<VentaIncluidaEnGlobal> ventas, Guid? elegidaPor, string? retenidas, CancellationToken ct)
     {
         var receptor = comprobante.Encabezado.Receptor;
         _ = await sql.EjecutarAsync(
             "INSERT INTO fis_comprobante (id, empresa_id, sucursal_id, tipo, estado, requiere_atencion, ambiente, proveedor, serie, folio, fecha, zona_horaria, emisor_rfc, emisor_nombre, emisor_regimen, " +
             "lugar_expedicion, receptor_tercero_id, receptor_rfc, receptor_nombre, receptor_regimen, receptor_codigo_postal, uso_cfdi, forma_pago, metodo_pago, moneda, subtotal, descuento, impuestos, total, " +
-            "ajuste_total, certificado_id, certificado_numero, catalogo_version_id, armado_numero, periodo_desde, periodo_hasta, periodicidad, parte, creado_en, creado_por, dispositivo_id, version) " +
+            "ajuste_total, certificado_id, certificado_numero, catalogo_version_id, armado_numero, periodo_desde, periodo_hasta, periodicidad, parte, creado_en, creado_por, dispositivo_id, version, " +
+            "forma_pago_origen, forma_pago_elegida_por, forma_pago_elegida_en, global_partes_retenidas) " +
             "VALUES (@id, @e, @s, @tipo, 'pendiente', 0, @amb, @prov, @serie, @folio, @fecha, @zona, @erfc, @enom, @ereg, @lugar, NULL, @rrfc, @rnom, @rreg, @rcp, @uso, @forma, @metodo, @moneda, " +
-            "@sub, 0, @imp, @total, 0, @cert, @certnum, @cat, 1, @desde, @hasta, @periodicidad, @parte, @ahora, @u, @dsp, 1)",
+            "@sub, 0, @imp, @total, 0, @cert, @certnum, @cat, 1, @desde, @hasta, @periodicidad, @parte, @ahora, @u, @dsp, 1, IF(@elegida IS NULL, NULL, 'elegida'), @elegida, IF(@elegida IS NULL, NULL, @ahora), @retenidas)",
             ct,
             [.. origen, .. es, ("@id", id), ("@tipo", Tipo), ("@amb", c.Emisor.Ambiente), ("@prov", c.Emisor.Proveedor), ("@serie", serie), ("@folio", folio), ("@fecha", c.Fecha), ("@zona", c.Zona),
                 ("@erfc", c.Emisor.Rfc), ("@enom", comprobante.Encabezado.Emisor.Nombre), ("@ereg", c.Emisor.Regimen), ("@lugar", c.CodigoPostal), ("@rrfc", receptor.Rfc), ("@rnom", receptor.Nombre),
                 ("@rreg", receptor.RegimenFiscal), ("@rcp", receptor.DomicilioFiscal), ("@uso", receptor.UsoCfdi), ("@forma", forma), ("@metodo", ValoresDeLaGlobal.Metodo), ("@moneda", FormatoFiscal.Moneda),
                 ("@sub", comprobante.SubTotal), ("@imp", comprobante.TotalImpuestosTrasladados ?? 0m), ("@total", comprobante.Total), ("@cert", certificadoId), ("@certnum", certificadoNumero),
-                ("@cat", c.CatalogoId), ("@desde", Utiles.Dia(c.Propuesta.Desde)), ("@hasta", Utiles.Dia(c.Propuesta.Hasta)), ("@periodicidad", c.ClavePeriodicidad), ("@parte", parte)]);
+                ("@cat", c.CatalogoId), ("@desde", Utiles.Dia(c.Propuesta.Desde)), ("@hasta", Utiles.Dia(c.Propuesta.Hasta)), ("@periodicidad", c.ClavePeriodicidad), ("@parte", parte),
+                ("@elegida", elegidaPor), ("@retenidas", retenidas)]);
         for (var n = 0; n < ventas.Count; n++)
         {
             var d = ventas[n].Documento.Documento;

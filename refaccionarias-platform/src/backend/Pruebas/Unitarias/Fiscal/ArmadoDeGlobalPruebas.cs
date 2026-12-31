@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
+using Plataforma.Fiscal.Aplicacion.Globales;
 using Plataforma.Fiscal.Dominio.Armado;
 using Plataforma.Fiscal.Dominio.Validacion;
+using Plataforma.Ventas.Contratos;
 using Xunit;
 using static Plataforma.Pruebas.Unitarias.Fiscal.DatosDePrueba;
 
@@ -126,5 +128,82 @@ public sealed class ArmadoDeGlobalPruebas
         var excluida = Assert.Single(r.Excluidas);
         Assert.Equal("F-2", excluida.Folio);
         Assert.StartsWith("BR-FIS-005", excluida.Motivo, StringComparison.Ordinal);
+    }
+
+    // ---------- IT-1358, DEC-354: la forma de la global sale del comprobante mayor, sin desempate silencioso ----------
+
+    private static VentaIncluidaEnGlobal Incluida(string folio, decimal total, Guid? id = null)
+    {
+        var documento = new DocumentoVentaDetalle(
+            id ?? Guid.NewGuid(), folio, "confirmado", "principal", null, new PersonaNombrada(Guid.NewGuid(), "PUBLICO"), new PersonaNombrada(Guid.NewGuid(), "V"), null, "MXN", true,
+            total, 0m, 0m, total, false, 0m, 0m, [], null, new DevueltoDeDocumento(0m, false), 1, DateTimeOffset.UnixEpoch);
+        return new VentaIncluidaEnGlobal(new DocumentoParaIntegracion(documento, new DateOnly(2026, 11, 30), 0m, 0m), new VentaParaGlobal(folio, total, 0m, total, []));
+    }
+
+    [Fact]
+    public void CP_FIS_451_los_mayores_salen_en_el_mismo_orden_venga_como_venga_la_parte_y_con_empate_ninguno_gana()
+    {
+        VentaIncluidaEnGlobal[] parte = [Incluida("V-2", 580m), Incluida("V-3", 116m), Incluida("V-1", 580m)];
+
+        Assert.Equal(["V-1", "V-2"], SeleccionDeGlobal.Mayores(parte).Select(v => v.Venta.Folio));
+        Assert.Equal(["V-1", "V-2"], SeleccionDeGlobal.Mayores([.. parte.Reverse()]).Select(v => v.Venta.Folio));
+        _ = Assert.Throws<InvalidOperationException>(() => SeleccionDeGlobal.MayorImporte(parte));
+        Assert.Equal("V-3", SeleccionDeGlobal.MayorImporte([parte[1]]).Venta.Folio);
+    }
+
+    [Theory]
+    [InlineData("01=100;28=100", 0, "01,28")]
+    [InlineData("01=101;28=100", 0, "01")]
+    [InlineData("", 0, "")]
+    [InlineData("", 100, "04,28")] // solo tarjeta histórica sin clave: crédito o débito
+    [InlineData("01=700", 300, "01")] // la tarjeta sin clave no alcanza con ninguna: no se pregunta
+    [InlineData("01=300", 700, "04,28")]
+    [InlineData("28=500;01=600", 400, "01,28")] // como débito gana la 28; como crédito, la 01
+    public void CP_FIS_447_448_las_claves_que_pudieron_cubrir_el_mayor_importe(string sumas, int tarjetaSinClave, string esperadas)
+    {
+        var porClave = sumas.Split(';', StringSplitOptions.RemoveEmptyEntries).ToDictionary(x => x.Split('=')[0], x => decimal.Parse(x.Split('=')[1], System.Globalization.CultureInfo.InvariantCulture));
+
+        Assert.Equal(esperadas, string.Join(",", ReglasDeFormaDePago.Ganadoras(porClave, tarjetaSinClave, ["04", "28"])));
+    }
+
+    [Fact]
+    public void CP_FIS_441_442_la_forma_de_la_parte_es_la_unica_o_queda_por_elegir_entre_las_usadas()
+    {
+        ComprobanteEmpatado a = new(Guid.NewGuid(), "V-1", 580m), b = new(Guid.NewGuid(), "V-2", 580m);
+
+        var iguales = ReglasDeFormaDePago.DeLaParte([(a, ["01"]), (b, ["01"])]);
+        Assert.Equal(("01", false, 0), (iguales.Forma, iguales.Pendiente, iguales.Opciones.Count));
+
+        var distintas = ReglasDeFormaDePago.DeLaParte([(a, ["04", "01"]), (b, ["01"])]);
+        Assert.Null(distintas.Forma);
+        Assert.Equal(["01", "04"], distintas.Opciones.Select(o => o.Clave));
+        Assert.Equal([a, b], distintas.Opciones[0].Comprobantes);
+        Assert.Equal([a], distintas.Opciones[1].Comprobantes);
+    }
+
+    [Fact]
+    public void CP_FIS_444_hay_cobros_si_alguna_venta_confirmada_tiene_algo_cobrado()
+    {
+        DocumentoParaIntegracion Con(decimal saldo, string estado = "confirmado")
+        {
+            var v = Incluida("V-1", 100m).Documento;
+            return v with { Documento = v.Documento with { SaldoPorPagar = saldo, Estado = estado } };
+        }
+
+        Assert.False(SeleccionDeGlobal.TieneCobros([]));
+        Assert.False(SeleccionDeGlobal.TieneCobros([Con(100m), Con(0m, "cancelado")]));
+        Assert.True(SeleccionDeGlobal.TieneCobros([Con(100m), Con(99m)]));
+    }
+
+    [Fact]
+    public void CP_FIS_450_una_parte_retenida_queda_pendiente_hasta_que_hay_una_global_viva_con_su_numero()
+    {
+        var documento = Guid.NewGuid();
+        var guardado = PartesRetenidas.Escribir([new ParteRetenida(1, [documento])]);
+
+        Assert.Null(PartesRetenidas.Escribir([]));
+        var pendiente = Assert.Single(PartesRetenidas.Pendientes([(2, guardado), (3, guardado)]));
+        Assert.Equal((1, documento), (pendiente.Parte, Assert.Single(pendiente.Documentos)));
+        Assert.Empty(PartesRetenidas.Pendientes([(2, guardado), (1, null)]));
     }
 }

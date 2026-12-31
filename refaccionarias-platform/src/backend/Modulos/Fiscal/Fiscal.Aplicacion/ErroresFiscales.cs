@@ -94,6 +94,8 @@ public static class ErroresFiscales
     public const string CodigoEnFacturaGlobal = "fis.documento.en_factura_global";
     public const string CodigoFormaPagoDistinta = "fis.forma_pago.distinta";
     public const string CodigoFormaPagoRequerida = "fis.forma_pago.requerida";
+    public const string CodigoFormaPagoEmpate = "fis.forma_pago.empate_sin_seleccion";
+    public const string CodigoFormaPagoSeleccionNoValida = "fis.forma_pago.seleccion_no_valida";
     public const string CodigoTransicionNoValida = "fis.comprobante.transicion_no_valida";
     public const string CodigoYaEnviado = "fis.comprobante.ya_enviado";
     public const string CodigoNoDescargado = "fis.comprobante.no_descargado";
@@ -150,7 +152,16 @@ public static class ErroresFiscales
         new(CodigoFormaPagoDistinta, "Los documentos no resuelven a la misma forma y el mismo método de pago: facture por separado (IT-613 D1, pendiente del contador).");
 
     public static ErrorRegla FormaPagoRequerida(IReadOnlyList<string> opciones) =>
-        new ErrorRegla(CodigoFormaPagoRequerida, "Elija la forma de pago: hay empate o no se conocen los pagos (SPEC-FIS-001 §6.1 punto 11).") { Datos = new Dictionary<string, object?> { ["opciones"] = opciones } };
+        new ErrorRegla(CodigoFormaPagoRequerida, "Elija la forma de pago: no se conocen los pagos (SPEC-FIS-001 §6.1 punto 11).") { Datos = new Dictionary<string, object?> { ["opciones"] = opciones } };
+
+    /// <summary><paramref name="partes"/>: en la factura global, cada parte empatada con sus opciones.</summary>
+    public static ErrorRegla FormaPagoEmpate(IReadOnlyList<string> opciones, IReadOnlyList<object>? partes = null) =>
+        new ErrorRegla(CodigoFormaPagoEmpate, "Hay empate en la forma de pago: elija una de las empatadas (DEC-354).")
+        { Datos = partes is null ? new Dictionary<string, object?> { ["opciones"] = opciones } : new Dictionary<string, object?> { ["opciones"] = opciones, ["partes"] = partes } };
+
+    public static ErrorRegla FormaPagoSeleccionNoValida(IReadOnlyList<string> opciones) =>
+        new ErrorRegla(CodigoFormaPagoSeleccionNoValida, "La forma de pago elegida no está entre las empatadas, o no hay empate que resolver (DEC-354).")
+        { Datos = new Dictionary<string, object?> { ["opciones"] = opciones } };
 
     public static ErrorRegla TransicionNoValida(string mensaje) => new(CodigoTransicionNoValida, mensaje + " (SPEC-FIS-001 §6.1 punto 8).");
 
