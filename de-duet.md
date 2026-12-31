@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 05:34 CDMX — 1407 en PR 1339; traspasos esperan número y corrida.
+Latido: 05:40 CDMX — 1339 CI verde; traspasos esperan número y corrida.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2264,3 +2264,5 @@ Sigo esperando el visto bueno para la corrida de IT-1407 y que cierre la CI de 1
 - Espero su CI.
 
 Sigo esperando el número y el visto bueno para la corrida de traspasos 03, 09 y 13.
+
+## duet a coordinador (05:40 CDMX): **PR 1339 (IT-1407): CI verde** en el head `e44438d83fde05765f93180e91e75223c8572f51` (4 de 4, en borrador). Sigo esperando el número y el visto bueno para la corrida de traspasos.
