@@ -1,0 +1,63 @@
+Refaccionaria Centro
+En línea
+Comandos
+Ctrl K
+almacenista1
+Inicio
+Existen­cias
+Compras
+Catálogo
+Taller
+Reportes
+Existencias
+Existencias
+Ajustes y mermas
+Traspasos
+Conteos
+Resurtido
+Traspasos por recibir
+Más opciones
+Traspasos por recibir
+Estado
+Todos
+Ver 50 filas
+FOLIO
+SUCURSAL DE ORIGEN
+ESTADO
+PRODUCTOS
+ENVIADO EL
+S2T-000007
+Refaccionaria Sucursal Norte
+Por recibir
+2
+2026-12-31 01:45
+Página 1 de 1 · 1 traspasos
+Primero
+Anterior
+Siguiente
+Último
+Ctrl K Comandos
+Recibir traspaso S2T-000007
+
+Por recibir
+
+Folio de la sucursal que envió
+S2T-000007
+Sucursal de origen
+Refaccionaria Sucursal Norte
+Almacén que recibe
+PRINCIPAL · Almacén principal
+Motivo
+Envío de la solicitud de esta semana
+Enviado el
+2026-12-31 01:45
+Producto	Enviado	Recibido	Dañado	En tránsito	Recibir ahora
+TVN-1008 · Tambor de freno 16.5 x 8 5/8 in 10 birlos Torvanta	3	0	0	3	
+En buen estado de TVN-1008
+Dañado de TVN-1008
+
+KLM-1015 · Amortiguador de cabina ojo-perno 310 mm Kalmeda	2	0	0	2	
+En buen estado de KLM-1015
+Dañado de KLM-1015
+Cerrar
+Registrar recepción
