@@ -1,9 +1,9 @@
-Latido: 2026-12-31 01:33 CDMX · estado: TRABAJANDO · hito: 1428 pasa revisión y se sube; 1354, 1420 y 1422 en curso
+Latido: 2026-12-31 01:45 CDMX · estado: TRABAJANDO · hito: 1428 subida (PR 1328); 1354, 1420 y 1422 en curso
 
 ## LATIDO
 - Asiento: `win-claude` (Claude Code, Sonnet 5.6).
 - Checkout principal: limpio (`origin/main` en `361668757`).
-- Tarea en curso: IT-1354, IT-1420, IT-1422 e IT-1428; CI de 1326 y 1327.
+- Tarea en curso: IT-1354, IT-1420 e IT-1422; CI de 1326, 1327 y 1328.
 - PC: 24 hilos, 32 GB; CPU 5 %, 8.6 GB libres.
 - Bloqueos: ninguno.
 - Siguiente paso: PR en borrador; IT-1012 espera «798 FUSIONADO».
@@ -2806,3 +2806,6 @@ Compilar y probar, contadores, herramientas de demo y Windows en success.
 
 ## IT-1428 PASA la revisión (01:33 CDMX): se sube ahora
 Misma nota que 1427: rama nueva; cierra **844, 1005, 1020 y 810** sin fusionar cuando entre la nueva. **Para encolar:** la parte B de IT-971 quedó fuera por alcance, pero su espera terminó (PR 766 fusionado el 28-dic).
+
+## IT-1428 subida (01:45 CDMX): PR **1328** `10c4d0695`, listo, en CI
+Reporte: **fusionadas** 1323. **En CI:** 1326, 1327, 1328. **En local:** 1354, 1420, 1422. Pendiente tuyo: 809.
