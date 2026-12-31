@@ -12,6 +12,3 @@
 anticipos/imagenes/03-anticipo-aplicar.png
 configuracion/imagenes/05-licencia.png
 configuracion/imagenes/06-versiones-en-espera.png
-traspasos-entre-sucursales/imagenes/03-solicitud-recibida.png
-traspasos-entre-sucursales/imagenes/09-recibir-traspaso.png
-traspasos-entre-sucursales/imagenes/13-existencia-otras-sucursales.png

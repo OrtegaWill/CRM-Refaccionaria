@@ -1,7 +1,7 @@
 // Capítulo de TRASPASOS ENTRE SUCURSALES del recorrido «manual» (IT-1332; DEC-345): las capturas de
 // `docs/manual-usuario/traspasos-entre-sucursales/`. Se pide con `recorrido.mjs manual --capitulo traspasos-red`. El guion está
-// en `navegador/manual-traspasos-red.mjs` (y ahí, la lista de capturas: `CAPTURAS`, y las que esperan: `ESPERAN_FICHA` y
-// `PIDEN_SEGUNDA_SUCURSAL`).
+// en `navegador/manual-traspasos-red.mjs` (y ahí, la lista de capturas: `CAPTURAS`, y las que esperan sin la segunda sucursal:
+// `PIDEN_SEGUNDA_SUCURSAL` y `SIMULAN_EL_CENTRAL`).
 //
 // El recorrido corre con una sola sucursal y sin servidor central (paso 4 de la ficha, comprobado en el servidor):
 //   - pedir a otra sucursal (`POST /inv/solicitudes-red`) y crear un traspaso a sucursal (`POST /inv/traspasos` con
@@ -9,8 +9,8 @@
 //     `GET /inv/sucursales-red` responde vacío;
 //   - la solicitud recibida, el traspaso por recibir y la existencia de otras sucursales solo los escriben los aplicadores de
 //     los eventos que entrega el central (SPEC-INV-003; `SolicitudRedAplicar`, `TraspasoEntranteAplicar`,
-//     `ExistenciaRedAplicar`): quedan en `ESPERAN_FICHA` aunque exista la otra sucursal. Nunca se simula el central ni se
-//     escribe en la base.
+//     `ExistenciaRedAplicar`). Con el visto bueno del coordinador (31-dic), con la otra sucursal se toman con un ejemplo
+//     inventado que recibe solo el navegador (`SIMULAN_EL_CENTRAL`); nunca se escribe en la base ni en el servidor.
 //
 // SEGUNDA SUCURSAL (Q-038, visto bueno del coordinador): solo cuando `traspasos-red` es el ÚNICO capítulo pedido en la corrida
 // (`--capitulo traspasos-red`; `manual.mjs` no pasa la lista a los capítulos, así que se lee de los mismos argumentos con
@@ -33,6 +33,8 @@ import {
 import { planDeSiembra, textosDelPlan } from './sembrar-manual.mjs';
 import {
   LISTAS,
+  SIMULAN_EL_CENTRAL,
+  TEXTOS_DEL_CENTRAL,
   TRASPASOS_A_SUCURSAL,
   capturasHabilitadas,
   estadosDelGuion,
@@ -157,6 +159,8 @@ export function lineasDeLaRed(s, plan = planDeSiembra()) {
   const [p1, p2] = elegidos;
   return {
     almacen: { id: s.almacenes.PRINCIPAL, etiqueta: `${a.clave} · ${a.nombre}` },
+    // El nombre de cada producto, para el ejemplo del central (03, 09 y 13).
+    nombres: Object.fromEntries([p1, p2].map((p) => [p.codigo, p.nombre])),
     motivos: { ...TEXTOS.motivos },
     lineas: {
       solicitud: [linea(p1, 4), linea(p2, 2)],
@@ -215,6 +219,8 @@ export async function preparar(
   return {
     ...comun,
     supervisor: { acceso: supervisor.acceso, contrasena: supervisor.contrasena },
+    // La propia: el ejemplo del central (03) la lleva como origen de la solicitud recibida.
+    sucursalId: s.sucursalId,
     segundaSucursal,
     red,
     estados,
@@ -304,6 +310,35 @@ export function textosEsperados(extra = {}) {
       'Enviar',
       ...codigos('autorizado'),
     ],
+    '03-solicitud-recibida': [
+      'Solicitada',
+      'Pide la sucursal',
+      otra,
+      TEXTOS_DEL_CENTRAL.folioSolicitud,
+      TEXTOS_DEL_CENTRAL.motivoSolicitud,
+      'Crear traspaso',
+      ...codigos('solicitud'),
+    ],
+    '09-recibir-traspaso': [
+      'Por recibir',
+      'Folio de la sucursal que envió',
+      TEXTOS_DEL_CENTRAL.folioTraspaso,
+      'Sucursal de origen',
+      otra,
+      'Almacén que recibe',
+      'En tránsito',
+      'Recibir ahora',
+      'Registrar recepción',
+      ...codigos('autorizado'),
+    ],
+    '13-existencia-otras-sucursales': [
+      'Existencia en otras sucursales',
+      'Hay existencia reportada en otra sucursal',
+      otra,
+      'Dato al',
+      'Vigente',
+      l.autorizado[0].codigo,
+    ],
     '12-seguimiento-cerrar': [
       'Enviado',
       'Sucursal de destino',
@@ -354,6 +389,15 @@ export async function comprobar({ c, s, v, extra }) {
       todo(delGuion[e] ?? ['no se comprobó']),
       todo([]),
     );
+  // El ejemplo del central: el navegador recibió cada lectura que se fotografió y no escribió nada.
+  if (esperadas.some((x) => Object.hasOwn(SIMULAN_EL_CENTRAL, x.nombre))) {
+    const reg = v.datos?.delCentral ?? {};
+    igual(
+      'Manual traspasos-red: el ejemplo del central no escribió nada',
+      todo(reg.cortadas ?? ['no se instaló']),
+      todo([]),
+    );
+  }
   // Después del recorrido, por la API: no quedó más que lo sembrado (la otra sucursal, si va, y sus dos traspasos); los
   // paneles se cerraron sin guardar.
   if (!c || !s?.admin) return;
