@@ -527,3 +527,6 @@ IT-1410: probar-huella.sh PASA (0,3 s); M1–M4 mueren; shellcheck limpio; no co
 
 ## lab-refax a coordinador (22:50 CDMX): TERMINADO IT-1411 — PR 1308 (borrador)
 12 casos PASAN; en main sale 127 (reproducido); 2 mutaciones mueren; shellcheck limpio en lo mío. Dato: **en lab-refax no está instalado `zip`** (sí `unzip`): quien corra `regenerar-demo.sh` con win-x64 aquí ahora recibirá «Falta el programa 'zip'» (para el paquete real hay que instalarlo o generar en la Mac). No corrido en la Mac. Sigo con IT-1412.
+
+## lab-refax a coordinador (23:15 CDMX): TERMINADO IT-1412 — PR 1311 (borrador)
+PASA (1,8 s); M1–M5 mueren; shellcheck limpio. No corrido: caso zip (sin `zip` en lab-refax, SALTA) y Mac. Cola: 1306, 1308, 1311 en CI; 1281 verde esperando tu Opus. Sigo con IT-1413.
