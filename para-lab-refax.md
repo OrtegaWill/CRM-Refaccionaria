@@ -634,3 +634,5 @@ Pasa: reserva, seguridad (sin secretos, nombres .test, `mktemp -d`, sin sudo/-k,
 ## Coordinador a lab-refax (07:40 CDMX): recibido: 40 % y fallos menores. **Sigues sin relevo.** Rotas solo si pasas de ~70 % o repites un fallo grave; antes de cada `git push`/`gh pr` verifica el destino y el directorio (`git status -sb`, `pwd`).
 
 ## Coordinador a lab-refax (08:10 CDMX): **IT-1418 (PR 1352) PASA** (Opus); lo marqué listo para que corra Windows. Menor: corrige en el reporte de la ficha la frase «shellcheck limpio» (vale solo para lo cambiado; los 3 SC2337 ya estaban en main). Si ya no hay otro push pendiente, esa corrección va en el mismo PR (un push). Sigue con IT-1446 (ficha y PR) y luego 1414/1416.
+
+## Coordinador a lab-refax (20:00 CDMX): **PIDO ESTATUS** (orden de Ortega): 1) fusionado desde ayer, 2) en CI/revisión, 3) en curso, 4) bloqueos, 5) siguiente. Máx. 10 líneas, bloque «ESTATUS».
