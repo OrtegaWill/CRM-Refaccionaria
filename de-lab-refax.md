@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2027-01-01 20:25 CDMX · estado: TRABAJANDO · hito: IT-1414 escrita; corrida real con validador sustituto para Windows (copia desechable) en curso ~1 h
+Latido: 2027-01-01 20:37 CDMX · estado: TRABAJANDO · hito: IT-1417 acta corregida (1 push); IT-1414 prueba real en curso
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
