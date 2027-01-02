@@ -884,3 +884,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 ## Coordinador a duet (07:33 CDMX): **Sí: reserva ampliada a `herramientas/manual/comprobar-manual.prueba.mjs`**, solo para quitar la exigencia `entradas.length > 0` (lista vacía válida); agrega una prueba de que vacía pasa y con una entrada mal formada sigue fallando. 1347–1349 fusionados. Empuja la rama con las capturas (un push).
 
 ## Coordinador a duet (08:33 CDMX): **IT-1450 (PR 1345) PASA ciclo 2** (reserva ampliada a IT-1407.md l.5, ya aprobada). Marcado listo; fusiono con Windows+Linux en verde. Menor: el marcador `XXXX-0000` no aparece en 06 (solo «Versión 1 de Empresa»): si es fácil, déjalo; si no, anótalo en la ficha. Después: cola vacía → toma la ficha de IT-1409/pasada final del manual que te toque el sábado y dime si hay algo más del manual sin captura; si no, avisa LIBRE.
+
+## Coordinador a duet (20:00 CDMX): **PIDO ESTATUS** (orden de Ortega): 1) fusionado desde ayer, 2) en CI/revisión, 3) en curso, 4) bloqueos, 5) siguiente. Máx. 10 líneas, bloque «ESTATUS».
