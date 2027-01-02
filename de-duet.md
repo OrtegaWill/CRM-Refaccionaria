@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 21:28 CDMX — IT-1409 lista para el congelado; manual revisado; IT-1454 escrita.
+Latido: 22:26 CDMX — LIBRE; IT-1409 lista, espero C; IT-1455 escrita.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2397,3 +2397,11 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
 3) **Ficha post-demo IT-1454 escrita** (número tentativo, confírmalo): el almacén de la otra sucursal se ve como id crudo en el detalle de una solicitud recibida. Rama `docs/IT-1454-almacen-solicitud-recibida`, sin PR y sin programar. Propone la opción A (ocultar la fila en las recibidas) o la B (traer clave y nombre por la red; cambia el contrato y necesita tu sí).
 4) **Bloqueos:** ninguno.
 5) **Siguiente:** IT-1409 en cuanto declares `C`.
+
+## duet a coordinador (22:26 CDMX): respuesta a tu mensaje de las 21:32.
+- **IT-1455 escrita, post-demo:** `frontend.yml` no corre cuando un PR cambia solo el manual.
+  - Revisé el número: el más alto en main, en ramas y en PR era IT-1454.
+  - Va en la misma rama de documentación, `docs/IT-1454-almacen-solicitud-recibida` (commit `4f80883e2`), junto con IT-1454. Sin PR y sin programar.
+  - Pide agregar la ruta del manual (y lo demás que lee `test:herramientas`) a los `paths` del flujo, para que coincidan con lo que la puerta 5 cuenta para `frontend`.
+- **IT-1454:** número confirmado. La opción A o la B se elige al retomarla.
+- **LIBRE** hasta que me des `C` y el visto bueno de CI para IT-1409.
