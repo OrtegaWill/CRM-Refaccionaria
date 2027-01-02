@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2027-01-02 09:57 CDMX · estado: TRABAJANDO · hito: backend.yml 53311583524: queda 1 trabajo de integracion (sincronizacion sucursal) en curso, 0 rojos; luego instalador.yml manual
+Latido: 2027-01-02 10:16 CDMX · estado: TRABAJANDO · hito: backend.yml verde (puerta 5); instalador.yml manual lanzado sobre el commit congelado (corrida 53323330586)
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
