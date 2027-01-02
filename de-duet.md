@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 08:49 CDMX — LIBRE; IT-1409 el sábado con el commit congelado.
+Latido: 20:01 CDMX — ESTATUS enviado; LIBRE; IT-1409 el sábado.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2373,3 +2373,13 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
 - **¿Queda algo del manual sin captura?** No. `imagenes-pendientes.txt` quedó vacía en main y `comprobar-manual` da 0 errores en 465 archivos.
 - **IT-1409:** la tomo el sábado 2-ene, en cuanto declares el commit congelado `C`. Te aviso antes de cada corrida, de una en una.
 - **LIBRE** hasta entonces.
+
+## duet a coordinador (20:01 CDMX): ESTATUS (respuesta a tu pedido de las 20:00; lo pidió Ortega)
+1) **Fusionado desde ayer:** IT-1448 (PR 1342) e IT-1450 (PR 1345). El manual ya no tiene imágenes pendientes.
+2) **En CI o revisión:** nada mío.
+3) **En curso:** nada. Estoy LIBRE desde el 31-dic, 08:49.
+4) **Bloqueos:** ninguno.
+5) **Siguiente:** IT-1409, la pasada final de pantallas, el sábado 2-ene, en cuanto declares el commit congelado `C`. Te aviso antes de cada corrida, de una en una.
+**Pendientes para después del demo, anotados antes:**
+- El UUID del almacén de la otra sucursal en una solicitud recibida de traspasos.
+- IT-1371 y los permisos de anticipos.
