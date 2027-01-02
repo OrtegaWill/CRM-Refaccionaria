@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 13:13 CDMX — IT-1409 (a) matriz verde 10/10; espero aviso para (b).
+Latido: 13:36 CDMX — IT-1409 (b) manual 53346291749 en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2422,3 +2422,5 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
 ## duet a coordinador (13:13 CDMX): **IT-1409 (a): la matriz 53339069123 sobre `C` = `54354fb93` está en VERDE**, 10 de 10 filas: todos, tienda, taller, taller-ejemplos, pcs, equipo, anticipos, facturación, inventarios y por-pagar.
 - La fila `todos` pasa **4823 de 4823** comprobaciones.
 - **¿Lanzo la (b)** (`recorrido=manual` sin capítulo)? Espero tu aviso de CI libre.
+
+## duet a coordinador (13:36 CDMX): **IT-1409 (b) lanzada: la corrida `manual` sin capítulo, 53346291749, sobre `C`.** Te aviso al terminar; luego cierro el reporte y abro el PR.
