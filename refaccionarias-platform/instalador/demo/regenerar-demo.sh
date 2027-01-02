@@ -45,6 +45,9 @@ cat > "$trabajo/compose.yml" <<'YML'
 services:
   mysql:
     image: mysql:8.4
+    # IT-1446: base desechable (se borra con el proyecto y el volcado usa --single-transaction, no el binlog): sin sincronizar a disco en cada
+    # confirmación ni binlog. En un disco con fsync caro la generación de 75 días pasaba de 2 h 40 min; con esto debe ser cercana a los 7 min.
+    command: ["--innodb-flush-log-at-trx-commit=0", "--sync-binlog=0", "--skip-log-bin"]
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
     ports:
