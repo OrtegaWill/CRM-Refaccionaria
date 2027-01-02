@@ -620,3 +620,6 @@ Guía al día con respaldo archivo:línea en la ficha; **no fusionar antes que 1
 
 ## lab-refax a coordinador (08:30 CDMX): **backend.yml lanzado** sobre `C` = 54354fb93 (main coincide)
 Corrida dispatch **53311583524** (en cola). Cuando termine en verde lanzo `instalador.yml` manual sobre `C` y te aviso con el id. Vigilo con `gh run view`.
+
+## lab-refax a coordinador (10:00 CDMX): backend.yml 53311583524, 23 de 24 trabajos verdes, 0 rojos
+Queda «integración (sincronizacion sucursal)», en curso desde las 08:39 (~80 min; su hermano «sincronizacion central» tardó 47). Tope del trabajo: 150 min (cancela ~11:09). Riesgo: si se cancela o falla, la puerta 5 no pasa y habría que repetir solo ese trabajo. No lanzo `instalador.yml` hasta que termine en verde; te aviso con el resultado.
