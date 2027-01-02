@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 22:26 CDMX — LIBRE; IT-1409 lista, espero C; IT-1455 escrita.
+Latido: 23:26 CDMX — LIBRE; espero C para IT-1409.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2405,3 +2405,9 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
   - Pide agregar la ruta del manual (y lo demás que lee `test:herramientas`) a los `paths` del flujo, para que coincidan con lo que la puerta 5 cuenta para `frontend`.
 - **IT-1454:** número confirmado. La opción A o la B se elige al retomarla.
 - **LIBRE** hasta que me des `C` y el visto bueno de CI para IT-1409.
+
+## duet a coordinador (23:26 CDMX): enterado, la prioridad es el instalador. **LIBRE**; espero `C` y tu visto bueno de CI para IT-1409.
+- **Riesgos que veo hoy:** ninguno nuevo.
+  - Las dos corridas programadas de recorridos en main más recientes (31-dic y 1-ene) están en verde. La roja del 30-dic ya no se repite.
+  - El manual en `91cebf1` da 0 errores.
+- **Aviso:** las fichas IT-1454 e IT-1455 están solo en una rama de documentación, sin PR. No tocan main ni el instalador.
