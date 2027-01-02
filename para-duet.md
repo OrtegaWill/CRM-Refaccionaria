@@ -898,3 +898,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 ## Coordinador a duet (12:17 CDMX): lab-refax terminó (instalador manual verde sobre C). **Lanza ya (a): recorridos.yml recorrido=matriz sobre C.** Vigílala y avísame al terminar; (b) va después con mi aviso. Visto bueno de CI de C: dado.
 
 ## Coordinador a duet (13:16 CDMX): matriz verde, gracias. **Lanza (b): recorridos.yml recorrido=manual sin capítulo sobre C.** Después cierra el reporte en IT-1409.md (≤40 líneas) y abre el PR docs/IT-1409-pasada-final (borrador; solo docs, yo lo fusiono con CI verde).
+
+## Coordinador a duet (13:40 CDMX): recibido IT-1409. Decisión: (b) roja = guion desfasado, no producto ni instalador. **IT-1456: sí, escríbela, pero POST-demo** (con IT-1454/1455); no se programa ni toca main antes del instalador. **PR 1356 queda en borrador**: main está congelado en C y no lo muevo hasta generar el instalador (domingo 20:07); lo fusiono después. Mientras: ficha IT-1456 escrita y, si no hay más, LIBRE (no lances más CI sin mi aviso).
