@@ -7,9 +7,8 @@
 // el nombre que ya citan los capítulos. Lo que se abre solo para fotografiar (ticket, descuento, faltantes, alta urgente,
 // aviso de conversión, devolución, cancelación, anticipo nuevo) se cancela o se cierra: el guion no registra nada.
 //
-// La captura † de la ficha (`anticipos/03-anticipo-aplicar`, orden de botones pendiente de DEC-330 punto 6) solo se toma con
-// el visto bueno escrito del coordinador: su código está aquí, pero queda apagada mientras su nombre no esté en
-// `DAGA_CON_VISTO_BUENO`. No importa `playwright-core` ni `lib.mjs` al cargarse, para probarlo en Node
+// La captura † de la ficha (`anticipos/03-anticipo-aplicar`, orden de botones de DEC-330 punto 6) solo se toma con el visto
+// bueno escrito del coordinador, que llegó en IT-1450: su nombre está en `DAGA_CON_VISTO_BUENO`. No importa `playwright-core` ni `lib.mjs` al cargarse, para probarlo en Node
 // (`manual-ventas.prueba.mjs`).
 import { capturaManual, rutaCoincide } from './captura-manual.mjs';
 
@@ -74,10 +73,10 @@ export const CAPTURAS = Object.freeze(
 );
 
 /**
- * Las capturas † que el coordinador aprobó por escrito en la ficha IT-1298 (nombres de `CAPTURAS`). Vacía: la † no se toma.
- * Para encenderla se agrega aquí su nombre, en un commit que cite el visto bueno (DEC-330 punto 6 cerrado).
+ * Las capturas † que el coordinador aprobó por escrito (nombres de `CAPTURAS`). `03-anticipo-aplicar`: visto bueno del
+ * coordinador en IT-1450 (2026-12-31); DEC-330 punto 6 ya está en `main` (IT-1059, `aplicar-anticipo-dialogo.ts`).
  */
-export const DAGA_CON_VISTO_BUENO = Object.freeze([]);
+export const DAGA_CON_VISTO_BUENO = Object.freeze(['03-anticipo-aplicar']);
 
 /**
  * Capturas que esperan otra ficha antes de tomarse (nombre → por qué). Hoy ninguna: al aparecer un defecto de producto que

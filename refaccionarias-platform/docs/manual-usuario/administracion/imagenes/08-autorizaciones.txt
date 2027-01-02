@@ -1,6 +1,7 @@
 Refaccionaria Centro
 En línea
 Sin respaldo
+Central no configurado
 Comandos
 Ctrl K
 supervisor1
@@ -19,6 +20,7 @@ Reportes
 Admi­nis­tra­ción
 Administración
 Usuarios
+PCs
 Autorizaciones
 Bitácora
 Más opciones
@@ -39,8 +41,8 @@ Descuento a mano sobre el límite de quien vende, en un producto de una venta.
 KLM-1015 Amortiguador de cabina ojo-perno 310 mm Kalmeda: Cantidad 2 PZA; precio de lista 930.00; descuento pedido 5 %
 José Luis Navarro Campos
 5 %
-30/12/26, 05:46
-30/12/26, 06:16
+31/12/26, 02:32
+31/12/26, 03:02
 Pendiente
 Abrir
 Página 1 de 1 · 1 autorizaciones

@@ -14,9 +14,11 @@
 // de 120 días (pasa de los 93 de fábrica, así que se prepara en «Mis exportaciones»); la exportación es del supervisor y solo él
 // la ve.
 //
-// Apagadas con su motivo (`ESPERAN_FICHA`): `06-pcs` y `07-pc-codigo-de-alta`. Administración > PCs solo existe con la bandera
-// `pcConParDeClaves`, que el recorrido `manual` no enciende (`banderas-recorrido.mjs` solo la enciende para `pcs`, `equipo` y
-// `movil`, cuyo navegador se activa antes como PC); sus pasos quedan escritos para encenderlas cuando el entorno lo permita.
+// `06-pcs` y `07-pc-codigo-de-alta` (IT-1406): Administración > PCs solo existe con la bandera `pcConParDeClaves`, que la copia del
+// recorrido `manual` lleva solo con `--capitulo administracion` (`banderas-recorrido.mjs`, `manualConPc`). Entonces `preparar`
+// registra dos PCs y deja en `siembra.pc` el código de la del navegador: el guion primero activa el navegador como esa PC (el
+// mismo paso que `navegador/pcs.mjs`, «El navegador se activa como PC y entra con la prueba de posesión») y después toma las 14
+// capturas. Sin `siembra.pc` (cualquier otra lista de capítulos) las dos siguen apagadas con su motivo (`ESPERAN_FICHA`).
 // No importa `playwright-core` ni `lib.mjs` al cargarse, para probarlo en Node (`manual-administracion.prueba.mjs`).
 import { capturaManual, rutaCoincide } from './captura-manual.mjs';
 import { clienteApi } from './manual-caja.mjs';
@@ -73,9 +75,8 @@ export const CAPTURAS = Object.freeze(
 export const DAGA_CON_VISTO_BUENO = Object.freeze([]);
 
 const SIN_PCS =
-  'Administración > PCs solo existe con la bandera pcConParDeClaves, que el recorrido manual no enciende ' +
-  '(banderas-recorrido.mjs la enciende solo en pcs, equipo y movil, cuyo navegador se activa antes como PC): ' +
-  'hace falta una ficha que la encienda para este capítulo';
+  'Administración > PCs solo existe con la bandera pcConParDeClaves, que el recorrido manual enciende solo con ' +
+  '--capitulo administracion (banderas-recorrido.mjs, IT-1406): con otra lista de capítulos esta captura no se toma';
 
 /**
  * Capturas que esperan otra ficha antes de tomarse (nombre → por qué): la pantalla existe en el producto, pero no en el
@@ -85,6 +86,17 @@ export const ESPERAN_FICHA = Object.freeze({
   '06-pcs': SIN_PCS,
   '07-pc-codigo-de-alta': SIN_PCS,
 });
+
+/** Las capturas de Administración > PCs: solo con la bandera `pcConParDeClaves` (IT-1406). */
+export const DE_PCS = Object.freeze(['06-pcs', '07-pc-codigo-de-alta']);
+
+/** Lo que espera ficha según la bandera: con ella encendida, las de PCs ya no esperan (las demás de `esperan`, sí). */
+export function esperanCon({ pcConParDeClaves = false, esperan = ESPERAN_FICHA } = {}) {
+  if (!pcConParDeClaves) return esperan;
+  return Object.freeze(
+    Object.fromEntries(Object.entries(esperan).filter(([n]) => !DE_PCS.includes(n))),
+  );
+}
 
 /** Las capturas que se toman en esta corrida, en orden. */
 export function capturasHabilitadas({ daga = DAGA_CON_VISTO_BUENO, esperan = ESPERAN_FICHA } = {}) {
@@ -162,6 +174,33 @@ export async function pedirDescuento(api, token, { conceptoId, cantidad, descuen
   return r.cuerpo.solicitudId;
 }
 
+// ——— La PC del navegador (IT-1406) ———
+
+/**
+ * Activa el navegador como la PC que registró `preparar` (`siembra.pc`), como el paso A de `navegador/pcs.mjs`: en una
+ * página propia escribe el código y el nombre, activa y espera el inicio de sesión. Devuelve un «navegador» cuyo
+ * `newContext` entrega ESE contexto (con la identidad de la PC en su IndexedDB), para que `entrar` abra en él la página del
+ * supervisor con todo su registro de consola y red. La página de la activación se cierra antes.
+ */
+export async function activarComoPc(navegador, pc, { base = '', registrar } = {}) {
+  if (!pc?.codigo || !pc?.nombre) throw new Error('Manual administración: falta la PC sembrada');
+  const ctx = await navegador.newContext({
+    viewport: { width: 1280, height: 720 },
+    locale: 'es-MX',
+  });
+  const p = await ctx.newPage();
+  registrar?.('activar-pc', p);
+  await p.goto(base + '/');
+  await p.getByRole('heading', { name: 'Activar esta computadora' }).waitFor();
+  await p.getByLabel('Código de activación').fill(pc.codigo);
+  await p.getByLabel('Nombre de esta computadora (opcional)').fill(pc.nombre);
+  await p.getByRole('button', { name: 'Activar esta computadora' }).click();
+  // Activada: la aplicación pasa al inicio de sesión (la prueba de posesión la hace al entrar).
+  await p.getByLabel('Usuario').waitFor();
+  await p.close();
+  return { newContext: async () => ctx };
+}
+
 // ——— Ayudas de pantalla ———
 
 /** Las filas de datos de una `ui-tabla`. */
@@ -217,7 +256,7 @@ export async function recorrerAdministracion({
   datos,
   lib,
   api = clienteApi({ api: s.api, tokenTerminal: s.tokenTerminal }),
-  capturas = capturasHabilitadas(),
+  capturas = capturasHabilitadas({ esperan: esperanCon({ pcConParDeClaves: Boolean(s.pc) }) }),
 }) {
   const { entrar, irA, paso, observado } = lib;
   const habilitadas = new Map(capturas.map((x) => [x.nombre, x]));
@@ -244,7 +283,14 @@ export async function recorrerAdministracion({
     exigirSinProblemas(que, problemas);
   };
 
-  const sp = (await entrar(navegador, 'supervisor', s.supervisor)).p;
+  // IT-1406: con la bandera de PCs la aplicación pide activar la computadora antes del inicio de sesión: primero se activa.
+  let entrada = navegador;
+  if (s.pc)
+    await paso('manual administración: el navegador se activa como PC', async () => {
+      entrada = await activarComoPc(navegador, s.pc, { base: lib.base, registrar: lib.registrar });
+      datos.pcActivada = s.pc.nombre;
+    });
+  const sp = (await entrar(entrada, 'supervisor', s.supervisor)).p;
 
   // ——— Administración ———
   await paso('manual administración: usuarios y usuario nuevo', async () => {
@@ -298,19 +344,25 @@ export async function recorrerAdministracion({
     await tomar(sp, '05-sucursal');
   });
 
-  // Apagadas (`ESPERAN_FICHA`): sin la bandera de PCs, la pestaña no existe. Quedan escritas para cuando el entorno la tenga.
+  // Solo con la bandera de PCs (IT-1406; sin ella, la pestaña no existe y las dos esperan ficha). La lista muestra la PC del
+  // navegador «(esta PC)» y la pendiente; el código de alta se genera para la pendiente (nadie lo usa) y se cierra con «Listo».
   await paso('manual administración: PCs y código de alta', async () => {
-    if (!hay('06-pcs', '07-pc-codigo-de-alta')) return;
+    if (!hay(...DE_PCS)) return;
+    if (!s.pc) throw new Error('Manual administración: las capturas de PCs piden la PC sembrada');
     await ir(sp, 'PCs', '/administracion/pcs');
     const lista = sp.locator('app-pcs');
-    await filas(lista).first().waitFor();
+    await filas(lista).filter({ hasText: s.pc.nombre }).first().waitFor();
+    await filas(lista).filter({ hasText: s.pc.pendiente }).first().waitFor();
     await tomar(sp, '06-pcs');
     if (!hay('07-pc-codigo-de-alta')) return;
-    await lista.getByRole('button', { name: 'Generar código', exact: true }).first().click();
+    await lista
+      .getByRole('button', { name: `Generar código de ${s.pc.pendiente}`, exact: true })
+      .click();
     const d = sp.locator('app-codigo-pc');
     await d.locator('[data-codigo]').waitFor();
     await tomar(sp, '07-pc-codigo-de-alta');
     await d.getByRole('button', { name: 'Listo', exact: true }).click();
+    await d.waitFor({ state: 'detached' });
   });
 
   await paso('manual administración: autorizaciones pendientes', async () => {

@@ -5,6 +5,49 @@ import sys
 
 R = "repos/OrtegaWill/CRM-Refaccionaria"
 
+# IT-1356 (y la exigencia de Linux del instalador): lo que debe estar en «success», por nombre exacto, cuando el commit tiene comprobaciones de
+# esos flujos (instalador.yml e instalador-demo.yml). Windows se exige también con el PR en borrador (decisión del coordinador, 2026-12-30):
+# falla cerrado, y la línea ya imprime borrador=. Un test lee los dos flujos y avisa si cambian los nombres o la matriz [powershell, pwsh].
+FILTRO_INSTALADOR = "Filtro: ¿el PR toca el instalador?"
+EXIGIDOS = {
+    "instalador": [
+        "Linux: instalar, reinstalar, actualizar, respaldar (MySQL instalar)",
+        "Linux: instalar, reinstalar, actualizar, respaldar (MySQL instalar, Ubuntu 24.04)",
+        "Linux: instalar, reinstalar, actualizar, respaldar (MySQL existente)",
+        "Linux: instalar, reinstalar, actualizar, respaldar (MySQL existente, Ubuntu 24.04)",
+        "Windows: instalar, reinstalar, actualizar (powershell)",
+        "Windows: instalar, reinstalar, actualizar (pwsh)",
+    ],
+    "instalador-demo": [
+        "Linux: instalación DEMO de punta a punta",
+        "Windows: instalación DEMO de punta a punta (powershell)",
+        "Windows: instalación DEMO de punta a punta (pwsh)",
+    ],
+}
+
+
+def exigidos_que_faltan(corridas):
+    """Nombres exigidos sin ninguno en verde dentro de una corrida sin cancelados del mismo commit.
+
+    Un flujo cuenta si el commit tiene alguna comprobación con uno de sus nombres (omitida incluida). Un verde de una corrida que tiene algún
+    cancelado no prueba nada (la matriz pudo quedarse sin expandir). Excepción DEC-321: si el filtro del instalador pasó y todo lo del flujo
+    salió omitido, el PR no toca el instalador y no hay nada que exigir.
+    """
+    con_cancelados = {c["check_suite"]["id"] for c in corridas if c["conclusion"] == "cancelled"}
+    filtro_ok = any(c["name"] == FILTRO_INSTALADOR and c["conclusion"] == "success" for c in corridas)
+    faltan = []
+    for nombres in EXIGIDOS.values():
+        propias = [c for c in corridas if c["name"] in nombres]
+        if not propias:
+            continue
+        if filtro_ok and all(c["conclusion"] == "skipped" for c in propias):
+            continue
+        for n in nombres:
+            if not any(c["name"] == n and c["conclusion"] == "success" and c["check_suite"]["id"] not in con_cancelados for c in corridas):
+                faltan.append(n)
+    return faltan
+
+
 
 def api(ruta):
     return json.loads(subprocess.run(["gh", "api", ruta], check=True, capture_output=True, text=True).stdout)
@@ -31,6 +74,8 @@ for numero in sys.argv[1:]:
     if any(c["name"].startswith("Servidor") for c in corridas) and not any(
             c["name"].startswith("Servidor: contadores") and c["conclusion"] == "success" for c in corridas):
         malas.append(("Servidor: contadores", "sin ninguno en verde"))
+    for n in exigidos_que_faltan(corridas):
+        malas.append((n[:50], "sin ninguno en verde"))
     if respuesta["total_count"] > len(corridas):
         malas.append(("lista cortada", len(corridas), respuesta["total_count"]))
     if not corridas:

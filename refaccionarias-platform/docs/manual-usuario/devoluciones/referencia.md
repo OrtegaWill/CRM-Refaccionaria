@@ -92,7 +92,7 @@ Si el reembolso no alcanza con lo que se puede reembolsar de los pagos, verá «
 
 ### Autorización
 
-El cuadro **Se necesita autorización** muestra la **Acción**, el **Valor solicitado** y **Tu límite**.
+El cuadro **Se necesita autorización** muestra la **Acción**, el **Valor solicitado** y **Su límite**.
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|

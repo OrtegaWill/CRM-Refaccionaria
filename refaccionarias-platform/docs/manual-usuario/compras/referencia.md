@@ -18,6 +18,8 @@ Menú **Compras**, opción **Compras** (`/compras/directas`).
 
 Arriba, los indicadores **Por recibir**, **Sugerencia de compra**, **Órdenes enviadas** y **Cotizaciones vigentes**, según sus permisos. Abajo, la lista: Folio, Proveedor, Documento, Estado, Piezas pendientes, Total sin IVA y Registrada. Sin resultados dice «No hay compras con ese filtro». Los estados son Registrada, Recibida en parte, Recibida, Cerrada y Cancelada.
 
+![Lista de compras con una compra recibida en parte](imagenes/01-compras-directas.png)
+
 ### Botones y opciones
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
@@ -49,6 +51,8 @@ Menú **Compras**, opción **Sugerencia de compra** (`/compras/sugerencia`).
 
 Producto, Almacén, Disponible, En tránsito, Sugerida, Pendiente de recibir, Pendiente sin almacén y A comprar. Puede decir «Sin máximo definido». Si no falta nada: «Ningún producto necesita resurtido».
 
+![Sugerencia de compra con productos por resurtir](imagenes/02-sugerencia.png)
+
 ### Botones y opciones
 
 Solo los de las listas. No crea órdenes.
@@ -77,6 +81,8 @@ Menú **Compras**, opción **Requisiciones** (`/compras/requisiciones`).
 
 Folio, Área, Estado, Solicitante y Registrada. Estados: Registrada, En atención, Atendida, Cancelada y Rechazada. El detalle muestra por producto Pedida, Atendida, Pendiente, Fecha requerida y Nota.
 
+![Lista de requisiciones](imagenes/03-requisiciones.png)
+
 ### Botones y opciones
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
@@ -103,6 +109,8 @@ Menú **Compras**, opción **Órdenes de compra** (`/compras/ordenes`).
 ### Qué muestra
 
 Folio, Proveedor, Estado, Recepción, Importe sin impuestos y Creada. Estados: Borrador, Autorizada, Enviada, Cancelada y Cerrada; recepción: Sin recibir, Recibida en parte y Recibida. El detalle muestra además Entrega esperada, Autorizada por, Compra, Observaciones, Motivo y, por producto, Pedida, Recibida, Pendiente, Costo unitario e Importe. Los costos requieren su permiso.
+
+![Lista de órdenes de compra con una orden enviada](imagenes/04-ordenes.png)
 
 ### Botones y opciones
 
@@ -134,6 +142,8 @@ Menú **Compras**, opción **Cotizaciones de proveedor** (`/compras/cotizaciones
 
 Proveedor, Referencia, Fecha, Vigente hasta, Plazo y Estado (Vigente, Vencida o Descartada). Sin fecha de vigencia dice «Sin vigencia».
 
+![Lista de cotizaciones de proveedor](imagenes/05-cotizaciones.png)
+
 ### Botones y opciones
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
@@ -159,6 +169,8 @@ Menú **Compras**, opción **Comparar cotizaciones** (`/compras/comparacion`).
 
 Producto, Proveedor, Costo unitario sin IVA, Plazo, Vigente hasta y Marcas; las vencidas van aparte.
 
+![Comparación de dos cotizaciones con el menor costo y el menor plazo marcados](imagenes/06-comparacion.png)
+
 ### Botones y opciones
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
@@ -182,6 +194,8 @@ Menú **Compras**, opción **Documentos del proveedor** (`/compras/documentos-pr
 ### Qué muestra
 
 Folio del proveedor, Tipo, Proveedor, Fecha, Total, Estado y Registrado. Estados: Vigente y Cancelado. El detalle muestra el adeudo generado y si la diferencia se autorizó.
+
+![Lista de documentos del proveedor](imagenes/08-documentos-proveedor.png)
 
 ### Botones y opciones
 
@@ -209,6 +223,8 @@ Menú **Compras**, opción **Productos por proveedor** (`/compras/productos-prov
 
 Proveedor, Producto, Código del proveedor, Principal, Último costo, Estado y Acciones.
 
+![Productos que surte un proveedor](imagenes/09-productos-proveedor.png)
+
 ### Botones y opciones
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
@@ -234,6 +250,8 @@ Menú **Compras**, opción **Historial de costos** (`/compras/costos`).
 ### Qué muestra
 
 Fecha, Proveedor, Producto, Costo unitario, Recepción y Corregido.
+
+![Historial de costos de un producto](imagenes/10-historial-costos.png)
 
 ### Botones y opciones
 

@@ -40,6 +40,10 @@ const IMPERATIVOS = [
   'revisa que',
   'pídele',
   'avísale',
+  // IT-1445: los que se escaparon a IT-1370 e IT-1404.
+  'pides',
+  'déjalo',
+  'reenvía',
 ];
 
 const LETRA = '[\\p{L}\\p{N}_]';
@@ -69,6 +73,12 @@ export const EXCEPCIONES = [
     archivo: 'aplicacion/src/app/compras/cotizacion-comparacion.ts',
     texto: 'no elige proveedor ni crea',
     motivo: 'Tercera persona («la comparación no elige»), no imperativo de tú.',
+  },
+  {
+    archivo: '../../docs/manual-usuario/compras/imagenes/06-comparacion.txt',
+    texto: 'no elige proveedor ni crea',
+    motivo:
+      'Captura del mismo texto de cotizacion-comparacion.ts: tercera persona, no imperativo de tú.',
   },
   {
     archivo: 'aplicacion/src/app/inventarios/conteo-detalle.ts',
@@ -206,14 +216,26 @@ export function textosDeHtml(fuente) {
 
 const lineaDe = (fuente, indice) => fuente.slice(0, indice).split('\n').length;
 
+/**
+ * IT-1445: una excepción cubre solo la marca que cae dentro de su texto, no la línea entera;
+ * otra marca en la misma línea sigue contando.
+ */
+export function cubre(fuente, texto, posicion, largo) {
+  for (let i = fuente.indexOf(texto); i !== -1; i = fuente.indexOf(texto, i + 1)) {
+    if (i <= posicion && posicion + largo <= i + texto.length) return true;
+  }
+  return false;
+}
+
 /** Hallazgos de «tú» en un archivo: `[{ ruta, linea, marca, texto }]`, sin las excepciones. */
 export function hallazgosEn(ruta, fuente, textos) {
   const salida = [];
   for (const { texto, inicio } of textos) {
     for (const { marca, indice } of marcasTu(texto)) {
-      const lineaTexto = fuente.split('\n')[lineaDe(fuente, inicio + indice) - 1].trim();
+      const posicion = inicio + indice;
+      const lineaTexto = fuente.split('\n')[lineaDe(fuente, posicion) - 1].trim();
       const exceptuado = EXCEPCIONES.some(
-        (e) => e.archivo === ruta && lineaTexto.includes(e.texto),
+        (e) => e.archivo === ruta && cubre(fuente, e.texto, posicion, marca.length),
       );
       if (!exceptuado) {
         salida.push({ ruta, linea: lineaDe(fuente, inicio + indice), marca, texto: lineaTexto });
@@ -279,12 +301,26 @@ describe('Guarda del «usted» (IT-1404)', () => {
   });
 
   describe('casos de la propia guarda', () => {
-    it.each(['Elige un concepto', 'consulta si ya está registrada', 'tus datos'])(
-      'marca «%s»',
-      (texto) => {
-        expect(marcasTu(texto)).toHaveLength(1);
-      },
-    );
+    it('IT-1445: una excepción cubre solo la marca de su texto, no otra en la misma línea', () => {
+      const ruta = 'aplicacion/src/app/compras/cotizacion-comparacion.ts';
+      const exceptuada = 'La comparación no elige proveedor ni crea órdenes.';
+      expect(hallazgosEn(ruta, exceptuada, [{ texto: exceptuada, inicio: 0 }])).toEqual([]);
+      const conOtra = `${exceptuada} Elige uno.`;
+      expect(
+        hallazgosEn(ruta, conOtra, [{ texto: conOtra, inicio: 0 }]).map((h) => h.marca),
+      ).toEqual(['Elige']);
+    });
+
+    it.each([
+      'Elige un concepto',
+      'consulta si ya está registrada',
+      'tus datos',
+      'Balata: pides 6, hay 2',
+      'Déjalo vacío si el negocio aún no define ese valor.',
+      'Si la carga se interrumpe, reenvía el mismo archivo',
+    ])('marca «%s»', (texto) => {
+      expect(marcasTu(texto)).toHaveLength(1);
+    });
 
     it.each([
       'Elija un concepto',
@@ -293,6 +329,9 @@ describe('Guarda del «usted» (IT-1404)', () => {
       'readonly puedes: string',
       '<p data-elige-proveedor>',
       '(escribe)="programarBusqueda($event)"',
+      'Balata: pide 6, hay 2',
+      'Déjelo vacío si el negocio aún no define ese valor.',
+      'Reenvíe el mismo archivo para continuar',
     ])('no marca «%s»', (texto) => {
       expect(marcasTu(texto)).toEqual([]);
     });

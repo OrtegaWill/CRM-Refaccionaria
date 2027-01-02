@@ -19,6 +19,7 @@ import {
   PRODUCTO_DE_LA_SOLICITUD,
   TEXTOS,
   comprobar,
+  conBanderaDePcs,
   copiaDeLaSiembra,
   entornoDesechable,
   exigirEntornoDesechable,
@@ -34,9 +35,12 @@ import { FORMA_DE_NOMBRE } from './navegador/captura-manual.mjs';
 import {
   CAPTURAS,
   DAGA_CON_VISTO_BUENO,
+  DE_PCS,
   ESPERAN_FICHA,
+  activarComoPc,
   capturasHabilitadas,
   capturasPendientes,
+  esperanCon,
   pedirDescuento,
   recorrerAdministracion,
   solicitudPendiente,
@@ -120,6 +124,32 @@ describe('la lista de capturas (AC-1313-1)', () => {
   it('con la bandera de PCs, las 14 se toman', () => {
     expect(capturasHabilitadas({ esperan: {} })).toHaveLength(14);
     expect(capturasPendientes({ esperan: {} })).toEqual([]);
+  });
+
+  it('IT-1406 (AC-1406-2): con la bandera, 14; apagada, 12 y 06/07 esperan ficha con su motivo', () => {
+    expect(DE_PCS).toEqual(APAGADAS);
+    expect(esperanCon({ pcConParDeClaves: false })).toBe(ESPERAN_FICHA);
+    expect(esperanCon()).toBe(ESPERAN_FICHA);
+    expect(capturasHabilitadas({ esperan: esperanCon({ pcConParDeClaves: true }) })).toEqual(
+      CAPTURAS,
+    );
+    expect(capturasPendientes({ esperan: esperanCon({ pcConParDeClaves: true }) })).toEqual([]);
+    expect(capturasHabilitadas({ esperan: esperanCon({ pcConParDeClaves: false }) })).toHaveLength(
+      12,
+    );
+    expect(
+      capturasPendientes({ esperan: esperanCon({ pcConParDeClaves: false }) }).map((x) => x.nombre),
+    ).toEqual(APAGADAS);
+    // Con la bandera, solo se encienden las de PCs: otra que espere ficha sigue esperando.
+    const esperan = { ...ESPERAN_FICHA, '09-bitacora': 'espera otra ficha' };
+    expect(Object.keys(esperanCon({ pcConParDeClaves: true, esperan }))).toEqual(['09-bitacora']);
+  });
+
+  it('IT-1406: la bandera del capítulo es la de banderas-recorrido (solo con --capitulo administracion)', () => {
+    expect(conBanderaDePcs(['manual', '--capitulo', 'administracion'])).toBe(true);
+    expect(conBanderaDePcs(['manual'])).toBe(false);
+    expect(conBanderaDePcs(['manual', '--capitulo', 'administracion,caja'])).toBe(false);
+    expect(conBanderaDePcs(['manual', '--capitulo', 'caja'])).toBe(false);
   });
 
   it('una captura que espera ficha sale y queda pendiente con su motivo', () => {
@@ -377,6 +407,10 @@ function apiDeMentira({
       return [200, u];
     }
     if (metodo === 'GET' && camino === '/core/usuarios') return [200, { datos: usuarios }];
+    if (metodo === 'POST' && camino === '/syn/dispositivos')
+      return [201, { id: id(), nombre: cuerpo.nombre, tipo: cuerpo.tipo, estado: 'pendiente' }];
+    if (metodo === 'POST' && m(/^\/syn\/dispositivos\/[^/]+\/codigo$/))
+      return [201, { codigo: '48213907', venceEn: '2026-12-30T18:15:00Z' }];
     if (metodo === 'GET' && (x = m(/^\/core\/usuarios\/([^/]+)\/asignaciones$/)))
       return [200, asignaciones.get(x[1]) ?? []];
     if (metodo === 'GET' && camino === '/core/sucursales')
@@ -521,6 +555,46 @@ describe('preparar', () => {
       agruparSinDatos: 'Vendedor',
       agruparDeFabrica: 'Día',
     });
+  });
+
+  it('sin la bandera de PCs no registra ninguna PC ni entrega `pc`', async () => {
+    const api = apiDeMentira();
+    const x = await preparar(api.c, siembraComun(), {
+      estado: ENTORNO,
+      ahora: AHORA,
+      pcConParDeClaves: false,
+    });
+    expect(api.llamadas.some((l) => l.ruta.startsWith('/syn/'))).toBe(false);
+    expect(x).not.toHaveProperty('pc');
+    expect(x).not.toHaveProperty('pcConParDeClaves');
+  });
+
+  it('IT-1406: con la bandera de PCs registra la del navegador y la pendiente, y entrega el código', async () => {
+    const api = apiDeMentira();
+    const x = await preparar(api.c, siembraComun(), {
+      estado: ENTORNO,
+      ahora: AHORA,
+      pcConParDeClaves: true,
+    });
+    const syn = api.llamadas.filter((l) => l.ruta.startsWith('/syn/'));
+    expect(syn.map((l) => `${l.metodo} ${l.ruta}`)).toEqual([
+      'POST /syn/dispositivos',
+      'POST /syn/dispositivos',
+      expect.stringMatching(/^POST \/syn\/dispositivos\/[^/]+\/codigo$/),
+    ]);
+    expect(syn.slice(0, 2).map((l) => l.cuerpo)).toEqual([
+      { nombre: TEXTOS.pcs.propia.nombre, tipo: 'administracion' },
+      { nombre: TEXTOS.pcs.pendiente.nombre, tipo: 'mostrador' },
+    ]);
+    expect(syn.every((l) => l.token === 'token-admin')).toBe(true);
+    // El código es de la PC del navegador (la primera registrada), no de la pendiente.
+    expect(x.pc).toEqual({
+      nombre: TEXTOS.pcs.propia.nombre,
+      pendiente: TEXTOS.pcs.pendiente.nombre,
+      codigo: '48213907',
+    });
+    expect(x.pcConParDeClaves).toBe(true);
+    expect(verificarEstados(x.estados)).toEqual([]);
   });
 
   it('falla si un estado no se alcanza (AC-1313-3): el límite del rol no quedó', async () => {
@@ -684,7 +758,7 @@ function localizador(valor = '5') {
     'nth',
   ])
     l[f] = () => l;
-  for (const f of ['click', 'fill', 'press', 'waitFor', 'scrollIntoViewIfNeeded'])
+  for (const f of ['click', 'fill', 'press', 'waitFor', 'scrollIntoViewIfNeeded', 'goto', 'close'])
     l[f] = async () => {};
   l.count = async () => 0;
   l.inputValue = async () => valor;
@@ -729,6 +803,42 @@ function siembraDelGuion() {
     },
   };
 }
+/** Un navegador de mentira: anota cada contexto y página que se abre (la activación de la PC abre uno). */
+function navegadorDeMentira() {
+  const abiertos = [];
+  return {
+    abiertos,
+    async newContext(opciones) {
+      const ctx = {
+        opciones,
+        paginas: [],
+        async newPage() {
+          const p = paginaDeMentira();
+          const hechas = [];
+          for (const f of ['goto', 'fill', 'click', 'close'])
+            p[f] = async (...a) => {
+              hechas.push([f, ...a]);
+            };
+          p.getByLabel = (etiqueta) => ({
+            ...localizador(),
+            fill: async (v) => hechas.push(['fill', etiqueta, v]),
+            waitFor: async () => hechas.push(['espera', etiqueta]),
+          });
+          p.hechas = hechas;
+          ctx.paginas.push(p);
+          return p;
+        },
+      };
+      abiertos.push(ctx);
+      return ctx;
+    },
+  };
+}
+const PC = Object.freeze({
+  nombre: 'Oficina de administración',
+  pendiente: 'Mostrador 2',
+  codigo: '48213907',
+});
 const libDeMentira = (valor) => ({
   entrar: vi.fn(async () => ({ p: paginaDeMentira(valor) })),
   irA: vi.fn(async () => {}),
@@ -823,17 +933,73 @@ describe('el guion', () => {
     expect(datos.estados).toEqual({ 'límite del rol en pantalla': [], 'solicitud pendiente': [] });
   });
 
-  it('con la bandera de PCs, también toma las dos de PCs', async () => {
+  it('IT-1406 (AC-1406-2): con la PC sembrada activa el navegador primero y toma las 14', async () => {
     const datos = {};
+    const navegador = navegadorDeMentira();
+    const lib = { ...libDeMentira(), base: 'http://x', registrar: vi.fn() };
     await recorrerAdministracion({
-      navegador: {},
-      siembra: siembraDelGuion(),
+      navegador,
+      siembra: { ...siembraDelGuion(), pc: { ...PC } },
       datos,
-      lib: libDeMentira(),
+      lib,
       api: apiDelGuion(),
-      capturas: capturasHabilitadas({ esperan: {} }),
     });
     expect(datos.capturadas).toEqual(nombres(CAPTURAS));
+    expect(tomadas).toHaveLength(14);
+    expect(datos.pcActivada).toBe(PC.nombre);
+    // Un solo contexto: el de la activación, y en él entra el supervisor (`entrar` recibe ese contexto).
+    expect(navegador.abiertos).toHaveLength(1);
+    const [ctx] = navegador.abiertos;
+    expect(ctx.opciones).toEqual({ viewport: { width: 1280, height: 720 }, locale: 'es-MX' });
+    const [llamada] = lib.entrar.mock.calls;
+    expect(llamada[1]).toBe('supervisor');
+    expect(await llamada[0].newContext()).toBe(ctx);
+    const hechas = ctx.paginas[0].hechas;
+    expect(hechas[0]).toEqual(['goto', 'http://x/']);
+    expect(hechas).toContainEqual(['fill', 'Código de activación', PC.codigo]);
+    expect(hechas).toContainEqual(['fill', 'Nombre de esta computadora (opcional)', PC.nombre]);
+    expect(hechas.slice(-2)).toEqual([['espera', 'Usuario'], ['close']]);
+    expect(lib.registrar).toHaveBeenCalledWith('activar-pc', ctx.paginas[0]);
+    expect(lib.irA.mock.calls.map(([, , sub]) => sub)).toContain('PCs');
+  });
+
+  it('IT-1406: sin la PC sembrada no activa nada y 06/07 no se toman', async () => {
+    const datos = {};
+    const navegador = navegadorDeMentira();
+    const lib = libDeMentira();
+    await recorrerAdministracion({
+      navegador,
+      siembra: siembraDelGuion(),
+      datos,
+      lib,
+      api: apiDelGuion(),
+    });
+    expect(navegador.abiertos).toEqual([]);
+    expect(lib.entrar.mock.calls[0][0]).toBe(navegador);
+    expect(datos).not.toHaveProperty('pcActivada');
+    for (const n of APAGADAS) expect(datos.capturadas).not.toContain(n);
+    expect(lib.irA.mock.calls.map(([, , sub]) => sub)).not.toContain('PCs');
+  });
+
+  it('IT-1406: pedir las de PCs sin la PC sembrada se detiene antes de fotografiarlas', async () => {
+    const datos = {};
+    await expect(
+      recorrerAdministracion({
+        navegador: navegadorDeMentira(),
+        siembra: siembraDelGuion(),
+        datos,
+        lib: libDeMentira(),
+        api: apiDelGuion(),
+        capturas: capturasHabilitadas({ esperan: {} }),
+      }),
+    ).rejects.toThrow(/piden la PC sembrada/);
+    for (const n of APAGADAS) expect(datos.capturadas).not.toContain(n);
+  });
+
+  it('IT-1406: activarComoPc exige el código y el nombre', async () => {
+    await expect(activarComoPc(navegadorDeMentira(), { nombre: 'x' })).rejects.toThrow(
+      /falta la PC sembrada/,
+    );
   });
 
   it('la solicitud la pide vendedor1 por la API y el supervisor la rechaza después, con motivo', async () => {
@@ -940,9 +1106,12 @@ describe('comprobar', () => {
     const debe = textosEsperados(e);
     return lista.map((x) => ({ ...x, texto: (debe[x.nombre] ?? []).join('\n') }));
   };
-  const correr = async (capturas, e = extra(), estados = {}) => {
+  const correr = async (capturas, e = extra(), estados = {}, pcActivada) => {
     const desde = resultados.length;
-    await comprobar({ v: { datos: { capturas, estados } }, extra: e });
+    await comprobar({
+      v: { datos: { capturas, estados, ...(pcActivada ? { pcActivada } : {}) } },
+      extra: e,
+    });
     return resultados.slice(desde);
   };
 
@@ -962,6 +1131,23 @@ describe('comprobar', () => {
 
   it('falla si falta una captura (mutación: quitarla del guion)', async () => {
     const r = await correr(capturasDe(extra()).slice(1));
+    expect(r.find((x) => /capturas tomadas/.test(x.nombre)).ok).toBe(false);
+  });
+
+  it('IT-1406: con la bandera, en verde solo con las 14 y la PC activada', async () => {
+    const e = { ...extra(), pc: { ...PC }, pcConParDeClaves: true };
+    const todas = capturasDe(e, CAPTURAS);
+    expect((await correr(todas, e, {}, PC.nombre)).filter((x) => !x.ok)).toEqual([]);
+    const con12 = await correr(capturasDe(e), e, {}, PC.nombre);
+    expect(con12.find((x) => /capturas tomadas/.test(x.nombre)).ok).toBe(false);
+    const sinActivar = await correr(todas, e);
+    expect(sinActivar.filter((x) => !x.ok).map((x) => x.nombre)).toEqual([
+      'Manual administración: el navegador se activó como la PC sembrada',
+    ]);
+  });
+
+  it('IT-1406: sin la bandera, las 14 no cuentan como correctas (06/07 sobran)', async () => {
+    const r = await correr(capturasDe(extra(), CAPTURAS));
     expect(r.find((x) => /capturas tomadas/.test(x.nombre)).ok).toBe(false);
   });
 

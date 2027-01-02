@@ -313,7 +313,7 @@ export type DecisionesDeFaltante = Readonly<Record<string, DecisionDeFaltante>>;
       @for (l of datos.lineas; track l.lineaId) {
         <fieldset class="renglones" [attr.data-faltante]="l.lineaId">
           <legend>
-            {{ l.nombre }}: pides {{ cantidad(l.solicitada) }}, hay {{ cantidad(l.disponible) }}
+            {{ l.nombre }}: pide {{ cantidad(l.solicitada) }}, hay {{ cantidad(l.disponible) }}
           </legend>
           @for (o of opciones; track o.valor) {
             <label class="casilla-fila">
