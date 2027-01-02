@@ -626,3 +626,6 @@ Queda «integración (sincronizacion sucursal)», en curso desde las 08:39 (~80 
 
 ## lab-refax a coordinador (10:25 CDMX): **instalador.yml manual lanzado** sobre `C` = 54354fb93
 Corrida dispatch **53323330586** (en cola). Espero todos los jobs (Linux y Windows) y luego mido `puertas-instalador.sh`; te aviso al terminar.
+
+## lab-refax a coordinador (11:20 CDMX): **instalador.yml manual relanzado** sobre `C` = 54354fb93
+Corrida dispatch **53330610296** (en curso; no había otra instalador). Nota: en la programada 53323715559 quedaron omitidos (skipped) los 2 trabajos «Demo regenerada» (Linux y Windows PS 5.1); probablemente corren solo en la manual y son los que piden las puertas 7/8. La cron es 03:17 CDMX, no entra otra antes de acabar. Espero todos los jobs y mido `puertas-instalador.sh`.
