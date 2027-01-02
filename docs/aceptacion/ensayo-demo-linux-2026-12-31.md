@@ -1,24 +1,30 @@
 # Ensayo general en Linux del paquete DEMO (IT-1417) — acta
 
-Commit de `main` ensayado: `e0b3d10ca`. Máquina: lab-refax (Linux, 4 núcleos, 9 GB). Sin datos sensibles en esta acta.
+Máquina: `lab-refax` (Ubuntu 24.04, 4 núcleos, 9 GB; disco con fsync lento). Instalación en un contenedor Ubuntu 24.04 con systemd, desechable. Sin datos sensibles en esta acta (sin contraseñas, códigos de PC, tabla de usuarios, IP ni rutas de usuario).
 
-## Resultado: NO SE PUDO pasar del paso 1 (la generación no terminó en 2 h 40 min)
-`regenerar-demo.sh --semilla 42 --fin 2026-12-30 --version 0.0.0-ensayo.1 --rids "linux-x64 win-x64"` (volumen y días por omisión: `propuesta`, 75 días):
+## Qué se ensayó
+- **Paquete:** `regenerar-demo.sh --semilla 42 --fin 2026-12-30 --version 0.0.0-ensayo.1 --rids "linux-x64 win-x64"` (75 días, volumen `propuesta`), con el código de `main` al 31-dic más el cambio de IT-1446 (MySQL de trabajo sin fsync por confirmación; PR 1353). Una corrida anterior **sin** ese cambio no terminó la generación en 2 h 40 min y se cortó (dato en IT-1446).
+- **Resultado de la generación:** salida 0, **0 violaciones en 129 reglas**, `verificar-datos` PASA. Tiempo total **109 min** (corrida con la máquina cargada; otra corrida igual llegó al volcado en 53 min). Tamaños: linux-x64 135 304 673 bytes, win-x64 136 699 432 bytes.
+- `validar-paquete-demo.sh` (IT-1413): los dos paquetes «completo e íntegro». Huellas: linux-x64 `636e39a1fef6ac75e066f764d37894e21aaa2da15b71163eaec91877913319d9`, win-x64 `661946e3c0aff8b1e515a8cd74978d8afd8031620529004f39a9de45a724d4bf`.
 
-| Paso | Estado | Evidencia |
-|---|---|---|
-| Compilación (Release) | PASÓ | ~6 min (con otra CI y carga de fondo) |
-| MySQL de trabajo | PASÓ | contenedor de Compose propio, arrancó sano |
-| `generar` | **NO TERMINÓ** | a las 2 h 40 min seguía; la base de trabajo crecía ~1,3 MB/min (471 MB a los 100 min → 574 MB a los 160); el generador usaba ~25 % de CPU de un núcleo (espera de la API, no CPU) y la máquina estaba holgada (carga 2 a 3) |
-| `validar`, `empaquetar-demo` (linux-x64 y win-x64), validación | no se llegó | — |
-| Pasos 2 a 8 (instalar modo 3, humo, protección, restablecer, restaurar, desinstalar, limpieza) | **NO SE PUDO** | necesitan el paquete; no hay otro paquete DEMO real en lab-refax |
+## Pasos
+| # | Paso | Resultado | Evidencia |
+|---|---|---|---|
+| 1 | Regenerar los dos paquetes y validarlos | **PASA** | salida 0; 0 violaciones; validador en verde en los dos; 109 min |
+| 2 | Equipo limpio: `instalar.sh --modo 3` | **PASA** | salida 0 en 154 s; la salida trae URL, huella de la autoridad, código de la primera PC y la tabla de usuarios (14 líneas de contraseña temporal, no se copian aquí) |
+| 3 | Humo `humo-posinstalacion.sh --tipo demo` | **PASA** | 13 PASA, 0 FALLA, `RESULTADO: PASA` (servicio, salud, migraciones, versión 0.0.0-ensayo.1, certificado y huella, puerto de MySQL cerrado, ruta protegida 403, web con Taller, banderas de la demo) |
+| 4 | Protección: repetir el paso 2 sobre la demo | **FALLA (texto)** | sale **2**, no 3, con «AVISO: --modo se ignora al reinstalar o actualizar… Faltan parámetros: --sucursal-nombre …»; **no cambió nada** (huella de /opt y puertos igual antes y después). Es el mensaje confuso de IT-1349: niega, pero por otra razón y con otro código |
+| 5 | `restablecer-limpia.sh` con `RESTABLECER` | **PASA** | salida 0; marca `tipo=productiva catalogos=cargados`; terceros 76→0 y movimientos 2582→0; un respaldo cifrado en `respaldos-previos/` |
+| 6 | Restaurar ese respaldo | **PASA** (en equipo limpio) | `restaurar.sh` solo corre sin instalación: se copió el respaldo fuera, se desinstaló (paso 7) y se restauró con su clave: salida 0, terceros **76** y movimientos **2582** (iguales que antes del restablecer), marca `tipo=demo catalogos=cargados`, misma autoridad local; avisa del riesgo de folios repetidos |
+| 7 | `desinstalar.sh --borrar-todo --confirmo-borrar-todo` | **PASA** (2 veces) | salida 0; sin servicio, sin carpeta, sin puertos a la escucha (se verificó con `ss -ltn`), también tras la restauración |
+| 8 | Limpieza | **PASA** | contenedor, carpeta de salida y proyecto de Compose borrados; nada queda corriendo |
+| + | `probar-modos-paquete-demo-linux.sh` (IT-488) con este paquete | **PASA** | salida 0 en 581 s: modos 1, 2 y 3, humo en la demo y tras restablecer, SAT roto (salida 4 y reintento) |
 
-Lo detuve yo, por su PID, al pasar mi tope de ~2 h 40 min (las fichas y el LEEME hablan de ~10 min). Al recibir la señal, el generador dejó «Falló el paso `his.056.v011.sesion` en `POST /api/v1/core/sesiones`: 500 ERR-INTERNO» (es de la terminación; no se puede afirmar que fallara antes). Limpieza hecha: el contenedor y el proyecto de Compose de trabajo se borraron solos (trap del guion); nada quedó corriendo; la carpeta de salida se borró.
+## Hallazgos
+1. **Protección de la demo instalada: sale 2 con «Faltan parámetros», no 3 (IT-1349).** No cambia nada, pero el texto no dice que es una demo ni por qué se niega. Dueño propuesto: sucursal Linux → `win-claude` (DEC-344).
+2. **Generar en `lab-refax` es lento** (53 a 109 min en 75 días frente a ~7 min en la Mac): `IT-1446` quita el fsync por confirmación (datos idénticos con y sin la opción en 3 días). Dueño: demo/empaquetado → `lab-refax`; decide el coordinador.
+3. **Paquete Windows:** se generó y validó (íntegro) pero **no se instaló** (no hay Windows aquí); su `.zip` se armó con un `zip` local de sustitución porque `lab-refax` no tiene `zip`: conviene generar el de Windows en la Mac. Dueño: coordinador.
+4. **`restaurar.sh` exige un equipo sin instalación**: para ensayar «restablecer y volver» hay que desinstalar entre medias y conservar el respaldo fuera de la carpeta (la desinstalación con `--borrar-todo` lo borra). Es el comportamiento documentado; se anota para la guía (IT-1416).
 
-## Hallazgos (una línea cada uno, con dueño propuesto)
-1. **Tiempo de generación inviable en lab-refax** (≥ 2 h 40 min sin terminar, frente a ~10 min que supone la documentación): el generador va de a una petición a la API y casi no usa CPU (¿latencia de la API local, de MySQL en contenedor o del volumen `propuesta` en 4 núcleos?). Hay que medirlo en la Mac del coordinador antes del lunes y, si también tarda, probar `--dias` o `--volumen` menores. Dueño: demo/empaquetado (lab-refax mide, coordinador decide el volumen).
-2. **lab-refax no tiene `zip`**: `regenerar-demo.sh` con `win-x64` exige `zip` y `unzip` (IT-1411). Se usó un shim local. Para generar el paquete real hay que instalarlo o generar en la Mac. Dueño: coordinador.
-3. El ensayo de los pasos 2 a 8 no se hizo; **lo único que puede cubrirlo sin esperar la generación** es la prueba existente `probar-demo-linux.sh` con el paquete sintético en la CI (IT-1418). Se repite el ensayo completo cuando haya un paquete real (de la Mac) copiado a lab-refax. Dueño: coordinador (pasar el paquete) / lab-refax (ensayar).
-
-## Reporte del programador
-Corrió solo el paso 1 y no terminó; los pasos 2 a 8 quedan **NO SE PUDO**, con causa. Ninguna escritura en GitHub ni modificación de guiones. Para repetir: darle a lab-refax un paquete DEMO ya generado (Linux) y se hacen los pasos 2 a 8 en ~30 min.
+## Límites
+Un solo ensayo; paquete solo de Linux instalado; en un contenedor, no en una máquina. La corrida de generación se repitió con Node 26.13.1 porque la primera falló por el Node 24 de la máquina (entorno, no producto). No se probó el preparador de PC real ni la conexión de otra PC.
