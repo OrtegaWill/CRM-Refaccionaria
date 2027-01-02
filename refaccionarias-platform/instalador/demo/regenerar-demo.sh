@@ -3,6 +3,7 @@
 # Uso: regenerar-demo.sh --semilla N --fin AAAA-MM-DD --version X --salida <carpeta fuera del repositorio> [--dias 75] [--volumen propuesta|archivo.json] [--rids "linux-x64 win-x64"] [--web <carpeta ya compilada>]
 # Pasos: compila Release; levanta un MySQL 8.4 de trabajo (proyecto de Compose propio, que borra al terminar; DEC-103); crea demo_gen_<fecha>;
 # generar (carga también los catálogos del SAT dentro de la base, IT-471; el ZIP sigue viajando en el paquete para el instalador normal); validar (falla con violaciones, también si faltan catálogos); volcar; arma el paquete normal con comun/empaquetar.sh y le agrega demo/. La contraseña del MySQL de trabajo
+# IT-1414: valida cada paquete al terminarlo con validar-paquete-demo.sh; si uno no pasa, sale con 6 y lo borra de --salida (los códigos 1, 2 y 5 siguen igual).
 # vive solo en el entorno de este proceso. Resultado: <salida>/instalacion-demo-<versión>-<rid>.{tar.gz|zip}.
 set -euo pipefail
 semilla=""; fin=""; version=""; salida=""; dias=75; volumen=propuesta; rids="linux-x64 win-x64"; web=""
@@ -124,5 +125,11 @@ for rid in $rids; do
   else unzip -q "$salida/instalacion-demo-$version-$rid.zip" '*/catalogos/catalogos-sat.zip' -d "$verif"; fi
   [ "$(sha256sum "$verif"/*/catalogos/catalogos-sat.zip | cut -d' ' -f1)" = "$esperado" ] || { echo "El paquete DEMO ($rid) no lleva el ZIP de catálogos del SAT versionado (IT-454)." >&2; rm -rf "$verif"; exit 1; }
   rm -rf "$verif"
+  # IT-1414 (SPEC-DEMO-001 §7.3): cada paquete se valida al terminarlo; uno que no pasa no queda a mano para copiarse.
+  paquete="$salida/instalacion-demo-$version-$rid.$ext"
+  if ! "$aqui/validar-paquete-demo.sh" "$paquete"; then
+    echo "El paquete DEMO ($rid) no pasó la validación; vea las líneas FALLA." >&2
+    rm -f "$paquete" "$paquete.sha256"; exit 6
+  fi
 done
 echo "Listo. Paquetes en $salida (informes de generación en $obra)."
