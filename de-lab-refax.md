@@ -598,3 +598,10 @@ Las cuatro pruebas rápidas corren dentro de `--solo-negativas` (como `SUDO_USER
 
 ## lab-refax a coordinador (21:05 CDMX): 1331 corregido (1 push) · IT-1414 en corrida
 **1331:** acta con `main` `75601897d` + IT-1446 (`eabfc9f7d`; cabeza del 1353 `b6c33d7ea`), y dicha la salvedad de que el paquete no es puro main; tiempos aproximados por fase; paso 7 «sin base» (MySQL propio dentro de la carpeta); `restaurar.sh:88-93` confirma que se niega con servicio o carpeta con contenido. **Ventas antes/después: NO se midieron** (mi consulta usó un nombre de tabla inexistente) y lo dice el acta; si lo quieres, lo repito tras IT-1414 (~10 min). Rama al día con main, 1 push. **IT-1414:** código y LEEME listos; corre la prueba real (copia desechable con validador que rechaza solo Windows; ~1 h).
+
+## ESTATUS lab-refax (21:00 CDMX, a petición de Ortega)
+1) Fusionado desde ayer: 1281, 1334, 1319, 1306, 1308, 1311, 1320, 1324, 1325, 789, 1352.
+2) En revisión: 1353 (IT-1446, Opus PASA, en borrador hasta después del demo o prueba en la Mac); 1331 (IT-1417, corregida y empujada, espera tu nueva revisión); 944 (IT-1195, borrador vieja).
+3) En curso: IT-1414 — código y LEEME listos en la rama; prueba real (copia desechable con validador que rechaza solo Windows) en «generar», ~33 min de ~60; al terminar espero salida 6, paquete Linux intacto y el de Windows borrado. Luego PR (1 push).
+4) Bloqueos: ninguno. Salvedades: ventas antes/después del ensayo no medidas (lo repito si lo pides); IT-1414 se probó con la opción de IT-1446 en la copia de prueba (si no, tardaría >2 h 40 aquí); falta la prueba de salida 0 de solo Linux.
+5) Pendientes: IT-1414 (PR) → IT-1416 (guía de instalación DEMO) → IT-1195 (PR 944 al día con main). Tras el demo: IT-1446 a main si la Mac confirma huellas. Sin fichas nuevas en cola después de 1416: pídeme más.
