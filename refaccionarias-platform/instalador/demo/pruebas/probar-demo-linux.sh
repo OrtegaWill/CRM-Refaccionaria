@@ -81,6 +81,23 @@ paquete_demo_desde() {  # carpeta-del-paquete-normal volcado: deja el paquete DE
   DEMO_RAIZ="$(ls -d "$T"/demo-extraido/*/ | head -1)"; DEMO_RAIZ="${DEMO_RAIZ%/}"
 }
 
+# IT-1418: las pruebas rápidas del paquete DEMO (huella, programas, empaquetar y validar) corren aquí, donde la CI ya ejecuta --solo-negativas en cada PR
+# que toca el instalador (sin tocar los flujos). Se corren como quien llamó con sudo (la CI es un usuario del ejecutor que lee el área de trabajo) y
+# ANTES de las negativas de siempre; si una falla, este guion falla con su nombre y su salida.
+if [ "$SOLO_NEG" = 1 ]; then
+  echo "== Pruebas rápidas del paquete DEMO (IT-1410 a IT-1413)"
+  USUARIO_RAPIDAS=()
+  if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then USUARIO_RAPIDAS=(runuser -u "$SUDO_USER" --); else echo "AVISO: SUDO_USER sin fijar; las pruebas rápidas corren como root"; fi
+  for rapida in "$INSTALADOR/pruebas/probar-huella.sh" "$AQUI/probar-programas-demo.sh" "$AQUI/probar-empaquetar-demo.sh" "$AQUI/probar-validar-paquete-demo.sh"; do
+    nombre="$(basename "$rapida")"
+    if "${USUARIO_RAPIDAS[@]}" bash "$rapida" > "$T/rapida-$nombre.txt" 2>&1; then
+      pasa "$nombre ($(grep -c '^PASA' "$T/rapida-$nombre.txt") líneas PASA)"
+    else
+      tail -25 "$T/rapida-$nombre.txt" >&2; falla "$nombre"
+    fi
+  done
+fi
+
 if [ "$SOLO_NEG" = 1 ]; then
   echo "== Paquete mínimo de prueba (sin servidor real): solo para las negativas"
   M="$T/minimo/plataforma-0.0.0-ci.7-linux-x64"; mkdir -p "$M/servidor" "$M/lib" "$M/migraciones/core" "$M/wwwroot"
