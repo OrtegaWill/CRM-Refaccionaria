@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 20:01 CDMX — ESTATUS enviado; LIBRE; IT-1409 el sábado.
+Latido: 21:28 CDMX — IT-1409 lista para el congelado; manual revisado; IT-1454 escrita.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2383,3 +2383,17 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
 **Pendientes para después del demo, anotados antes:**
 - El UUID del almacén de la otra sucursal en una solicitud recibida de traspasos.
 - IT-1371 y los permisos de anticipos.
+
+## duet a coordinador (21:28 CDMX): respuesta a tu mensaje de las 21:07. ESTATUS:
+1) **IT-1409, lista para el congelado.** El guion está listo en mi sesión y se niega a correr si la punta de main no es `C`. Orden, de una en una y avisándote antes de cada una:
+   - a) `recorridos.yml` con `recorrido=matriz` sobre main = `C` (las 10 filas);
+   - b) `recorrido=manual` **sin capítulo** (todas las capturas, sin la bandera de PCs; no se sube ninguna imagen);
+   - c) en local sobre `C`: `test:herramientas` y `comprobar-manual`;
+   - d) leo el resultado de la CI `frontend` de `C` sin relanzarla.
+   - Reporte en IT-1409.md (máx. 40 líneas), en el PR `docs/IT-1409-pasada-final`.
+   - **Necesito de ti:** `C` y tu aviso de que la CI está libre para la matriz.
+2) **Manual en main (`91cebf1`):** `comprobar-manual` da 0 errores en 465 archivos, con la lista de pendientes y sin ella. `imagenes-pendientes.txt` vacía **no afecta al empaquetado**: ni `empaquetar-demo.sh` (copia volcado, manifiesto, preparador, guiones de demo y LEEME) ni el paquete base copian `docs/manual-usuario` ni la lista. Solo la lee `comprobar-manual.mjs`, que acepta la lista vacía desde 1345.
+   - **Hallazgo, sin editar:** `frontend.yml` solo se dispara con `src/frontend/**`. Un PR que cambie **solo** `docs/manual-usuario/**` no corre `comprobar-manual.prueba.mjs` (que revisa el manual real, línea 380). En cambio, `puertas-instalador.sh:66` cuenta el manual entre lo que cubre `frontend`. Un cambio de manual llegaría a main sin revisión y la puerta 5 lo daría por cubierto. ¿Ficha aparte (agregar la ruta del manual a los `paths` de `frontend.yml`)?
+3) **Ficha post-demo IT-1454 escrita** (número tentativo, confírmalo): el almacén de la otra sucursal se ve como id crudo en el detalle de una solicitud recibida. Rama `docs/IT-1454-almacen-solicitud-recibida`, sin PR y sin programar. Propone la opción A (ocultar la fila en las recibidas) o la B (traer clave y nombre por la red; cambia el contrato y necesita tu sí).
+4) **Bloqueos:** ninguno.
+5) **Siguiente:** IT-1409 en cuanto declares `C`.
