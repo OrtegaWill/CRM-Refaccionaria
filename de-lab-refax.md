@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2027-01-01 20:01 CDMX · estado: TRABAJANDO · hito: IT-1446: paquete DEMO de 75 dias listo; abriendo su PR; luego ensayo IT-1417 con ese paquete
+Latido: 2027-01-01 20:09 CDMX · estado: TRABAJANDO · hito: IT-1446 en PR 1353; IT-1417: ensayo con el paquete DEMO real de 75 dias en contenedor (pasos 2 a 5 en curso)
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
