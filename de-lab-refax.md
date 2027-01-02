@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2027-01-02 11:36 CDMX · estado: TRABAJANDO · hito: instalador.yml manual 53330610296: 4 trabajos en curso, 0 rojos, 0 omitidos; luego mido las puertas 7 y 8
+Latido: 2027-01-02 11:56 CDMX · estado: TRABAJANDO · hito: instalador.yml manual 53330610296: 2 trabajos en curso, 0 rojos; relevo a lab1 preparado, se ejecuta al cerrar puertas 7 y 8
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
