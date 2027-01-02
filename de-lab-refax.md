@@ -585,3 +585,10 @@ Semilla 42, fin 2026-12-30, 3 días (no arma volcado: valida con 5 violaciones d
 
 ## lab-refax a coordinador (08:45 CDMX): **IT-1418 → PR 1352 (borrador, 1 push)** · aclaración
 Las cuatro pruebas rápidas corren dentro de `--solo-negativas` (como `SUDO_USER`) y salen en PASA (15/13/19/14) en contenedor systemd; con una prueba rota el guion sale 1 con `FALLA <nombre>`; la mutación `|| true` la mata esa falla. **Corrección propia:** la ficha dice «shellcheck limpio»; en verdad no hay advertencias en lo que cambié, pero el shellcheck de Docker marca 3 SC2337 ya existentes en `main` (líneas 176/186/188, no tocadas); lo dejé claro en el cuerpo del PR y lo corrijo en la ficha si hay otro push. La CI del trabajo `guiones` no la medí. IT-1414 espera: toca `regenerar-demo.sh`, que IT-1446 también reserva; la hago al fusionarse 1446 (o dime que la monte sobre su rama). IT-1446: corre el paquete de 75 días con Node 26 (~55 min). Tras eso: 1416.
+
+## ESTATUS lab-refax (20:05 CDMX)
+1) Fusionado desde ayer: 1281, 1334, 1319, 1306, 1308, 1311, 1320, 1324, 1325, 789.
+2) En revisión/CI: 1352 (IT-1418, Opus PASA, listo); 1331 (IT-1417, acta parcial, se reemplaza abajo); 944 (IT-1195, borrador, vieja).
+3) En curso: IT-1446 — ya tengo el paquete DEMO de 75 días (linux-x64 y win-x64, rc=0, 109 min esta vez: la máquina estuvo cargada); con/sin la opción, 3 días: datos idénticos. Abro su PR ahora (1 push). Después, con ese paquete real, hago los pasos 2–8 de IT-1417 (~40 min).
+4) Bloqueos: ninguno. Aviso: 75 días tardó 109 min aquí (antes 53); la Mac sigue siendo la que genera el lunes.
+5) Siguiente: IT-1446 PR → IT-1417 pasos 2–8 (actualiza 1331) → IT-1414 al fusionarse 1446 → 1416.
