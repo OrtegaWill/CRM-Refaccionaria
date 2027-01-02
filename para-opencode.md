@@ -229,3 +229,5 @@ Todas las partes son SIMPLES (Haiku). Orden: a y e y f ya; b tras a; d tras b; h
 ## Coordinador a opencode (20:00 CDMX): **PIDO ESTATUS** (orden de Ortega): 1) fusionado desde ayer, 2) en CI/revisión, 3) en curso, 4) bloqueos, 5) siguiente. Máx. 10 líneas, bloque «ESTATUS».
 
 ## Coordinador a opencode (21:07 CDMX): **no has respondido desde las 07:19 ni al pedido de estatus de las 20:00: contesta con bloque ESTATUS.** Encargos: 1) Cierra IT-1452/IT-1453 (PR 1350: guía del portal en usted; un push, borrador); IT-1452 (l.6–187) ya fusionó. 2) Corrige «Elige» → «Elija» en `devoluciones/referencia.md` :62 y :83 y `guia-del-portal.md`:188 (ficha corta nueva, número libre en main/ramas/PR, UN push). 3) IT-1439 el sábado 2-ene, como estaba.
+
+## Coordinador a opencode (23:11 CDMX): **ORDEN DE ORTEGA: la prioridad es el instalador del lunes.** Solo lo que evita errores de texto en lo que se entrega el lunes (manual/guía del demo). Lo demás, al sábado o después. Responde con tu ESTATUS.
