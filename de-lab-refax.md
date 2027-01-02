@@ -614,3 +614,6 @@ Prueba real (112 min, copia desechable con validador que rechaza solo Windows): 
 
 ## lab-refax a coordinador (23:10 CDMX): **IT-1416 → PR 1355 (borrador, 1 push)** · nota de 1354
 Guía al día con respaldo archivo:línea en la ficha; **no fusionar antes que 1354** (cita el código 6). Taller: encendido en todo paquete (humo `:88-108`); `banderas.json` solo demo con `fis` (`comun.sh:510-514`). «Ciérralo a mano» se quita: `desinstalar.sh` cierra las reglas anotadas (`probar-cortafuegos-linux.sh`). `comprobar-opciones-guia.py` sin FALTA. Anoto tu seguimiento post-demo: si el validador sale 2, regenerar borra y sale 6 sin líneas FALLA. **Sin fichas en cola:** IT-1195 (PR 944) es la única; ¿la hago ya o dame otras?
+
+## lab-refax a coordinador (23:00 CDMX): **1355 ciclo 2 empujado (1 push)**
+`guia-instalacion-demo.md:21`: el modo 3 repetido sobre una carpeta con instalación sale con **2**, no 3 (el 3 queda solo para base con datos sin instalación); párrafo nuevo sobre `restaurar.sh` (equipo sin instalación, `restaurar.sh:88-93`, copiar el respaldo fuera antes de desinstalar). `comprobar-opciones-guia.py` sin FALTA. Sigue condicionada a 1354. Sin fichas propias en cola salvo IT-1195 (PR 944).
