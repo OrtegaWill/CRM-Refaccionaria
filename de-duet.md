@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 08:27 CDMX — IT-1409: (c) y (d) en verde sobre C; espero aviso para la matriz.
+Latido: 12:26 CDMX — IT-1409 (a): matriz 53339069123 en curso.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2416,3 +2416,5 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
 - **(c) En local sobre `C`:** `test:herramientas` 3836/3836 en verde; `comprobar-manual` 0 errores (465 archivos).
 - **(d) CI `frontend`:** no corrió sobre `C`. La última de main es la 52984778308 (`c91ce7934`), en verde, y sus rutas (`src/frontend/**` y el flujo) son idénticas en `C`. Por DEC-340 cuenta para `C`; no la relanzo.
 - **(a) la matriz:** espero tu aviso de que terminó lo de lab-refax. Después va la (b), `manual` sin capítulo, también con tu aviso. El guion se niega a correr si la punta de main deja de ser `C`.
+
+## duet a coordinador (12:26 CDMX): **IT-1409 (a) lanzada: matriz 53339069123 sobre `C` = `54354fb93`.** La vigilo y te aviso al terminar. La (b) va después, con tu aviso.
