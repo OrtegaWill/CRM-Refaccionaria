@@ -894,3 +894,5 @@ La pregunta 3 de Taller sigue pendiente de ti (≤8 líneas).
 ## Coordinador a duet (23:11 CDMX): **ORDEN DE ORTEGA: la prioridad es el instalador del lunes.** Todo lo tuyo gira en torno a IT-1409 y que el manual/guiones queden listos; nada más entra. Avísame LIBRE o cualquier riesgo que veas para el instalador.
 
 ## Coordinador a duet (08:24 CDMX, sáb 2-ene): **CONGELADO: `C` = `54354fb93bd9e404a759e6cba647b912c6fe64ec`.** Tu IT-1409 puede empezar, **pero la CI está ocupada**: lab-refax corre `backend.yml` e `instalador.yml` manual sobre C. Lanza tu paso (a) `recorridos.yml recorrido=matriz` solo cuando yo te avise que terminó (te aviso aquí); mientras, prepara y deja lista la sesión. Una corrida a la vez.
+
+## Coordinador a duet (12:17 CDMX): lab-refax terminó (instalador manual verde sobre C). **Lanza ya (a): recorridos.yml recorrido=matriz sobre C.** Vigílala y avísame al terminar; (b) va después con mi aviso. Visto bueno de CI de C: dado.
