@@ -129,7 +129,7 @@ HTTPS, JSON comprimido con gzip, ruta base `/api/v1/syn/enlace`. Errores con el 
 | Órdenes | `POST /ordenes/{id}/resultado` | `{ estado, detalle }` |
 | Conciliación | `POST /conciliaciones` | `{ dia, modulos: [ { modulo, totales } ] }` → `{ diferencias }` |
 
-**Identidad en el alta (DEC-293, IT-727a).** `identidad` es la de la base local de la sucursal (nula si no tiene organización). Con código `adoptar` el central exige que sea igual a la del enlace; con `nueva`, nula, igual, o parcial (`organizacionId` y `empresaId` nulos, solo `sucursalId`: la fila de su sucursal aún no llegó) con la misma sucursal del enlace. Si no se cumple responde 422 `syn.enlace.identidad_no_coincide` (solo después de validar el código; con un código inválido sigue el 422 uniforme `alta_no_valida`), no consume el código, cuenta el intento para el límite de 5 en 15 minutos y lo anota en la bitácora con las dos identidades. La sucursal vuelve a comparar la respuesta con su base y, si difiere, no guarda el enlace ni la llave. La adopción de identificadores (§8.6) no cambia con esto.
+**Identidad en el alta (DEC-293, IT-727a).** `identidad` es la de la base local de la sucursal (nula si no tiene organización). Con código `adoptar` el central exige que sea igual a la del enlace; con `nueva`, nula, igual, o parcial (`organizacionId` y `empresaId` nulos, solo `sucursalId`: la fila de su sucursal aún no llegó) con la misma sucursal del enlace. Si no se cumple responde 422 `syn.enlace.identidad_no_coincide` (solo después de validar el código; con un código inválido sigue el 422 uniforme `alta_no_valida`), no consume el código, cuenta el intento para el límite de 5 en 15 minutos y lo anota en la bitácora con las dos identidades. La sucursal vuelve a comparar la respuesta con su base y, si difiere, no guarda el enlace ni la llave. La adopción de identificadores se hace antes del alta, con la ficha de adopción (§8.6 paso 1); el alta solo comprueba que coincidan. Una sucursal adoptada cuya línea base no se ha aceptado solo admite códigos `adoptar`: pedir `nueva` responde 409 `core.adopcion.linea_base_pendiente`.
 
 **Sobre del evento.** Es el de `catalogo-api.md` §7 más `epoca` y `operacionId`:
 
@@ -272,10 +272,16 @@ Toda resolución pide nota y queda en bitácora (FR-SYN-009). «Descartar» exis
 
 La historia de E1 **no** se reconstruye con los eventos: los publicados hasta hoy no llevan lo necesario y se purgan a los 90 días. Sube como **línea base**, desde las tablas, que sí la tienen completa.
 
-1. En el portal se crea la organización y se genera un código de enlace con modo `adoptar`. El central toma los identificadores que ya usa la sucursal.
+1. **La identidad nace de la sucursal** (DEC-348, SC-041).
+   a. La sucursal emite su **ficha de adopción** (`ficha-de-adopcion`): organización, empresa y sucursal con sus identificadores y datos, y un resumen SHA-256 que detecta copias dañadas. No lleva secretos y no cambia nada.
+   b. En el central, `invitar-administrador --ficha` crea la organización con ese identificador e invita a su administrador.
+   c. En el portal, «Adoptar sucursal existente» crea la empresa y la sucursal con los identificadores de la ficha. No crea series de folio: llegan con la línea base. Nunca cambia un identificador ni un registro que ya exista.
+   d. Se genera el código de enlace con modo `adoptar`.
+
+   Se adopta **una sola** sucursal por organización, y la organización no debe tener otra empresa ni sucursal; las demás entran después como `nueva` (§8.7). Si el central ya tiene al cliente con otro identificador, se reinstala el central: borra todo sin vuelta atrás y se confirma por escrito el día que se haga; si la organización del cliente aún no existe en él, no hace falta. La ficha no caduca: las diferencias las corrige la línea base. Si los datos difieren, valen los de la sucursal: el portal los muestra en solo lectura, y no admite otra sucursal en esa empresa, hasta que se acepte la línea base (paso 5).
 2. La sucursal cierra la edición de datos de empresa (catálogo, precios, roles). **La venta sigue abierta.**
 3. Abre una lectura consistente y anota el **corte**: la última secuencia confirmada en esa misma lectura. Todo lo de secuencia menor o igual está en la línea base; lo demás va por eventos.
-4. Cada módulo exporta sus tablas en partes. Se sube con reanudación y con límite de velocidad, para no ahogar el internet del negocio.
+4. Cada módulo exporta sus tablas en partes. Se sube con reanudación y con límite de velocidad, para no ahogar el internet del negocio. El límite nace sin tope (DEC-348).
 5. El central carga y compara totales por módulo: documentos, importes, existencias, saldos y pagos. Si algo no cuadra, no se activa y se puede repetir.
 6. El administrador confirma. El central publica la versión 1 con esos datos, la sucursal la activa y la propiedad cambia. Empieza el envío desde corte + 1.
 
@@ -528,6 +534,7 @@ Los cuerpos de INV y TER se completan **sin subir la versión del evento**: nadi
 | Dueño del producto (Ortega) | 2026-12-02 | Aprobada, DEC-140 |
 | Dueño del producto (Ortega) | 2026-12-29 | Enmienda DEC-342 (§10, certificado de un central en red local) |
 | Dueño del producto (Ortega) | 2026-12-30 | Enmienda DEC-346 y DEC-348 (§8.9, firma previa del salto de folios y límite conocido; SC-040) |
+| Dueño del producto (Ortega) | 2026-12-30 | Enmienda DEC-348 (§7.1 y §8.6, adopción de la sucursal que ya opera; SC-041) |
 | Coordinador (delegación DEC-265) | 2026-12-15 | Enmienda DEC-282/DEC-284 (por delegación DEC-265) y DEC-280/DEC-281/DEC-283 (órdenes de PC) |
 
 

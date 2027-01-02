@@ -20,7 +20,7 @@ ACCIÓN
 
 ILV-1064	
 Filtro de combustible elemento cartucho 13 L Ilvanto
-	43	Agregar
+	38	Agregar
 PSC-1057	
 Filtro de aceite roscable 1 1/8-16 desvío Pesacor
 	20	Agregar
@@ -37,7 +37,7 @@ F3
 
 Escanee o escriba un código y pulse Enter para agregar el primer resultado.
 
-Para vender a crédito elige un cliente (F3). Al público en general no se le da crédito.
+Para vender a crédito elija un cliente (F3). Al público en general no se le da crédito.
 
 Vender
 A crédito

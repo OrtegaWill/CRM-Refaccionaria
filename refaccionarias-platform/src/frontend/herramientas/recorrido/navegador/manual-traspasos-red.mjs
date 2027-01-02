@@ -5,8 +5,12 @@
 //
 // El recorrido corre SIN servidor central. Lo que cruza de una sucursal a otra (la solicitud que otra sucursal nos hace, el
 // traspaso que llega, la existencia que publican las demás) solo viaja como evento por el central (SPEC-INV-003; en el servidor
-// lo escriben los aplicadores de eventos, `SolicitudRedAplicar`, `TraspasoEntranteAplicar` y `ExistenciaRedAplicar`): esas
-// tres capturas quedan en `ESPERAN_FICHA` y aquí nunca se simula el central ni se escribe en la base.
+// lo escriben los aplicadores de eventos, `SolicitudRedAplicar`, `TraspasoEntranteAplicar` y `ExistenciaRedAplicar`). Con el
+// visto bueno del coordinador (31-dic), esas tres capturas (`SIMULAN_EL_CENTRAL`) se toman con la segunda sucursal: el
+// navegador recibe, solo para tres lecturas (`GET` de las solicitudes recibidas, de los traspasos por recibir y de la
+// existencia en red), un ejemplo inventado con la otra sucursal, el almacén y los productos de la siembra
+// (`respuestasDelCentral`, `rutaDelCentral`). Nada se escribe en la base ni en el servidor: cualquier otra petición a esas tres
+// rutas se corta y la corrida falla; antes de cada captura se comprueba por la API que el servidor sigue sin ninguna.
 //
 // Pedir o enviar a otra sucursal exige otra sucursal activa de la empresa (`inv.traspaso.sucursal_no_valida`). Con el visto
 // bueno del coordinador (Q-038), `preparar` da de alta una segunda sucursal inventada por la API (`POST /core/sucursales`, en la
@@ -74,14 +78,21 @@ const SIN_OTRA =
   'el recorrido tiene una sola sucursal y sin central: `GET /inv/sucursales-red` responde vacío';
 
 /**
- * Capturas que esperan otra ficha (nombre → por qué): la que dé al recorrido el servidor central. Comprobado en el servidor
- * (IT-1332, paso 4): solo llegan por los eventos que entrega el central, y aunque la otra sucursal exista en la misma base
- * (Q-038), ningún aplicador de eventos corre sin central. No se simula el central ni se escribe en la base.
+ * Capturas que esperan otra ficha (nombre → por qué). Desde el 31-dic ninguna: las tres que solo llegan por el central se
+ * toman con un ejemplo inventado (`SIMULAN_EL_CENTRAL`).
  */
-export const ESPERAN_FICHA = Object.freeze({
-  '03-solicitud-recibida': `una solicitud recibida es la copia que el central entrega desde otra sucursal (\`inv_solicitud_red_recibida\`, la escribe solo \`SolicitudRedAplicar\` al aplicar el evento); dar de alta la otra sucursal en la misma base no la escribe, porque sin central ningún evento se aplica`,
-  '09-recibir-traspaso': `un traspaso por recibir es el que el central entrega desde otra sucursal (\`inv_traspaso_entrante\`, lo escribe solo \`TraspasoEntranteAplicar\` al aplicar el evento); el traspaso que esta sucursal envía a la otra no aparece aquí, porque sin central ningún evento se aplica`,
-  '13-existencia-otras-sucursales': `la existencia de otras sucursales es la que cada una publica por el central (\`inv_existencia_red\`, la escribe solo \`ExistenciaRedAplicar\`); sin ella la pantalla dice «No hay otras sucursales con datos de este producto.» y no muestra ninguna sucursal ni fecha, que es lo que la captura ilustra`,
+export const ESPERAN_FICHA = Object.freeze({});
+
+/**
+ * IT-1332 (paso 4) y visto bueno del coordinador (31-dic): las tres que solo llegan por el central (nombre → por qué esperan
+ * sin la segunda sucursal). Con ella se toman con un ejemplo inventado que recibe solo el navegador; el servidor no tiene
+ * ninguna (`inv_solicitud_red_recibida`, `inv_traspaso_entrante` e `inv_existencia_red` las escriben solo los aplicadores de
+ * eventos del central).
+ */
+export const SIMULAN_EL_CENTRAL = Object.freeze({
+  '03-solicitud-recibida': `el ejemplo de una solicitud recibida lleva la otra sucursal, que solo se da de alta cuando \`traspasos-red\` es el único capítulo de la corrida; sin central, el servidor no tiene ninguna (la escribe solo \`SolicitudRedAplicar\`)`,
+  '09-recibir-traspaso': `el ejemplo de un traspaso por recibir lleva la otra sucursal, que solo se da de alta cuando \`traspasos-red\` es el único capítulo de la corrida; sin central, el servidor no tiene ninguno (lo escribe solo \`TraspasoEntranteAplicar\`)`,
+  '13-existencia-otras-sucursales': `el ejemplo de la existencia en red lleva la otra sucursal, que solo se da de alta cuando \`traspasos-red\` es el único capítulo de la corrida; sin central, nadie la publica (la escribe solo \`ExistenciaRedAplicar\`)`,
 });
 
 const SOLO_ESTE_CAPITULO =
@@ -103,7 +114,9 @@ export const PIDEN_SEGUNDA_SUCURSAL = Object.freeze({
 
 /** Todo lo que queda pendiente en una corrida (nombre → motivo): lo del central y, sin la segunda sucursal, lo que la pide. */
 export function motivosDeEspera({ esperan = ESPERAN_FICHA, segundaSucursal = false } = {}) {
-  return segundaSucursal ? { ...esperan } : { ...PIDEN_SEGUNDA_SUCURSAL, ...esperan };
+  return segundaSucursal
+    ? { ...esperan }
+    : { ...PIDEN_SEGUNDA_SUCURSAL, ...SIMULAN_EL_CENTRAL, ...esperan };
 }
 
 /** Las capturas que se toman en esta corrida, en el orden de la ficha. */
@@ -178,6 +191,163 @@ export const ESTADOS_CON_SEGUNDA_SUCURSAL = Object.freeze({
   '12-seguimiento-cerrar': 'traspaso enviado sin recibir, con diferencia',
 });
 
+/**
+ * Con la segunda sucursal, lo que se comprueba por la API antes de cada captura con el ejemplo del central (captura → clave de
+ * `datos.estados`): que el servidor siga sin ninguna, y que el navegador solo haya pedido lecturas.
+ */
+export const ESTADOS_DEL_CENTRAL = Object.freeze({
+  '03-solicitud-recibida': 'solicitud recibida de ejemplo; el servidor no tiene ninguna',
+  '09-recibir-traspaso': 'traspaso por recibir de ejemplo; el servidor no tiene ninguno',
+  '13-existencia-otras-sucursales': 'existencia en red de ejemplo; nada escrito en el servidor',
+});
+
+/** Lo que el servidor tiene de verdad, por la API, antes de cada captura con el ejemplo del central. */
+export const LECTURAS_DEL_CENTRAL = Object.freeze({
+  '03-solicitud-recibida': '/inv/solicitudes-red?direccion=recibidas&pagina=1&tamano=1',
+  '09-recibir-traspaso': '/inv/traspasos-entrantes?pagina=1&tamano=1',
+});
+
+/** Los ids del ejemplo del central (inventados, con forma de UUID v7). */
+export const IDS_DEL_CENTRAL = Object.freeze({
+  solicitud: '019b6a10-0000-7000-8000-000000000301',
+  entrante: '019b6a10-0000-7000-8000-000000000901',
+  lineas: Object.freeze([
+    '019b6a10-0000-7000-8000-000000000911',
+    '019b6a10-0000-7000-8000-000000000912',
+  ]),
+});
+
+/** Los textos del ejemplo del central (inventados; la prueba los revisa con la regla 1). */
+export const TEXTOS_DEL_CENTRAL = Object.freeze({
+  folioSolicitud: 'S2S-000004',
+  folioTraspaso: 'S2T-000007',
+  motivoSolicitud: 'Reponer piezas para un pedido de flotilla',
+  motivoTraspaso: 'Envío de la solicitud de esta semana',
+  disponible: 6,
+  antiguedadMin: 25,
+});
+
+const haceMinutos = (ahora, min) => new Date(ahora - min * 60_000).toISOString();
+
+/**
+ * Lo que el navegador recibe en lugar del central (con la segunda sucursal): una solicitud que la otra sucursal nos hizo
+ * (sin almacén: el que manda el central es el de la otra sucursal y la pantalla mostraría su id; hallazgo de producto, ficha
+ * después del demo), un traspaso que nos envió (por recibir, al almacén principal) y la existencia que publicó del primer
+ * producto. Todo con la otra sucursal, el almacén y los productos de la siembra.
+ */
+export function respuestasDelCentral(s, ahora = Date.now()) {
+  const otra = s.segundaSucursal;
+  const red = s.red;
+  if (!otra?.id || !red?.lineas || !red.almacen?.id || !s.sucursalId)
+    throw new Error('Manual traspasos-red: el ejemplo del central pide la otra sucursal y la red');
+  const T = TEXTOS_DEL_CENTRAL;
+  const nombre = (l) => red.nombres?.[l.codigo] ?? l.codigo;
+  const solicitud = {
+    id: IDS_DEL_CENTRAL.solicitud,
+    folio: T.folioSolicitud,
+    direccion: 'recibidas',
+    sucursalOrigenId: s.sucursalId,
+    sucursalDestinoId: otra.id,
+    almacenDestinoId: null,
+    estado: 'solicitada',
+    motivo: T.motivoSolicitud,
+    rechazoMotivo: null,
+    cancelacionMotivo: null,
+    solicitadaEn: haceMinutos(ahora, 90),
+    resueltaEn: null,
+    lineas: red.lineas.solicitud.map((l) => ({
+      conceptoId: l.conceptoId,
+      codigo: l.codigo,
+      nombre: nombre(l),
+      cantidad: l.cantidad,
+    })),
+    version: 1,
+  };
+  const entrante = {
+    id: IDS_DEL_CENTRAL.entrante,
+    folio: T.folioTraspaso,
+    sucursalOrigenId: otra.id,
+    solicitudId: null,
+    almacenDestinoId: red.almacen.id,
+    estado: 'enviado',
+    motivo: T.motivoTraspaso,
+    enviadoEn: haceMinutos(ahora, 240),
+    recibidoEn: haceMinutos(ahora, 230),
+    lineas: red.lineas.autorizado.map((l, i) => ({
+      id: IDS_DEL_CENTRAL.lineas[i],
+      conceptoId: l.conceptoId,
+      codigo: l.codigo,
+      nombre: nombre(l),
+      cantidadEnviada: l.cantidad,
+      cantidadRecibida: 0,
+      cantidadDanada: 0,
+      enTransito: l.cantidad,
+    })),
+    version: 1,
+  };
+  const [primera] = red.lineas.autorizado;
+  const existencia = {
+    conceptoId: primera.conceptoId,
+    codigo: primera.codigo,
+    nombre: nombre(primera),
+    disponibleEnRed: true,
+    sucursales: [
+      {
+        sucursalId: otra.id,
+        nombre: otra.nombre,
+        hayExistencia: true,
+        disponible: T.disponible,
+        fechaCorte: haceMinutos(ahora, T.antiguedadMin),
+        antiguedadMin: T.antiguedadMin,
+        estadoDato: 'vigente',
+      },
+    ],
+  };
+  return { solicitud, entrante, existencia };
+}
+
+const pagina = (datos) => ({ datos, pagina: 1, tamano: 50, total: datos.length });
+
+/**
+ * El manejador de `page.route('**\/api/v1/inv/**')`: responde las tres lecturas del central con el ejemplo y deja pasar lo
+ * demás. Cualquier otra petición a esas tres rutas (recibir, cancelar, rechazar) se corta y se anota en `registro.cortadas`.
+ * `registro.servidas` cuenta lo que se respondió. Las solicitudes ENVIADAS siguen yendo al servidor.
+ */
+export function rutaDelCentral(respuestas, registro) {
+  registro.servidas ??= [];
+  registro.cortadas ??= [];
+  const json = (r, cuerpo, que) => {
+    registro.servidas.push(que);
+    return r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(cuerpo),
+    });
+  };
+  return async (r) => {
+    const req = r.request();
+    const u = new URL(req.url());
+    const ruta = u.pathname.replace(/^.*\/api\/v1/, '');
+    const del = /^\/inv\/(solicitudes-red|traspasos-entrantes|existencia-red)(\/|$)/.exec(ruta);
+    const recibidas =
+      ruta === '/inv/solicitudes-red' && u.searchParams.get('direccion') === 'recibidas';
+    if (!del || (del[1] === 'solicitudes-red' && !recibidas && req.method() === 'GET'))
+      return r.continue();
+    if (req.method() !== 'GET') {
+      registro.cortadas.push(`${req.method()} ${ruta}`);
+      return r.abort();
+    }
+    if (recibidas) return json(r, pagina([respuestas.solicitud]), 'solicitudes recibidas');
+    if (ruta === '/inv/traspasos-entrantes')
+      return json(r, pagina([respuestas.entrante]), 'traspasos por recibir');
+    if (ruta === `/inv/traspasos-entrantes/${respuestas.entrante.id}`)
+      return json(r, respuestas.entrante, 'traspaso por recibir');
+    if (ruta === '/inv/existencia-red') return json(r, respuestas.existencia, 'existencia en red');
+    registro.cortadas.push(`GET ${ruta}`);
+    return r.abort();
+  };
+}
+
 /** Los traspasos que el guion siembra por la API (con la segunda sucursal): uno autorizado y uno enviado. */
 export const SIEMBRA_DE_TRASPASOS = 'traspasos sembrados por la API';
 const PIDEN_TRASPASOS = Object.freeze([
@@ -193,6 +363,9 @@ export function estadosDelGuion({ capturas = capturasHabilitadas() } = {}) {
   return [
     ...ESTADOS_DEL_GUION,
     ...(PIDEN_TRASPASOS.some((x) => n.has(x)) ? [SIEMBRA_DE_TRASPASOS] : []),
+    ...Object.entries(ESTADOS_DEL_CENTRAL)
+      .filter(([c]) => n.has(c))
+      .map(([, e]) => e),
     ...Object.entries(ESTADOS_CON_SEGUNDA_SUCURSAL)
       .filter(([c]) => n.has(c))
       .map(([, e]) => e),
@@ -447,6 +620,87 @@ export async function recorrerTraspasosRed({
       await tomar(a, x.captura);
       await paneles[x.captura]?.(lista);
     });
+  }
+
+  // ——— Con la segunda sucursal: lo que solo llega por el central, con el ejemplo inventado (solo en el navegador) ———
+  if (hay(...Object.keys(SIMULAN_EL_CENTRAL))) {
+    const respuestas = respuestasDelCentral(s);
+    const registro = {};
+    const manejador = rutaDelCentral(respuestas, registro);
+    datos.delCentral = registro;
+    await a.route('**/api/v1/inv/**', manejador);
+    /** Antes de fotografiar: el servidor sigue sin ninguna y el navegador no intentó escribir. */
+    const sinEscribir = () =>
+      registro.cortadas.length
+        ? [
+            `el navegador intentó escribir en el central de ejemplo: ${registro.cortadas.join(', ')}`,
+          ]
+        : [];
+    const delCentral = async (captura) =>
+      anotar(ESTADOS_DEL_CENTRAL[captura], [
+        ...(await red()),
+        ...sinEscribir(),
+        ...(LECTURAS_DEL_CENTRAL[captura]
+          ? problemasDeListaVacia(captura, await leer(LECTURAS_DEL_CENTRAL[captura]))
+          : []),
+      ]);
+    try {
+      await paso('manual traspasos-red: solicitud recibida (ejemplo del central)', async () => {
+        if (!hay('03-solicitud-recibida')) return;
+        await irA(a, 'Existencias', 'Solicitudes a sucursales');
+        await a.waitForURL((u) => rutaCoincide(SOLICITUDES, u.href));
+        const lista = a.locator('app-solicitudes-red');
+        await elegirEn(lista, a, 'Tipo', 'Recibidas (nos las pidieron)');
+        await a
+          .getByRole('button', { name: `Ver solicitud ${respuestas.solicitud.folio}` })
+          .click();
+        const d = a.locator('app-solicitud-red-detalle');
+        await d.locator('[data-crear-traspaso]').waitFor();
+        await delCentral('03-solicitud-recibida');
+        await tomar(a, '03-solicitud-recibida');
+        await cancelar(a, d, 'Cerrar');
+      });
+
+      await paso('manual traspasos-red: recibir un traspaso (ejemplo del central)', async () => {
+        if (!hay('09-recibir-traspaso')) return;
+        await irA(a, 'Existencias', 'Traspasos por recibir');
+        await a.waitForURL((u) => rutaCoincide(RECEPCION, u.href));
+        await a
+          .getByRole('button', { name: `Recibir traspaso ${respuestas.entrante.folio}` })
+          .click();
+        const d = a.locator('app-recepcion-red-detalle');
+        await d.locator('[data-datos]').waitFor();
+        // Llegó todo menos una pieza del primero, que llegó dañada. No se registra.
+        for (const [i, l] of respuestas.entrante.lineas.entries()) {
+          const danada = i === 0 ? 1 : 0;
+          await d
+            .getByLabel(`En buen estado de ${l.codigo}`, { exact: true })
+            .fill(String(l.cantidadEnviada - danada));
+          if (danada)
+            await d.getByLabel(`Dañado de ${l.codigo}`, { exact: true }).fill(String(danada));
+        }
+        await delCentral('09-recibir-traspaso');
+        await tomar(a, '09-recibir-traspaso');
+        await cancelar(a, d, 'Cerrar');
+      });
+
+      await paso(
+        'manual traspasos-red: existencia en otras sucursales (ejemplo del central)',
+        async () => {
+          if (!hay('13-existencia-otras-sucursales')) return;
+          await irA(a, 'Existencias', 'Existencia en otras sucursales');
+          await a.waitForURL((u) => rutaCoincide(EXISTENCIA, u.href));
+          const pagina = a.locator('app-existencia-red');
+          await elegirProducto(pagina, a, respuestas.existencia.codigo);
+          await pagina.locator('[data-consultar]').click();
+          await pagina.locator('[data-sucursal]').first().waitFor();
+          await delCentral('13-existencia-otras-sucursales');
+          await tomar(a, '13-existencia-otras-sucursales');
+        },
+      );
+    } finally {
+      await a.unroute('**/api/v1/inv/**', manejador);
+    }
   }
 
   if (!hay(...PIDEN_TRASPASOS)) return;

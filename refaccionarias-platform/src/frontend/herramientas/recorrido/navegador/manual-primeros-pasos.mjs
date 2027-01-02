@@ -16,12 +16,24 @@
 // aviso del producto, a media sesión. Ese 403 se espera solo alrededor de ese paso (`observado.esperadoConsola`), como el del
 // cambio de contraseña obligatorio. La terminal del recorrido no cambia.
 //
-// Apagadas con su motivo (`ESPERAN_FICHA`): `08-modulo-no-disponible` (la terminal de desarrollo abre todos los módulos: hace falta
-// una PC con un tipo que no admita uno, como el recorrido `equipo`), `05-licencia` (el entorno no tiene llaves raíz de licencia:
-// ninguna licencia se instala) y `06-versiones-en-espera` (una versión en espera llega del central, que el recorrido no tiene).
-// Sus pasos quedan escritos para encenderlas cuando el entorno lo permita. No importa `playwright-core` ni `lib.mjs` al cargarse,
+// Apagada con su motivo (`ESPERAN_FICHA`): `08-modulo-no-disponible` (la terminal de desarrollo abre todos los módulos: hace falta
+// una PC con un tipo que no admita uno; se toma en la corrida con la bandera de PCs, abajo).
+//
+// IT-1450 (sí del coordinador, excepción acotada a IT-1407): `05-licencia` y `06-versiones-en-espera` se toman con datos
+// ilustrativos, como traspasos 03, 09 y 13. El entorno no tiene llaves raíz de licencia y ninguna versión llega del central, así
+// que el navegador del supervisor recibe, SOLO en `GET /core/licencia` y `GET /syn/versiones/en-espera`, una respuesta inventada
+// con marcadores obvios (`EJEMPLO_DE_LICENCIA`, `EJEMPLO_DE_VERSIONES`; `rutaDelEjemplo`). Cualquier otra petición a esas rutas
+// (comprobar, instalar, confirmar o rechazar) se corta y hace fallar la corrida. Nada se escribe en el servidor: `preparar`
+// comprueba antes por la API que el servidor real sigue sin licencia y sin versiones en espera. El `.txt` de las dos lleva al
+// pie `PIE_DE_DATOS_ILUSTRATIVOS` (el texto visible no puede decir «ejemplo»: es palabra prohibida del manual).
+//
+// IT-1407: con `--capitulo primeros-pasos` (solo ese) la copia lleva `pcConParDeClaves` y `preparar` deja en `siembra.pc` una PC
+// de tipo almacén, que no admite Venta. Con la bandera la aplicación pide activar la computadora antes de iniciar sesión, así que
+// esa corrida toma SOLO `08-modulo-no-disponible` (`CON_PC`): el navegador se activa como esa PC, entra el supervisor y abre Venta
+// a mano. Las demás capturas del capítulo se toman en la corrida sin la bandera y no cambian. No importa `playwright-core` ni `lib.mjs` al cargarse,
 // para probarlo en Node (`manual-primeros-pasos.prueba.mjs`).
 import { capturaManual, rutaCoincide } from './captura-manual.mjs';
+import { activarComoPc } from './manual-administracion.mjs';
 
 const PP = 'primeros-pasos';
 const CFG = 'configuracion';
@@ -81,18 +93,142 @@ export const DAGA_CON_VISTO_BUENO = Object.freeze([]);
  */
 export const ESPERAN_FICHA = Object.freeze({
   '08-modulo-no-disponible':
-    'la terminal de desarrollo del recorrido abre todos los módulos: hace falta una PC activada con un tipo que no admita uno (como en el recorrido equipo)',
-  '05-licencia':
-    'el entorno del recorrido no tiene llaves raíz de licencia: ninguna licencia se instala y la pantalla dice «Sin licencia»',
-  '06-versiones-en-espera':
-    'una versión de precios en espera llega del central, que el entorno del recorrido no tiene: la lista sale vacía',
+    'la terminal de desarrollo del recorrido abre todos los módulos: se toma en la corrida con pcConParDeClaves (--capitulo primeros-pasos), en una PC de almacén (IT-1407)',
 });
+
+// ——— IT-1450: datos ilustrativos de Licencia y Versiones en espera (solo en el navegador) ———
+
+/** Las capturas que se toman con datos ilustrativos. */
+export const CON_DATOS_ILUSTRATIVOS = Object.freeze(['05-licencia', '06-versiones-en-espera']);
+
+/** El pie que se agrega al `.txt` de esas capturas (sin palabras prohibidas del manual). */
+export const PIE_DE_DATOS_ILUSTRATIVOS =
+  'Nota del manual: los datos de esta pantalla son inventados para ilustrarla; no son de una licencia ni de una versión de precios reales.';
+
+/** Marcadores obvios: ninguno parece una clave, un RFC ni un identificador real. */
+export const MARCADORES = Object.freeze({
+  organizacion: 'ORG-XXXX-0000',
+  alcance: 'XXXX-0000',
+  contacto: 'Proveedor de la licencia (dato ilustrativo)',
+});
+
+const diaMas = (ahora, dias) => new Date(ahora + dias * 86_400_000).toISOString().slice(0, 10);
+
+/** `GET /core/licencia`: una licencia activa con tres derechos, todo inventado. */
+export function EJEMPLO_DE_LICENCIA(ahora = Date.now()) {
+  const derecho = (tipo, codigo, valor, usado, hasta, estado) => ({
+    tipo,
+    codigo,
+    alcance: { nivel: 'empresa', id: MARCADORES.alcance },
+    valor,
+    usado,
+    modalidad: 'renta',
+    desde: diaMas(ahora, -30),
+    hasta,
+    graciaDias: 7,
+    estado,
+  });
+  const hora = new Date(ahora).toISOString();
+  return {
+    estado: 'activa',
+    numero: 1,
+    organizacion: MARCADORES.organizacion,
+    derechos: [
+      derecho('modulo', 'pos', null, null, diaMas(ahora, 335), 'vigente'),
+      derecho('modulo', 'inv', null, null, diaMas(ahora, 335), 'vigente'),
+      derecho('limite', 'pcs', 5, 1, diaMas(ahora, 335), 'vigente'),
+    ],
+    avisos: [],
+    reloj: {
+      lectura: 'normal',
+      fechaEfectiva: diaMas(ahora, 0),
+      ultimaHoraConfiable: hora,
+      mayorHoraVista: hora,
+      diasOperados: 0,
+      dudoso: false,
+    },
+    contacto: MARCADORES.contacto,
+  };
+}
+
+/** `GET /syn/versiones/en-espera`: una versión de la política de precios que espera confirmación, inventada. */
+export function EJEMPLO_DE_VERSIONES(ahora = Date.now()) {
+  return {
+    umbralPct: 10,
+    elementos: [
+      {
+        ambito: 'empresa',
+        numero: 1,
+        proporcionPct: 12.5,
+        preciosQueCambian: 25,
+        preciosComparados: 200,
+        enEsperaDesde: new Date(ahora - 2 * 3_600_000).toISOString(),
+      },
+    ],
+  };
+}
+
+/** Los patrones de `page.route` que atiende `rutaDelEjemplo`. */
+export const RUTAS_DEL_EJEMPLO = Object.freeze([
+  '**/api/v1/core/licencia**',
+  '**/api/v1/syn/versiones/**',
+]);
+
+/**
+ * El manejador de `page.route` para `RUTAS_DEL_EJEMPLO`: responde las dos lecturas con los datos ilustrativos y corta todo lo
+ * demás de esas rutas (lo anota en `registro.cortadas`). `registro.servidas` cuenta lo que se respondió.
+ */
+export function rutaDelEjemplo(respuestas, registro) {
+  registro.servidas ??= [];
+  registro.cortadas ??= [];
+  return async (r) => {
+    const req = r.request();
+    const ruta = new URL(req.url()).pathname.replace(/^.*\/api\/v1/, '');
+    const que =
+      req.method() === 'GET' && ruta === '/core/licencia'
+        ? ['licencia', respuestas.licencia]
+        : req.method() === 'GET' && ruta === '/syn/versiones/en-espera'
+          ? ['versiones en espera', respuestas.versiones]
+          : null;
+    if (!que) {
+      registro.cortadas.push(`${req.method()} ${ruta}`);
+      return r.abort();
+    }
+    registro.servidas.push(que[0]);
+    return r.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(que[1]),
+    });
+  };
+}
+
+/** Agrega el pie al `.txt` que `capturaManual` dejó junto a la imagen, y al texto de la captura en el registro. */
+async function conPie(hecha) {
+  const { appendFile } = await import('node:fs/promises');
+  const txt = String(hecha.archivo ?? '').replace(/\.png$/, '.txt');
+  if (!txt.endsWith('.txt')) throw new Error(`Captura ${hecha.nombre} sin archivo para el pie`);
+  await appendFile(txt, PIE_DE_DATOS_ILUSTRATIVOS + '\n');
+  hecha.texto = `${String(hecha.texto ?? '').replace(/\n?$/, '\n')}${PIE_DE_DATOS_ILUSTRATIVOS}\n`;
+}
 
 /** Las capturas que se toman en esta corrida, en orden. */
 export function capturasHabilitadas({ daga = DAGA_CON_VISTO_BUENO, esperan = ESPERAN_FICHA } = {}) {
   return CAPTURAS.filter(
     (x) => (!x.daga || daga.includes(x.nombre)) && !Object.hasOwn(esperan, x.nombre),
   );
+}
+
+/** IT-1407: lo único que se toma con la bandera de PCs (`siembra.pc`). */
+export const CON_PC = Object.freeze(['08-modulo-no-disponible']);
+
+/**
+ * Las capturas de la corrida: con la bandera de PCs, solo las de `CON_PC`; sin ella, las habilitadas (08 sigue en
+ * `ESPERAN_FICHA` con su motivo).
+ */
+export function capturasDeLaCorrida({ pcConParDeClaves = false, daga, esperan } = {}) {
+  if (pcConParDeClaves) return CAPTURAS.filter((x) => CON_PC.includes(x.nombre));
+  return capturasHabilitadas({ daga, esperan });
 }
 
 /** Las que quedan pendientes (preparadas y apagadas), con su motivo. */
@@ -164,7 +300,7 @@ export async function recorrerPrimerosPasos({
   siembra: s,
   datos,
   lib,
-  capturas = capturasHabilitadas(),
+  capturas = capturasDeLaCorrida({ pcConParDeClaves: Boolean(s.pc) }),
 }) {
   const { entrar, irA, paso, observado } = lib;
   const habilitadas = new Map(capturas.map((x) => [x.nombre, x]));
@@ -175,12 +311,41 @@ export async function recorrerPrimerosPasos({
     const x = CAPTURAS.find((y) => y.nombre === nombre);
     if (!x) throw new Error(`Captura desconocida en el guion: ${nombre}`);
     if (!habilitadas.has(nombre)) return false;
-    await capturaManual(p, { perfil: 'escritorio', ruta: x.ruta, nombre, carpeta: x.carpeta });
+    const hecha = await capturaManual(p, {
+      perfil: 'escritorio',
+      ruta: x.ruta,
+      nombre,
+      carpeta: x.carpeta,
+    });
+    if (CON_DATOS_ILUSTRATIVOS.includes(nombre)) await conPie(hecha);
     datos.capturadas.push(nombre);
     return true;
   };
   const E = s.encargado;
   const conEncargado = { acceso: E.acceso, contrasena: E.nueva };
+
+  // IT-1407: con la bandera de PCs, solo el módulo que la PC no abre, en una PC de almacén activada en el navegador.
+  if (s.pc) {
+    if (!hay('08-modulo-no-disponible')) return;
+    let entrada;
+    await paso('manual primeros pasos: el navegador se activa como una PC de almacén', async () => {
+      entrada = await activarComoPc(navegador, s.pc, { base: lib.base, registrar: lib.registrar });
+      datos.pcActivada = s.pc.nombre;
+    });
+    await paso('manual primeros pasos: módulo que la PC no abre', async () => {
+      const m = await entrar(entrada, 'supervisor-almacen', s.supervisor);
+      // La dirección escrita a mano, sin recargar (recargar perdería la sesión), como en el recorrido `equipo`.
+      await m.p.evaluate(() => {
+        history.pushState({}, '', '/venta');
+        dispatchEvent(new PopStateEvent('popstate'));
+      });
+      await m.p.waitForURL((u) => rutaCoincide('/modulo-no-admitido', u.href));
+      await m.p.locator('app-modulo-no-admitido ui-estado-vacio').waitFor();
+      await tomar(m.p, '08-modulo-no-disponible');
+      await m.ctx.close();
+    });
+    return;
+  }
 
   // ——— Primeros pasos: la primera entrada de `encargado1`, en una computadora sin sesión ———
   const primera = await abrirSinSesion(navegador, 'encargado', lib);
@@ -304,19 +469,39 @@ export async function recorrerPrimerosPasos({
       await tomar(sp, '04-modulos');
     });
 
-    await paso('manual configuración: licencia', async () => {
-      if (!hay('05-licencia')) return;
-      await ir('Licencia', '/administracion/licencia');
-      await sp.locator('app-licencia [data-derechos]').waitFor();
-      await tomar(sp, '05-licencia');
-    });
+    // IT-1450: las dos con datos ilustrativos, solo en este navegador; lo demás de esas rutas se corta.
+    const ilustradas = CON_DATOS_ILUSTRATIVOS.filter((n) => hay(n));
+    const registro = {};
+    const manejador = rutaDelEjemplo(
+      { licencia: EJEMPLO_DE_LICENCIA(), versiones: EJEMPLO_DE_VERSIONES() },
+      registro,
+    );
+    if (ilustradas.length) {
+      datos.delEjemplo = registro;
+      for (const patron of RUTAS_DEL_EJEMPLO) await sp.route(patron, manejador);
+    }
+    try {
+      await paso('manual configuración: licencia', async () => {
+        if (!hay('05-licencia')) return;
+        await ir('Licencia', '/administracion/licencia');
+        await sp.locator('app-licencia [data-derechos]').waitFor();
+        await tomar(sp, '05-licencia');
+      });
 
-    await paso('manual configuración: versiones en espera', async () => {
-      if (!hay('06-versiones-en-espera')) return;
-      await ir('Versiones en espera', '/administracion/versiones-en-espera');
-      await sp.locator('app-versiones-en-espera [data-version]').first().waitFor();
-      await tomar(sp, '06-versiones-en-espera');
-    });
+      await paso('manual configuración: versiones en espera', async () => {
+        if (!hay('06-versiones-en-espera')) return;
+        await ir('Versiones en espera', '/administracion/versiones-en-espera');
+        await sp.locator('app-versiones-en-espera [data-version]').first().waitFor();
+        await tomar(sp, '06-versiones-en-espera');
+      });
+    } finally {
+      if (ilustradas.length)
+        for (const patron of RUTAS_DEL_EJEMPLO) await sp.unroute(patron, manejador);
+    }
+    if (registro.cortadas?.length)
+      throw new Error(
+        `Manual primeros pasos: el navegador intentó escribir con los datos ilustrativos: ${registro.cortadas.join(', ')}`,
+      );
   }
 
   // ——— Al final, en sesiones aparte: lo que deja la sesión sin poder seguir ———
@@ -341,19 +526,11 @@ export async function recorrerPrimerosPasos({
     }
   });
 
-  await paso('manual primeros pasos: módulo que la PC no abre', async () => {
-    if (!hay('08-modulo-no-disponible')) return;
-    const m = await entrar(navegador, 'encargado-almacen', conEncargado);
-    // La dirección escrita a mano, sin recargar (recargar perdería la sesión), como en el recorrido `equipo`.
-    await m.p.evaluate(() => {
-      history.pushState({}, '', '/venta');
-      dispatchEvent(new PopStateEvent('popstate'));
-    });
-    await m.p.waitForURL((u) => rutaCoincide('/modulo-no-admitido', u.href));
-    await m.p.locator('app-modulo-no-admitido ui-estado-vacio').waitFor();
-    await tomar(m.p, '08-modulo-no-disponible');
-    await m.ctx.close();
-  });
+  // La terminal de desarrollo abre todos los módulos: 08 solo se toma con la PC de almacén (arriba).
+  if (hay('08-modulo-no-disponible'))
+    throw new Error(
+      'Manual primeros pasos: la captura 08 pide la PC de almacén sembrada (siembra.pc)',
+    );
 }
 
 export async function recorrer({ navegador, siembra, datos }) {

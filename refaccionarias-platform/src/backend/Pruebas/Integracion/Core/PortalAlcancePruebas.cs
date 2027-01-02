@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Anfitrion.Central;
 using Plataforma.Core.Aplicacion.Portal;
+using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio.Portal;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Sincronizacion.Central;
@@ -207,6 +208,16 @@ public sealed class PortalAlcancePruebas(MySqlDesechable mysql) : PruebaDeIntegr
                 await NoExisteAsync("GET", $"/sucursales?empresaId={EmpresaB}");
             },
             ["POST /sucursales"] = () => NoExisteAsync("POST", "/sucursales", new { empresaId = EmpresaB, codigo = "SX", nombre = "Sucursal Ajena" }),
+
+            // Adoptar (IT-727c, PS-54): la ficha de otra organización es 404 y no escribe nada en ninguna.
+            ["POST /sucursales/adoptar"] = async () =>
+            {
+                var ajena = new FichaDeAdopcion(
+                    new(OrganizacionB, "Organización ficticia"), new(Guid.CreateVersion7(), "Empresa Ficticia Ajena", "AJENA1", "USD", "UTC", true), new(Guid.CreateVersion7(), "AJ", "Sucursal Ajena", null));
+                await NoExisteAsync("POST", "/sucursales/adoptar", new { ficha = JsonElement.Parse(ajena.Escribir()) });
+                Assert.Equal(0L, await c.EscalarAsync("SELECT COUNT(*) FROM core_adopcion"));
+                Assert.Equal(0L, await c.EscalarAsync($"SELECT COUNT(*) FROM core_empresa WHERE id = UUID_TO_BIN('{ajena.Empresa.Id}')"));
+            },
             ["PUT /sucursales/{id:guid}"] = () => NoExisteAsync("PUT", $"/sucursales/{SucursalB}", new { nombre = "Cambio", version = 1 }),
             ["POST /sucursales/{id:guid}/codigo-enlace"] = () => NoExisteAsync("POST", $"/sucursales/{SucursalB}/codigo-enlace", new { modo = "nueva" }),
             ["POST /sucursales/{id:guid}/suspender-enlace"] = () => NoExisteAsync("POST", $"/sucursales/{SucursalB}/suspender-enlace"),

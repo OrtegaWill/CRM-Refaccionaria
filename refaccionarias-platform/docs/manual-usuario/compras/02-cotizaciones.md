@@ -26,11 +26,15 @@ Lo hace quien tenga estos permisos:
 4. En **Productos cotizados**, elija la **Línea de la requisición** o el **Producto**, escriba la **Cantidad** y el **Costo unitario sin IVA**, y pulse **Agregar producto**.
 5. Pulse **Registrar cotización**. Aparece «Cotización registrada».
 
+   ![Lista de cotizaciones de proveedor](imagenes/05-cotizaciones.png)
+
 ### Comparar
 
 1. Abra **Comparar cotizaciones** (`/compras/comparacion`).
 2. En **Comparar**, elija **Por requisición** o **Por producto** y seleccione cuál.
 3. Pulse **Comparar**.
+
+   ![Comparación de dos cotizaciones con el menor costo y el menor plazo marcados](imagenes/06-comparacion.png)
 
 La tabla marca **Menor costo** y **Menor plazo**. Las cotizaciones vencidas aparecen aparte, en **Vencidas (sin marca)**. La comparación no crea órdenes: para pedir, vaya a **Órdenes de compra** y elija **Desde una cotización**.
 

@@ -59,7 +59,7 @@ public sealed class HistorialReducido : IAsyncLifetime
             """);
         var errores = new StringWriter();
         using var limite = new CancellationTokenSource(TimeSpan.FromMinutes(8));
-        // m6: la primera corrida sobre A se corta a media jornada; la segunda la reanuda desde ese día y la tercera (día completo) no hace nada.
+        // m6: la primera corrida sobre A se corta a media jornada; la segunda la reanuda desde ese día y la tercera (días completos) no rehace ningún día, pero registra otra PC del generador y marca otro aviso como leído.
         var interrumpida = new Generador(new Opciones(BaseA, 7, Dias, Fin, volumen, SalidaA, false, null), MySql.Cadena, TextWriter.Null, errores) { InterrupcionDePrueba = Interrupcion };
         try
         {
@@ -193,10 +193,21 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
     {
         var a = Conteos(h.SalidaA);
         var b = Conteos(h.SalidaB);
-        foreach (var clave in new[] { "ven_documento", "ven_documento_linea", "pos_pago", "pos_turno", "pos_corte", "cat_concepto", "ter_tercero" })
-        {
-            Assert.Equal(a[clave], b[clave]);
-        }
+        // AC-DEMO-11 (IT-1423): conteos.json completo, las mismas claves y los mismos valores. B corre de una vez; A corre tres veces (cortada a media jornada,
+        // reanudada y repetida sobre la base ya completa). Solo se excluyen las claves que dependen del número de corridas; más de 5 no se admiten.
+        string[] excluidas =
+        [
+            // Cada corrida registra su propia PC del generador, porque la llave de la anterior ya no existe (PreparacionDeSesion): A tiene dos más que B.
+            "syn_dispositivo",
+            // Cada corrida que llega al final lee otro aviso del vendedor (OperacionesDePantallas.AvisosAsync): A llega dos veces y B una (hallazgo, IT-1423).
+            "core_aviso_lectura",
+        ];
+        Assert.Equal(a.Keys.Order(StringComparer.Ordinal), b.Keys.Order(StringComparer.Ordinal));
+        var distintas = a.Keys.Except(excluidas).Where(k => a[k] != b[k]).Order(StringComparer.Ordinal).Select(k => $"{k}: A={a[k]} B={b[k]}").ToList();
+        Assert.True(distintas.Count == 0, "conteos.json distinto: " + string.Join("; ", distintas));
+        // Las excluidas quedan acotadas a lo que explica su motivo.
+        Assert.Equal(2, a["syn_dispositivo"] - b["syn_dispositivo"]);
+        Assert.Equal(1, a["core_aviso_lectura"] - b["core_aviso_lectura"]);
 
         Assert.Equal(await ConteosDelHistorial.TotalesPorDiaAsync(h.MySql.CadenaDe(h.BaseA), default), await ConteosDelHistorial.TotalesPorDiaAsync(h.MySql.CadenaDe(h.BaseB), default));
         Assert.Equal(h.VentasAntesDeReanudar, a["ven_documento"]);
@@ -223,6 +234,40 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
         }
 
         Assert.All(escenarios.EnumerateArray(), x => Assert.True(x.GetProperty("cumple").GetBoolean(), x.ToString()));
+    }
+
+    [Fact(Timeout = 600_000)]
+    public async Task SPEC_DEMO_001_5_Escenarios_del_historial_por_separado()
+    {
+        // Varios métodos de pago: efectivo y tarjeta en la misma venta, y lo pagado (sin el cambio) es el total.
+        Assert.True(
+            await h.MySql.EscalarAsync(h.BaseA,
+                "SELECT COUNT(*) FROM ven_documento d JOIN (SELECT pagado_id, SUM(importe - cambio) AS neto FROM pos_pago WHERE pagado_tipo = 'ven.documento' AND compensa_a_id IS NULL " +
+                "GROUP BY pagado_id HAVING SUM(forma_pago_id = 'efectivo') > 0 AND SUM(forma_pago_id = 'tarjeta') > 0) p ON p.pagado_id = d.id WHERE d.estado = 'confirmado' AND p.neto = d.total") > 0,
+            "sin venta con efectivo y tarjeta cuyo neto iguale el total");
+
+        // Operación sin permiso: lo que respondió el servidor. La bitácora no se comprueba: el rechazo por permiso no deja fila (hallazgo, IT-1422).
+        var escenarios = JsonElement.Parse(await File.ReadAllTextAsync(Path.Combine(h.SalidaA, "rechazos-esperados.json")));
+        var sinPermiso = Assert.Single(escenarios.EnumerateArray(), x => x.GetProperty("escenario").GetString() == "Operación sin permiso");
+        Assert.Equal(403, sinPermiso.GetProperty("estadoObtenido").GetInt32());
+        Assert.Equal("core.permiso.denegado", sinPermiso.GetProperty("codigoObtenido").GetString());
+
+        // Devolución parcial y total: cada devolución contra las líneas de su venta.
+        Assert.True(
+            await h.MySql.EscalarAsync(h.BaseA,
+                "SELECT COUNT(*) FROM ven_devolucion v WHERE EXISTS (SELECT 1 FROM ven_documento_linea l LEFT JOIN ven_devolucion_linea x ON x.devolucion_id = v.id AND x.linea_id = l.id " +
+                "WHERE l.documento_id = v.documento_id AND l.cantidad <> COALESCE(x.cantidad, 0))") > 0,
+            "sin devolución parcial");
+        Assert.True(
+            await h.MySql.EscalarAsync(h.BaseA,
+                "SELECT COUNT(*) FROM ven_devolucion v WHERE NOT EXISTS (SELECT 1 FROM ven_documento_linea l LEFT JOIN ven_devolucion_linea x ON x.devolucion_id = v.id AND x.linea_id = l.id " +
+                "WHERE l.documento_id = v.documento_id AND l.cantidad <> COALESCE(x.cantidad, 0))") > 0,
+            "sin devolución total");
+
+        // Operación cancelada: aparte de las devoluciones, con la venta en estado cancelado.
+        Assert.True(
+            await h.MySql.EscalarAsync(h.BaseA, "SELECT COUNT(*) FROM ven_cancelacion c JOIN ven_documento d ON d.id = c.documento_id WHERE d.estado = 'cancelado'") > 0,
+            "sin venta cancelada");
     }
 
     [Fact(Timeout = 600_000)]
@@ -265,6 +310,47 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
             Assert.Equal(0, proceso.ExitCode);
             Assert.Equal(huella, manifiesto.GetProperty("huellaMigraciones").GetString());
         }
+    }
+
+    // M2 de SPEC-DEMO-001 §10 (IT-1425): marcas propias de una llave privada. El PEM, de cualquier tipo, lleva «PRIVATE KEY»; el PKCS#8 en Base64 de un par
+    // P-256, como el de las PC del generador, empieza siempre igual.
+    private const string MarcaDePem = "PRIVATE KEY";
+    private const string InicioDePkcs8DeP256 = "MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg";
+
+    [Fact(Timeout = 600_000)]
+    public async Task CP_DEMO_206_M2_Ninguna_llave_privada_en_el_registro_el_manifiesto_ni_el_volcado()
+    {
+        // Control: las dos marcas reconocen una llave como las de las PC del generador; sin esto, el «no aparece» de abajo no diría nada.
+        using (var clave = PcEnMemoria.NuevaClave())
+        {
+            Assert.True(clave.ExportPkcs8PrivateKeyPem().Contains(MarcaDePem, StringComparison.Ordinal), "la marca de PEM no reconoce la llave");
+            Assert.True(Convert.ToBase64String(clave.ExportPkcs8PrivateKey()).StartsWith(InicioDePkcs8DeP256, StringComparison.Ordinal), "el inicio de PKCS#8 no reconoce la llave");
+        }
+
+        Assert.Equal(0, h.CodigoVolcar);
+        // Cada corrida reescribe generacion.log: el de A es el de la repetición sobre la base ya completa y el de B, el de una corrida entera. Se miran los dos.
+        foreach (var (donde, salida) in new[] { ("generacion.log de A", h.SalidaA), ("generacion.log de B", h.SalidaB) })
+        {
+            var registro = await File.ReadAllTextAsync(Path.Combine(salida, "generacion.log"));
+            Assert.Contains("\"paso\":\"pc.generador\"", registro, StringComparison.Ordinal); // la corrida activó una PC: hubo llave
+            SinLlavePrivada(donde, registro);
+        }
+
+        SinLlavePrivada("manifiesto", await File.ReadAllTextAsync(Path.Combine(h.SalidaA, Volcador.ArchivoDeManifiesto)));
+
+        await using var archivo = File.OpenRead(Path.Combine(h.SalidaA, Volcador.ArchivoDeVolcado));
+        await using var gz = new System.IO.Compression.GZipStream(archivo, System.IO.Compression.CompressionMode.Decompress);
+        using var lector = new StreamReader(gz);
+        var volcado = await lector.ReadToEndAsync();
+        Assert.Contains("INSERT INTO `syn_dispositivo` ", volcado, StringComparison.Ordinal); // el volcado trae las PC
+        SinLlavePrivada("volcado", volcado);
+    }
+
+    /// <summary>Con <c>Assert.False</c> y no con <c>DoesNotContain</c>: la falla no debe repetir la llave en la salida de la CI.</summary>
+    private static void SinLlavePrivada(string donde, string texto)
+    {
+        Assert.False(texto.Contains(MarcaDePem, StringComparison.Ordinal), donde + ": lleva el PEM de una llave privada");
+        Assert.False(texto.Contains(InicioDePkcs8DeP256, StringComparison.Ordinal), donde + ": lleva una llave privada PKCS#8 en Base64");
     }
 
     /// <summary>La carpeta <c>refaccionarias-platform</c> (la que tiene <c>database/migrations</c> e <c>instalador</c>).</summary>

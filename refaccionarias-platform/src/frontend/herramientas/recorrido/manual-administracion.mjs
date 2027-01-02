@@ -14,9 +14,13 @@
 // pide el guion por la API justo antes de fotografiarla y la rechaza después (ver `navegador/manual-administracion.mjs`); la
 // exportación de Reportes es del supervisor y solo él la ve.
 // Antes de entregar al guion comprueba cada estado por la API (AC-1313-3): si alguno no se alcanzó, falla.
+// IT-1406: con `--capitulo administracion` (solo ese) la copia lleva `pcConParDeClaves` (`banderas-recorrido.mjs`) y aquí se
+// registran dos PCs más, también nuevas: la del navegador (tipo administración, con su código de activación para el guion) y una
+// pendiente (para el código de alta de «07-pc-codigo-de-alta»). Con cualquier otra lista no se registra ninguna.
 //
 // Guarda: `manual.mjs` exige el entorno desechable que levanta `recorrido.mjs` antes de `sembrarManual` (`entornoDesechable`);
 // este capítulo la repite antes de tocar la API, por si se llama solo.
+import { banderasDelRecorrido } from './banderas-recorrido.mjs';
 import { comprueba, igual, todo } from './comun.mjs';
 import {
   PREFIJO_TERMINAL_DEL_RECORRIDO,
@@ -29,6 +33,7 @@ import {
   CAPTURAS,
   DAGA_CON_VISTO_BUENO,
   capturasHabilitadas,
+  esperanCon,
 } from './navegador/manual-administracion.mjs';
 
 /** Textos que siembra o escribe este capítulo (todos inventados; la prueba los revisa con la regla 1). */
@@ -72,7 +77,16 @@ export const TEXTOS = Object.freeze({
     agruparSinDatos: Object.freeze({ clave: 'vendedor', etiqueta: 'Vendedor' }),
     agruparDeFabrica: 'Día',
   }),
+  // IT-1406 (solo con la bandera de PCs): la PC que es el navegador y otra pendiente de activar.
+  pcs: Object.freeze({
+    propia: Object.freeze({ nombre: 'Oficina de administración', tipo: 'administracion' }),
+    pendiente: Object.freeze({ nombre: 'Mostrador 2', tipo: 'mostrador' }),
+  }),
 });
+
+/** Si la copia de esta corrida lleva `pcConParDeClaves` (la misma decisión que `recorrido.mjs` al compilarla). */
+export const conBanderaDePcs = (argv = process.argv.slice(2)) =>
+  banderasDelRecorrido(['manual'], argv).pcConParDeClaves;
 
 /** Qué producto del plan (`planDeSiembra().productos`, por índice) lleva la solicitud de descuento (no se vende: responde 428). */
 export const PRODUCTO_DE_LA_SOLICITUD = 2;
@@ -229,7 +243,29 @@ export async function leerEstados(c, t, ids, { ahora = new Date() } = {}) {
 
 // ——— Siembra del capítulo ———
 
-export async function preparar(c, s, { estado, plan = planDeSiembra(), ahora } = {}) {
+/**
+ * IT-1406: registra la PC del navegador y la pendiente, y genera el código de activación de la primera (vale 15 minutos: este
+ * capítulo corre primero y su guion lo usa al entrar). Devuelve lo que el guion necesita en `siembra.pc`.
+ */
+export async function registrarPcs(c, t) {
+  const P = TEXTOS.pcs;
+  const registrar = ({ nombre, tipo }) =>
+    c.exigir([201], 'POST', '/syn/dispositivos', { token: t, cuerpo: { nombre, tipo } });
+  const propia = await registrar(P.propia);
+  await registrar(P.pendiente);
+  const { codigo } = await c.exigir([201], 'POST', `/syn/dispositivos/${propia.id}/codigo`, {
+    token: t,
+  });
+  if (!/^\d{8}$/.test(String(codigo ?? '')))
+    throw new Error('Manual administración: el código de activación de la PC no tiene 8 dígitos');
+  return { nombre: P.propia.nombre, pendiente: P.pendiente.nombre, codigo };
+}
+
+export async function preparar(
+  c,
+  s,
+  { estado, plan = planDeSiembra(), ahora, pcConParDeClaves = conBanderaDePcs() } = {},
+) {
   exigirEntornoDesechable(estado);
   const t = s.admin;
   const supervisor = s.usuarios?.supervisor1;
@@ -285,8 +321,13 @@ export async function preparar(c, s, { estado, plan = planDeSiembra(), ahora } =
   if (problemas.length)
     throw new Error('Manual administración: estados no alcanzados: ' + problemas.join(' | '));
 
+  // IT-1406: con la bandera de PCs, las dos PCs (después de comprobar lo demás: si algo falló, no se registra ninguna).
+  const pc = pcConParDeClaves ? await registrarPcs(c, t) : null;
+
   const S = TEXTOS.solicitud;
   return {
+    // Con la bandera de PCs: la PC con la que el guion activa el navegador (y la pendiente de la captura 07).
+    ...(pc ? { pc, pcConParDeClaves: true } : {}),
     // El guion abre sus sesiones por la API con la identidad de la terminal del recorrido (como `manual-caja`): sin ella el
     // servidor responde 403 de terminal no autorizada (corrida 52740142939).
     tokenTerminal: estado.tokenTerminal,
@@ -399,7 +440,10 @@ export function textosEsperados(extra) {
 
 export async function comprobar({ v, extra }) {
   const capturas = v.datos?.capturas ?? [];
-  const esperadas = capturasHabilitadas();
+  // IT-1406: con la bandera de PCs (lo dice `preparar`), también 06 y 07.
+  const esperadas = capturasHabilitadas({
+    esperan: esperanCon({ pcConParDeClaves: extra.pcConParDeClaves === true }),
+  });
   // AC-1313-1 en la corrida: exactamente las capturas habilitadas, con su carpeta y su ruta. Los nombres se repiten entre
   // carpetas (01-…): la clave lleva la carpeta.
   const clave = (x) => `${x.carpeta}/${x.nombre} ${x.ruta}`;
@@ -452,6 +496,12 @@ export async function comprobar({ v, extra }) {
     todo(verificarEstados(extra.estados ?? {})),
     todo([]),
   );
+  if (extra.pcConParDeClaves === true)
+    igual(
+      'Manual administración: el navegador se activó como la PC sembrada',
+      todo(v.datos?.pcActivada ?? null),
+      todo(extra.pc?.nombre ?? null),
+    );
   const delGuion = Object.entries(v.datos?.estados ?? {}).filter(([, p]) => p.length);
   comprueba(
     'Manual administración: estados del guion alcanzados',

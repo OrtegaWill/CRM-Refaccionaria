@@ -1,6 +1,7 @@
 Refaccionaria Centro
 En línea
 Sin respaldo
+Central no configurado
 Comandos
 Ctrl K
 supervisor1
@@ -19,6 +20,7 @@ Reportes
 Admi­nis­tra­ción
 Administración
 Usuarios
+PCs
 Autorizaciones
 Bitácora
 Roles

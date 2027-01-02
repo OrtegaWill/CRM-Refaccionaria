@@ -100,7 +100,7 @@ El saludo, la sucursal (y la caja, si tiene turno), los indicadores, **Lo que pi
 
 | Botón u opción | Qué hace | Cuándo se usa | Permiso | Si falla |
 |---|---|---|---|---|
-| **Vendido hoy** o **Tus ventas de hoy** | Abre los documentos de venta. | Para ver las ventas del día. | **Consultar los reportes de ventas de la sucursal** <!-- permiso: rep.ventas.consultar --> o **Consultar los reportes de ventas propias (solo las del usuario)** <!-- permiso: rep.ventas.consultar_propias --> | El indicador no aparece. |
+| **Vendido hoy** o **Sus ventas de hoy** | Abre los documentos de venta. | Para ver las ventas del día. | **Consultar los reportes de ventas de la sucursal** <!-- permiso: rep.ventas.consultar --> o **Consultar los reportes de ventas propias (solo las del usuario)** <!-- permiso: rep.ventas.consultar_propias --> | El indicador no aparece. |
 | **Por cobrar** | Abre lo que deben los clientes. | Para dar seguimiento. | **Consultar los reportes de caja y cartera de la sucursal** <!-- permiso: rep.caja.consultar --> | El indicador no aparece. |
 | **Productos por agotarse** | Abre el reporte. | Para resurtir. | **Consultar los reportes de inventario** <!-- permiso: rep.inventario.consultar --> | El indicador no aparece. |
 | **Ir a Caja** | Abre su turno. | Si su turno es de otro día. | Permisos de caja | — |

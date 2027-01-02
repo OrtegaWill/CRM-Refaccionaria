@@ -67,6 +67,19 @@ public static class RespuestasApi
             return null;
         }
 
+        // Un charset que .NET no reconoce es una petición mal formada (IT-1420, como IT-1261). Se usa tal como llega, igual que al leer el cuerpo.
+        if (http.Request.GetTypedHeaders().ContentType is { Charset: { HasValue: true } charset })
+        {
+            try
+            {
+                _ = System.Text.Encoding.GetEncoding(charset.Value);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException)
+            {
+                return null;
+            }
+        }
+
         try
         {
             return await http.Request.ReadFromJsonAsync<T>(OpcionesJson, cancelacion);
@@ -173,6 +186,7 @@ public static class RespuestasApi
         || codigo.EndsWith(".ya_confirmado", StringComparison.Ordinal)
         || codigo.EndsWith(".origen_con_datos_distintos", StringComparison.Ordinal)
         || codigo.EndsWith(".aun_no_llega", StringComparison.Ordinal)
+        || codigo.EndsWith(".linea_base_pendiente", StringComparison.Ordinal)
         // SPEC-SYN-005 §5: la emergencia activa y la sucursal en línea son 409.
         || codigo.EndsWith(".emergencia.activa", StringComparison.Ordinal)
         || codigo.EndsWith(".sucursal_en_linea", StringComparison.Ordinal);

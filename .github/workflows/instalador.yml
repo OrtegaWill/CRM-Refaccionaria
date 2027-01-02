@@ -265,6 +265,14 @@ jobs:
           paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-*-linux-x64.tar.gz)"
           if [ "$MODO" = existente ]; then adicional=(--mysql-anfitrion 127.0.0.1 --mysql-puerto 3307); else adicional=(--mysql-puerto 3393); fi
           sudo --preserve-env=PLATAFORMA_MYSQL_ADMIN_CONTRASENA,PRUEBA_MYSQL_ADMIN_USUARIO,PRUEBA_MYSQL_HOST_USUARIO timeout 1200 "$INSTALADOR/pruebas/probar-confiar-central-linux.sh" --paquete "$paquete" --mysql "$MODO" --puerto 8448 "${adicional[@]}"
+      # IT-1268 (CA-31 a CA-35): una sola vez por corrida (en un solo cuadro de la matriz). Monta en Docker una sucursal real con ufw, un emisor ACME de
+      # prueba (Pebble, fijado por su suma) y dos PC. Let's Encrypt, un VPS y el DNS reales se comprueban a mano, con acta.
+      - name: Sucursal en servidor público, con un emisor de prueba (IT-1268)
+        if: matrix.mysql == 'instalar' && matrix.so == 'ubuntu-24.04'
+        run: |
+          paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-*-linux-x64.tar.gz)"
+          bash docs/herramientas/descargar-imagen.sh ghcr.io/letsencrypt/pebble@sha256:0c81f05db371f436c97fb894bd6d2ab8fc9c8e2ce40f8bef8a8e15941bcd75ef
+          timeout 1800 "$INSTALADOR/pruebas/probar-sucursal-publica-linux.sh" --paquete "$paquete"
       - name: Limpieza
         if: always()
         run: docker rm -f mysql-existente 2> /dev/null || true

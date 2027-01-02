@@ -10,13 +10,11 @@
 - **Lo que sí se puede probar hoy entre dos máquinas:** instalar el central con su portal, crear la empresa y la sucursal
   en el portal, generar el **código de enlace**, enlazar la sucursal con `comando enlazar-central`, y ver el **latido**
   (estado «Al día» / «Sin conexión» en el portal), suspender y revocar el enlace.
-- **Lo que hoy NO funcionará de punta a punta sin un paso no construido:** que las **ventas y movimientos** de la sucursal
-  lleguen y se apliquen en el central, y que las **versiones** publicadas en el portal se activen en la sucursal. Motivo:
-  la sucursal instalada por separado tiene **otros identificadores** de organización, empresa y sucursal que los que crea
-  el portal, y no existe forma construida de igualarlos (hueco H-1). Además, en Linux la llave del enlace se intenta
-  escribir en una carpeta de root (hueco H-2).
-- El camino completo (enlace, eventos, aplicación, versiones, recuperación) **solo está probado en proceso**, con el
-  central y la sucursal en el mismo proceso de pruebas, sin TLS real y con los identificadores puestos por SQL (sección 7).
+- **Para que lleguen las ventas y movimientos y se activen las versiones,** el central debe usar los identificadores de la
+  sucursal: una sucursal que ya opera se **adopta** con su ficha (IT-727c, sección 4 bis). Si se crean la empresa y la
+  sucursal a mano en el portal, el enlace se rechaza (`syn.enlace.identidad_no_coincide`).
+- El camino completo (adopción, enlace, línea base, eventos, aplicación, versiones, recuperación) **solo está probado en
+  proceso**, con el central y la sucursal en el mismo proceso de pruebas y sin TLS real (sección 7).
 
 ## 1. Qué se intercambian central y sucursal
 
@@ -84,6 +82,31 @@ de certificado en el cliente (`BE/Modulos/Sincronizacion/LEEME.md:12`: «`Client
 5. En «Sucursales», «Código de enlace» con modo `adoptar` (sucursal que ya opera) o `nueva`. Se muestra una vez y vence
    a los 15 minutos (`bibliotecas/portal/pantallas/sucursales.ts:75-84`). **No lo genere hasta tener la sucursal lista** (paso 5.4).
 
+## 4 bis. Adoptar una sucursal que ya opera (IT-727c)
+
+Sustituye a los pasos 4 y 5 de la sección 4: **no** cree a mano la empresa ni la sucursal. La sucursal debe estar instalada,
+con su `primera-configuracion`, y sin enlace.
+
+1. Sucursal: `sudo /opt/plataforma/comando.sh ficha-de-adopcion > ficha.json` (Windows, como administrador:
+   `C:\Plataforma\comando.ps1 ficha-de-adopcion | Out-File -Encoding ascii ficha.json`). Solo lee. Se niega (código 1, sin
+   ficha) si la base no sabe cuál es su sucursal, no hay organización, la sucursal no está activa, ya hay un enlace o algún
+   dato no se puede adoptar (un código de sucursal de más de 7 caracteres, por ejemplo). El archivo lleva datos fiscales de
+   la empresa: bórrelo después.
+2. Central, **solo si la organización de ese cliente ya existe allí con otro identificador:** reinstalar borrando todo
+   (`desinstalar.sh --borrar-todo --confirmo-borrar-todo`; con un MySQL existente, borrar además la base en ese MySQL) e
+   instalar **sin** `--admin-correo` ni `--organizacion`. Repetir la instalación sin borrar conserva la base y no sirve.
+   **Reinstalar el central borra todo sin vuelta atrás: se confirma por escrito ese día.** No hace falta si la organización
+   del cliente aún no existe.
+3. Central: `sudo /opt/plataforma-central/comando.sh invitar-administrador --correo <correo> --ficha - < ficha.json`.
+4. Portal: aceptar la invitación (paso 1 de la sección 4), «Adoptar sucursal existente», pegar la ficha, revisar y confirmar.
+5. Portal: código de enlace en modo `adoptar`. Sucursal: `enlazar-central` (sección 5, paso 4) y después
+   `comando.sh subir-linea-base` hasta que diga **aceptada** (`instalador/LEEME.md`, «Línea base»).
+6. Aceptada la línea base se abre la edición en el portal; el administrador publica la versión 1 y la propiedad de los
+   datos pasa al central.
+
+**Desde la adopción hasta aceptar la línea base no se captura nada en el portal para esa empresa, tampoco catálogo ni
+precios:** si choca, la línea base no se acepta y se repite.
+
 ## 5. Sucursal (en la otra máquina)
 
 1. Instalar con el paquete de sucursal `plataforma-<v>-linux-x64.tar.gz` / `plataforma-<v>-win-x64.zip`, modo 1 o 2, con la
@@ -145,11 +168,13 @@ reactivar lo devuelve. Detener el servicio de la sucursal 20 min → el portal p
 | Envío, recepción, aplicación, línea base, conciliación, versiones, recuperación | Sí, en proceso | `…/Central/EnvioDeEventosPruebas.cs`, `RecepcionDeEventosPruebas.cs`, `Aplicacion*Pruebas.cs`, `LineaBase*Pruebas.cs`, `VersionesPruebas.cs`, `RecuperacionEnLaSucursalPruebas.cs` | El central recibe la sucursal **con los mismos identificadores** insertados por SQL (`EscenarioCentral.cs:221`) |
 | Portal: estado, código de enlace, PCs, versiones | Sí (rutas en proceso y pantallas con pruebas unitarias) | `Pruebas/Integracion/Core/Portal*Pruebas.cs`, `bibliotecas/portal/**/*.spec.ts` | |
 | Central y sucursal en dos máquinas, TLS real, DNS, cortafuegos | **No** | — | Nunca se ha hecho; esta guía sería la primera vez |
-| Enlace sobre una sucursal instalada con `primera-configuracion` | **No** | — | Ver H-1 |
+| Adopción y enlace de una sucursal instalada con `primera-configuracion`, con línea base, una venta nueva y una versión | Sí, en proceso | `…/Central/AdopcionDeExtremoAExtremoPruebas.cs` | Sin TLS real y sin la pantalla del portal |
 
 ## 8. Huecos y decisiones pendientes
 
-1. **H-1 · Crítica · Identidades distintas.** La sucursal crea su propia organización, empresa y sucursal con
+1. **H-1 · Resuelto en el producto (IT-727c) · Identidades distintas.** Una sucursal que ya opera se adopta con su ficha
+   (sección 4 bis). Sigue abierto `--unirse` para una sucursal nueva. Lo que sigue describe el hueco como se encontró.
+   La sucursal crea su propia organización, empresa y sucursal con
    `primera-configuracion`; el portal crea otras con identificadores nuevos (`RutasDeEmpresasDelPortal.cs:12`, sin campo de id).
    El enlace se acepta igual (`EnlaceDeLaSucursal.cs:113-127` no compara), pero el envío lee la bandeja con el
    `sucursal_id` **del central** (`EnvioAlCentral.cs:397-408`): los eventos locales no se envían, el portal verá «Al día»
@@ -158,7 +183,7 @@ reactivar lo devuelve. Detener el servicio de la sucursal 20 min → el portal p
    (`--unirse`); ninguno de los dos está construido (`docs/pendientes-por-construir.md:51`; SPEC-INS-002:51).
    **Decisión de Ortega:** construir primero `adoptar` en el portal o `--unirse` en el instalador, o autorizar para esta
    prueba igualar los identificadores a mano en la base del central (como hace el arnés). Sin eso, solo se prueba enlace y latido.
-2. **H-2 · Alta · Llave del enlace en Linux.** Sin `Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace`, la llave va a
+2. **H-2 · Alta · Llave del enlace en Linux** (resuelto en el instalador: ver `INS/LEEME.md`, «Enlazar la sucursal»). Sin `Plataforma__Sincronizacion__ArchivoDeClaveDelEnlace`, la llave va a
    `<carpeta>/servidor/datos/enlace-central.key` (`BE/…/Sincronizacion.Infraestructura/Enlace.cs:150-152`). `comando.sh`
    corre como el usuario del servicio (`INS/linux/instalar.sh:695`) y `servidor/` es de root (`instalar.sh:735`): lo esperable
    es que `enlazar-central` falle al escribirla (no verificado en máquina). Además, cada actualización mueve `servidor/` a
@@ -182,3 +207,10 @@ reactivar lo devuelve. Detener el servicio de la sucursal 20 min → el portal p
    con IP pública por NAT el instalador se niega con ACME. Confirmar con `ip addr` antes de instalar.
 10. **H-10 · Baja · Monitoreo.** Sin avisos por correo; la alerta del certificado queda en `registro/alertas.log`
     (`INS/central/LEEME.md:102-107`). El umbral de 20 min para «Sin conexión» es técnico revisable.
+
+## 9. Sucursal en un servidor público (VPS) con un central en red local o público (IT-1268, C2 y C3)
+
+La sucursal instalada con `--red publico` (guía `instalacion-sucursal-linux.md`, sección 8 bis) enlaza igual que las demás: **la sucursal siempre inicia la conexión**.
+- **C2, central en red local:** el VPS debe alcanzar el central por la ruta (VPN del cliente) o por un reenvío con filtro por IP de origen (matriz B1/B2 de la guía del central); `confiar-central.sh` en el VPS con la **huella** que dio el central por otro medio. Lo de la VPN y el router es del cliente.
+- **C3, central público:** el central se instaló con `--red publico`: el enlace usa su certificado público, sin `confiar-central`.
+- **Pendiente:** la prueba automática de C2 y C3 (`probar-red-local-extremo.sh`) no se hizo en IT-1268; hoy esas combinaciones se comprueban a mano, con acta. Una VPN y un router reales siempre se comprueban a mano.

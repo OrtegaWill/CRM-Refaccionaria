@@ -30,8 +30,14 @@ esac
 f=""
 case "$1" in
   pr) case "$2" in
-        view) f="$d/pr-$3.txt" ;;
-        checks) f="$d/checks-$3.txt" ;;
+        view) f="$d/pr-$3.txt"
+              case "$*" in *statusCheckRollup*) f="$d/rollup-$3.txt"
+                # JSON crudo: se aplica el filtro --jq que pide el guion con el jq real (así se prueba la traducción de estados).
+                if [ -f "$d/rollup-$3.json" ]; then
+                  expr=""; prev=""; for a in "$@"; do [ "$prev" = "--jq" ] && expr=$a; prev=$a; done
+                  jq -r "$expr" "$d/rollup-$3.json"; exit $?
+                fi ;; esac ;;
+        checks) [ -e "$d/gh-viejo" ] && { echo "unknown flag: --json" >&2; exit 1; }; f="$d/checks-$3.txt" ;;
         list) f="$d/prs-integra.txt"; case "$*" in *--search*) f="$d/it852.txt" ;; esac ;;
       esac ;;
   api) url=""; for a in "$@"; do case "$a" in repos/*) url=$a ;; esac; done
@@ -216,6 +222,33 @@ caso() {
   if [ $bien = 1 ]; then ok "$1"; else ko "$1 (codigo $codigo)"; echo "$salida"; fi
 }
 
+# IT-1444: con un gh sin `pr checks --json` (anterior a 2.50) la puerta 4 se arma desde statusCheckRollup, con el mismo resultado. Se prueba con JSON
+# crudo y el jq real (si no hay jq, SALTA).
+rj() {  # nombre-del-check tipo estado-o-conclusión [status]
+  case "$2" in
+    CheckRun) printf '{"__typename":"CheckRun","name":"%s","status":"%s","conclusion":"%s"}' "$1" "${4:-COMPLETED}" "$3" ;;
+    StatusContext) printf '{"__typename":"StatusContext","context":"%s","state":"%s"}' "$1" "$3" ;;
+  esac
+}
+viejo() {  # escenario check...   (cada check ya en JSON)
+  local e="$work/$1"; shift; cp -R "$verde" "$e"; touch "$e/gh-viejo"
+  { printf '{"statusCheckRollup":['; local c=0; for x in "$@"; do [ $c = 0 ] || printf ','; printf '%s' "$x"; c=1; done; printf ']}'; } > "$e/rollup-12.json"
+}
+if command -v jq > /dev/null 2>&1; then
+  viejo viejo "$(rj 'Linux (ubuntu)' CheckRun SUCCESS)" "$(rj Windows CheckRun SUCCESS)" "$(rj Lento CheckRun SKIPPED)" "$(rj Neutro CheckRun NEUTRAL)" "$(rj 'ci/externo' StatusContext SUCCESS)"
+  viejo viejorojo "$(rj 'Linux (ubuntu)' CheckRun SUCCESS)" "$(rj Windows CheckRun FAILURE)"
+  viejo viejopend "$(rj 'Linux (ubuntu)' CheckRun SUCCESS)" "$(rj Windows CheckRun SUCCESS)" "$(rj Frontend CheckRun '' IN_PROGRESS)"
+  viejo viejoctx "$(rj 'Linux (ubuntu)' CheckRun SUCCESS)" "$(rj Windows CheckRun SUCCESS)" "$(rj 'ci/externo' StatusContext FAILURE)"
+  viejo viejoctxp "$(rj 'Linux (ubuntu)' CheckRun SUCCESS)" "$(rj Windows CheckRun SUCCESS)" "$(rj 'ci/externo' StatusContext PENDING)"
+  caso "IT-1444 gh viejo: checks en verde (SUCCESS, SKIPPED, NEUTRAL, estado externo) pasa la puerta 4" viejo 4 PASA
+  caso "IT-1444 gh viejo: un check FAILURE falla la puerta 4" viejorojo 4 FALLA Windows
+  caso "IT-1444 gh viejo: un check sin terminar falla la puerta 4" viejopend 4 FALLA Frontend
+  caso "IT-1444 gh viejo: un estado externo en FAILURE falla la puerta 4" viejoctx 4 FALLA "ci/externo"
+  caso "IT-1444 gh viejo: un estado externo PENDING falla la puerta 4" viejoctxp 4 FALLA "ci/externo"
+else echo "SALTA jq no está instalado: no se prueba la puerta 4 con gh viejo"; fi
+viejosin="$work/viejosin"; cp -R "$verde" "$viejosin"; touch "$viejosin/gh-viejo"
+caso "IT-1444 gh viejo sin poder leer nada: NO VERIFICABLE" viejosin 4 "NO VERIFICABLE" "no se pudieron leer los checks"
+
 pmain m-ok;                                                   caso "p1 855 en main pasa" m-ok 1 PASA
 pmain m-squash; echo diverged > "$work/m-squash/comp-$H.txt"; caso "p1 squash: la rama es lo fusionado" m-squash 1 PASA
 pmain m-adel; echo "$H2" > "$work/m-adel/rama.txt"; echo ahead > "$work/m-adel/comp-$H2.txt"
@@ -334,7 +367,7 @@ r() {
 r backend "$P/src/backend/** $P/database/** .github/workflows/backend.yml docs/herramientas/grupos-ci.py"
 r frontend "$P/src/frontend/** .github/workflows/frontend.yml"
 r instalador "$P/instalador/** $P/database/migrations/** $P/src/backend/** $P/src/frontend/** .github/workflows/instalador.yml"
-r instalador-central "$P/instalador/central/** $P/instalador/comun/** $P/instalador/linux/lib/** $P/instalador/pruebas/probar-*central*.sh $P/src/backend/** $P/src/frontend/** $P/database/migrations/** .github/workflows/instalador-central.yml"
+r instalador-central "$P/instalador/central/** $P/instalador/comun/** $P/instalador/linux/lib/** $P/instalador/pruebas/probar-*central*.sh $P/instalador/pruebas/probar-red-local-extremo.sh $P/instalador/pruebas/humo-central.sh $P/instalador/linux/confiar-central.sh $P/src/backend/** $P/src/frontend/** $P/database/migrations/** .github/workflows/instalador-central.yml"
 
 # AC-1256-13: que la 5 pase con corridas de un commit anterior no relaja la 6 ni la 7.
 anterior s67 docs/estado.md; echo "$S completed success push 900" > "$work/s67/secretos.yml.txt"

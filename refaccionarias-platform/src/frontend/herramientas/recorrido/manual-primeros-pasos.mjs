@@ -31,10 +31,14 @@ import {
   exigirEntornoDesechable as exigirEnManual,
 } from './manual.mjs';
 import { PARECE_CORREO, planDeSiembra, textosDelPlan } from './sembrar-manual.mjs';
+import { banderasDelRecorrido } from './banderas-recorrido.mjs';
 import {
   CAPTURAS,
+  CON_DATOS_ILUSTRATIVOS,
   DAGA_CON_VISTO_BUENO,
-  capturasHabilitadas,
+  MARCADORES,
+  PIE_DE_DATOS_ILUSTRATIVOS,
+  capturasDeLaCorrida,
 } from './navegador/manual-primeros-pasos.mjs';
 
 /** Textos que siembra o escribe este capítulo (todos inventados; la prueba los revisa con la regla 1). */
@@ -52,7 +56,31 @@ export const TEXTOS = Object.freeze({
   ]),
   // Lo que se escribe en la ventana de comandos para filtrar la lista.
   filtroDeComandos: 'ca',
+  // IT-1407 (solo con la bandera de PCs): la PC que es el navegador; su tipo no admite Venta.
+  pc: Object.freeze({ nombre: 'Almacén de la sucursal', tipo: 'almacen' }),
 });
+
+/** Si la copia de esta corrida lleva `pcConParDeClaves` (la misma decisión que `recorrido.mjs` al compilarla). */
+export const conBanderaDePcs = (argv = process.argv.slice(2)) =>
+  banderasDelRecorrido(['manual'], argv).pcConParDeClaves;
+
+/**
+ * IT-1407: registra la PC de almacén del navegador y genera su código de activación (vale 15 minutos: el guion lo usa en
+ * seguida). Devuelve lo que el guion necesita en `siembra.pc`.
+ */
+export async function registrarPc(c, t) {
+  const P = TEXTOS.pc;
+  const pc = await c.exigir([201], 'POST', '/syn/dispositivos', {
+    token: t,
+    cuerpo: { nombre: P.nombre, tipo: P.tipo },
+  });
+  const { codigo } = await c.exigir([201], 'POST', `/syn/dispositivos/${pc.id}/codigo`, {
+    token: t,
+  });
+  if (!/^\d{8}$/.test(String(codigo ?? '')))
+    throw new Error('Manual primeros pasos: el código de activación de la PC no tiene 8 dígitos');
+  return { nombre: P.nombre, codigo };
+}
 
 /** Lo que la tarea programada de CRM escribe en la bandeja por cada tarea (`Recordatorios.cs` y `RevisarTareas.cs`). */
 export const AVISOS_DE_TAREA = Object.freeze({
@@ -181,7 +209,38 @@ export function verificarEstados(l) {
   al('módulos', l.modulos?.total, 1);
   if (l.modulos?.prohibidas?.length)
     p.push(`módulos con palabras prohibidas: ${todo(l.modulos.prohibidas)}`);
+  // IT-1450: 05 y 06 se fotografían con datos ilustrativos solo si el servidor real no tiene licencia ni versiones en espera.
+  if (l.servidorReal?.licencia !== 'sin_licencia')
+    p.push(`el servidor real no está sin licencia: ${todo(l.servidorReal?.licencia ?? null)}`);
+  if (l.servidorReal?.versionesEnEspera !== 0)
+    p.push(
+      `el servidor real tiene versiones en espera: ${todo(l.servidorReal?.versionesEnEspera ?? null)}`,
+    );
   return p;
+}
+
+/**
+ * IT-1450: lo que el servidor REAL tiene en Licencia y Versiones en espera, leído por la API antes de fotografiar con los
+ * datos ilustrativos. Primero con el administrador; si no tiene permiso, con el supervisor, que es quien ve las pantallas.
+ */
+export async function leerServidorReal(c, t, supervisor) {
+  let token = t;
+  const leer = async (ruta) => {
+    let r = await c.llamar('GET', ruta, { token });
+    if (r.estado === 403 && token === t && typeof c.iniciarSesion === 'function') {
+      token = (await c.iniciarSesion(supervisor.acceso, supervisor.contrasena)).token;
+      r = await c.llamar('GET', ruta, { token });
+    }
+    if (r.estado !== 200)
+      throw new Error(`GET ${ruta}: ${r.estado} ${String(r.texto ?? '').slice(0, 200)}`);
+    return r.cuerpo;
+  };
+  const licencia = await leer('/core/licencia');
+  const versiones = await leer('/syn/versiones/en-espera');
+  return {
+    licencia: licencia?.estado ?? null,
+    versionesEnEspera: Array.isArray(versiones?.elementos) ? versiones.elementos.length : null,
+  };
 }
 
 const datosDe = (r) => r?.datos ?? (Array.isArray(r) ? r : []);
@@ -250,7 +309,13 @@ const claveAlAzar = () => randomBytes(6).toString('base64url').slice(0, 8);
 export async function preparar(
   c,
   s,
-  { estado, plan = planDeSiembra(), sql = sqlDelEntorno, contrasenaNueva = claveAlAzar() } = {},
+  {
+    estado,
+    plan = planDeSiembra(),
+    sql = sqlDelEntorno,
+    contrasenaNueva = claveAlAzar(),
+    pcConParDeClaves = conBanderaDePcs(),
+  } = {},
 ) {
   exigirEntornoDesechable(estado);
   const t = s.admin;
@@ -306,12 +371,19 @@ export async function preparar(
   for (const q of SQL_PARAMETROS_SIN_MARCA) sql(q);
 
   // AC-1312-3: cada estado, por la API (y la base), antes de fotografiar.
-  const estados = await leerEstados(c, t, { encargado: encargadoId, hoy }, { sql });
+  const estados = {
+    ...(await leerEstados(c, t, { encargado: encargadoId, hoy }, { sql })),
+    servidorReal: await leerServidorReal(c, t, supervisor),
+  };
   const problemas = verificarEstados(estados);
   if (problemas.length)
     throw new Error('Manual primeros pasos: estados no alcanzados: ' + problemas.join(' | '));
 
+  // IT-1407: con la bandera de PCs, la PC de almacén (después de comprobar lo demás: si algo falló, no se registra).
+  const pc = pcConParDeClaves ? await registrarPc(c, t) : null;
+
   return {
+    ...(pc ? { pc, pcConParDeClaves: true } : {}),
     encargado: {
       acceso: E.acceso,
       temporal: alta.contrasenaTemporal,
@@ -357,7 +429,7 @@ export function textosEsperados(extra) {
       ...(extra.avisos ?? []),
     ],
     '07-pc-no-autorizada': ['Esta PC no está autorizada', 'Cerrar sesión'],
-    '08-modulo-no-disponible': ['Esta PC no abre', 'Volver al inicio'],
+    '08-modulo-no-disponible': ['Esta PC no abre Venta', 'Volver al inicio'],
     '09-pantalla-bloqueada': ['Pantalla bloqueada', 'Contraseña', 'Desbloquear', 'Cerrar sesión'],
     '01-parametros': [
       'Parámetros',
@@ -369,14 +441,35 @@ export function textosEsperados(extra) {
     '02-motivos': ['Catálogos generales', 'Nuevo elemento', 'Motivos', extra.motivo],
     '03-series': ['Series de folios', 'Nueva serie', 'Prefijo', 'Siguiente'],
     '04-modulos': ['Módulos', 'Habilitado', 'Obligatorio'],
-    '05-licencia': ['Licencia', 'Derechos', 'Hasta'],
-    '06-versiones-en-espera': ['Versiones en espera', 'Proporción', 'Confirmar', 'Rechazar'],
+    '05-licencia': [
+      'Licencia',
+      'Derechos',
+      'Hasta',
+      'Activa',
+      MARCADORES.organizacion,
+      PIE_DE_DATOS_ILUSTRATIVOS,
+    ],
+    '06-versiones-en-espera': [
+      'Versiones en espera',
+      'Proporción',
+      'Confirmar',
+      'Rechazar',
+      PIE_DE_DATOS_ILUSTRATIVOS,
+    ],
   };
 }
 
 export async function comprobar({ v, extra }) {
   const capturas = v.datos?.capturas ?? [];
-  const esperadas = capturasHabilitadas();
+  // IT-1407: con la bandera de PCs (lo dice `preparar`), solo 08, en la PC de almacén.
+  const conPc = extra.pcConParDeClaves === true;
+  const esperadas = capturasDeLaCorrida({ pcConParDeClaves: conPc });
+  if (conPc)
+    igual(
+      'Manual primeros pasos: el navegador se activó como la PC de almacén',
+      todo(v.datos?.pcActivada ?? null),
+      todo(extra.pc?.nombre ?? null),
+    );
   // AC-1312-1 en la corrida: exactamente las capturas habilitadas, con su carpeta y su ruta. Los nombres se repiten entre
   // carpetas (01-…): la clave lleva la carpeta.
   const clave = (x) => `${x.carpeta}/${x.nombre} ${x.ruta}`;
@@ -418,6 +511,25 @@ export async function comprobar({ v, extra }) {
       `Manual primeros pasos · ${x.carpeta}/${x.nombre}: muestra lo que pide la ficha`,
       faltan.length === 0,
       todo(faltan),
+    );
+  }
+  // IT-1450: los datos ilustrativos solo se sirvieron en las dos lecturas y nada intentó escribir.
+  const ilustradas = capturas.filter((x) => CON_DATOS_ILUSTRATIVOS.includes(x.nombre));
+  if (ilustradas.length) {
+    const del = v.datos?.delEjemplo ?? {};
+    igual(
+      'Manual primeros pasos: los datos ilustrativos no escribieron nada',
+      todo(del.cortadas ?? null),
+      todo([]),
+    );
+    comprueba(
+      'Manual primeros pasos: los datos ilustrativos se sirvieron en las lecturas de Licencia y Versiones en espera',
+      ilustradas.every((x) =>
+        (del.servidas ?? []).includes(
+          x.nombre === '05-licencia' ? 'licencia' : 'versiones en espera',
+        ),
+      ),
+      todo(del.servidas ?? null),
     );
   }
   // AC-1312-3: los estados que se leyeron antes de fotografiar.

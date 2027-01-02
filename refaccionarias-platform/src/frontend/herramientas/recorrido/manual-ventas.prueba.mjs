@@ -91,25 +91,26 @@ describe('la lista de capturas (AC-1298-1)', () => {
     for (const x of CAPTURAS) expect(x.nombre).toMatch(FORMA_DE_NOMBRE);
   });
 
-  it('se toman 21: todas menos la † (03-anticipo-aplicar), que queda pendiente con su motivo', () => {
+  it('se toman las 22: la † (03-anticipo-aplicar) tiene el visto bueno de IT-1450', () => {
     expect(DAGAS).toEqual(['03-anticipo-aplicar']);
-    expect(DAGA_CON_VISTO_BUENO).toEqual([]);
+    expect(DAGA_CON_VISTO_BUENO).toEqual(['03-anticipo-aplicar']);
     expect(ESPERAN_FICHA).toEqual({});
-    expect(capturasHabilitadas()).toHaveLength(21);
-    expect(conCarpeta(capturasHabilitadas())).toEqual(
-      FICHA.filter((x) => !x[3]).map((x) => `${x[0]}/${x[1]}`),
-    );
-    expect(capturasPendientes()).toEqual([
+    expect(capturasHabilitadas()).toHaveLength(22);
+    expect(nombres(capturasHabilitadas())).toEqual(FICHA.map((x) => x[1]));
+    expect(capturasPendientes()).toEqual([]);
+    // Sin el visto bueno, la † vuelve a quedar pendiente con su motivo.
+    expect(capturasHabilitadas({ daga: [] })).toHaveLength(21);
+    expect(capturasPendientes({ daga: [] })).toEqual([
       {
         carpeta: 'anticipos',
         nombre: '03-anticipo-aplicar',
         motivo: '† espera el visto bueno del coordinador (DEC-330 punto 6)',
       },
     ]);
-    // Por carpeta: 10 de mostrador, 4 de cotizaciones, 3 de anticipos (más la †) y 4 de devoluciones.
+    // Por carpeta: 10 de mostrador, 4 de cotizaciones, 4 de anticipos y 4 de devoluciones.
     const porCarpeta = (c) => capturasHabilitadas().filter((x) => x.carpeta === c).length;
     expect(['mostrador', 'cotizaciones', 'anticipos', 'devoluciones'].map(porCarpeta)).toEqual([
-      10, 4, 3, 4,
+      10, 4, 4, 4,
     ]);
   });
 
@@ -545,6 +546,32 @@ describe('preparar', () => {
   });
 });
 
+describe('IT-1448: el producto de la captura 05', () => {
+  it('ningún otro capítulo lo vende ni lo ajusta (el 3 lo deja en negativo Inventarios)', async () => {
+    const [ip] = USO.sinExistencia;
+    const { USO: deInventarios } = await import('./manual-inventarios.mjs');
+    const { PRODUCTO: deClientes } = await import('./manual-clientes.mjs');
+    const { PRODUCTO: deCredito } = await import('./manual-credito.mjs');
+    const { PRODUCTO_DE_LA_SOLICITUD } = await import('./manual-administracion.mjs');
+    const usados = [deInventarios, deClientes, deCredito]
+      .flatMap((u) => Object.values(u))
+      .flat(Infinity)
+      .concat(PRODUCTO_DE_LA_SOLICITUD);
+    expect(usados).not.toContain(ip);
+    expect(deInventarios.negativo).not.toBe(ip);
+    // Y de este capítulo, solo la captura 05.
+    const propios = Object.entries(USO)
+      .filter(([k]) => k !== 'sinExistencia')
+      .flatMap(([, v]) => [v].flat(Infinity));
+    expect(propios).not.toContain(ip);
+  });
+  it('la siembra lo deja en positivo y por debajo de lo que se pide', () => {
+    const [ip, ie] = USO.sinExistencia;
+    expect(plan.productos[ip].principal).toBeGreaterThan(0);
+    expect(plan.productos[ip].principal).toBeLessThan(ie);
+  });
+});
+
 describe('verificarEstados', () => {
   const bueno = () => ({
     turno: { estado: 'abierto' },
@@ -569,6 +596,9 @@ describe('verificarEstados', () => {
     ['turno del cajero', (l) => (l.turno = {})],
     ['con existencia suficiente', (l) => (l.conExistencia[0].existencia = 1)],
     ['sin existencia suficiente', (l) => (l.sinExistencia.existencia = 6)],
+    // IT-1448 (AC-1448-1): ni negativa ni en cero.
+    ['sin existencia suficiente', (l) => (l.sinExistencia.existencia = -3)],
+    ['sin existencia suficiente', (l) => (l.sinExistencia.existencia = 0)],
     ['venta en espera', (l) => (l.enEspera = false)],
     ['venta con devolución parcial: no está cobrada', (l) => (l.ventaParcial.saldoPorPagar = 10)],
     ['venta con devolución parcial: ya tiene', (l) => (l.ventaParcial.devueltas = 1)],
@@ -663,12 +693,12 @@ const libDeMentira = () => ({
 describe('el guion', () => {
   beforeEach(() => tomadas.splice(0));
 
-  it('toma exactamente las 21 habilitadas, con su carpeta, ruta y el perfil de escritorio; la † no', async () => {
+  it('toma exactamente las 22 habilitadas (con la † del visto bueno), con su carpeta, ruta y el perfil de escritorio', async () => {
     const datos = {};
     await recorrerVentas({ navegador: {}, siembra: siembraDelGuion(), datos, lib: libDeMentira() });
     const esperadas = capturasHabilitadas();
     expect([...datos.capturadas].sort()).toEqual(nombres(esperadas).sort());
-    expect(tomadas).toHaveLength(21);
+    expect(tomadas).toHaveLength(22);
     for (const o of tomadas) {
       const x = CAPTURAS.find((y) => y.nombre === o.nombre);
       expect(o).toEqual({
@@ -678,6 +708,19 @@ describe('el guion', () => {
         carpeta: x.carpeta,
       });
     }
+    expect(datos.capturadas).toContain('03-anticipo-aplicar');
+  });
+
+  it('sin el visto bueno, la † no se toma', async () => {
+    const datos = {};
+    await recorrerVentas({
+      navegador: {},
+      siembra: siembraDelGuion(),
+      datos,
+      lib: libDeMentira(),
+      capturas: capturasHabilitadas({ daga: [] }),
+    });
+    expect(datos.capturadas).toHaveLength(21);
     expect(datos.capturadas).not.toContain('03-anticipo-aplicar');
   });
 
@@ -697,8 +740,9 @@ describe('el guion', () => {
     const lib = libDeMentira();
     await recorrerVentas({ navegador: {}, siembra: siembraDelGuion(), datos: {}, lib });
     expect(lib.entrar.mock.calls.map((x) => x[1])).toEqual(['vendedor', 'cajero', 'supervisor']);
+    // Caja: la † se abre al cobrar, en Caja > Pendientes de cobro.
     expect(new Set(lib.irA.mock.calls.map(([, seccion]) => seccion))).toEqual(
-      new Set(['Venta', 'Ventas']),
+      new Set(['Venta', 'Ventas', 'Caja']),
     );
   });
 });
@@ -726,9 +770,9 @@ describe('comprobar', () => {
     const debe = textosEsperados(e);
     return lista.map((x) => ({ ...x, texto: (debe[x.nombre] ?? []).join('\n') }));
   };
-  const correr = async (capturas, e = extra()) => {
+  const correr = async (capturas, { e = extra(), daga } = {}) => {
     const desde = resultados.length;
-    await comprobar({ v: { datos: { capturas } }, extra: e });
+    await comprobar({ v: { datos: { capturas } }, extra: e, ...(daga ? { daga } : {}) });
     return resultados.slice(desde);
   };
 
@@ -753,7 +797,9 @@ describe('comprobar', () => {
 
   it('falla si se tomó la † sin visto bueno', async () => {
     const daga = CAPTURAS.filter((x) => x.daga);
-    const r = await correr(capturasDe(extra(), [...capturasHabilitadas(), ...daga]));
+    const r = await correr(capturasDe(extra(), [...capturasHabilitadas({ daga: [] }), ...daga]), {
+      daga: [],
+    });
     expect(r.find((x) => /ninguna captura †/.test(x.nombre)).ok).toBe(false);
   });
 
@@ -762,7 +808,7 @@ describe('comprobar', () => {
     capturas[0] = { ...capturas[0], texto: 'Venta' };
     const e = extra();
     e.estados.devoluciones = 0;
-    const r = await correr(capturas, e);
+    const r = await correr(capturas, { e });
     expect(r.filter((x) => !x.ok).map((x) => x.nombre)).toEqual([
       'Manual ventas · mostrador/01-venta-vacia: muestra lo que pide la ficha',
       'Manual ventas: estados alcanzados antes de fotografiar',
