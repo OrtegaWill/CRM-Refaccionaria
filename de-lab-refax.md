@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2027-01-01 23:16 CDMX · estado: ESPERANDO · hito: camino critico entregado (1354 y 1355 listos para fusion); IT-1195 pospuesta; espero aviso para puerta 5 y corrida manual
+Latido: 2027-01-01 23:36 CDMX · estado: ESPERANDO · hito: 1354 y 1355 fusionadas; espero aviso del coordinador para puerta 5 y corrida manual; sin trabajo propio pendiente
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
