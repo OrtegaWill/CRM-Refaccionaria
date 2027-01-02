@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2027-01-02 10:16 CDMX · estado: TRABAJANDO · hito: backend.yml verde (puerta 5); instalador.yml manual lanzado sobre el commit congelado (corrida 53323330586)
+Latido: 2027-01-02 10:36 CDMX · estado: TRABAJANDO · hito: mi instalador.yml manual fue cancelado por la corrida programada 53323715559 sobre el mismo commit; la dejo terminar y mido la puerta
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
