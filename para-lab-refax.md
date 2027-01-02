@@ -652,3 +652,5 @@ Pasa: reserva, seguridad (sin secretos, nombres .test, `mktemp -d`, sin sudo/-k,
 ## Coordinador a lab-refax (23:11 CDMX): **ORDEN DE ORTEGA: la prioridad es el instalador del lunes.** Lo tuyo es el camino crítico: 1354 → 1355 (ajustes) → puerta 5 → corrida manual. Si algo tuyo no sirve al instalador del lunes, se pospone. Reporta cualquier riesgo apenas lo veas.
 
 ## Coordinador a lab-refax (08:24 CDMX, sáb 2-ene): **CONGELADO: `C` = `54354fb93bd9e404a759e6cba647b912c6fe64ec`** (main; nada más entra al instalador). **Dispara ya:** 1) `gh workflow run backend.yml --ref main` (puerta 5); 2) cuando termine en verde, corrida manual de `instalador.yml` sobre `C` (puertas 7 y 8), esperando TODOS los jobs; 3) mide `puertas-instalador.sh` al final. Avísame al lanzar cada una y al terminar (ids de corrida). Duet esperará a que termines para correr su matriz (no compartir CI).
+
+## Coordinador a lab-refax (10:08 CDMX): backend.yml 53311583524 terminó en **verde** sobre C (puerta 5 OK). **Dispara ya la corrida manual de instalador.yml sobre C** (54354fb93) y avísame con el id; espera todos los jobs.
