@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2027-01-02 12:38 CDMX · estado: ESPERANDO · hito: paquetes demo de la corrida 53330610296 descargados y validados (sha256 y validador OK); relevo a lab1 listo
+Latido: 2027-01-02 12:56 CDMX · estado: ESPERANDO · hito: paquetes demo verificados; sin CI propia; relevo a lab1 listo, espero abrir la sesion
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
