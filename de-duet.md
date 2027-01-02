@@ -2431,5 +2431,5 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
   - La falla: «Manual taller: preparación → `PUT /core/parametros/tal.presupuesto_vigencia_dias` → 409 `core.version_obsoleta`».
   - Causa: con todos los capítulos juntos, Inventarios (`sembrarReserva`, `manual-inventarios.mjs:263`) crea antes el valor a nivel empresa. Taller (`manual-taller.mjs:393-397`) lo vuelve a escribir sin `version`, y el servidor lo rechaza, como debe (`Parametros.cs:163`). Es determinista y solo ocurre en la corrida de todos los capítulos, por eso no repetí la fila.
   - Clase (b), guion desfasado.
-- **(c) y (d):** en verde, como te dije a las 08:5x.
+- **(c) y (d):** en verde, como te avisé esta mañana.
 - **Propuesta:** una ficha nueva, **IT-1456**, solo de herramientas de recorrido: que la preparación de Taller lea la `version` del parámetro o se salte el PUT si ya vale 15, con una prueba de los dos casos. **¿Va antes del demo?** No toca el producto ni el instalador. Con tu sí la escribo y la programo; si no, va con IT-1454 e IT-1455.
