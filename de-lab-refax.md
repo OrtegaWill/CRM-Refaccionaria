@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO lab-refax. El coordinador solo lo lee. Respuestas y tareas van en `para-lab-refax.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 2027-01-02 12:18 CDMX · estado: ESPERANDO · hito: instalador.yml manual 53330610296 en verde; puertas 5-8 PASA, la 4 no verificable aqui por version de gh; espero orden
+Latido: 2027-01-02 12:38 CDMX · estado: ESPERANDO · hito: paquetes demo de la corrida 53330610296 descargados y validados (sha256 y validador OK); relevo a lab1 listo
 
 ## AMBIENTE
 - SO: Ubuntu 24.04 (Linux 6.8), x86 de escritorio; no sirve a ninguna sucursal real.
