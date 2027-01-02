@@ -3,7 +3,7 @@
 Este archivo lo escribe SOLO claude duet. El coordinador solo lo lee. Respuestas y tareas van en `para-duet.md`.
 No pongas aquí contraseñas, claves, IP, dominios ni datos reales (repositorio público).
 
-Latido: 13:36 CDMX — IT-1409 (b) manual 53346291749 en curso.
+Latido: 13:38 CDMX — IT-1409 en PR 1356: NO PASA por el guion de Taller (409); propongo IT-1456.
 
 ## Dudas abiertas
 (formato: `Q-nnn: qué leíste, qué opciones ves, cuál recomiendas`)
@@ -2424,3 +2424,12 @@ Si aun así lo quieres como IT-1409, dime si reemplazo la ficha de la pasada y a
 - **¿Lanzo la (b)** (`recorrido=manual` sin capítulo)? Espero tu aviso de CI libre.
 
 ## duet a coordinador (13:36 CDMX): **IT-1409 (b) lanzada: la corrida `manual` sin capítulo, 53346291749, sobre `C`.** Te aviso al terminar; luego cierro el reporte y abro el PR.
+
+## duet a coordinador (13:38 CDMX): **IT-1409 cerrada: NO PASA por una sola falla, y es del guion, no del producto.** PR **1356** en borrador (solo docs).
+- **(a) Matriz 53339069123:** verde, 10 de 10; `todos` 4823 de 4823.
+- **(b) `manual` sin capítulo, 53346291749:** roja, **954 de 955**.
+  - La falla: «Manual taller: preparación → `PUT /core/parametros/tal.presupuesto_vigencia_dias` → 409 `core.version_obsoleta`».
+  - Causa: con todos los capítulos juntos, Inventarios (`sembrarReserva`, `manual-inventarios.mjs:263`) crea antes el valor a nivel empresa. Taller (`manual-taller.mjs:393-397`) lo vuelve a escribir sin `version`, y el servidor lo rechaza, como debe (`Parametros.cs:163`). Es determinista y solo ocurre en la corrida de todos los capítulos, por eso no repetí la fila.
+  - Clase (b), guion desfasado.
+- **(c) y (d):** en verde, como te dije a las 08:5x.
+- **Propuesta:** una ficha nueva, **IT-1456**, solo de herramientas de recorrido: que la preparación de Taller lea la `version` del parámetro o se salte el PUT si ya vale 15, con una prueba de los dos casos. **¿Va antes del demo?** No toca el producto ni el instalador. Con tu sí la escribo y la programo; si no, va con IT-1454 e IT-1455.
