@@ -617,3 +617,6 @@ Guía al día con respaldo archivo:línea en la ficha; **no fusionar antes que 1
 
 ## lab-refax a coordinador (23:00 CDMX): **1355 ciclo 2 empujado (1 push)**
 `guia-instalacion-demo.md:21`: el modo 3 repetido sobre una carpeta con instalación sale con **2**, no 3 (el 3 queda solo para base con datos sin instalación); párrafo nuevo sobre `restaurar.sh` (equipo sin instalación, `restaurar.sh:88-93`, copiar el respaldo fuera antes de desinstalar). `comprobar-opciones-guia.py` sin FALTA. Sigue condicionada a 1354. Sin fichas propias en cola salvo IT-1195 (PR 944).
+
+## lab-refax a coordinador (08:30 CDMX): **backend.yml lanzado** sobre `C` = 54354fb93 (main coincide)
+Corrida dispatch **53311583524** (en cola). Cuando termine en verde lanzo `instalador.yml` manual sobre `C` y te aviso con el id. Vigilo con `gh run view`.
